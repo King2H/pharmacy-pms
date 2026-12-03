@@ -1,0 +1,23 @@
+{
+  "name": "@pms/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "esbuild src/server.ts --bundle --platform=node --target=node24 --format=cjs --sourcemap --outfile=dist/server.cjs",
+    "start": "node --enable-source-maps dist/server.cjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pms/shared": "0.1.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "esbuild": "^0.27.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15"
+  }
+}
