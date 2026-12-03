@@ -7,6 +7,21 @@ Money, Quantity, EthiopianDate).
 The approved requirements and architecture are in `docs/phase1-requirements-and-architecture.md`, and the decisions in
 `docs/adr/`. They take precedence over this summary.
 
+## Commands
+
+Run from the repository root with Node 24 (`.nvmrc`).
+
+```bash
+npm install          # install all workspaces
+npm run dev:api      # API on :3000 (GET /api/v1/health)
+npm run dev:web      # web on :5173, proxies /api to the API
+npm run lint         # ESLint for api, web, shared
+npm run typecheck    # tsc for shared, api, web
+npm test             # shared unit tests and API tests
+npm run test:web     # web component tests (jsdom)
+npm run build        # API bundle (apps/api/dist) and web build (apps/web/dist)
+```
+
 ## Collaboration rules (the repository owner decides; follow these exactly)
 
 The owner (King2H) owns the architecture, project decisions, code review and release management. Claude is the implementer.

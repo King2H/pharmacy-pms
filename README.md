@@ -9,4 +9,9 @@ Gregorian calendars. Runs on premises, on the pharmacy's local network, without 
 - Requirements, architecture, data model, API and roadmap: [`docs/phase1-requirements-and-architecture.md`](docs/phase1-requirements-and-architecture.md)
 - Architecture decisions: [`docs/adr/`](docs/adr/README.md)
 
+## Getting started
+
+Needs Node.js 24 (`.nvmrc`). From the repository root: `npm install`, then `npm run dev:api` and
+`npm run dev:web` and open http://localhost:5173. All commands are listed in [`CLAUDE.md`](CLAUDE.md#commands).
+
 Stack: Node.js 24 LTS, TypeScript, Express 5, PostgreSQL 18, React 19 + Vite, Docker Compose.
