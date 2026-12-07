@@ -68,6 +68,38 @@
         }
       }
     },
+    "/setup/status": {
+      "get": {
+        "operationId": "getSetupStatus",
+        "summary": "Whether this installation has been set up (organization and first branch)",
+        "tags": [
+          "Setup"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Set up or not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatusResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/system/clock": {
       "get": {
         "operationId": "getClock",
@@ -208,6 +240,18 @@
         },
         "required": [
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "SetupStatusResponse": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured"
         ],
         "additionalProperties": false
       }

@@ -18,6 +18,7 @@ npm install          # install all workspaces
 docker compose up -d postgres   # PostgreSQL 18 only (host port 5433)
 npm run migrate      # apply migrations, as the owner (MIGRATION_DATABASE_URL)
 npm run db:app-role  # create the API's user (DATABASE_URL) as a member of pms_app, after migrating
+npm run setup -- f.json  # set up a fresh installation: organization, first branch, default locations (docs/setup.example.json)
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
 npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)
 npm run dev:api      # API on :3000 (GET /api/v1/health)
@@ -75,6 +76,21 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - The API connects as `pms_api` (member of `pms_app`), never the owner; it refuses to start otherwise.
   New tables are readable and writable by `pms_app` by default; append-only tables revoke UPDATE and DELETE in their migration.
 - `date` columns arrive as `'YYYY-MM-DD'` strings, `numeric` as decimal strings. Never convert them to floats.
+- Keys are `uuid DEFAULT uuidv7()`; tables have `created_at`/`updated_at` (trigger `set_updated_at`). Organization,
+  branches, locations and number series are deactivated, never deleted (the API's role has no DELETE on them).
+- Tests that need business data reset it with `resetBusinessData` (`apps/api/src/tests/fixtures.ts`, as the owner);
+  add each new business table there.
+
+## Organization, settings and numbering (#17)
+
+- One organization per installation; everything a branch owns carries `branch_id`. Every branch starts with one
+  default location of each kind (`sellable`, `store`, `quarantine`).
+- Settings are typed: each key has a zod schema, a default and whether a branch may override it, in the
+  `SETTINGS` registry (`packages/shared/src/settings.ts`). Write them only through `writeSetting` (checked first);
+  read with `readSettings`/`readSetting` (branch → organization → default). A key is never renamed or reused.
+- Document numbers come only from `nextDocumentNumber(tx, …)` (`modules/numbering`), called inside the transaction
+  that posts the document: gapless per branch, type and year (`B01-SAL-2026-000123`). Types are listed in
+  `DOCUMENT_TYPES` (`packages/shared`); a code is never changed or reused.
 
 ## Shared primitives (`packages/shared`, 100% test coverage enforced)
 

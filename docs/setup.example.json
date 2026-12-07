@@ -1,0 +1,19 @@
+{
+  "organization": {
+    "nameEn": "Example Pharmacy",
+    "nameAm": "ምሳሌ ፋርማሲ",
+    "tin": "0000000000",
+    "vatRegistered": false,
+    "licenceNo": "AA-RHB-0000",
+    "licenceType": "pharmacy",
+    "licenceExpiry": "2027-07-07",
+    "phone": "+251 11 000 0000",
+    "address": "Addis Ababa"
+  },
+  "branch": {
+    "code": "B01",
+    "nameEn": "Main branch",
+    "nameAm": "ዋና ቅርንጫፍ",
+    "timeZone": "Africa/Addis_Ababa"
+  }
+}

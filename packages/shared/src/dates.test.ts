@@ -9,6 +9,7 @@ import {
   isGregorianLeapYear,
   isIsoDate,
   isoToJdn,
+  isTimeZone,
   jdnToIso,
   parseIsoDate,
   toIsoDate,
@@ -97,5 +98,15 @@ describe('businessDate', () => {
 
   it('refuses an invalid moment', () => {
     expect(() => businessDate(new Date('not a date'))).toThrow(DateError);
+  });
+});
+
+describe('isTimeZone', () => {
+  it('accepts IANA zone names and UTC, and refuses abbreviations, offsets and typos', () => {
+    expect(isTimeZone('Africa/Addis_Ababa')).toBe(true);
+    expect(isTimeZone('UTC')).toBe(true);
+    expect(isTimeZone('Africa/Adis_Ababa')).toBe(false);
+    expect(isTimeZone('EAT')).toBe(false);
+    expect(isTimeZone('+03:00')).toBe(false);
   });
 });

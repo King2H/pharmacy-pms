@@ -1,4 +1,4 @@
-import { ClockResponseSchema, HealthResponseSchema } from '@pms/shared';
+import { ClockResponseSchema, HealthResponseSchema, SetupStatusResponseSchema } from '@pms/shared';
 import type { z } from 'zod';
 import type { RequestSchemas } from '../middleware/validate.js';
 
@@ -36,6 +36,15 @@ export const operations: ApiOperation[] = [
     tag: 'System',
     auth: false,
     responses: { 200: { description: 'The clock every counter shares', schema: ClockResponseSchema } },
+  },
+  {
+    operationId: 'getSetupStatus',
+    method: 'get',
+    path: '/setup/status',
+    summary: 'Whether this installation has been set up (organization and first branch)',
+    tag: 'Setup',
+    auth: false,
+    responses: { 200: { description: 'Set up or not', schema: SetupStatusResponseSchema } },
   },
   {
     operationId: 'getOpenApi',

@@ -3,4 +3,89 @@
  * Please do not edit it manually.
  */
 
-export interface DB {}
+import type { ColumnType } from "kysely";
+
+export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
+  ? ColumnType<S, I | undefined, U>
+  : ColumnType<T, T | undefined, T>;
+
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
+export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export interface Branch {
+  address: string | null;
+  code: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  phone: string | null;
+  time_zone: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface DocumentSequence {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  doc_type: string;
+  next_value: number;
+  updated_at: Generated<Timestamp>;
+  year: number;
+}
+
+export interface Location {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  is_default: Generated<boolean>;
+  kind: string;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface Organization {
+  address: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  licence_expiry: string | null;
+  licence_no: string | null;
+  licence_type: string;
+  name_am: string;
+  name_en: string;
+  phone: string | null;
+  singleton: Generated<boolean>;
+  tin: string | null;
+  updated_at: Generated<Timestamp>;
+  vat_registered: Generated<boolean>;
+}
+
+export interface Setting {
+  branch_id: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  key: string;
+  updated_at: Generated<Timestamp>;
+  value: Json;
+}
+
+export interface DB {
+  branch: Branch;
+  document_sequence: DocumentSequence;
+  location: Location;
+  organization: Organization;
+  setting: Setting;
+}

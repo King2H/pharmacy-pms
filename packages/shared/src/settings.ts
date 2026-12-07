@@ -1,0 +1,82 @@
+import { z } from 'zod';
+
+/**
+ * Typed settings (#17, Phase 1 §8.1): business rules that vary by pharmacy. Each key has a zod schema and a
+ * default; a value is checked against the schema before it is stored. The organization's value applies
+ * everywhere; where a key allows it, a branch may override it. With neither, the default applies.
+ *
+ * A key is part of stored data, so it is never renamed or reused. A schema that gets stricter needs a migration
+ * that converts stored values.
+ */
+export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
+  description: string;
+  schema: S;
+  default: z.output<S>;
+  /** Whether a branch may have its own value. */
+  branchOverride: boolean;
+}
+
+function define<S extends z.ZodType>(definition: SettingDefinition<S>): SettingDefinition<S> {
+  return definition;
+}
+
+export const SETTINGS = {
+  'expiry.near_expiry_days': define({
+    description: 'Near-expiry thresholds in days, longest first: lists, alerts and the dashboard group lots by them.',
+    schema: z
+      .array(z.int().min(1).max(1095))
+      .min(1)
+      .max(5)
+      .refine((days) => days.every((d, i) => i === 0 || d < (days[i - 1] as number)), {
+        message: 'List the thresholds from the longest to the shortest, without repeats',
+      }),
+    default: [180, 90, 30],
+    branchOverride: false,
+  }),
+  'expiry.sale_block_days': define({
+    description:
+      'Lots expiring within this many days cannot be sold. Null: only expired lots are blocked (they always are).',
+    schema: z.int().min(1).max(365).nullable(),
+    default: null,
+    branchOverride: false,
+  }),
+  'pos.counter_mode': define({
+    description:
+      'single_step: the seller takes payment. two_step: a dispensing order is prepared, then paid at the cash desk.',
+    schema: z.enum(['single_step', 'two_step']),
+    default: 'single_step',
+    branchOverride: true,
+  }),
+  'pos.cash_rounding': define({
+    description: 'Cash totals are rounded to this increment in ETB, as a separate rounding line. Null: no rounding.',
+    schema: z.enum(['0.50', '1.00']).nullable(),
+    default: null,
+    branchOverride: true,
+  }),
+  'ui.default_language': define({
+    description: 'The language of a new user and of printed documents.',
+    schema: z.enum(['am', 'en']),
+    default: 'am',
+    branchOverride: false,
+  }),
+};
+
+export type SettingKey = keyof typeof SETTINGS;
+export type SettingValue<K extends SettingKey> = z.output<(typeof SETTINGS)[K]['schema']>;
+export type SettingValues = { [K in SettingKey]: SettingValue<K> };
+
+export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
+export function isSettingKey(key: string): key is SettingKey {
+  return Object.hasOwn(SETTINGS, key);
+}
+
+/** Checks a value against its key's schema. */
+export function parseSettingValue<K extends SettingKey>(key: K, value: unknown): z.ZodSafeParseResult<SettingValue<K>> {
+  // Indexing the registry with a generic key widens the schema to a union; the registry pairs them exactly.
+  return (SETTINGS[key].schema as z.ZodType).safeParse(value) as z.ZodSafeParseResult<SettingValue<K>>;
+}
+
+export function defaultSettings(): SettingValues {
+  return Object.fromEntries(SETTING_KEYS.map((key) => [key, SETTINGS[key].default])) as SettingValues;
+}

@@ -11,6 +11,7 @@
     "migrate": "dotenv -e ../../.env -- node-pg-migrate up --database-url-var MIGRATION_DATABASE_URL --migrations-dir src/db/migrations",
     "migrate:create": "dotenv -e ../../.env -- node-pg-migrate create --migrations-dir src/db/migrations --migration-file-language js",
     "db:app-role": "dotenv -e ../../.env -- tsx scripts/app-role.ts",
+    "setup": "dotenv -e ../../.env -- tsx scripts/setup.ts",
     "db:types": "dotenv -e ../../.env -- kysely-codegen --dialect postgres --url \"env(MIGRATION_DATABASE_URL)\" --exclude-pattern pgmigrations --date-parser string --numeric-parser string --out-file src/db/types.generated.ts",
     "openapi": "tsx src/openapi/write.ts"
   },

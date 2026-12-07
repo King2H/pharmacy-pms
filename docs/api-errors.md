@@ -32,5 +32,6 @@ the two differ.
 | 400 | `VALIDATION_FAILED` | The request does not match its schema; see `details.issues`. |
 | 400 | `MALFORMED_JSON` | The request body is not valid JSON. |
 | 404 | `NOT_FOUND` | No such address, or no such record. |
+| 409 | `ALREADY_SET_UP` | This installation already has its organization; setup runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB). |
 | 500 | `INTERNAL_ERROR` | An unexpected error. The server log has the details under the `requestId`; the response never does. |

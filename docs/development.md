@@ -31,6 +31,16 @@ npm run migrate                  # apply migrations, as the owner (MIGRATION_DAT
 npm run db:app-role              # create the API's own user (DATABASE_URL), after migrating
 ```
 
+A fresh database has no pharmacy in it. Set one up once: copy `docs/setup.example.json`, fill in the organization
+and its first branch, and run
+
+```bash
+npm run setup -- my-setup.json   # organization, first branch (e.g. B01) and its Dispensary, Store and Quarantine
+```
+
+It runs as the API's user, refuses a second run (`ALREADY_SET_UP`), and creates no demo data.
+`GET /api/v1/setup/status` answers `{ "configured": true }` afterwards.
+
 There are two database users, on purpose (ADR-0002):
 
 | User | In `.env` | Used for |
