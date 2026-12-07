@@ -11,7 +11,7 @@ Gregorian calendars. Runs on premises, on the pharmacy's local network, without 
 
 ## Getting started
 
-Needs Node.js 24 (`.nvmrc`). From the repository root: `npm install`, then `npm run dev:api` and
-`npm run dev:web` and open http://localhost:5173. All commands are listed in [`CLAUDE.md`](CLAUDE.md#commands).
+Needs Node.js 24 (`.nvmrc`) and Docker for the development database. Step-by-step setup (Windows):
+[`docs/development.md`](docs/development.md). All commands are listed in [`CLAUDE.md`](CLAUDE.md#commands).
 
 Stack: Node.js 24 LTS, TypeScript, Express 5, PostgreSQL 18, React 19 + Vite, Docker Compose.

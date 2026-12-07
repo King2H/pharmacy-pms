@@ -1,0 +1,21 @@
+# Development database only: Node and Vite run natively (docs/development.md).
+# Production images and their compose file come with #22.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: pms
+      POSTGRES_USER: pms
+      POSTGRES_PASSWORD: pms
+    ports:
+      - "5433:5432"
+    volumes:
+      - pms-pg18:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pms -d pms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pms-pg18:

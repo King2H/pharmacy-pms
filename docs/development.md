@@ -1,0 +1,84 @@
+# Development setup
+
+PostgreSQL runs in Docker; Node.js and Vite run directly on your machine, which is faster and easier to debug.
+The steps are written for **Windows 10/11 with VS Code**; on macOS or Linux the commands are the same.
+
+## 1. Install the tools (once)
+
+| Tool | Version | Notes |
+|---|---|---|
+| [Node.js](https://nodejs.org/) | 24 LTS (`.nvmrc`) | With [nvm-windows](https://github.com/coreybutler/nvm-windows): `nvm install 24` then `nvm use 24`. Includes npm 11. |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | current | Only for the development database. Production servers run Docker Engine on Ubuntu (ADR-0005). |
+| [Git](https://git-scm.com/) | current | |
+| VS Code | current | Recommended extensions: ESLint, Prettier. |
+
+Check: `node -v` shows `v24.x`, `npm -v` shows `11.x`, `docker version` answers.
+
+## 2. Get the code and dependencies
+
+```bash
+git clone https://github.com/King2H/pharmacy-pms.git
+cd pharmacy-pms
+npm install
+```
+
+## 3. Database
+
+```bash
+copy .env.example .env           # macOS/Linux: cp .env.example .env
+docker compose up -d postgres    # PostgreSQL 18 on localhost:5433
+npm run migrate                  # apply migrations, as the owner (MIGRATION_DATABASE_URL)
+npm run db:app-role              # create the API's own user (DATABASE_URL), after migrating
+```
+
+There are two database users, on purpose (ADR-0002):
+
+| User | In `.env` | Used for |
+|---|---|---|
+| `pms` (owner) | `MIGRATION_DATABASE_URL` | Migrations, creating the API's user, creating the test database. |
+| `pms_api` | `DATABASE_URL` | The API and the tests. A member of `pms_app`: it can read and write data but cannot change the schema. |
+
+The API **refuses to start** if `DATABASE_URL` is the owner or a superuser, and says why.
+
+After writing a migration, run `npm run migrate`, then `npm run db:types` to regenerate
+`apps/api/src/db/types.generated.ts`, and commit both. Never edit the generated file; CI checks it is current.
+Migrations are forward-only: a mistake is fixed by a new migration.
+
+## 4. Run
+
+```bash
+npm run dev:api      # API on http://localhost:3000 (try /api/v1/health)
+npm run dev:web      # web on http://localhost:5173, forwards /api to the API
+```
+
+## 5. Check before a pull request
+
+The same checks CI runs:
+
+```bash
+npm run lint
+npm run typecheck
+npm test             # shared and API tests; needs the database running
+npm run test:web
+npm run build
+```
+
+`npm test` drops and recreates its own database (`pms_test`, or the database in `TEST_DATABASE_URL`, whose name must
+end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your development data is never touched.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `ECONNREFUSED ... 5433` | The database is not running: `docker compose up -d postgres`. |
+| `password authentication failed for user "pms_api"` | Run `npm run db:app-role` (after `npm run migrate`). |
+| `role "pms_app" does not exist` | Run `npm run migrate` before `npm run db:app-role`. |
+| API stops with "must connect as its own least-privilege user" | `DATABASE_URL` points at the owner; use the `pms_api` line from `.env.example`. |
+| Port 5433 is in use | Another PostgreSQL is running; stop it or change the port in `docker-compose.yml` and `.env`. |
+| Start the database from scratch | `docker compose down -v` (deletes the development data), then step 3 again. |
+
+## Claude Code on the web
+
+`.claude/hooks/session-start.sh` prepares a cloud session automatically: Node 24, npm 11, dependencies, and
+PostgreSQL 18 on `localhost:5433` with migrations applied and `pms_api` created (`DATABASE_URL` and
+`MIGRATION_DATABASE_URL` are exported). It does nothing on local machines.
