@@ -19,6 +19,7 @@ docker compose up -d postgres   # PostgreSQL 18 only (host port 5433)
 npm run migrate      # apply migrations, as the owner (MIGRATION_DATABASE_URL)
 npm run db:app-role  # create the API's user (DATABASE_URL) as a member of pms_app, after migrating
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
+npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)
 npm run dev:api      # API on :3000 (GET /api/v1/health)
 npm run dev:web      # web on :5173, proxies /api to the API
 npm run lint         # ESLint for api, web, shared
@@ -43,6 +44,27 @@ The owner (King2H) owns the architecture, project decisions, code review and rel
 - **Never rewrite history** on `main` (no rebase, amend or force-push) without explicit permission.
 - Feature PRs into `main` are merged by the owner (squash and merge). Keep each PR small and tied to one issue.
 - Do not move to the next milestone before the owner has reviewed and approved the current one.
+
+## API module layout (ADR-0001)
+
+Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the reference:
+
+| File | Does | Never |
+|---|---|---|
+| `<m>.routes.ts` | Addresses, middleware (`validate(schemas)`), controller | Logic |
+| `<m>.controller.ts` | Request → `valid(req, schemas)` → service → `res.json` | Business rules, SQL |
+| `<m>.service.ts` | One function per use case; opens transactions with `withTransaction` | Touch `req`/`res` |
+| `<m>.policy.ts` | Pure domain rules, unit-tested | I/O of any kind |
+| `<m>.repository.ts` | The only SQL (Kysely), taking a `Queryable` first | Business rules |
+
+- ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
+- Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
+  `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).
+- Errors: throw `AppError` (or `ValidationError`, `NotFoundError`) with a code from `ERROR_CODES` in `packages/shared`;
+  the status comes from the registry. A new code goes into `ERROR_CODES` and `docs/api-errors.md` in the same PR
+  (a test compares them). Never `res.status(...).json(...)` for an error.
+- Settings are read once by `loadConfig()` (`apps/api/src/config.ts`); add new ones to its schema and `.env.example`.
+- Log through the injected pino logger; never `console.log` in the API. Secrets and patient contacts are redacted.
 
 ## Database rules (ADR-0002)
 

@@ -18,6 +18,7 @@
     "migrate:create": "npm run migrate:create --workspace=apps/api",
     "db:app-role": "npm run db:app-role --workspace=apps/api",
     "db:types": "npm run db:types --workspace=apps/api",
+    "openapi": "npm run openapi --workspace=apps/api",
     "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p packages/shared && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",

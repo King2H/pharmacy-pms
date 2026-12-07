@@ -24,5 +24,21 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
+  {
+    // SQL lives only in repositories and the database layer (ADR-0001, ADR-0002). Types may be imported anywhere.
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/**/*.repository.ts', 'apps/api/src/db/**', 'apps/api/src/tests/**', 'apps/api/src/**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'kysely', allowTypeImports: true, message: 'Run SQL only in a *.repository.ts file.' },
+            { name: 'pg', allowTypeImports: true, message: 'Run SQL only in a *.repository.ts file.' },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 );
