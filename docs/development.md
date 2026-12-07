@@ -44,6 +44,10 @@ After writing a migration, run `npm run migrate`, then `npm run db:types` to reg
 `apps/api/src/db/types.generated.ts`, and commit both. Never edit the generated file; CI checks it is current.
 Migrations are forward-only: a mistake is fixed by a new migration.
 
+After changing an API contract (`packages/shared/src/contracts`) or `apps/api/src/openapi/operations.ts`, run
+`npm run openapi` and commit `docs/api/openapi.json`; a test fails if it is stale. Browse the API description at
+http://localhost:3000/api/v1/openapi.json (paste it into any OpenAPI viewer).
+
 ## 4. Run
 
 ```bash
@@ -75,6 +79,7 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 | `role "pms_app" does not exist` | Run `npm run migrate` before `npm run db:app-role`. |
 | API stops with "must connect as its own least-privilege user" | `DATABASE_URL` points at the owner; use the `pms_api` line from `.env.example`. |
 | Port 5433 is in use | Another PostgreSQL is running; stop it or change the port in `docker-compose.yml` and `.env`. |
+| API stops with "The API cannot start; fix these settings" | A setting in `.env` is missing or wrong; the message lists each one. |
 | Start the database from scratch | `docker compose down -v` (deletes the development data), then step 3 again. |
 
 ## Claude Code on the web

@@ -1,29 +1,37 @@
 import { createApp } from './app.js';
+import { ConfigError, loadConfig, type Config } from './config.js';
 import { createDatabase } from './db/database.js';
 import { assertLeastPrivilege } from './db/privileges.js';
+import { createLogger, logDestination } from './lib/log.js';
 
-// Full configuration validation comes with the API foundation (#16).
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set: see docs/development.md');
+let config: Config;
+try {
+  config = loadConfig();
+} catch (error) {
+  console.error(error instanceof ConfigError ? error.message : error);
   process.exit(1);
 }
-const port = Number(process.env.PORT ?? 3000);
 
-const database = createDatabase(databaseUrl);
+const logOptions = { level: config.LOG_LEVEL, dir: config.LOG_DIR, keepDays: config.LOG_KEEP_DAYS };
+const log = createLogger(logOptions, await logDestination(logOptions));
+const database = createDatabase(config.DATABASE_URL);
 try {
   await assertLeastPrivilege(database.db);
 } catch (error) {
+  log.fatal({ err: error }, 'database check failed');
   console.error(error instanceof Error ? error.message : error);
   await database.close();
   process.exit(1);
 }
 
-const server = createApp().listen(port, () => {
-  console.log(`API listening on port ${port}`);
+const server = createApp({ db: database.db, log }).listen(config.PORT, () => {
+  log.info({ port: config.PORT }, 'API listening');
 });
 
 // Docker and systemd stop the service with SIGTERM: finish open requests, close the pool, then exit.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  process.on(signal, () => server.close(() => void database.close().then(() => process.exit(0))));
+  process.on(signal, () => {
+    log.info({ signal }, 'stopping');
+    server.close(() => void database.close().then(() => process.exit(0)));
+  });
 }
