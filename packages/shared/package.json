@@ -9,5 +9,8 @@
   },
   "scripts": {
     "test": "vitest run"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2"
   }
 }

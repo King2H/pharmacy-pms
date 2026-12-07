@@ -54,6 +54,16 @@ The owner (King2H) owns the architecture, project decisions, code review and rel
   New tables are readable and writable by `pms_app` by default; append-only tables revoke UPDATE and DELETE in their migration.
 - `date` columns arrive as `'YYYY-MM-DD'` strings, `numeric` as decimal strings. Never convert them to floats.
 
+## Shared primitives (`packages/shared`, 100% test coverage enforced)
+
+- **`Money`**: exact ETB arithmetic on decimal strings (4 decimals inside, round to 2 for documents with `round()`).
+  Never `parseFloat`, `Number()` or `Math.round` on an amount. Rounding is half away from zero; `allocate()` splits
+  an amount so the parts add up exactly; `format('am' | 'en')` for display.
+- **Quantities**: whole base units only (`assertQuantity`, `toBaseUnits`, `formatQuantity` for "3 Box + 4 Strip + 2 Tablet").
+- **Dates**: Gregorian `'YYYY-MM-DD'` strings (`dates.ts`), never a JS `Date` for a calendar day. `businessDate()` gives
+  the day in Africa/Addis_Ababa; `expiryFromMonthYear()` for "EXP 03/2027". Ethiopian dates (`ethiopianDate.ts`) are
+  for display, entry and fiscal years only; they are converted, never stored.
+
 ## Rules that must never be broken (ADR-0004)
 
 - Stock is integer base units. Only the `inventory` module writes stock tables.
