@@ -22,6 +22,9 @@ npm run test:web     # web component tests (jsdom)
 npm run build        # API bundle (apps/api/dist) and web build (apps/web/dist)
 ```
 
+CI (`.github/workflows/ci.yml`) runs the same checks on every pull request to `main`: *Lint, typecheck, audit*,
+*Web tests and build*, *API tests (PostgreSQL 18)*. All three are required before merging. Run them locally first.
+
 ## Collaboration rules (the repository owner decides; follow these exactly)
 
 The owner (King2H) owns the architecture, project decisions, code review and release management. Claude is the implementer.
