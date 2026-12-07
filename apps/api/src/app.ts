@@ -7,6 +7,7 @@ import { silentLogger } from './lib/log.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
 import { requestLog } from './middleware/requestLog.js';
+import { organizationRoutes } from './modules/organization/organization.routes.js';
 import { systemRoutes } from './modules/system/system.routes.js';
 import { buildOpenApiDocument } from './openapi/document.js';
 
@@ -34,6 +35,7 @@ export function createApp({ db, log = silentLogger }: AppDependencies): Express 
     res.json(openApiDocument);
   });
   api.use(systemRoutes(db));
+  api.use(organizationRoutes(db));
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

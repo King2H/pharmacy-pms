@@ -1,0 +1,86 @@
+import type { BranchInput, LocationKind, OrganizationInput } from '@pms/shared';
+import type { Queryable } from '../../db/tx.js';
+import type { NewLocation } from './organization.policy.js';
+
+export interface BranchRow {
+  id: string;
+  code: string;
+  timeZone: string;
+}
+
+export interface LocationRow {
+  id: string;
+  nameEn: string;
+  kind: LocationKind;
+  isDefault: boolean;
+}
+
+export async function organizationExists(db: Queryable): Promise<boolean> {
+  const row = await db.selectFrom('organization').select('id').executeTakeFirst();
+  return row !== undefined;
+}
+
+/** Inserts the installation's one organization; null if it already has one (also when another setup won a race). */
+export async function insertOrganization(db: Queryable, input: OrganizationInput): Promise<string | null> {
+  const row = await db
+    .insertInto('organization')
+    .values({
+      name_en: input.nameEn,
+      name_am: input.nameAm,
+      tin: input.tin ?? null,
+      vat_registered: input.vatRegistered,
+      licence_no: input.licenceNo ?? null,
+      licence_type: input.licenceType,
+      licence_expiry: input.licenceExpiry ?? null,
+      phone: input.phone ?? null,
+      address: input.address ?? null,
+    })
+    .onConflict((oc) => oc.column('singleton').doNothing())
+    .returning('id')
+    .executeTakeFirst();
+  return row?.id ?? null;
+}
+
+export async function insertBranch(db: Queryable, input: BranchInput): Promise<BranchRow> {
+  return db
+    .insertInto('branch')
+    .values({
+      code: input.code,
+      name_en: input.nameEn,
+      name_am: input.nameAm,
+      phone: input.phone ?? null,
+      address: input.address ?? null,
+      time_zone: input.timeZone,
+    })
+    .returning(['id', 'code', 'time_zone as timeZone'])
+    .executeTakeFirstOrThrow();
+}
+
+export async function insertLocations(
+  db: Queryable,
+  branchId: string,
+  locations: readonly NewLocation[],
+): Promise<LocationRow[]> {
+  const rows = await db
+    .insertInto('location')
+    .values(
+      locations.map((l) => ({
+        branch_id: branchId,
+        name_en: l.nameEn,
+        name_am: l.nameAm,
+        kind: l.kind,
+        is_default: l.isDefault,
+      })),
+    )
+    .returning(['id', 'name_en as nameEn', 'kind', 'is_default as isDefault'])
+    .execute();
+  return rows.map((r) => ({ ...r, kind: r.kind as LocationKind }));
+}
+
+export async function findBranch(db: Queryable, branchId: string): Promise<BranchRow | undefined> {
+  return db
+    .selectFrom('branch')
+    .select(['id', 'code', 'time_zone as timeZone'])
+    .where('id', '=', branchId)
+    .executeTakeFirst();
+}

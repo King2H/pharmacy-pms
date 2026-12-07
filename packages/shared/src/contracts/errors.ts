@@ -9,6 +9,7 @@ export const ERROR_CODES = {
   VALIDATION_FAILED: { status: 400, description: 'The request does not match its schema; see `details.issues`.' },
   MALFORMED_JSON: { status: 400, description: 'The request body is not valid JSON.' },
   NOT_FOUND: { status: 404, description: 'No such address, or no such record.' },
+  ALREADY_SET_UP: { status: 409, description: 'This installation already has its organization; setup runs once.' },
   PAYLOAD_TOO_LARGE: { status: 413, description: 'The request body is larger than the API accepts (1 MB).' },
   INTERNAL_ERROR: {
     status: 500,

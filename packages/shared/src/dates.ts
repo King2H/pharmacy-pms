@@ -105,6 +105,17 @@ export function expiryFromMonthYear(year: number, month: number): string {
   return toIsoDate({ year, month, day: gregorianMonthLength(year, month) });
 }
 
+/** Whether `name` is a time zone this runtime knows ("Africa/Addis_Ababa"). */
+export function isTimeZone(name: string): boolean {
+  if (!name.includes('/') && name !== 'UTC') return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The calendar date of an instant in a time zone: the business date of a sale made at that moment. */
 export function businessDate(instant: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
   if (Number.isNaN(instant.getTime())) throw new DateError('Not a valid moment in time');
