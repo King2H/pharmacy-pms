@@ -54,8 +54,6 @@ jobs:
     name: API tests (PostgreSQL 18)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The database is in place from the start so the check name never changes;
-    # the API tests use it from #14 (migrations, roles, test database) on.
     services:
       postgres:
         image: postgres:18-alpine
@@ -70,6 +68,11 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    env:
+      # The owner migrates and creates the test database; the API and the tests
+      # work as their own user, pms_api (ADR-0002). Test-only values.
+      MIGRATION_DATABASE_URL: postgres://pms:pms@localhost:5433/pms
+      DATABASE_URL: postgres://pms_api:pms_api@localhost:5433/pms
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,5 +80,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Migrate and create the API's user
+        run: npm run migrate && npm run db:app-role
+      - name: Generated database types are up to date
+        run: |
+          npm run db:types
+          git diff --exit-code -- apps/api/src/db/types.generated.ts \
+            || { echo "::error::Run npm run db:types after changing migrations, and commit the result."; exit 1; }
       - name: Shared and API tests
         run: npm test
