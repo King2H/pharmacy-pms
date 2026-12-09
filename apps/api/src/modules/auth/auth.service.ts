@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { effectivePermissions } from '@pms/shared';
 import type {
   ChangePasswordRequest,
+  PermissionCode,
   LoginRequest,
   SessionResponse,
   SetPinRequest,
@@ -10,6 +12,7 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError, ValidationError } from '../../lib/errors.js';
 import { hashSecret, UNKNOWN_USER_HASH, verifySecret } from '../../lib/password.js';
+import { findGrantedPermissions } from '../access/access.repository.js';
 import { readSetting } from '../settings/settings.service.js';
 import { ACCOUNT_LOCKOUT, chooseBranch, sessionState } from './auth.policy.js';
 import {
@@ -46,6 +49,10 @@ export interface SessionContext {
   csrfToken: string;
   user: Omit<SessionRow['user'], 'isActive'>;
   branch: BranchSummary;
+  /** Every permission the user's active roles grant, before the qualification check. */
+  granted: string[];
+  /** What the user may actually do: `granted` less clinical permissions their qualification does not allow. */
+  permissions: PermissionCode[];
   locked: boolean;
   expiresAt: Date;
 }
@@ -64,6 +71,7 @@ export function describeSession(context: SessionContext): SessionResponse {
   return {
     user: { ...user, mustChangePassword },
     branch: context.branch,
+    permissions: context.permissions,
     csrfToken: context.csrfToken,
     locked: context.locked,
     expiresAt: context.expiresAt.toISOString(),
@@ -83,7 +91,7 @@ function refuseWhileLimited(limiter: AttemptLimiter, client: ClientInfo): void {
  * Checks a password or PIN, counting failures against the account (lockout) and the computer (rate limit).
  * An unknown username is checked against a hash nobody knows, so it takes as long and fails the same way.
  */
-async function checkSecret(
+export async function checkSecret(
   db: Queryable,
   limiter: AttemptLimiter,
   client: ClientInfo,
@@ -205,11 +213,14 @@ export async function resolveSession(db: Queryable, limits: AuthLimits, token: s
     throw new AppError('SESSION_EXPIRED', 'The session timed out; sign in again');
   }
   const { id, username, fullName, qualification, language, calendar, hasPin, mustChangePassword } = row.user;
+  const granted = await findGrantedPermissions(db, id);
   return {
     sessionId: row.id,
     csrfToken: row.csrfToken,
     user: { id, username, fullName, qualification, language, calendar, hasPin, mustChangePassword },
     branch: row.branch,
+    granted,
+    permissions: effectivePermissions(granted, qualification),
     locked: state === 'locked',
     expiresAt: row.expiresAt,
   };

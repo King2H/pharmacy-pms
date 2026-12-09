@@ -1,4 +1,12 @@
-import type { SettingKey, SettingValue, SettingValues } from '@pms/shared';
+import {
+  isSettingKey,
+  SETTING_KEYS,
+  SETTINGS,
+  type SettingKey,
+  type SettingsResponse,
+  type SettingValue,
+  type SettingValues,
+} from '@pms/shared';
 import type { Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { findBranch } from '../organization/organization.repository.js';
@@ -48,4 +56,22 @@ export async function clearSetting(
   await assertBranch(db, input.branchId);
   await deleteSetting(db, key, input.branchId);
   return readSettings(db, input.branchId);
+}
+
+/** Use case: what applies at a branch, each level's own values, and what each key means (`GET /settings`). */
+export async function describeSettings(db: Queryable, branchId: string): Promise<SettingsResponse> {
+  const rows = (await findSettingRows(db, branchId)).filter((row) => isSettingKey(row.key));
+  const own = (branch: string | null) =>
+    Object.fromEntries(rows.filter((row) => row.branchId === branch).map((row) => [row.key, row.value]));
+  return {
+    effective: resolveSettings(rows, branchId),
+    organization: own(null),
+    branch: own(branchId),
+    definitions: SETTING_KEYS.map((key) => ({
+      key,
+      description: SETTINGS[key].description,
+      default: SETTINGS[key].default,
+      branchOverride: SETTINGS[key].branchOverride,
+    })),
+  };
 }

@@ -45,8 +45,9 @@ describe('OpenAPI document', () => {
   });
 
   it('answers UNAUTHENTICATED without a session on every endpoint that needs one', async () => {
-    for (const op of operations.filter((o) => o.auth && !o.path.includes('{'))) {
-      const res = await request(app)[op.method](`/api/v1${op.path}`).send({});
+    for (const op of operations.filter((o) => o.auth)) {
+      const path = op.path.replace('{id}', '0190a1b2-0000-7000-8000-000000000000').replace('{key}', 'pos.counter_mode');
+      const res = await request(app)[op.method](`/api/v1${path}`).send({});
       expect({ op: op.operationId, code: res.body.error?.code }).toEqual({
         op: op.operationId,
         code: 'UNAUTHENTICATED',

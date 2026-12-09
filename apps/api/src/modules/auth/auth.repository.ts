@@ -176,7 +176,7 @@ export async function touchSession(db: Queryable, sessionId: string): Promise<vo
     .execute();
 }
 
-export type EndReason = 'logout' | 'switched' | 'expired' | 'password_changed' | 'deactivated';
+export type EndReason = 'logout' | 'switched' | 'expired' | 'password_changed' | 'deactivated' | 'access_changed';
 
 export async function endSession(db: Queryable, sessionId: string, reason: EndReason): Promise<void> {
   await db
@@ -222,4 +222,23 @@ export async function updatePassword(db: Queryable, userId: string, passwordHash
 
 export async function updatePin(db: Queryable, userId: string, pinHash: string): Promise<void> {
   await db.updateTable('app_user').set({ pin_hash: pinHash }).where('id', '=', userId).execute();
+}
+
+/**
+ * Ends a user's open sessions after an administrator changed their access: all of them, or with
+ * `keepBranchIds` only those at a branch not in the list.
+ */
+export async function endSessionsOfUser(
+  db: Queryable,
+  userId: string,
+  reason: EndReason,
+  keepBranchIds?: readonly string[],
+): Promise<void> {
+  let query = db
+    .updateTable('session')
+    .set({ ended_at: sql`now()`, ended_reason: reason })
+    .where('user_id', '=', userId)
+    .where('ended_at', 'is', null);
+  if (keepBranchIds && keepBranchIds.length > 0) query = query.where('branch_id', 'not in', keepBranchIds);
+  await query.execute();
 }

@@ -33,6 +33,13 @@ session's `csrfToken` (from the login answer or `GET /auth/session`). Without a 
 after a timeout: `SESSION_EXPIRED` (sign in again); after the idle lock time: `SESSION_LOCKED` (unlock with a
 PIN). `ACCOUNT_LOCKED` and `TOO_MANY_ATTEMPTS` carry `details.retryAfterSeconds` and a `Retry-After` header.
 
+## Permissions (#19)
+
+Endpoints that need a permission answer `FORBIDDEN` without it, with `details.permission` naming the code
+(`packages/shared/src/permissions.ts`). Clinical permissions also need a qualification: a user granted
+`rx.dispense` who is not registered as a pharmacist gets `QUALIFICATION_REQUIRED`. The permission each endpoint
+needs is in the OpenAPI document (`x-permission`).
+
 ## Codes
 
 | Status | Code | Meaning |
@@ -45,9 +52,14 @@ PIN). `ACCOUNT_LOCKED` and `TOO_MANY_ATTEMPTS` carry `details.retryAfterSeconds`
 | 403 | `CSRF_FAILED` | A POST, PUT, PATCH or DELETE without the session's `X-CSRF-Token` header. |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | The password must be changed (`POST /auth/password`) before anything else. |
 | 403 | `NO_BRANCH_ACCESS` | The user does not work in that branch, or must name one (`branchCode`). |
+| 403 | `FORBIDDEN` | The user lacks the permission (`details.permission`) for this action. |
+| 403 | `QUALIFICATION_REQUIRED` | A clinical action that needs a professional qualification the user does not have (`details.permission`). |
+| 403 | `APPROVAL_FAILED` | The approval was refused: wrong credentials, the requester approving themselves, or an approver without the permission (`details.reason`). |
 | 404 | `NOT_FOUND` | No such address, or no such record. |
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB). |
+| 409 | `ALREADY_EXISTS` | A record with that username or code already exists (`details.field`). |
+| 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |
 | 423 | `ACCOUNT_LOCKED` | Too many wrong passwords or PINs: the account is locked for a while (`details.retryAfterSeconds`). |
 | 429 | `TOO_MANY_ATTEMPTS` | Too many failed sign-ins from this computer: wait (`details.retryAfterSeconds`). |
