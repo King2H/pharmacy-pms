@@ -8,7 +8,7 @@ import type { PermissionCode } from '@pms/shared';
 export interface PageRule {
   path: string;
   /** Key in the `nav` texts. */
-  label: 'home' | 'products' | 'generics' | 'reference' | 'users' | 'roles' | 'settings' | 'audit';
+  label: 'home' | 'products' | 'generics' | 'reference' | 'markupCaps' | 'users' | 'roles' | 'settings' | 'audit';
   permission?: PermissionCode;
   /** false: a page reached from another (a form), not listed in the sidebar. */
   inMenu?: false;
@@ -22,6 +22,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/products/:id/labels', label: 'products', permission: 'catalog.manage', inMenu: false },
   { path: '/generics', label: 'generics', permission: 'catalog.manage' },
   { path: '/reference', label: 'reference', permission: 'catalog.manage' },
+  { path: '/markup-caps', label: 'markupCaps', permission: 'prices.change' },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },

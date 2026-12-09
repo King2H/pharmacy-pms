@@ -7,6 +7,7 @@ import { SettingsPage } from '../features/admin/SettingsPage.js';
 import { UsersPage } from '../features/admin/UsersPage.js';
 import { GenericsPage } from '../features/catalogue/GenericsPage.js';
 import { ProductFormPage } from '../features/catalogue/ProductFormPage.js';
+import { MarkupCapsPage } from '../features/pricing/MarkupCapsPage.js';
 import { LabelsPage } from '../features/catalogue/LabelsPage.js';
 import { ProductPage } from '../features/catalogue/ProductPage.js';
 import { ProductsPage } from '../features/catalogue/ProductsPage.js';
@@ -85,6 +86,7 @@ export const routes: RouteObject[] = [
         ],
       },
       guarded('/generics', <GenericsPage />),
+      guarded('/markup-caps', <MarkupCapsPage />),
       {
         path: 'reference',
         children: [

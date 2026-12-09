@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { useSignedIn } from '../auth/queries.js';
 import { localName, strengthOf } from './labels.js';
-import { useProduct } from './queries.js';
-import { UnitsSection } from './UnitsSection.js';
+import { PricesSection } from '../pricing/PricesSection.js';
+import { StockLevelSection } from '../inventory/StockLevelSection.js';
+import { useProduct, useUnits } from './queries.js';
+import { unitName, UnitsSection } from './UnitsSection.js';
 
 /** One product, as everyone sees it; catalogue managers can edit it from here. */
 export function ProductPage() {
@@ -12,6 +14,8 @@ export function ProductPage() {
   const { id = '' } = useParams();
   const { permissions } = useSignedIn();
   const product = useProduct(id);
+  const units = useUnits(id);
+  const base = units.data?.find((unit) => unit.factor === 1);
   return (
     <section aria-labelledby="page-title">
       <p>
@@ -50,6 +54,19 @@ export function ProductPage() {
                   </Link>
                 )}
               </div>
+              <nav aria-label={t('products.sections')}>
+                <ul className="section-links">
+                  <li>
+                    <a href="#units-title">{t('units.title')}</a>
+                  </li>
+                  <li>
+                    <a href="#prices-title">{t('prices.title')}</a>
+                  </li>
+                  <li>
+                    <a href="#stock-level-title">{t('stockLevel.short')}</a>
+                  </li>
+                </ul>
+              </nav>
               <dl className="details">
                 {rows.map(([label, value]) => (
                   <div key={label}>
@@ -59,6 +76,12 @@ export function ProductPage() {
                 ))}
               </dl>
               <UnitsSection productId={p.id} canManage={permissions.includes('catalog.manage')} />
+              <PricesSection productId={p.id} canChange={permissions.includes('prices.change')} />
+              <StockLevelSection
+                productId={p.id}
+                baseUnit={base ? unitName(base, i18n.language) : null}
+                canManage={permissions.includes('catalog.manage')}
+              />
             </>
           );
         }}

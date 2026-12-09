@@ -105,6 +105,14 @@ export interface Branch {
   updated_at: Generated<Timestamp>;
 }
 
+export interface CategoryMarkupCap {
+  category_id: string;
+  created_at: Generated<Timestamp>;
+  max_markup_percent: Numeric;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Country {
   code: string;
   created_at: Generated<Timestamp>;
@@ -242,6 +250,17 @@ export interface ProductCategory {
   updated_by: string | null;
 }
 
+export interface ProductPrice {
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  effective_from: Timestamp;
+  id: Generated<string>;
+  price: Numeric;
+  product_unit_id: string;
+}
+
 export interface ProductUnit {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -298,6 +317,17 @@ export interface Setting {
   value: Json;
 }
 
+export interface StockLevel {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  min_stock: number;
+  product_id: string;
+  reorder_level: number;
+  reorder_qty: number | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface StorageCondition {
   code: string;
   created_at: Generated<Timestamp>;
@@ -341,6 +371,7 @@ export interface DB {
   audit_event: AuditEvent;
   audit_head: AuditHead;
   branch: Branch;
+  category_markup_cap: CategoryMarkupCap;
   country: Country;
   document_sequence: DocumentSequence;
   dosage_form: DosageForm;
@@ -352,11 +383,13 @@ export interface DB {
   product: Product;
   product_barcode: ProductBarcode;
   product_category: ProductCategory;
+  product_price: ProductPrice;
   product_unit: ProductUnit;
   role: Role;
   role_permission: RolePermission;
   session: Session;
   setting: Setting;
+  stock_level: StockLevel;
   storage_condition: StorageCondition;
   therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
