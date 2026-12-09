@@ -174,4 +174,57 @@ describe('Locked and new-password sessions', () => {
     await user.keyboard('{Enter}');
     await screen.findByRole('heading', { name: 'Home' });
   });
+
+  it('says under the field when the new password is the same as the current one, without asking the server', async () => {
+    const calls = fakeApi(on('GET', '/auth/session', ok(session({ user: { mustChangePassword: true } }))));
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Current password'), 'the same password');
+    await user.type(screen.getByLabelText('New password'), 'the same password');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Choose a password different from the current one.')).toBeInTheDocument();
+    expect(screen.getByLabelText('New password')).toHaveAttribute('aria-invalid', 'true');
+    expect(calls.some((c) => c.path === '/auth/password')).toBe(false);
+  });
+
+  it("shows the server's objection to the new password under that field", async () => {
+    fakeApi(
+      on('GET', '/auth/session', ok(session({ user: { mustChangePassword: true } }))),
+      on(
+        'POST',
+        '/auth/password',
+        fail(400, 'VALIDATION_FAILED', {
+          issues: [{ path: ['body', 'newPassword'], message: 'Choose a password different', code: 'custom' }],
+        }),
+      ),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Current password'), 'one-time-pass');
+    await user.type(screen.getByLabelText('New password'), 'a much longer password');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Choose a password different from the current one.')).toBeInTheDocument();
+    expect(screen.getByLabelText('New password')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText('Check the highlighted fields.')).not.toBeInTheDocument();
+  });
+
+  it('marks the current password as wrong when the server says so', async () => {
+    fakeApi(
+      on('GET', '/auth/session', ok(session({ user: { mustChangePassword: true } }))),
+      on(
+        'POST',
+        '/auth/password',
+        fail(400, 'VALIDATION_FAILED', {
+          issues: [{ path: ['body', 'currentPassword'], message: 'Wrong password', code: 'custom' }],
+        }),
+      ),
+    );
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Current password'), 'not it');
+    await user.type(screen.getByLabelText('New password'), 'a much longer password');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('The password is wrong.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Current password')).toHaveAttribute('aria-invalid', 'true');
+  });
 });
