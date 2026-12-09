@@ -43,6 +43,23 @@ describe('the API log', () => {
     });
   });
 
+  it('blanks sign-in secrets, including header names with a dash', () => {
+    const { log, lines } = capture();
+    log.info(
+      {
+        newPassword: 'n',
+        session: { csrfToken: 'c', passwordHash: '$argon2id$x' },
+        res: { headers: { 'set-cookie': 'pms_session=abc', 'x-csrf-token': 'c' } },
+      },
+      'x',
+    );
+    expect(lines[0]).toMatchObject({
+      newPassword: '[redacted]',
+      session: { csrfToken: '[redacted]', passwordHash: '[redacted]' },
+      res: { headers: { 'set-cookie': '[redacted]', 'x-csrf-token': '[redacted]' } },
+    });
+  });
+
   it('respects the level', () => {
     const lines: unknown[] = [];
     const log = createLogger({ level: 'warn' }, { write: (line: string) => void lines.push(line) });

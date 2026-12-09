@@ -3,21 +3,34 @@ import helmet from 'helmet';
 import { API_BASE_PATH, type HealthResponse } from '@pms/shared';
 import type { Logger } from 'pino';
 import type { Queryable } from './db/tx.js';
+import { AttemptLimiter } from './lib/attemptLimiter.js';
 import { silentLogger } from './lib/log.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
 import { requestLog } from './middleware/requestLog.js';
+import { CLIENT_LIMIT } from './modules/auth/auth.policy.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
+import type { AuthLimits } from './modules/auth/auth.service.js';
 import { organizationRoutes } from './modules/organization/organization.routes.js';
 import { systemRoutes } from './modules/system/system.routes.js';
 import { buildOpenApiDocument } from './openapi/document.js';
 
+export interface AuthOptions extends AuthLimits {
+  cookieSecure: boolean;
+  /** Failed sign-ins per computer; tests pass their own to control it. */
+  limiter?: AttemptLimiter;
+}
+
+export const DEFAULT_AUTH: AuthOptions = { idleTimeoutMinutes: 480, absoluteTimeoutHours: 12, cookieSecure: true };
+
 export interface AppDependencies {
   db: Queryable;
   log?: Logger;
+  auth?: AuthOptions;
 }
 
 /** Builds the Express application. Kept apart from `server.ts` so tests use it without opening a port. */
-export function createApp({ db, log = silentLogger }: AppDependencies): Express {
+export function createApp({ db, log = silentLogger, auth = DEFAULT_AUTH }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestId);
@@ -36,6 +49,14 @@ export function createApp({ db, log = silentLogger }: AppDependencies): Express 
   });
   api.use(systemRoutes(db));
   api.use(organizationRoutes(db));
+  api.use(
+    authRoutes({
+      db,
+      limits: { idleTimeoutMinutes: auth.idleTimeoutMinutes, absoluteTimeoutHours: auth.absoluteTimeoutHours },
+      limiter: auth.limiter ?? new AttemptLimiter(CLIENT_LIMIT),
+      cookieSecure: auth.cookieSecure,
+    }),
+  );
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

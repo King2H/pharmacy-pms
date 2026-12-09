@@ -1,0 +1,77 @@
+import {
+  ChangePasswordRequestSchema,
+  LoginRequestSchema,
+  SetPinRequestSchema,
+  SwitchUserRequestSchema,
+} from '@pms/shared';
+import type { CookieOptions, Request, Response } from 'express';
+import type { Queryable } from '../../db/tx.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
+import { SESSION_COOKIE, signedIn } from '../../middleware/session.js';
+import { valid } from '../../middleware/validate.js';
+import {
+  changePassword,
+  describeSession,
+  login,
+  logout,
+  setPin,
+  switchUser,
+  type AuthLimits,
+  type ClientInfo,
+  type OpenedSession,
+} from './auth.service.js';
+
+export interface AuthDependencies {
+  db: Queryable;
+  limits: AuthLimits;
+  limiter: AttemptLimiter;
+  cookieSecure: boolean;
+}
+
+export const loginSchemas = { body: LoginRequestSchema };
+export const switchSchemas = { body: SwitchUserRequestSchema };
+export const passwordSchemas = { body: ChangePasswordRequestSchema };
+export const pinSchemas = { body: SetPinRequestSchema };
+
+export function authController({ db, limits, limiter, cookieSecure }: AuthDependencies) {
+  const cookie: CookieOptions = { httpOnly: true, secure: cookieSecure, sameSite: 'strict', path: '/api' };
+  const client = (req: Request): ClientInfo => ({ ip: req.ip, userAgent: req.get('user-agent') });
+
+  // Session answers carry the CSRF token: never cached by the browser or a proxy.
+  const answerSession = (res: Response, { token, session }: OpenedSession) => {
+    res.cookie(SESSION_COOKIE, token, { ...cookie, maxAge: limits.absoluteTimeoutHours * 3_600_000 });
+    res.set('Cache-Control', 'no-store').json(session);
+  };
+
+  return {
+    async login(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, loginSchemas);
+      answerSession(res, await login(db, limits, limiter, body, client(req)));
+    },
+
+    async switchUser(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, switchSchemas);
+      answerSession(res, await switchUser(db, limits, limiter, signedIn(req), body, client(req)));
+    },
+
+    async logout(req: Request, res: Response): Promise<void> {
+      await logout(db, signedIn(req));
+      res.clearCookie(SESSION_COOKIE, cookie).status(204).end();
+    },
+
+    session(req: Request, res: Response): void {
+      res.set('Cache-Control', 'no-store').json(describeSession(signedIn(req)));
+    },
+
+    async changePassword(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, passwordSchemas);
+      res.set('Cache-Control', 'no-store').json(await changePassword(db, signedIn(req), body));
+    },
+
+    async setPin(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, pinSchemas);
+      await setPin(db, signedIn(req), body);
+      res.status(204).end();
+    },
+  };
+}

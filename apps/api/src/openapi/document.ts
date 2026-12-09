@@ -74,6 +74,8 @@ function operationObject(op: ApiOperation) {
           },
         }
       : {}),
+    // Public operations override the document's default (signed in) with no requirement at all.
+    security: !op.auth ? [] : op.method === 'get' ? [{ sessionCookie: [] }] : [{ sessionCookie: [], csrfToken: [] }],
     responses,
   };
 }
@@ -99,6 +101,23 @@ export function buildOpenApiDocument(operations: ApiOperation[] = allOperations)
     },
     servers: [{ url: '/api/v1' }],
     paths,
-    components: { schemas: Object.fromEntries(Object.entries(components).sort()) },
+    security: [{ sessionCookie: [] }],
+    components: {
+      schemas: Object.fromEntries(Object.entries(components).sort()),
+      securitySchemes: {
+        sessionCookie: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'pms_session',
+          description: 'Set by POST /auth/login; HTTP-only, SameSite=Strict.',
+        },
+        csrfToken: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'X-CSRF-Token',
+          description: 'The csrfToken of the session; required on POST, PUT, PATCH and DELETE.',
+        },
+      },
+    },
   };
 }

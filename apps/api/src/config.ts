@@ -13,6 +13,18 @@ const ConfigSchema = z.object({
   /** When set, logs are also written to daily files here, keeping LOG_KEEP_DAYS of them. */
   LOG_DIR: z.string().min(1).optional(),
   LOG_KEEP_DAYS: z.coerce.number().int().min(1).max(366).default(30),
+  /** A session ends after this many minutes without a request (the idle lock comes earlier: a setting). */
+  SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(1440).default(480),
+  /** A session ends this many hours after sign-in, however active. */
+  SESSION_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(72).default(12),
+  /**
+   * Send the session cookie only over HTTPS. Keep it true: browsers treat http://localhost as secure, so
+   * development works; set false only to test from another computer before HTTPS is set up (#22).
+   */
+  SESSION_COOKIE_SECURE: z
+    .enum(['true', 'false'], { error: 'must be true or false' })
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

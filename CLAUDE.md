@@ -19,6 +19,7 @@ docker compose up -d postgres   # PostgreSQL 18 only (host port 5433)
 npm run migrate      # apply migrations, as the owner (MIGRATION_DATABASE_URL)
 npm run db:app-role  # create the API's user (DATABASE_URL) as a member of pms_app, after migrating
 npm run setup -- f.json  # set up a fresh installation: organization, first branch, default locations (docs/setup.example.json)
+npm run create-admin -- admin "Full Name"  # the first user, after setup; prints a one-time password
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
 npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)
 npm run dev:api      # API on :3000 (GET /api/v1/health)
@@ -66,6 +67,17 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   (a test compares them). Never `res.status(...).json(...)` for an error.
 - Settings are read once by `loadConfig()` (`apps/api/src/config.ts`); add new ones to its schema and `.env.example`.
 - Log through the injected pino logger; never `console.log` in the API. Secrets and patient contacts are redacted.
+
+## Authentication (#18, ADR-0009)
+
+- Every endpoint needs a session unless its `operations.ts` entry says `auth: false`. Mount new routes behind
+  `sessionGuard(db, limits)()` (see `modules/auth/auth.routes.ts`); read the session with `signedIn(req)`, never
+  from the request body. The guard also enforces CSRF (`X-CSRF-Token` on unsafe methods), the idle lock and the
+  forced password change.
+- Passwords and PINs: only `hashSecret`/`verifySecret` (`lib/password.ts`, Argon2id). Never log or return them;
+  the logger blanks password, PIN, token and cookie fields.
+- Sign-in failures always answer `INVALID_CREDENTIALS`, never which part was wrong.
+- Tests sign in through the API (`auth.test.ts` shows the helpers); `resetBusinessData` empties users and sessions.
 
 ## Database rules (ADR-0002)
 

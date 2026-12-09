@@ -1,4 +1,5 @@
 export * from './api.js';
+export * from './contracts/auth.js';
 export * from './contracts/errors.js';
 export * from './contracts/organization.js';
 export * from './contracts/system.js';

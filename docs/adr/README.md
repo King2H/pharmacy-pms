@@ -10,6 +10,7 @@
 | [0006](0006-receipts-adapter-and-configurable-tax.md) | Receipts behind an adapter; configurable tax |
 | [0007](0007-counter-dispensing-and-return-rules.md) | Counter, dispensing and return rules |
 | [0008](0008-localization-amharic-calendars-etb.md) | Localization: Amharic default, two calendars, ETB |
+| [0009](0009-authentication-sessions-argon2id.md) | Authentication: server-side sessions, built-in Argon2id, PIN switch (*Proposed*) |
 
 Open: **D11**, the pilot pharmacy and the pharmacist and tax adviser who validate regulatory items R2–R12
 (Phase 1 §3.3). Needed before milestone M5 (controlled medicines) and before go-live (fiscal receipts, ADR-0006).

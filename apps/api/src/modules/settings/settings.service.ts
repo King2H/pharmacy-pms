@@ -27,15 +27,15 @@ async function assertBranch(db: Queryable, branchId: string | null): Promise<voi
 
 /**
  * Use case: change a setting for the organization (`branchId` null) or for one branch. The value is checked
- * against the key's schema first; nothing is stored if it fails. Answers the settings now in force there.
+ * against the key's schema first; nothing is stored if it fails. `actorId`: the signed-in user making the change. Answers the settings now in force there.
  */
 export async function writeSetting(
   db: Queryable,
-  input: { key: string; value: unknown; branchId: string | null },
+  input: { key: string; value: unknown; branchId: string | null; actorId?: string | null },
 ): Promise<SettingValues> {
   const checked = checkSettingWrite(input.key, input.value, input.branchId);
   await assertBranch(db, input.branchId);
-  await upsertSetting(db, { key: checked.key, branchId: input.branchId, value: checked.value });
+  await upsertSetting(db, { key: checked.key, branchId: input.branchId, value: checked.value }, input.actorId ?? null);
   return readSettings(db, input.branchId);
 }
 

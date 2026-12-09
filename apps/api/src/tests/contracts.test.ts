@@ -39,7 +39,18 @@ describe('OpenAPI document', () => {
   it('describes only addresses the API answers', async () => {
     for (const op of operations.filter((o) => o.method === 'get' && !o.path.includes('{'))) {
       const res = await request(app).get(`/api/v1${op.path}`);
-      expect({ path: op.path, status: res.status }).toEqual({ path: op.path, status: 200 });
+      const expected = op.auth ? 401 : 200;
+      expect({ path: op.path, status: res.status }).toEqual({ path: op.path, status: expected });
+    }
+  });
+
+  it('answers UNAUTHENTICATED without a session on every endpoint that needs one', async () => {
+    for (const op of operations.filter((o) => o.auth && !o.path.includes('{'))) {
+      const res = await request(app)[op.method](`/api/v1${op.path}`).send({});
+      expect({ op: op.operationId, code: res.body.error?.code }).toEqual({
+        op: op.operationId,
+        code: 'UNAUTHENTICATED',
+      });
     }
   });
 });
