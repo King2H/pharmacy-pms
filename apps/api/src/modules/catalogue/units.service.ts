@@ -7,7 +7,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import {
   barcodeExists,
   deleteBarcode,

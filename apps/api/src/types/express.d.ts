@@ -1,5 +1,5 @@
 import 'express';
-import type { SessionContext } from '../modules/auth/auth.service.js';
+import type { SessionContext } from '../modules/auth/index.js';
 
 declare global {
   namespace Express {

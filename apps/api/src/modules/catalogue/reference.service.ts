@@ -8,7 +8,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { entryCodeExists, findEntries, findEntry, insertEntry, updateEntry } from './reference.repository.js';
 
 /** Use case: every entry of one list, active or not, by English name. */

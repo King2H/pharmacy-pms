@@ -13,9 +13,9 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError, ValidationError } from '../../lib/errors.js';
 import { hashSecret, UNKNOWN_USER_HASH, verifySecret } from '../../lib/password.js';
-import { findGrantedPermissions } from '../access/access.repository.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
-import { readSetting } from '../settings/settings.service.js';
+import { findGrantedPermissions } from '../access/index.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { readSetting } from '../settings/index.js';
 import { ACCOUNT_LOCKOUT, chooseBranch, sessionState } from './auth.policy.js';
 import {
   endOtherSessions,

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSignedIn } from '../features/auth/queries.js';
+import { useSignedIn } from '../features/auth/index.js';
 import { canOpen, pageAt } from './navigation.js';
 
 /** Opens the page at `path` only for a user the navigation rule lets in. */

@@ -66,7 +66,11 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 
 - Module boundaries (ADR-0014): `catalogue` owns what a product is, `pricing` what it sells for, `inventory` what a
   branch holds and needs. Dependencies point one way: another module reads catalogue data through catalogue's
-  repository functions; catalogue never imports pricing or inventory.
+  public interface; catalogue never imports pricing or inventory.
+- Public interfaces (ADR-0015): other modules, the app shell and scripts import a module only from its `index.ts`
+  (ESLint `boundaries/public-interface`; tests may reach inside). Allowed dependencies between modules are declared in
+  `apps/api/src/tests/architecture.test.ts` and `apps/web/src/app/architecture.test.ts`, which fail on a new one or a
+  cycle. A downstream feature adds to an upstream page through a slot filled in `apps/web/src/app` (`productSections.tsx`).
 - Imports (#42, `catalogue/productImport.*`): the browser reads the file (CSV in `@pms/shared`, Excel in
   `apps/web/src/lib/xlsx.ts`) into rows of text; the API checks them in `productImport.policy.ts` (dry run, writes
   nothing) and imports all or none in one transaction. New generics and manufacturers are created only if the request

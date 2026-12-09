@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
-import { localName } from '../catalogue/labels.js';
+import { localName } from '../catalogue/index.js';
 import { useMarkupCaps, useSetMarkupCap } from './queries.js';
 
 const PERCENT = /^\d{1,5}(\.\d{1,2})?$/;

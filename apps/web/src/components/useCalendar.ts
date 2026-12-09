@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { SignedInContext } from '../features/auth/queries.js';
+import { SignedInContext } from '../features/auth/index.js';
 import type { CalendarPreference } from '../lib/dates.js';
 
 /** The signed-in user's calendar; Ethiopian before sign-in. */

@@ -3,6 +3,7 @@ import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import moduleBoundaries from './tools/eslint/module-boundaries.js';
 
 export default tseslint.config(
   { ignores: ['**/dist/', '**/coverage/', '**/node_modules/', '**/*.generated.ts'] },
@@ -27,7 +28,12 @@ export default tseslint.config(
   {
     // SQL lives only in repositories and the database layer (ADR-0001, ADR-0002). Types may be imported anywhere.
     files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/**/*.repository.ts', 'apps/api/src/db/**', 'apps/api/src/tests/**', 'apps/api/src/**/*.test.ts'],
+    ignores: [
+      'apps/api/src/**/*.repository.ts',
+      'apps/api/src/db/**',
+      'apps/api/src/tests/**',
+      'apps/api/src/**/*.test.ts',
+    ],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -39,6 +45,13 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Modules depend on each other only through their public interface (ADR-0015). Tests may reach inside.
+    files: ['apps/api/**/*.ts', 'apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', 'apps/api/src/tests/**', 'apps/web/src/tests/**'],
+    plugins: { boundaries: moduleBoundaries },
+    rules: { 'boundaries/public-interface': 'error' },
   },
   prettier,
 );

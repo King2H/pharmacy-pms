@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
 import { today } from '../../lib/dates.js';
-import { useSignedIn } from '../auth/queries.js';
+import { useSignedIn } from '../auth/index.js';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();

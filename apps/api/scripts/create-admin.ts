@@ -2,7 +2,7 @@ import { UsernameSchema } from '@pms/shared';
 import { z } from 'zod';
 import { createDatabase } from '../src/db/database.js';
 import { AppError } from '../src/lib/errors.js';
-import { createFirstAdministrator } from '../src/modules/users/users.service.js';
+import { createFirstAdministrator } from '../src/modules/users/index.js';
 
 // npm run create-admin -- <username> "<Full name>": the installation's first user, after `npm run setup`.
 // Prints a one-time password, once; it must be changed at the first sign-in. Runs as the API's user.

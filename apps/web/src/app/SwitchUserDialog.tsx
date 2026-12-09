@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PinSwitchForm } from '../features/auth/PinSwitchForm.js';
+import { PinSwitchForm } from '../features/auth/index.js';
 
 /** Hands the terminal to another user of the branch. Escape closes it; focus returns to the opener. */
 export function SwitchUserDialog({ onClose }: { onClose: () => void }) {

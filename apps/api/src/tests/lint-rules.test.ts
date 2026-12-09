@@ -38,3 +38,24 @@ describe('SQL only in repositories (ADR-0001)', () => {
     ).toEqual([]);
   });
 });
+
+describe('modules meet only through their public interface (ADR-0015)', () => {
+  const rule = 'boundaries/public-interface';
+
+  it('refuses a deep import into another module, from a module or from outside the modules', async () => {
+    const deep = "import { x } from '../y/y.repository.js';\nexport const z = x;\n";
+    expect(await ruleIds(deep, 'modules/x/x.service.ts')).toContain(rule);
+    expect(await ruleIds("import { x } from './modules/y/y.service.js';\nexport const z = x;\n", 'app.ts')).toContain(
+      rule,
+    );
+  });
+
+  it("allows another module's index and any file of the module itself", async () => {
+    expect(
+      await ruleIds("import { x } from '../y/index.js';\nexport const z = x;\n", 'modules/x/x.service.ts'),
+    ).toEqual([]);
+    expect(
+      await ruleIds("import { x } from './x.repository.js';\nexport const z = x;\n", 'modules/x/x.service.ts'),
+    ).toEqual([]);
+  });
+});

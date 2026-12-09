@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
-import { useSignedIn } from '../auth/queries.js';
+import { useSignedIn } from '../auth/index.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useSetStockLevel, useStockLevel } from './queries.js';
 
