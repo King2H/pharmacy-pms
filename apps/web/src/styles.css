@@ -392,3 +392,58 @@ td.wrap {
   background: var(--surface);
   border-radius: 10px;
 }
+
+.barcodes {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.label-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50mm, 1fr));
+  gap: 2mm;
+  margin-top: 1rem;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2mm;
+  border: 1px dashed var(--muted);
+  break-inside: avoid;
+  background: #fff;
+  color: #000;
+  font-size: 9pt;
+}
+
+.label svg {
+  width: 100%;
+  height: auto;
+}
+
+.label-code {
+  font-family: monospace;
+}
+
+/* Only the labels go to the printer. */
+@media print {
+  .topbar,
+  .sidebar,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  .label {
+    border-color: transparent;
+  }
+}

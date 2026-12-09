@@ -27,6 +27,13 @@ export const AUDIT_ACTIONS = {
   'setting.cleared': { entity: 'setting', description: 'A setting value was removed' },
   'approval.granted': { entity: 'user', description: 'A second user approved an action' },
   'approval.failed': { entity: 'user', description: 'A second-user approval was refused' },
+  'product_unit.created': { entity: 'product_unit', description: 'A unit was added to a product' },
+  'product_unit.updated': {
+    entity: 'product_unit',
+    description: "A product unit's names, sale or purchase flags or activation changed",
+  },
+  'barcode.added': { entity: 'product_unit', description: 'A barcode was added to a product unit' },
+  'barcode.removed': { entity: 'product_unit', description: 'A barcode was removed from a product unit' },
   'reference.created': {
     entity: 'reference',
     description: 'A catalogue reference entry (dosage form, route, category, …) was added',

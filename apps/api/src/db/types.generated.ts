@@ -221,6 +221,15 @@ export interface Product {
   updated_by: string | null;
 }
 
+export interface ProductBarcode {
+  barcode: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  product_unit_id: string;
+  source: string;
+}
+
 export interface ProductCategory {
   code: string;
   created_at: Generated<Timestamp>;
@@ -229,6 +238,21 @@ export interface ProductCategory {
   is_active: Generated<boolean>;
   name_am: string;
   name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface ProductUnit {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  factor: number;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  is_purchasable: Generated<boolean>;
+  is_sellable: Generated<boolean>;
+  name_am: string | null;
+  name_en: string;
+  product_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
 }
@@ -326,7 +350,9 @@ export interface DB {
   organization: Organization;
   permission: Permission;
   product: Product;
+  product_barcode: ProductBarcode;
   product_category: ProductCategory;
+  product_unit: ProductUnit;
   role: Role;
   role_permission: RolePermission;
   session: Session;

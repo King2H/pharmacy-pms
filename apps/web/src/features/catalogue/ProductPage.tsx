@@ -4,6 +4,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { useSignedIn } from '../auth/queries.js';
 import { localName, strengthOf } from './labels.js';
 import { useProduct } from './queries.js';
+import { UnitsSection } from './UnitsSection.js';
 
 /** One product, as everyone sees it; catalogue managers can edit it from here. */
 export function ProductPage() {
@@ -57,6 +58,7 @@ export function ProductPage() {
                   </div>
                 ))}
               </dl>
+              <UnitsSection productId={p.id} canManage={permissions.includes('catalog.manage')} />
             </>
           );
         }}

@@ -1,4 +1,7 @@
 import type {
+  AddBarcodeRequest,
+  CreateProductUnitRequest,
+  UpdateProductUnitRequest,
   CreateGenericRequest,
   CreateProductRequest,
   CreateReferenceEntryRequest,
@@ -18,6 +21,7 @@ export const catalogueKeys = {
   products: () => [...catalogueKeys.all, 'products'] as const,
   productList: (query: Partial<ProductQuery>) => [...catalogueKeys.products(), 'list', query] as const,
   product: (id: string) => [...catalogueKeys.products(), 'one', id] as const,
+  units: (productId: string) => [...catalogueKeys.products(), 'units', productId] as const,
 };
 
 export const useReferenceEntries = (kind: ReferenceKind) =>
@@ -110,4 +114,38 @@ export function useUpdateProduct(id: string) {
     mutationFn: (body: UpdateProductRequest) => catalogueApi.updateProduct(id, body),
     onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.products() }),
   });
+}
+
+export const useUnits = (productId: string) =>
+  useQuery({
+    queryKey: catalogueKeys.units(productId),
+    queryFn: ({ signal }) => catalogueApi.units(productId, signal),
+  });
+
+/** Every change to a product's units or barcodes: each answers the unit, and the list is read again. */
+export function useUnitChanges(productId: string) {
+  const client = useQueryClient();
+  const onSuccess = () => client.invalidateQueries({ queryKey: catalogueKeys.units(productId) });
+  return {
+    create: useMutation({
+      mutationFn: (body: Partial<CreateProductUnitRequest> & { nameEn: string; factor: number }) =>
+        catalogueApi.createUnit(productId, body),
+      onSuccess,
+    }),
+    update: useMutation({
+      mutationFn: ({ unitId, ...body }: UpdateProductUnitRequest & { unitId: string }) =>
+        catalogueApi.updateUnit(productId, unitId, body),
+      onSuccess,
+    }),
+    addBarcode: useMutation({
+      mutationFn: ({ unitId, body }: { unitId: string; body: AddBarcodeRequest }) =>
+        catalogueApi.addBarcode(productId, unitId, body),
+      onSuccess,
+    }),
+    removeBarcode: useMutation({
+      mutationFn: ({ unitId, barcodeId }: { unitId: string; barcodeId: string }) =>
+        catalogueApi.removeBarcode(productId, unitId, barcodeId),
+      onSuccess,
+    }),
+  };
 }
