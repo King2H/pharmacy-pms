@@ -1,4 +1,8 @@
 import type {
+  AddBarcodeRequest,
+  CreateProductUnitRequest,
+  ProductUnit,
+  UpdateProductUnitRequest,
   CreateGenericRequest,
   CreateProductRequest,
   CreateReferenceEntryRequest,
@@ -31,4 +35,15 @@ export const catalogueApi = {
   product: (id: string, signal?: AbortSignal) => api.get<Product>(`/products/${id}`, { signal }),
   createProduct: (body: Partial<CreateProductRequest>) => api.post<Product>('/products', body),
   updateProduct: (id: string, body: UpdateProductRequest) => api.patch<Product>(`/products/${id}`, body),
+
+  units: (productId: string, signal?: AbortSignal) =>
+    api.get<ProductUnit[]>(`/products/${productId}/units`, { signal }),
+  createUnit: (productId: string, body: Partial<CreateProductUnitRequest> & { nameEn: string; factor: number }) =>
+    api.post<ProductUnit>(`/products/${productId}/units`, body),
+  updateUnit: (productId: string, unitId: string, body: UpdateProductUnitRequest) =>
+    api.patch<ProductUnit>(`/products/${productId}/units/${unitId}`, body),
+  addBarcode: (productId: string, unitId: string, body: AddBarcodeRequest) =>
+    api.post<ProductUnit>(`/products/${productId}/units/${unitId}/barcodes`, body),
+  removeBarcode: (productId: string, unitId: string, barcodeId: string) =>
+    api.delete<ProductUnit>(`/products/${productId}/units/${unitId}/barcodes/${barcodeId}`),
 };
