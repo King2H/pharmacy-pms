@@ -5,6 +5,7 @@ import type {
   CreateGenericRequest,
   CreateProductRequest,
   CreateReferenceEntryRequest,
+  ProductImportRequest,
   ProductQuery,
   ReferenceKind,
   UpdateGenericRequest,
@@ -150,4 +151,16 @@ export function useUnitChanges(productId: string) {
       onSuccess,
     }),
   };
+}
+
+/** The dry run of a product import: writes nothing. */
+export const useCheckProductImport = () =>
+  useMutation({ mutationFn: (body: ProductImportRequest) => catalogueApi.checkProductImport(body) });
+
+export function useImportProducts() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProductImportRequest) => catalogueApi.importProducts(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.all }),
+  });
 }

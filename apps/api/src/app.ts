@@ -1,6 +1,7 @@
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { API_BASE_PATH, type HealthResponse } from '@pms/shared';
+import { BODY_LIMIT, IMPORTS_PATH } from './lib/limits.js';
 import type { Logger } from 'pino';
 import type { Queryable } from './db/tx.js';
 import { AttemptLimiter } from './lib/attemptLimiter.js';
@@ -60,7 +61,9 @@ export function createApp({
   app.use(requestId);
   app.use(requestLog(log));
   app.use(helmet());
-  app.use(express.json({ limit: '1mb' }));
+  // Imports are larger: their routes read the body themselves, once the session is checked (catalogue.routes).
+  const json = express.json({ limit: BODY_LIMIT });
+  app.use((req, res, next) => (req.path.startsWith(IMPORTS_PATH) ? next() : json(req, res, next)));
 
   const openApiDocument = buildOpenApiDocument();
   const api = Router();

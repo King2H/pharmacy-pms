@@ -18,6 +18,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/', label: 'home' },
   { path: '/products', label: 'products' },
   { path: '/products/new', label: 'products', permission: 'catalog.manage', inMenu: false },
+  { path: '/products/import', label: 'products', permission: 'catalog.manage', inMenu: false },
   { path: '/products/:id/edit', label: 'products', permission: 'catalog.manage', inMenu: false },
   { path: '/products/:id/labels', label: 'products', permission: 'catalog.manage', inMenu: false },
   { path: '/generics', label: 'generics', permission: 'catalog.manage' },

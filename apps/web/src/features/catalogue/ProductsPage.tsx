@@ -75,9 +75,14 @@ export function ProductsPage() {
       <div className="page-head">
         <h1 id="page-title">{t('products.title')}</h1>
         {permissions.includes('catalog.manage') && (
-          <Link className="button primary" to="/products/new">
-            {t('products.add')}
-          </Link>
+          <div>
+            <Link className="button" to="/products/import">
+              {t('imports.open')}
+            </Link>{' '}
+            <Link className="button primary" to="/products/new">
+              {t('products.add')}
+            </Link>
+          </div>
         )}
       </div>
       <div className="filters" role="search" aria-label={t('products.filters')}>

@@ -477,3 +477,12 @@ label:has(> input[type='checkbox']) {
 section[aria-labelledby] > h2 {
   scroll-margin-top: 1rem;
 }
+
+/* Import report: errors stand out from warnings. */
+tr.error td:first-child {
+  border-left: 3px solid var(--danger);
+}
+
+tr.warning td:first-child {
+  border-left: 3px solid var(--muted);
+}

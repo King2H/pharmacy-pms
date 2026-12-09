@@ -181,6 +181,15 @@ const productFields = {
   efdaRegNo: optionalText(60),
 };
 
+/** The rules between a product's fields, each named so a client can say it in its own language. */
+export const PRODUCT_RULES = [
+  'strength_needs_unit',
+  'single_or_combination',
+  'schedule_required',
+  'schedule_not_allowed',
+] as const;
+export type ProductRule = (typeof PRODUCT_RULES)[number];
+
 /** The rules between fields; for an update they are checked again on the product as it would be stored. */
 export function productRuleIssues(product: {
   strengthValue: string | null;
@@ -188,25 +197,35 @@ export function productRuleIssues(product: {
   strengthText: string | null;
   productClass: string;
   controlledSchedule: string | null;
-}): { path: string[]; message: string }[] {
-  const issues: { path: string[]; message: string }[] = [];
+}): { path: string[]; rule: ProductRule; message: string }[] {
+  const issues: { path: string[]; rule: ProductRule; message: string }[] = [];
   if ((product.strengthValue === null) !== (product.strengthUnit === null)) {
     issues.push({
       path: [product.strengthValue === null ? 'strengthValue' : 'strengthUnit'],
+      rule: 'strength_needs_unit',
       message: 'Give the strength with its unit',
     });
   }
   if (product.strengthValue !== null && product.strengthText !== null) {
     issues.push({
       path: ['strengthText'],
+      rule: 'single_or_combination',
       message: 'Give a single strength or a combination, not both',
     });
   }
   if (product.productClass === 'controlled' && product.controlledSchedule === null) {
-    issues.push({ path: ['controlledSchedule'], message: 'A controlled medicine needs its schedule' });
+    issues.push({
+      path: ['controlledSchedule'],
+      rule: 'schedule_required',
+      message: 'A controlled medicine needs its schedule',
+    });
   }
   if (product.productClass !== 'controlled' && product.controlledSchedule !== null) {
-    issues.push({ path: ['controlledSchedule'], message: 'Only a controlled medicine has a schedule' });
+    issues.push({
+      path: ['controlledSchedule'],
+      rule: 'schedule_not_allowed',
+      message: 'Only a controlled medicine has a schedule',
+    });
   }
   return issues;
 }
@@ -234,7 +253,8 @@ export const CreateProductRequestSchema = z
     efdaRegNo: productFields.efdaRegNo.default(null),
   })
   .superRefine((body, ctx) => {
-    for (const issue of productRuleIssues(body)) ctx.addIssue({ code: 'custom', ...issue });
+    for (const issue of productRuleIssues(body))
+      ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
   });
 
 /** The internal code is fixed once created; products are deactivated, never deleted. */
