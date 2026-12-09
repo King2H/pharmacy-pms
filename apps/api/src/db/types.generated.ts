@@ -23,6 +23,26 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AppUser {
+  calendar: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  failed_attempts: Generated<number>;
+  full_name: string;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  language: Generated<string>;
+  locked_until: Timestamp | null;
+  must_change_password: Generated<boolean>;
+  password_changed_at: Generated<Timestamp>;
+  password_hash: string;
+  pin_hash: string | null;
+  professional_licence_no: string | null;
+  qualification: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  username: string;
+}
+
 export interface Branch {
   address: string | null;
   code: string;
@@ -73,19 +93,44 @@ export interface Organization {
   vat_registered: Generated<boolean>;
 }
 
+export interface Session {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  csrf_token: string;
+  ended_at: Timestamp | null;
+  ended_reason: string | null;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  ip: string | null;
+  last_seen_at: Generated<Timestamp>;
+  token_hash: Buffer;
+  user_agent: string | null;
+  user_id: string;
+}
+
 export interface Setting {
   branch_id: string | null;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   key: string;
   updated_at: Generated<Timestamp>;
+  updated_by: string | null;
   value: Json;
 }
 
+export interface UserBranch {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface DB {
+  app_user: AppUser;
   branch: Branch;
   document_sequence: DocumentSequence;
   location: Location;
   organization: Organization;
+  session: Session;
   setting: Setting;
+  user_branch: UserBranch;
 }

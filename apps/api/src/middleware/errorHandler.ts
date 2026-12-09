@@ -27,6 +27,9 @@ export function errorHandler(log: Logger) {
     const body: ErrorResponse = {
       error: { code: known.code, message: known.message, details: known.details, requestId: req.requestId },
     };
+    // Lockouts and rate limits say when to try again, in the header clients and proxies understand too.
+    const retryAfter = known.details.retryAfterSeconds;
+    if (typeof retryAfter === 'number') res.set('Retry-After', String(retryAfter));
     res.status(known.status).json(body);
   };
 }

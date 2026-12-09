@@ -24,7 +24,12 @@ try {
   process.exit(1);
 }
 
-const server = createApp({ db: database.db, log }).listen(config.PORT, () => {
+const auth = {
+  idleTimeoutMinutes: config.SESSION_IDLE_TIMEOUT_MINUTES,
+  absoluteTimeoutHours: config.SESSION_ABSOLUTE_TIMEOUT_HOURS,
+  cookieSecure: config.SESSION_COOKIE_SECURE,
+};
+const server = createApp({ db: database.db, log, auth }).listen(config.PORT, () => {
   log.info({ port: config.PORT }, 'API listening');
 });
 

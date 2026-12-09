@@ -5,7 +5,15 @@ const DATABASE_URL = 'postgres://pms_api:secret@localhost:5433/pms';
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
-    expect(loadConfig({ DATABASE_URL })).toEqual({ DATABASE_URL, PORT: 3000, LOG_LEVEL: 'info', LOG_KEEP_DAYS: 30 });
+    expect(loadConfig({ DATABASE_URL })).toEqual({
+      DATABASE_URL,
+      PORT: 3000,
+      LOG_LEVEL: 'info',
+      LOG_KEEP_DAYS: 30,
+      SESSION_IDLE_TIMEOUT_MINUTES: 480,
+      SESSION_ABSOLUTE_TIMEOUT_HOURS: 12,
+      SESSION_COOKIE_SECURE: true,
+    });
   });
 
   it('reads and converts settings', () => {
@@ -15,8 +23,19 @@ describe('loadConfig', () => {
       LOG_LEVEL: 'debug',
       LOG_DIR: '/var/log/pms',
       LOG_KEEP_DAYS: '90',
+      SESSION_IDLE_TIMEOUT_MINUTES: '60',
+      SESSION_ABSOLUTE_TIMEOUT_HOURS: '10',
+      SESSION_COOKIE_SECURE: 'false',
     });
-    expect(config).toMatchObject({ PORT: 8080, LOG_LEVEL: 'debug', LOG_DIR: '/var/log/pms', LOG_KEEP_DAYS: 90 });
+    expect(config).toMatchObject({
+      PORT: 8080,
+      LOG_LEVEL: 'debug',
+      LOG_DIR: '/var/log/pms',
+      LOG_KEEP_DAYS: 90,
+      SESSION_IDLE_TIMEOUT_MINUTES: 60,
+      SESSION_ABSOLUTE_TIMEOUT_HOURS: 10,
+      SESSION_COOKIE_SECURE: false,
+    });
   });
 
   it('treats empty values as not set', () => {
@@ -28,7 +47,7 @@ describe('loadConfig', () => {
   it('lists every problem at once', () => {
     let message = '';
     try {
-      loadConfig({ PORT: '99999', LOG_LEVEL: 'loud' });
+      loadConfig({ PORT: '99999', LOG_LEVEL: 'loud', SESSION_COOKIE_SECURE: 'yes' });
     } catch (error) {
       expect(error).toBeInstanceOf(ConfigError);
       message = (error as Error).message;
@@ -36,6 +55,7 @@ describe('loadConfig', () => {
     expect(message).toContain('DATABASE_URL: is required');
     expect(message).toContain('PORT:');
     expect(message).toContain('LOG_LEVEL:');
+    expect(message).toContain('SESSION_COOKIE_SECURE: must be true or false');
   });
 
   it('refuses a database address that is not PostgreSQL', () => {

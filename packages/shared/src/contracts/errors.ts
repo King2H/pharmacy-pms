@@ -8,9 +8,39 @@ import { z } from 'zod';
 export const ERROR_CODES = {
   VALIDATION_FAILED: { status: 400, description: 'The request does not match its schema; see `details.issues`.' },
   MALFORMED_JSON: { status: 400, description: 'The request body is not valid JSON.' },
+  UNAUTHENTICATED: { status: 401, description: 'Not signed in, or the session has ended: sign in again.' },
+  INVALID_CREDENTIALS: { status: 401, description: 'Wrong username, password or PIN. It never says which.' },
+  SESSION_EXPIRED: { status: 401, description: 'The session timed out (idle or absolute limit): sign in again.' },
+  CSRF_FAILED: {
+    status: 403,
+    description: "A POST, PUT, PATCH or DELETE without the session's `X-CSRF-Token` header.",
+  },
+  PASSWORD_CHANGE_REQUIRED: {
+    status: 403,
+    description: 'The password must be changed (`POST /auth/password`) before anything else.',
+  },
+  NO_BRANCH_ACCESS: {
+    status: 403,
+    description: 'The user does not work in that branch, or must name one (`branchCode`).',
+  },
   NOT_FOUND: { status: 404, description: 'No such address, or no such record.' },
-  ALREADY_SET_UP: { status: 409, description: 'This installation already has its organization; setup runs once.' },
+  ALREADY_SET_UP: {
+    status: 409,
+    description: 'This step of setup (organization, first administrator) has already been done; it runs once.',
+  },
   PAYLOAD_TOO_LARGE: { status: 413, description: 'The request body is larger than the API accepts (1 MB).' },
+  SESSION_LOCKED: {
+    status: 423,
+    description: 'The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`).',
+  },
+  ACCOUNT_LOCKED: {
+    status: 423,
+    description: 'Too many wrong passwords or PINs: the account is locked for a while (`details.retryAfterSeconds`).',
+  },
+  TOO_MANY_ATTEMPTS: {
+    status: 429,
+    description: 'Too many failed sign-ins from this computer: wait (`details.retryAfterSeconds`).',
+  },
   INTERNAL_ERROR: {
     status: 500,
     description: 'An unexpected error; the server log has the details under the `requestId`.',

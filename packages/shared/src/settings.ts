@@ -53,6 +53,13 @@ export const SETTINGS = {
     default: null,
     branchOverride: true,
   }),
+  'security.idle_lock_minutes': define({
+    description:
+      'A signed-in terminal locks after this many idle minutes; a PIN unlocks it. Null: it never locks (not advised).',
+    schema: z.int().min(1).max(240).nullable(),
+    default: 5,
+    branchOverride: true,
+  }),
   'ui.default_language': define({
     description: 'The language of a new user and of printed documents.',
     schema: z.enum(['am', 'en']),

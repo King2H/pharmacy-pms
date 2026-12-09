@@ -8,8 +8,30 @@ import roll from 'pino-roll';
  * daily files in LOG_DIR. A line written while serving a request carries its request ID. Passwords, tokens,
  * cookies and patient contact details are blanked wherever they appear, up to two levels deep.
  */
-const SECRET_KEYS = ['password', 'pin', 'token', 'secret', 'authorization', 'cookie', 'phone', 'email', 'idNumber'];
-const REDACT = SECRET_KEYS.flatMap((key) => [key, `*.${key}`, `*.*.${key}`]);
+const SECRET_KEYS = [
+  'password',
+  'currentPassword',
+  'newPassword',
+  'passwordHash',
+  'pin',
+  'pinHash',
+  'token',
+  'csrfToken',
+  'secret',
+  'authorization',
+  'cookie',
+  'set-cookie',
+  'x-csrf-token',
+  'phone',
+  'email',
+  'idNumber',
+];
+// Keys that are not plain identifiers (header names) are written in bracket notation, as pino's paths require.
+const pathPart = (key: string) => (/^[A-Za-z_]\w*$/.test(key) ? `.${key}` : `["${key}"]`);
+const REDACT = SECRET_KEYS.flatMap((key) => {
+  const part = pathPart(key);
+  return [part.startsWith('.') ? key : part, `*${part}`, `*.*${part}`];
+});
 
 const requestIds = new AsyncLocalStorage<string>();
 

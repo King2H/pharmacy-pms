@@ -1,0 +1,3 @@
+# Generated files are compared byte for byte with their generator in CI.
+**/*.generated.ts
+docs/api/openapi.json

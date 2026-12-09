@@ -14,11 +14,15 @@ export async function findSettingRows(db: Queryable, branchId: string | null): P
     .execute();
 }
 
-export async function upsertSetting(db: Queryable, row: StoredSetting): Promise<void> {
+export async function upsertSetting(db: Queryable, row: StoredSetting, actorId: string | null): Promise<void> {
   await db
     .insertInto('setting')
-    .values({ key: row.key, branch_id: row.branchId, value: JSON.stringify(row.value) })
-    .onConflict((oc) => oc.columns(['key', 'branch_id']).doUpdateSet((eb) => ({ value: eb.ref('excluded.value') })))
+    .values({ key: row.key, branch_id: row.branchId, value: JSON.stringify(row.value), updated_by: actorId })
+    .onConflict((oc) =>
+      oc
+        .columns(['key', 'branch_id'])
+        .doUpdateSet((eb) => ({ value: eb.ref('excluded.value'), updated_by: eb.ref('excluded.updated_by') })),
+    )
     .execute();
 }
 

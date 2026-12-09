@@ -39,7 +39,19 @@ npm run setup -- my-setup.json   # organization, first branch (e.g. B01) and its
 ```
 
 It runs as the API's user, refuses a second run (`ALREADY_SET_UP`), and creates no demo data.
-`GET /api/v1/setup/status` answers `{ "configured": true }` afterwards.
+`GET /api/v1/setup/status` answers `{ "configured": true }` afterwards. Give the file's full path if it is not in the
+project folder, e.g. `npm run setup -- "C:\Users\<you>\Desktop\pharmacy-setup.json"`.
+
+Then create the first administrator. There is no default password: the command prints a one-time password once,
+and it must be changed at the first sign-in.
+
+```bash
+npm run create-admin -- admin "Your Full Name"
+```
+
+Sign in with `POST /api/v1/auth/login` (`{ "username": "admin", "password": "<one-time password>" }`). Until the
+password is changed (`POST /api/v1/auth/password`), every other request answers `PASSWORD_CHANGE_REQUIRED`. Session
+rules (cookie, CSRF header, idle lock, PIN switch) are in `docs/api-errors.md` and ADR-0009.
 
 There are two database users, on purpose (ADR-0002):
 
@@ -84,6 +96,8 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 
 | Problem | Fix |
 |---|---|
+| `Cannot find package '...'` after `git pull` | A pull added a package: run `npm install`. |
+| `npm run setup` says `ENOENT: no such file` | It reads the path from the project folder: give the full path, in quotes. |
 | `ECONNREFUSED ... 5433` | The database is not running: `docker compose up -d postgres`. |
 | `password authentication failed for user "pms_api"` | Run `npm run db:app-role` (after `npm run migrate`). |
 | `role "pms_app" does not exist` | Run `npm run migrate` before `npm run db:app-role`. |

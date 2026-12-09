@@ -25,13 +25,30 @@ Codes are a contract: a code is never renamed or reused for another meaning, and
 A new code is added to `ERROR_CODES` in `packages/shared` and to this page in the same pull request; a test fails if
 the two differ.
 
+## Signing in and sessions (#18)
+
+Every endpoint except those marked public in the OpenAPI document needs a session: the HTTP-only cookie
+`pms_session` set by `POST /auth/login`. POST, PUT, PATCH and DELETE also need the header `X-CSRF-Token` with the
+session's `csrfToken` (from the login answer or `GET /auth/session`). Without a session: `UNAUTHENTICATED`;
+after a timeout: `SESSION_EXPIRED` (sign in again); after the idle lock time: `SESSION_LOCKED` (unlock with a
+PIN). `ACCOUNT_LOCKED` and `TOO_MANY_ATTEMPTS` carry `details.retryAfterSeconds` and a `Retry-After` header.
+
 ## Codes
 
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | The request does not match its schema; see `details.issues`. |
 | 400 | `MALFORMED_JSON` | The request body is not valid JSON. |
+| 401 | `UNAUTHENTICATED` | Not signed in, or the session has ended: sign in again. |
+| 401 | `INVALID_CREDENTIALS` | Wrong username, password or PIN. It never says which. |
+| 401 | `SESSION_EXPIRED` | The session timed out (idle or absolute limit): sign in again. |
+| 403 | `CSRF_FAILED` | A POST, PUT, PATCH or DELETE without the session's `X-CSRF-Token` header. |
+| 403 | `PASSWORD_CHANGE_REQUIRED` | The password must be changed (`POST /auth/password`) before anything else. |
+| 403 | `NO_BRANCH_ACCESS` | The user does not work in that branch, or must name one (`branchCode`). |
 | 404 | `NOT_FOUND` | No such address, or no such record. |
-| 409 | `ALREADY_SET_UP` | This installation already has its organization; setup runs once. |
+| 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB). |
+| 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |
+| 423 | `ACCOUNT_LOCKED` | Too many wrong passwords or PINs: the account is locked for a while (`details.retryAfterSeconds`). |
+| 429 | `TOO_MANY_ATTEMPTS` | Too many failed sign-ins from this computer: wait (`details.retryAfterSeconds`). |
 | 500 | `INTERNAL_ERROR` | An unexpected error. The server log has the details under the `requestId`; the response never does. |

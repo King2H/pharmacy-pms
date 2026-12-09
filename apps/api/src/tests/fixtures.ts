@@ -14,7 +14,9 @@ export function openTestDatabases(options: { max?: number } = {}): { app: Databa
  * number series, by design. Add each new business table here.
  */
 export async function resetBusinessData(owner: Database): Promise<void> {
-  await sql`TRUNCATE organization, branch, location, setting, document_sequence`.execute(owner.db);
+  await sql`TRUNCATE organization, branch, location, setting, document_sequence, app_user, user_branch, session`.execute(
+    owner.db,
+  );
 }
 
 export function setupRequest(overrides: { branchCode?: string } = {}): SetupRequest {
