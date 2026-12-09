@@ -204,10 +204,15 @@ describe('PATCH /reference/{kind}/{id}', () => {
 });
 
 describe('permission', () => {
-  it('is refused to a user without catalog.manage', async () => {
+  it('lets every signed-in user read the lists, and only catalog.manage change them', async () => {
     await addStaff(db, 'cashier', { branchIds: [branchId], roles: ['cashier'] });
     const cashier = await signIn(app, 'cashier');
-    const res = await as(app, cashier, 'get', '/reference/dosage-forms');
+    expect((await as(app, cashier, 'get', '/reference/dosage-forms')).status).toBe(200);
+    const res = await as(app, cashier, 'post', '/reference/manufacturers').send({
+      code: 'cipla',
+      nameEn: 'Cipla',
+      nameAm: 'ሲፕላ',
+    });
     expect(res.status).toBe(403);
     expect(res.body.error).toMatchObject({ code: 'FORBIDDEN', details: { permission: 'catalog.manage' } });
   });

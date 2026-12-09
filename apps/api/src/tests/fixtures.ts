@@ -34,9 +34,11 @@ export const referenceSeed = createRequire(import.meta.url)('../db/migrations/00
 export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
     await sql`TRUNCATE organization, branch, location, setting, document_sequence, user_branch, session,
-      user_role, approval, role_permission`.execute(tx);
+      user_role, approval, role_permission, product, generic`.execute(tx);
+    await sql`ALTER SEQUENCE product_code_seq RESTART`.execute(tx);
     for (const [table, { seed }] of Object.entries(referenceSeed)) {
-      await sql`TRUNCATE ${sql.table(table)}`.execute(tx);
+      // CASCADE: products refer to the lists (and were emptied above).
+      await sql`TRUNCATE ${sql.table(table)} CASCADE`.execute(tx);
       for (const [code, nameEn, nameAm] of seed) {
         await sql`INSERT INTO ${sql.table(table)} (code, name_en, name_am) VALUES (${code}, ${nameEn}, ${nameAm})`.execute(
           tx,

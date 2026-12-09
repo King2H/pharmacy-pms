@@ -1,10 +1,23 @@
-import type { CreateReferenceEntryRequest, ReferenceKind, UpdateReferenceEntryRequest } from '@pms/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  CreateGenericRequest,
+  CreateProductRequest,
+  CreateReferenceEntryRequest,
+  ProductQuery,
+  ReferenceKind,
+  UpdateGenericRequest,
+  UpdateProductRequest,
+  UpdateReferenceEntryRequest,
+} from '@pms/shared';
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { catalogueApi } from './api.js';
 
 export const catalogueKeys = {
   all: ['catalogue'] as const,
   reference: (kind: ReferenceKind) => [...catalogueKeys.all, 'reference', kind] as const,
+  generics: () => [...catalogueKeys.all, 'generics'] as const,
+  products: () => [...catalogueKeys.all, 'products'] as const,
+  productList: (query: Partial<ProductQuery>) => [...catalogueKeys.products(), 'list', query] as const,
+  product: (id: string) => [...catalogueKeys.products(), 'one', id] as const,
 };
 
 export const useReferenceEntries = (kind: ReferenceKind) =>
@@ -27,5 +40,74 @@ export function useUpdateReferenceEntry(kind: ReferenceKind) {
     mutationFn: ({ id, ...body }: UpdateReferenceEntryRequest & { id: string }) =>
       catalogueApi.updateReferenceEntry(kind, id, body),
     onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.reference(kind) }),
+  });
+}
+
+export const useGenerics = () =>
+  useQuery({ queryKey: catalogueKeys.generics(), queryFn: ({ signal }) => catalogueApi.generics(signal) });
+
+export function useCreateGeneric() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<CreateGenericRequest> & { innName: string }) => catalogueApi.createGeneric(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.generics() }),
+  });
+}
+
+export function useUpdateGeneric() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: UpdateGenericRequest & { id: string }) => catalogueApi.updateGeneric(id, body),
+    // Products show their generic's name.
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.all }),
+  });
+}
+
+export const useProducts = (query: Partial<ProductQuery>) =>
+  useQuery({
+    queryKey: catalogueKeys.productList(query),
+    queryFn: ({ signal }) => catalogueApi.products(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useProduct = (id: string | undefined) =>
+  useQuery({
+    queryKey: catalogueKeys.product(id ?? ''),
+    queryFn: ({ signal }) => catalogueApi.product(id ?? '', signal),
+    enabled: id !== undefined,
+  });
+
+/** The generics and the given reference lists at once, as one query state (loaded when all are). */
+export function useLists(kinds: readonly ReferenceKind[]) {
+  return useQueries({
+    queries: [
+      { queryKey: catalogueKeys.generics(), queryFn: ({ signal }) => catalogueApi.generics(signal) },
+      ...kinds.map((kind) => ({
+        queryKey: catalogueKeys.reference(kind),
+        queryFn: ({ signal }: { signal: AbortSignal }) => catalogueApi.referenceEntries(kind, signal),
+      })),
+    ],
+    combine: (results) => ({
+      data: results.every((result) => result.data !== undefined) ? true : undefined,
+      error: results.find((result) => result.error)?.error ?? null,
+      isPending: results.some((result) => result.isPending),
+      refetch: () => results.forEach((result) => void result.refetch()),
+    }),
+  });
+}
+
+export function useCreateProduct() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<CreateProductRequest>) => catalogueApi.createProduct(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.products() }),
+  });
+}
+
+export function useUpdateProduct(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateProductRequest) => catalogueApi.updateProduct(id, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.products() }),
   });
 }

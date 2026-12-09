@@ -18,7 +18,10 @@ second person.
    (`PERMISSIONS`), mirrored by the `permission` table (seeded by migration; the API's database role cannot
    change it). A new code comes with a migration; a test compares the table with the registry. Each endpoint
    names its permission with `authorize(code)` after the session guard and in `operations.ts`
-   (`x-permission` in the OpenAPI document).
+   (`x-permission` in the OpenAPI document). A few reads every signed-in user needs (the catalogue: products, generics,
+   reference lists) name no permission; they are marked `everySignedInUser` in `operations.ts` (`x-permission:
+   any signed-in user`), may only be GET, and the authorization matrix checks a user with no permission is let
+   through (amended with #38).
 2. **Roles are configuration.** A role is an editable bundle of permissions; a user can hold several. The seven
    default roles of Phase 1 §4.1 are seeded and can be changed like any other. Roles are deactivated, never
    deleted. The user's permissions are read with the session on every request, so a change applies at once.

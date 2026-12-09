@@ -20,3 +20,8 @@ export function errorMessage(t: TFunction, error: unknown): string {
   }
   return t('errors.generic');
 }
+
+/** The server's objection to one field of a VALIDATION_FAILED answer, if any. */
+export function fieldIssue(error: unknown, field: string) {
+  return error instanceof ApiError ? error.issues.find((issue) => issue.path.includes(field)) : undefined;
+}

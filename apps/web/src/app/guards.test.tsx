@@ -16,9 +16,13 @@ function signedInWith(permissions: Parameters<typeof session>[0]['permissions'])
 
 describe('Navigation rule', () => {
   it('shows a page without a permission to everyone, and the others only with theirs', () => {
-    expect(visiblePages([]).map((p) => p.path)).toEqual(['/']);
-    expect(visiblePages(['audit.view']).map((p) => p.path)).toEqual(['/', '/audit']);
-    expect(visiblePages(ADMIN)).toHaveLength(PAGES.length);
+    expect(visiblePages([]).map((p) => p.path)).toEqual(['/', '/products']);
+    expect(visiblePages(['audit.view']).map((p) => p.path)).toEqual(['/', '/products', '/audit']);
+    expect(visiblePages(ADMIN)).toHaveLength(PAGES.filter((page) => page.inMenu !== false).length);
+  });
+
+  it('keeps pages reached from another page (forms) out of the sidebar', () => {
+    expect(visiblePages(ADMIN).map((p) => p.path)).not.toContain('/products/new');
   });
 });
 
@@ -31,7 +35,7 @@ describe('Route guards and sidebar', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Home', 'Roles']);
+    ).toEqual(['Home', 'Products', 'Roles']);
   });
 
   it('refuses a page typed in the address bar without its permission, without asking the API for it', async () => {
