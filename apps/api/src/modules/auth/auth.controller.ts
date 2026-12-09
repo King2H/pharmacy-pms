@@ -55,7 +55,7 @@ export function authController({ db, limits, limiter, cookieSecure }: AuthDepend
     },
 
     async logout(req: Request, res: Response): Promise<void> {
-      await logout(db, signedIn(req));
+      await logout(db, signedIn(req), client(req));
       res.clearCookie(SESSION_COOKIE, cookie).status(204).end();
     },
 
@@ -65,12 +65,12 @@ export function authController({ db, limits, limiter, cookieSecure }: AuthDepend
 
     async changePassword(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, passwordSchemas);
-      res.set('Cache-Control', 'no-store').json(await changePassword(db, signedIn(req), body));
+      res.set('Cache-Control', 'no-store').json(await changePassword(db, signedIn(req), body, client(req)));
     },
 
     async setPin(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, pinSchemas);
-      await setPin(db, signedIn(req), body);
+      await setPin(db, signedIn(req), body, client(req));
       res.status(204).end();
     },
   };

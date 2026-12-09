@@ -1,4 +1,6 @@
 import {
+  AuditEventListResponseSchema,
+  AuditEventQuerySchema,
   ChangePasswordRequestSchema,
   CreateRoleRequestSchema,
   CreateUserRequestSchema,
@@ -270,6 +272,18 @@ export const operations: ApiOperation[] = [
     request: { params: SettingParamsSchema, query: DeleteSettingQuerySchema },
     responses: { 200: { description: 'The settings after the change', schema: SettingsResponseSchema } },
     errors: [400, 401, 403, 404, 423],
+  },
+  {
+    operationId: 'listAuditEvents',
+    method: 'get',
+    path: '/audit-events',
+    summary: 'The audit trail, newest first, filtered; each event carries its place in the hash chain',
+    tag: 'Audit',
+    auth: true,
+    permission: 'audit.view',
+    request: { query: AuditEventQuerySchema },
+    responses: { 200: { description: 'A page of events', schema: AuditEventListResponseSchema } },
+    errors: [400, 401, 403, 423],
   },
   {
     operationId: 'getOpenApi',

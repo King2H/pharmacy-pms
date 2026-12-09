@@ -22,7 +22,8 @@ export const authorizationSeed = createRequire(import.meta.url)('../db/migration
 /**
  * Empties every business table, as the owner: the API's user may not delete organizations, branches or
  * number series, by design. The default roles go back to what the migration seeded; roles added by tests are
- * removed. Add each new business table here.
+ * removed. Add each new business table here. The audit trail is append-only and is not emptied: tests read
+ * the events written after the head's `seq` at their start.
  */
 export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {

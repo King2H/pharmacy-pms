@@ -9,6 +9,8 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
+export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
+
 export type Json = JsonValue;
 
 export type JsonArray = JsonValue[];
@@ -54,6 +56,26 @@ export interface AppUser {
   qualification: Generated<string>;
   updated_at: Generated<Timestamp>;
   username: string;
+}
+
+export interface AuditEvent {
+  action: string;
+  branch_id: string | null;
+  data: Generated<Json>;
+  entity_id: string | null;
+  entity_type: string | null;
+  hash: Buffer;
+  ip: string | null;
+  occurred_at: Timestamp;
+  prev_hash: Buffer;
+  seq: Generated<Int8>;
+  user_id: string | null;
+}
+
+export interface AuditHead {
+  hash: Buffer;
+  only_row: Generated<boolean>;
+  seq: Int8 | null;
 }
 
 export interface Branch {
@@ -167,6 +189,8 @@ export interface UserRole {
 export interface DB {
   app_user: AppUser;
   approval: Approval;
+  audit_event: AuditEvent;
+  audit_head: AuditHead;
   branch: Branch;
   document_sequence: DocumentSequence;
   location: Location;

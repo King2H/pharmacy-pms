@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { sql } from 'kysely';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { SYSTEM_ACTOR } from '../audit/audit.service.js';
 import { createApp, DEFAULT_AUTH } from '../../app.js';
 import { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { hashSecret } from '../../lib/password.js';
@@ -295,10 +296,15 @@ describe('idle lock', () => {
   it('follows the branch setting, which can turn it off', async () => {
     await addUser('abebe');
     const me = await signIn('abebe');
-    await writeSetting(db, { key: 'security.idle_lock_minutes', value: 30, branchId: branch.id });
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'security.idle_lock_minutes', value: 30, branchId: branch.id });
     await idleFor(20);
     expect((await getSession(me)).body.locked).toBe(false);
-    await writeSetting(db, { key: 'security.idle_lock_minutes', value: null, branchId: branch.id });
+    await writeSetting(db, {
+      actor: SYSTEM_ACTOR,
+      key: 'security.idle_lock_minutes',
+      value: null,
+      branchId: branch.id,
+    });
     await idleFor(300);
     expect((await getSession(me)).body.locked).toBe(false);
   });

@@ -10,6 +10,7 @@ import { requestId } from './middleware/requestId.js';
 import { requestLog } from './middleware/requestLog.js';
 import { sessionGuard } from './middleware/session.js';
 import { accessRoutes } from './modules/access/access.routes.js';
+import { auditRoutes } from './modules/audit/audit.routes.js';
 import { CLIENT_LIMIT } from './modules/auth/auth.policy.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { AuthLimits } from './modules/auth/auth.service.js';
@@ -66,6 +67,7 @@ export function createApp({ db, log = silentLogger, auth = DEFAULT_AUTH }: AppDe
   api.use(accessRoutes(db, guard));
   api.use(usersRoutes(db, guard));
   api.use(settingsRoutes(db, guard));
+  api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);
 
   app.use(notFound);

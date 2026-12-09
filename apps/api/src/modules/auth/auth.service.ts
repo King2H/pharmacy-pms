@@ -13,6 +13,7 @@ import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError, ValidationError } from '../../lib/errors.js';
 import { hashSecret, UNKNOWN_USER_HASH, verifySecret } from '../../lib/password.js';
 import { findGrantedPermissions } from '../access/access.repository.js';
+import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
 import { readSetting } from '../settings/settings.service.js';
 import { ACCOUNT_LOCKOUT, chooseBranch, sessionState } from './auth.policy.js';
 import {
@@ -42,6 +43,20 @@ export interface ClientInfo {
   ip: string | undefined;
   userAgent: string | undefined;
 }
+
+/** How a refused password or PIN is recorded in the audit trail. */
+export interface FailedAttempt {
+  action: 'auth.login_failed' | 'auth.switch_failed' | 'approval.failed';
+  /** Who was at the terminal: nobody before sign-in; the signed-in user for a switch or an approval. */
+  actor: AuditActor;
+  username: string;
+}
+
+const actorAt = (userId: string | null, branchId: string | null, client: ClientInfo): AuditActor => ({
+  userId,
+  branchId,
+  ip: client.ip ?? null,
+});
 
 /** The signed-in session of a request, as the session middleware puts it on `req.auth`. */
 export interface SessionContext {
@@ -98,8 +113,20 @@ export async function checkSecret(
   user: UserForSignIn | undefined,
   storedHash: string | null | undefined,
   secret: string,
+  attempt: FailedAttempt,
 ): Promise<UserForSignIn> {
+  const recordRefusal = (reason: 'account_locked' | 'invalid_credentials', countFailure: boolean) =>
+    withTransaction(db, async (tx) => {
+      if (countFailure && user) await recordSignInFailure(tx, user.id, ACCOUNT_LOCKOUT);
+      await recordAuditEvent(tx, {
+        actor: attempt.actor,
+        action: attempt.action,
+        entityId: user?.id ?? null,
+        data: { username: attempt.username, reason },
+      });
+    });
   if (user && user.lockedForSeconds > 0) {
+    await recordRefusal('account_locked', false);
     throw new AppError('ACCOUNT_LOCKED', 'Too many wrong attempts: this account is locked for a while', {
       retryAfterSeconds: user.lockedForSeconds,
     });
@@ -107,7 +134,7 @@ export async function checkSecret(
   const matches = await verifySecret(storedHash ?? UNKNOWN_USER_HASH, secret);
   if (!user || !storedHash || !matches || !user.isActive) {
     limiter.recordFailure(client.ip ?? 'unknown');
-    if (user && storedHash && !matches) await recordSignInFailure(db, user.id, ACCOUNT_LOCKOUT);
+    await recordRefusal('invalid_credentials', Boolean(user && storedHash && !matches));
     throw new AppError('INVALID_CREDENTIALS', 'Wrong username, password or PIN');
   }
   return user;
@@ -147,7 +174,11 @@ export async function login(
 ): Promise<OpenedSession> {
   refuseWhileLimited(limiter, client);
   const found = await findUserForSignIn(db, input.username);
-  const user = await checkSecret(db, limiter, client, found, found?.passwordHash, input.password);
+  const user = await checkSecret(db, limiter, client, found, found?.passwordHash, input.password, {
+    action: 'auth.login_failed',
+    actor: actorAt(null, null, client),
+    username: input.username,
+  });
 
   const choice = chooseBranch(await findUserBranches(db, user.id), input.branchCode);
   if (!choice.branch) {
@@ -158,7 +189,9 @@ export async function login(
   const branchId = choice.branch.id;
   const token = await withTransaction(db, async (tx) => {
     await recordSignInSuccess(tx, user.id);
-    return openSession(tx, limits, client, user.id, branchId);
+    const opened = await openSession(tx, limits, client, user.id, branchId);
+    await recordAuditEvent(tx, { actor: actorAt(user.id, branchId, client), action: 'auth.login', entityId: user.id });
+    return opened;
   });
   return opened(db, limits, token);
 }
@@ -177,7 +210,11 @@ export async function switchUser(
 ): Promise<OpenedSession> {
   refuseWhileLimited(limiter, client);
   const found = await findUserForSignIn(db, input.username);
-  const user = await checkSecret(db, limiter, client, found, found?.pinHash, input.pin);
+  const user = await checkSecret(db, limiter, client, found, found?.pinHash, input.pin, {
+    action: 'auth.switch_failed',
+    actor: actorAt(current.user.id, current.branch.id, client),
+    username: input.username,
+  });
 
   const branches = await findUserBranches(db, user.id);
   if (!branches.some((b) => b.id === current.branch.id)) {
@@ -186,13 +223,27 @@ export async function switchUser(
   const token = await withTransaction(db, async (tx) => {
     await endSession(tx, current.sessionId, 'switched');
     await recordSignInSuccess(tx, user.id);
-    return openSession(tx, limits, client, user.id, current.branch.id);
+    const opened = await openSession(tx, limits, client, user.id, current.branch.id);
+    await recordAuditEvent(tx, {
+      actor: actorAt(user.id, current.branch.id, client),
+      action: 'auth.switch',
+      entityId: user.id,
+      data: { previousUserId: current.user.id },
+    });
+    return opened;
   });
   return opened(db, limits, token);
 }
 
-export async function logout(db: Queryable, context: SessionContext): Promise<void> {
-  await endSession(db, context.sessionId, 'logout');
+export async function logout(db: Queryable, context: SessionContext, client: ClientInfo): Promise<void> {
+  await withTransaction(db, async (tx) => {
+    await endSession(tx, context.sessionId, 'logout');
+    await recordAuditEvent(tx, {
+      actor: actorAt(context.user.id, context.branch.id, client),
+      action: 'auth.logout',
+      entityId: context.user.id,
+    });
+  });
 }
 
 /**
@@ -232,9 +283,23 @@ export async function recordActivity(db: Queryable, context: SessionContext): Pr
 }
 
 /** Re-entering the password for a sensitive change; a wrong one counts towards the lockout. */
-async function confirmPassword(db: Queryable, userId: string, password: string, field: string): Promise<void> {
+async function confirmPassword(
+  db: Queryable,
+  context: SessionContext,
+  client: ClientInfo,
+  password: string,
+  field: string,
+): Promise<void> {
+  const userId = context.user.id;
   if (await verifySecret(await findPasswordHash(db, userId), password)) return;
-  await recordSignInFailure(db, userId, ACCOUNT_LOCKOUT);
+  await withTransaction(db, async (tx) => {
+    await recordSignInFailure(tx, userId, ACCOUNT_LOCKOUT);
+    await recordAuditEvent(tx, {
+      actor: actorAt(userId, context.branch.id, client),
+      action: 'auth.password_check_failed',
+      entityId: userId,
+    });
+  });
   throw new ValidationError('The password is wrong', {
     issues: [{ path: ['body', field], message: 'Wrong password', code: 'custom' }],
   });
@@ -248,18 +313,37 @@ export async function changePassword(
   db: Queryable,
   context: SessionContext,
   input: ChangePasswordRequest,
+  client: ClientInfo,
 ): Promise<SessionResponse> {
-  await confirmPassword(db, context.user.id, input.currentPassword, 'currentPassword');
+  await confirmPassword(db, context, client, input.currentPassword, 'currentPassword');
   const passwordHash = await hashSecret(input.newPassword);
   await withTransaction(db, async (tx) => {
     await updatePassword(tx, context.user.id, passwordHash);
     await endOtherSessions(tx, context.user.id, context.sessionId, 'password_changed');
+    await recordAuditEvent(tx, {
+      actor: actorAt(context.user.id, context.branch.id, client),
+      action: 'auth.password_changed',
+      entityId: context.user.id,
+    });
   });
   return describeSession({ ...context, user: { ...context.user, mustChangePassword: false } });
 }
 
 /** Use case: set or change one's own PIN, confirmed with the password. */
-export async function setPin(db: Queryable, context: SessionContext, input: SetPinRequest): Promise<void> {
-  await confirmPassword(db, context.user.id, input.password, 'password');
-  await updatePin(db, context.user.id, await hashSecret(input.pin));
+export async function setPin(
+  db: Queryable,
+  context: SessionContext,
+  input: SetPinRequest,
+  client: ClientInfo,
+): Promise<void> {
+  await confirmPassword(db, context, client, input.password, 'password');
+  const pinHash = await hashSecret(input.pin);
+  await withTransaction(db, async (tx) => {
+    await updatePin(tx, context.user.id, pinHash);
+    await recordAuditEvent(tx, {
+      actor: actorAt(context.user.id, context.branch.id, client),
+      action: 'auth.pin_set',
+      entityId: context.user.id,
+    });
+  });
 }

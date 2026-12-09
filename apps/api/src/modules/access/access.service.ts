@@ -10,6 +10,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
+import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
 import {
   countAdministrators,
   findPermissionCodes,
@@ -59,14 +60,16 @@ export async function assertAdministratorRemains(tx: Queryable): Promise<void> {
 }
 
 /** Use case: a new role. The code is fixed once created; a duplicate answers ALREADY_EXISTS. */
-export async function createRole(db: Queryable, actorId: string, input: CreateRoleRequest): Promise<Role> {
+export async function createRole(db: Queryable, actor: AuditActor, input: CreateRoleRequest): Promise<Role> {
   return withTransaction(db, async (tx) => {
     if (await roleCodeExists(tx, input.code)) {
       throw new AppError('ALREADY_EXISTS', `A role with code ${input.code} already exists`, { field: 'code' });
     }
-    const roleId = await insertRole(tx, { ...input, createdBy: actorId });
+    const roleId = await insertRole(tx, { ...input, createdBy: actor.userId as string });
     await replaceRolePermissions(tx, roleId, input.permissions);
-    return toRole((await findRole(tx, roleId)) as RoleRow);
+    const role = toRole((await findRole(tx, roleId)) as RoleRow);
+    await recordAuditEvent(tx, { actor, action: 'role.created', entityId: roleId, data: { role } });
+    return role;
   });
 }
 
@@ -74,13 +77,26 @@ export async function createRole(db: Queryable, actorId: string, input: CreateRo
  * Use case: rename a role, change its permissions or (de)activate it. Roles are never deleted. Takes effect at
  * the next request of everyone holding it: permissions are read with the session on each request.
  */
-export async function updateRole(db: Queryable, roleId: string, input: UpdateRoleRequest): Promise<Role> {
+export async function updateRole(
+  db: Queryable,
+  actor: AuditActor,
+  roleId: string,
+  input: UpdateRoleRequest,
+): Promise<Role> {
   return withTransaction(db, async (tx) => {
     await lockAccessChanges(tx);
-    if (!(await findRole(tx, roleId))) throw new NotFoundError('No such role', { roleId });
+    const before = await findRole(tx, roleId);
+    if (!before) throw new NotFoundError('No such role', { roleId });
     await updateRoleRow(tx, roleId, input);
     if (input.permissions) await replaceRolePermissions(tx, roleId, input.permissions);
     await assertAdministratorRemains(tx);
-    return toRole((await findRole(tx, roleId)) as RoleRow);
+    const after = toRole((await findRole(tx, roleId)) as RoleRow);
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'role.updated',
+      entityId: roleId,
+      data: { code: after.code, before: toRole(before), after },
+    });
+    return after;
   });
 }

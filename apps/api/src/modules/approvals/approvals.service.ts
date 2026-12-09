@@ -2,15 +2,17 @@ import { effectivePermissions, type ApprovalInput, type PermissionCode, type Qua
 import type { Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError } from '../../lib/errors.js';
+import { withTransaction } from '../../db/tx.js';
 import { findGrantedPermissions } from '../access/access.repository.js';
+import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
 import { findUserForSignIn, recordSignInSuccess } from '../auth/auth.repository.js';
 import { checkSecret, type ClientInfo } from '../auth/auth.service.js';
 import { findQualification, insertApproval, worksInBranch } from './approvals.repository.js';
 
 export type ApprovalRefusal = 'same_user' | 'invalid_credentials' | 'not_permitted';
 
-function refuse(reason: ApprovalRefusal, message: string): never {
-  throw new AppError('APPROVAL_FAILED', message, { reason });
+function refusal(reason: ApprovalRefusal, message: string): AppError {
+  return new AppError('APPROVAL_FAILED', message, { reason });
 }
 
 export interface VerifiedApproval {
@@ -37,14 +39,31 @@ export async function verifyApproval(
   request: { requesterId: string; branchId: string; permission: PermissionCode; input: ApprovalInput },
 ): Promise<VerifiedApproval> {
   const { input } = request;
+  const actor: AuditActor = { userId: request.requesterId, branchId: request.branchId, ip: client.ip ?? null };
+  // Refusals other than wrong credentials (which checkSecret records) are recorded here.
+  const refuse = async (reason: ApprovalRefusal, approverId: string | null, message: string): Promise<never> => {
+    await withTransaction(db, (tx) =>
+      recordAuditEvent(tx, {
+        actor,
+        action: 'approval.failed',
+        entityId: approverId,
+        data: { username: input.username, permission: request.permission, reason },
+      }),
+    );
+    throw refusal(reason, message);
+  };
   const user = await findUserForSignIn(db, input.username);
-  if (user?.id === request.requesterId) refuse('same_user', 'Someone else must approve this');
+  if (user?.id === request.requesterId) await refuse('same_user', user.id, 'Someone else must approve this');
   const storedHash = input.pin !== undefined ? user?.pinHash : user?.passwordHash;
   try {
-    await checkSecret(db, limiter, client, user, storedHash, input.pin ?? input.password ?? '');
+    await checkSecret(db, limiter, client, user, storedHash, input.pin ?? input.password ?? '', {
+      action: 'approval.failed',
+      actor,
+      username: input.username,
+    });
   } catch (error) {
     if (error instanceof AppError && error.code === 'INVALID_CREDENTIALS') {
-      refuse('invalid_credentials', 'Wrong approver username, PIN or password');
+      throw refusal('invalid_credentials', 'Wrong approver username, PIN or password');
     }
     throw error;
   }
@@ -55,12 +74,15 @@ export async function verifyApproval(
     (await findQualification(db, approverId)) as Qualification,
   );
   if (!permissions.includes(request.permission) || !(await worksInBranch(db, approverId, request.branchId))) {
-    refuse('not_permitted', 'The approver may not approve this here');
+    await refuse('not_permitted', approverId, 'The approver may not approve this here');
   }
   return { approverId, permission: request.permission, reason: input.reason };
 }
 
-/** Stores a verified approval with what it allowed; call it in the transaction of the approved action. */
+/**
+ * Stores a verified approval with what it allowed, and records it in the audit trail; call it in the
+ * transaction of the approved action.
+ */
 export async function recordApproval(
   tx: Queryable,
   approval: VerifiedApproval,
@@ -69,9 +91,10 @@ export async function recordApproval(
     branchId: string;
     subject?: { type: string; id: string | null };
     details?: Record<string, unknown>;
+    ip?: string | null;
   },
 ): Promise<string> {
-  return insertApproval(tx, {
+  const approvalId = await insertApproval(tx, {
     branchId: context.branchId,
     permission: approval.permission,
     requestedBy: context.requesterId,
@@ -81,4 +104,17 @@ export async function recordApproval(
     subjectId: context.subject?.id ?? null,
     details: context.details ?? {},
   });
+  await recordAuditEvent(tx, {
+    actor: { userId: context.requesterId, branchId: context.branchId, ip: context.ip ?? null },
+    action: 'approval.granted',
+    entityId: approval.approverId,
+    data: {
+      approvalId,
+      permission: approval.permission,
+      reason: approval.reason,
+      subjectType: context.subject?.type ?? null,
+      subjectId: context.subject?.id ?? null,
+    },
+  });
+  return approvalId;
 }

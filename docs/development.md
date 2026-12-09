@@ -55,6 +55,15 @@ password is changed (`POST /api/v1/auth/password`), every other request answers 
 rules (cookie, CSRF header, idle lock, PIN switch) are in `docs/api-errors.md` and ADR-0009; permissions and roles
 in ADR-0010. `GET /api/v1/auth/session` lists what the signed-in user may do (`permissions`).
 
+Sign-ins, failed sign-ins and changes to users, roles and settings are recorded in the audit trail
+(`GET /api/v1/audit-events`, permission `audit.view`). Check that nobody has changed it with:
+
+```bash
+npm run audit:verify
+```
+
+It prints `Audit chain intact` or, with exit code 1, the first event that was changed or removed (ADR-0011).
+
 There are two database users, on purpose (ADR-0002):
 
 | User | In `.env` | Used for |
@@ -101,6 +110,8 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 | `Cannot find package '...'` after `git pull` | A pull added a package: run `npm install`. |
 | `npm run setup` says `ENOENT: no such file` | It reads the path from the project folder: give the full path, in quotes. |
 | `relation "role" does not exist`, or the session has no `permissions` after `git pull` | A pull added a migration: run `npm run migrate`. Your existing administrator gets the Administrator role. |
+| `audit_event is append-only: UPDATE refused` | Intended: audit events are never changed or deleted, by anyone. |
+| `audit:verify` says the chain is BROKEN | Someone changed the database directly. Keep the output, do not repair it, and tell whoever is responsible for the server. |
 | `FORBIDDEN` with `details.permission` | The signed-in user's roles lack that permission; an administrator changes them (`PATCH /api/v1/users/{id}`). |
 | `ECONNREFUSED ... 5433` | The database is not running: `docker compose up -d postgres`. |
 | `password authentication failed for user "pms_api"` | Run `npm run db:app-role` (after `npm run migrate`). |
