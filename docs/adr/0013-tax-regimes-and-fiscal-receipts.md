@@ -52,12 +52,37 @@ Addis Ababa first. What is known today (to be confirmed by the tax adviser, #23)
 6. **Location and calendar:** business dates in `Africa/Addis_Ababa`; tax and fiscal-year reports by the
    Ethiopian fiscal year (Hamle 1) as well as by Gregorian period (R14).
 
+7. **Administrators switch it in Settings: one regime, a few independent switches.** Not one on/off per tax:
+   a pharmacy is in exactly one regime at a time, and separate switches would allow combinations the law does
+   not (VAT and turnover tax together).
+
+   | Setting | Values | Rule |
+   |---|---|---|
+   | Tax regime | `vat` / `turnover_tax` / `presumptive` | One choice, from an effective date |
+   | VAT rate, turnover-tax rate | e.g. 15%, from a date | Dated rates; issued documents keep theirs |
+   | Product tax category | standard / exempt / zero-rated | Per product or product class |
+   | Withholding tax on purchases | on/off, rate, threshold, from a date | Independent of the regime |
+   | TIN and VAT registration number | text | Printed on documents when the regime needs them |
+   | Fiscal receipts (e-invoicing) | off / on | On only once the adapter is active; until then receipts say "not a tax receipt" |
+   | Prices entered | including tax / excluding tax | How shelf prices are entered at the counter |
+
+   Guards:
+   - Every change takes an **effective date**: never in the past, and documents already issued keep the rules
+     they were made under. A regime change starts on the first day of a tax period (Ethiopian or Gregorian
+     month, as the tax adviser confirms), so no period's reports mix two regimes.
+   - A change of regime, a rate or fiscal receipts needs `settings.manage` **and a second user's approval**
+     (`verifyApproval`, ADR-0010), with a reason; it is always an audit event (ADR-0011).
+   - Fiscal receipts cannot be switched **off** for a `vat` pharmacy that has gone live.
+   - Settings are organization-wide (one taxpayer, one TIN, ADR-0003); a branch cannot override them.
+
 ## Consequences
 
 **Positive**
 - V1 work does not wait for a pilot: the same build serves a VAT-registered Addis Ababa pharmacy, a turnover-tax
   pharmacy and a small presumptive one.
 - A change of rate or threshold is a dated data change; old documents keep their own figures.
+- An administrator adapts the system to the pharmacy's tax status in Settings, without a new version, and
+  every change is approved by a second person and audited.
 
 **Negative / costs**
 - VAT support (input VAT, the VAT report, TIN on documents) is built even if the first pilot does not need it.
