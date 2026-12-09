@@ -1,0 +1,22 @@
+import type { TFunction } from 'i18next';
+import { ApiError } from './api.js';
+
+const TRANSLATED = new Set([
+  'INVALID_CREDENTIALS',
+  'ACCOUNT_LOCKED',
+  'TOO_MANY_ATTEMPTS',
+  'NO_BRANCH_ACCESS',
+  'SESSION_EXPIRED',
+  'NETWORK_ERROR',
+  'VALIDATION_FAILED',
+  'FORBIDDEN',
+]);
+
+/** A failure, in words for the user (never the server's own message, which is English and may change). */
+export function errorMessage(t: TFunction, error: unknown): string {
+  if (error instanceof ApiError && TRANSLATED.has(error.code)) {
+    const seconds = Number(error.details.retryAfterSeconds ?? 0);
+    return t(`errors.${error.code}`, { minutes: Math.max(1, Math.ceil(seconds / 60)) });
+  }
+  return t('errors.generic');
+}

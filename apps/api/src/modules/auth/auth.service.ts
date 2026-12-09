@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { effectivePermissions } from '@pms/shared';
 import type {
   ChangePasswordRequest,
+  PreferencesRequest,
   PermissionCode,
   LoginRequest,
   SessionResponse,
@@ -29,6 +30,7 @@ import {
   touchSession,
   updatePassword,
   updatePin,
+  updatePreferences,
   type BranchSummary,
   type SessionRow,
   type UserForSignIn,
@@ -346,4 +348,14 @@ export async function setPin(
       entityId: context.user.id,
     });
   });
+}
+
+/** Use case: the signed-in user's own language and calendar (any user, no permission needed). */
+export async function setPreferences(
+  db: Queryable,
+  context: SessionContext,
+  input: PreferencesRequest,
+): Promise<SessionResponse> {
+  await updatePreferences(db, context.user.id, input);
+  return describeSession({ ...context, user: { ...context.user, ...input } });
 }

@@ -242,3 +242,11 @@ export async function endSessionsOfUser(
   if (keepBranchIds && keepBranchIds.length > 0) query = query.where('branch_id', 'not in', keepBranchIds);
   await query.execute();
 }
+
+export async function updatePreferences(
+  db: Queryable,
+  userId: string,
+  preferences: { language?: 'am' | 'en'; calendar?: 'ethiopian' | 'gregorian' },
+): Promise<void> {
+  await db.updateTable('app_user').set(preferences).where('id', '=', userId).execute();
+}

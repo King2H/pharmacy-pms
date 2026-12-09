@@ -79,6 +79,13 @@ export const SessionResponseSchema = z
   })
   .meta({ id: 'SessionResponse' });
 
+/** `PUT /auth/preferences`: the signed-in user's own language and calendar for dates. */
+export const PreferencesRequestSchema = z
+  .object({ language: z.enum(['am', 'en']), calendar: z.enum(['ethiopian', 'gregorian']) })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'Change at least one preference');
+
+export type PreferencesRequest = z.output<typeof PreferencesRequestSchema>;
 export type LoginRequest = z.output<typeof LoginRequestSchema>;
 export type SwitchUserRequest = z.output<typeof SwitchUserRequestSchema>;
 export type ChangePasswordRequest = z.output<typeof ChangePasswordRequestSchema>;

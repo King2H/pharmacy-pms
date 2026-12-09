@@ -431,6 +431,30 @@ describe('forced password change and the first administrator', () => {
   });
 });
 
+describe('PUT /auth/preferences', () => {
+  const put = (who: Signed, body: object) =>
+    request(app).put('/api/v1/auth/preferences').set('Cookie', who.cookie).set('X-CSRF-Token', who.csrf).send(body);
+
+  it("sets the user's own language and calendar, kept for the next sign-in", async () => {
+    await addUser('abebe');
+    const who = await signIn('abebe');
+    expect(who.body.user).toMatchObject({ language: 'am', calendar: 'ethiopian' });
+
+    const res = await put(who, { language: 'en', calendar: 'gregorian' });
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ language: 'en', calendar: 'gregorian' });
+    expect((await signIn('abebe')).body.user).toMatchObject({ language: 'en', calendar: 'gregorian' });
+  });
+
+  it('is allowed before the forced password change, and refuses unknown values', async () => {
+    await addUser('abebe', { mustChangePassword: true });
+    const who = await signIn('abebe');
+    expect((await put(who, { language: 'en' })).status).toBe(200);
+    expect((await put(who, { language: 'fr' })).status).toBe(400);
+    expect((await put(who, {})).status).toBe(400);
+  });
+});
+
 describe('user and session tables', () => {
   it("cannot be deleted by the API's user", async () => {
     await addUser('abebe');
