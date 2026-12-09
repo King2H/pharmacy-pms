@@ -15,6 +15,8 @@ import { auditRoutes } from './modules/audit/audit.routes.js';
 import { CLIENT_LIMIT } from './modules/auth/auth.policy.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { AuthLimits } from './modules/auth/auth.service.js';
+import { inventoryRoutes } from './modules/inventory/inventory.routes.js';
+import { pricingRoutes } from './modules/pricing/pricing.routes.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
 import { referenceRoutes } from './modules/catalogue/reference.routes.js';
 import { organizationRoutes } from './modules/organization/organization.routes.js';
@@ -86,6 +88,8 @@ export function createApp({
   api.use(settingsRoutes(db, guard));
   api.use(referenceRoutes(db, guard));
   api.use(catalogueRoutes(db, guard));
+  api.use(pricingRoutes(db, guard));
+  api.use(inventoryRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);
   if (webDir) app.use(webApp(webDir));

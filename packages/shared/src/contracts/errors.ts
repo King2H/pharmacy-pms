@@ -41,6 +41,19 @@ export const ERROR_CODES = {
   },
   PAYLOAD_TOO_LARGE: { status: 413, description: 'The request body is larger than the API accepts (1 MB).' },
   ALREADY_EXISTS: { status: 409, description: 'A record with that username or code already exists (`details.field`).' },
+  MARKUP_ABOVE_CAP: {
+    status: 422,
+    description:
+      "The price is above the category's maximum markup over cost (`details.maxPrice`), and the setting `pricing.markup_cap_mode` blocks it.",
+  },
+  PRICE_IN_FORCE: {
+    status: 409,
+    description: 'Only a price that has not started can be cancelled; set a new price instead.',
+  },
+  UNIT_NOT_SELLABLE: {
+    status: 409,
+    description: 'The unit is not sellable or not active, so it has no selling price.',
+  },
   LAST_ADMINISTRATOR: {
     status: 409,
     description: 'The change would leave no active user able to manage users and roles.',

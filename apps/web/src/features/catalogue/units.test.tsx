@@ -49,10 +49,15 @@ function api(permissions: string[], units: ProductUnit[], ...extra: Parameters<t
     on('GET', '/auth/session', ok(session({ permissions: permissions as never }))),
     on('GET', base, ok(amoxil)),
     on('GET', `${base}/units`, ok(units)),
+    on('GET', `${base}/prices`, ok({ prices: [], markupCapPercent: null })),
+    on('GET', `${base}/stock-level`, ok({ branchId: uuid(99), level: null })),
   );
 }
 
-const rowOf = async (name: string) => (await screen.findByRole('rowheader', { name })).closest('tr') as HTMLElement;
+const rowOf = async (name: string) =>
+  (
+    await within(await screen.findByRole('region', { name: 'Units and barcodes' })).findByRole('rowheader', { name })
+  ).closest('tr') as HTMLElement;
 
 describe('Units and barcodes', () => {
   it('shows the units to every signed-in user, without changing anything', async () => {

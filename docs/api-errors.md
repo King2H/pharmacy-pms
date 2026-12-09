@@ -59,6 +59,9 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB). |
 | 409 | `ALREADY_EXISTS` | A record with that username or code already exists (`details.field`). |
+| 422 | `MARKUP_ABOVE_CAP` | The price is above the category's maximum markup over cost (`details.maxPrice`), and the setting `pricing.markup_cap_mode` blocks it. |
+| 409 | `PRICE_IN_FORCE` | Only a price that has not started can be cancelled; set a new price instead. |
+| 409 | `UNIT_NOT_SELLABLE` | The unit is not sellable or not active, so it has no selling price. |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |
 | 423 | `ACCOUNT_LOCKED` | Too many wrong passwords or PINs: the account is locked for a while (`details.retryAfterSeconds`). |

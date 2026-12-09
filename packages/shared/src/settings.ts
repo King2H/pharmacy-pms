@@ -53,6 +53,13 @@ export const SETTINGS = {
     default: null,
     branchOverride: true,
   }),
+  'pricing.markup_cap_mode': define({
+    description:
+      "A selling price above its category's maximum markup over cost: warn (it is saved with a warning) or block (it is refused).",
+    schema: z.enum(['warn', 'block']),
+    default: 'warn',
+    branchOverride: false,
+  }),
   'security.idle_lock_minutes': define({
     description:
       'A signed-in terminal locks after this many idle minutes; a PIN unlocks it. Null: it never locks (not advised).',

@@ -10,6 +10,8 @@ const TRANSLATED = new Set([
   'NETWORK_ERROR',
   'VALIDATION_FAILED',
   'FORBIDDEN',
+  'PRICE_IN_FORCE',
+  'UNIT_NOT_SELLABLE',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

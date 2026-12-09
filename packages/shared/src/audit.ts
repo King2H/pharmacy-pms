@@ -33,6 +33,10 @@ export const AUDIT_ACTIONS = {
     description: "A product unit's names, sale or purchase flags or activation changed",
   },
   'barcode.added': { entity: 'product_unit', description: 'A barcode was added to a product unit' },
+  'price.set': { entity: 'product_unit', description: 'A selling price was set for a product unit' },
+  'price.cancelled': { entity: 'product_unit', description: 'A selling price not yet in force was cancelled' },
+  'markup_cap.changed': { entity: 'reference', description: "A category's maximum markup was set or removed" },
+  'stock_level.changed': { entity: 'product', description: "A product's minimum stock or reorder level changed" },
   'barcode.removed': { entity: 'product_unit', description: 'A barcode was removed from a product unit' },
   'reference.created': {
     entity: 'reference',

@@ -15,6 +15,7 @@ describe('settings registry', () => {
       'expiry.sale_block_days': null,
       'pos.counter_mode': 'single_step',
       'pos.cash_rounding': null,
+      'pricing.markup_cap_mode': 'warn',
       'security.idle_lock_minutes': 5,
       'ui.default_language': 'am',
     });
