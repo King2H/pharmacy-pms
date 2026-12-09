@@ -8,10 +8,10 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
-import { productExists } from '../catalogue/units.repository.js';
-import { findBranch } from '../organization/organization.repository.js';
-import { readSetting } from '../settings/settings.service.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { productExists } from '../catalogue/index.js';
+import { findBranch } from '../organization/index.js';
+import { readSetting } from '../settings/index.js';
 import { latestBaseUnitCost } from './costs.js';
 import { cancelPrice, categoryCapOf, findPrices, insertPrice, lockPrice, lockUnit } from './prices.repository.js';
 

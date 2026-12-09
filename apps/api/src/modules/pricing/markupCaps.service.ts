@@ -1,8 +1,8 @@
 import type { MarkupCap, MarkupCapListResponse, SetMarkupCapRequest } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
-import { readSetting } from '../settings/settings.service.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { readSetting } from '../settings/index.js';
 import { deleteCap, findCap, findCaps, upsertCap } from './markupCaps.repository.js';
 
 /** Use case: every product category with its maximum markup (R11), and whether a price above it warns or is refused. */

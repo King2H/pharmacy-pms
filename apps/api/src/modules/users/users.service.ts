@@ -2,11 +2,10 @@ import type { CreateUserRequest, Qualification, TemporaryPasswordResponse, Updat
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
 import { generateTemporaryPassword, hashSecret } from '../../lib/password.js';
-import { findExistingRoleIds, lockAccessChanges } from '../access/access.repository.js';
-import { assertAdministratorRemains } from '../access/access.service.js';
-import { recordAuditEvent, SYSTEM_ACTOR, type AuditActor } from '../audit/audit.service.js';
-import { endSessionsOfUser } from '../auth/auth.repository.js';
-import { getSetupStatus } from '../organization/organization.service.js';
+import { assertAdministratorRemains, findExistingRoleIds, lockAccessChanges } from '../access/index.js';
+import { recordAuditEvent, SYSTEM_ACTOR, type AuditActor } from '../audit/index.js';
+import { endSessionsOfUser } from '../auth/index.js';
+import { getSetupStatus } from '../organization/index.js';
 import { checkAllFound, checkLicence } from './users.policy.js';
 import {
   anyUserExists,

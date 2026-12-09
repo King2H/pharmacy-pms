@@ -1,6 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../lib/api.js';
-import { sessionKey, storeSession } from '../features/auth/queries.js';
+import { sessionKey, storeSession } from '../features/auth/index.js';
 
 /**
  * One query client for the app. Any request answering that the session ended, locked or needs a new password

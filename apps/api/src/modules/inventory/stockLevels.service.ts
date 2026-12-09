@@ -1,8 +1,8 @@
 import type { SetStockLevelRequest, StockLevelResponse } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
-import { productExists } from '../catalogue/units.repository.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { productExists } from '../catalogue/index.js';
 import { findStockLevel, upsertStockLevel } from './stockLevels.repository.js';
 
 async function assertProduct(db: Queryable, productId: string): Promise<void> {

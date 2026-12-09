@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { SetupRequestSchema } from '@pms/shared';
 import { createDatabase } from '../src/db/database.js';
 import { AppError } from '../src/lib/errors.js';
-import { setupInstallation } from '../src/modules/organization/organization.service.js';
+import { setupInstallation } from '../src/modules/organization/index.js';
 
 // npm run setup -- <file.json>: sets up a fresh installation (organization, first branch, default locations)
 // from a JSON file shaped like docs/setup.example.json. Runs as the API's user (DATABASE_URL), once.

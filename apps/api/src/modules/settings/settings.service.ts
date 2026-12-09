@@ -9,8 +9,8 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
-import { findBranch } from '../organization/organization.repository.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { findBranch } from '../organization/index.js';
 import { checkSettingKey, checkSettingWrite, resolveSettings } from './settings.policy.js';
 import { deleteSetting, findSettingRows, upsertSetting } from './settings.repository.js';
 

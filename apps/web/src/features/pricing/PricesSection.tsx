@@ -7,8 +7,7 @@ import { QueryState } from '../../components/QueryState.js';
 import type { Language } from '../../i18n/index.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
-import { useUnits } from '../catalogue/queries.js';
-import { unitName } from '../catalogue/UnitsSection.js';
+import { unitName, useUnits } from '../catalogue/index.js';
 import { usePriceChanges, usePrices } from './queries.js';
 
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;

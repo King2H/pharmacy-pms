@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
-import { ChangePasswordPage } from '../features/auth/ChangePasswordPage.js';
-import { LockScreen } from '../features/auth/LockScreen.js';
-import { SignedInContext, signedOutOnPurpose, useSession } from '../features/auth/queries.js';
+import {
+  ChangePasswordPage,
+  LockScreen,
+  SignedInContext,
+  signedOutOnPurpose,
+  useSession,
+} from '../features/auth/index.js';
 import { rememberLanguage } from '../i18n/index.js';
 import { errorMessage } from '../lib/errors.js';
 import { AppLayout } from './AppLayout.js';

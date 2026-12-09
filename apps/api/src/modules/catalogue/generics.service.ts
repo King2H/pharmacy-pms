@@ -1,7 +1,7 @@
 import type { CreateGenericRequest, Generic, UpdateGenericRequest } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { findGeneric, findGenerics, genericNameTaken, insertGeneric, updateGeneric } from './generics.repository.js';
 
 const nameTaken = (innName: string) =>

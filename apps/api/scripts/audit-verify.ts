@@ -1,5 +1,5 @@
 import { createDatabase } from '../src/db/database.js';
-import { verifyAuditChain } from '../src/modules/audit/audit.service.js';
+import { verifyAuditChain } from '../src/modules/audit/index.js';
 
 // npm run audit:verify: recomputes every hash and link of the audit chain (#20). Exits 1 if anything was
 // changed, removed or cut off, naming the first event that fails. Read-only; runs as the API's user.

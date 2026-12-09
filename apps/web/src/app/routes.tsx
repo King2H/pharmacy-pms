@@ -1,22 +1,21 @@
 import { REFERENCE_KIND_CODES } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams, type RouteObject } from 'react-router';
-import { AuditPage } from '../features/admin/AuditPage.js';
-import { RolesPage } from '../features/admin/RolesPage.js';
-import { SettingsPage } from '../features/admin/SettingsPage.js';
-import { UsersPage } from '../features/admin/UsersPage.js';
-import { GenericsPage } from '../features/catalogue/GenericsPage.js';
-import { ProductFormPage } from '../features/catalogue/ProductFormPage.js';
-import { ProductImportPage } from '../features/catalogue/ProductImportPage.js';
-import { MarkupCapsPage } from '../features/pricing/MarkupCapsPage.js';
-import { LabelsPage } from '../features/catalogue/LabelsPage.js';
-import { ProductPage } from '../features/catalogue/ProductPage.js';
-import { ProductsPage } from '../features/catalogue/ProductsPage.js';
-import { ReferencePage } from '../features/catalogue/ReferencePage.js';
-import { LoginPage } from '../features/auth/LoginPage.js';
-import { useSession } from '../features/auth/queries.js';
-import { HomePage } from '../features/home/HomePage.js';
+import { AuditPage, RolesPage, SettingsPage, UsersPage } from '../features/admin/index.js';
+import {
+  GenericsPage,
+  LabelsPage,
+  ProductFormPage,
+  ProductImportPage,
+  ProductPage,
+  ProductsPage,
+  ReferencePage,
+} from '../features/catalogue/index.js';
+import { MarkupCapsPage } from '../features/pricing/index.js';
+import { LoginPage, useSession } from '../features/auth/index.js';
+import { HomePage } from '../features/home/index.js';
 import { Guarded } from './Guarded.js';
+import { productSections } from './productSections.js';
 import { SessionGate } from './SessionGate.js';
 
 /** Back to where the user was going, but only within the app. */
@@ -75,7 +74,7 @@ export const routes: RouteObject[] = [
               </Guarded>
             ),
           },
-          { path: ':id', element: <ProductPage /> },
+          { path: ':id', element: <ProductPage sections={productSections} /> },
           {
             path: ':id/edit',
             element: (

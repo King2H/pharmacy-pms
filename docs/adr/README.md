@@ -16,6 +16,7 @@
 | [0012](0012-web-shell-session-gate.md) | Web shell: one API client, a server-driven session gate, one navigation rule (*Proposed*) |
 | [0013](0013-tax-regimes-and-fiscal-receipts.md) | Tax regimes: ready for VAT, every regime by setup; fiscal receipts through e-invoicing (*Proposed*) |
 | [0014](0014-selling-prices-markup-caps-module-boundaries.md) | Selling prices as history, markup caps over cost, and module boundaries for commercial data (*Proposed*) |
+| [0015](0015-module-public-interfaces.md) | Modules meet through public interfaces, with dependencies checked in CI (*Proposed*) |
 
 Open: **D11**, the pilot pharmacy and the pharmacist and tax adviser who validate regulatory items R2–R12
 (Phase 1 §3.3, [`docs/compliance-checklist.md`](../compliance-checklist.md)). Until then the system is built

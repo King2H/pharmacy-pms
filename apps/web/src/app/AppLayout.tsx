@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { LanguageSwitch } from '../components/LanguageSwitch.js';
-import { useLogout, useSetPreferences, useSignedIn } from '../features/auth/queries.js';
+import { useLogout, useSetPreferences, useSignedIn } from '../features/auth/index.js';
 import { visiblePages } from './navigation.js';
 import { SwitchUserDialog } from './SwitchUserDialog.js';
 

@@ -3,10 +3,9 @@ import type { Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError } from '../../lib/errors.js';
 import { withTransaction } from '../../db/tx.js';
-import { findGrantedPermissions } from '../access/access.repository.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
-import { findUserForSignIn, recordSignInSuccess } from '../auth/auth.repository.js';
-import { checkSecret, type ClientInfo } from '../auth/auth.service.js';
+import { findGrantedPermissions } from '../access/index.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { checkSecret, type ClientInfo, findUserForSignIn, recordSignInSuccess } from '../auth/index.js';
 import { findQualification, insertApproval, worksInBranch } from './approvals.repository.js';
 
 export type ApprovalRefusal = 'same_user' | 'invalid_credentials' | 'not_permitted';

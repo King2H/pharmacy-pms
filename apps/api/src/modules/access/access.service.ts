@@ -10,7 +10,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
+import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import {
   countAdministrators,
   findPermissionCodes,

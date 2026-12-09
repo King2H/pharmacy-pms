@@ -1,15 +1,34 @@
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
-import { useSignedIn } from '../auth/queries.js';
+import { useSignedIn } from '../auth/index.js';
 import { localName, strengthOf } from './labels.js';
-import { PricesSection } from '../pricing/PricesSection.js';
-import { StockLevelSection } from '../inventory/StockLevelSection.js';
 import { useProduct, useUnits } from './queries.js';
 import { unitName, UnitsSection } from './UnitsSection.js';
 
+/** What a section that another module adds to the product page is given. */
+export interface ProductSectionContext {
+  productId: string;
+  /** The product's base unit, in the reader's language, once its units are known. */
+  baseUnit: string | null;
+  permissions: readonly string[];
+}
+
+/**
+ * A section another module (pricing, inventory, …) adds to the product page. The app layer passes
+ * these in, so the catalogue does not depend on the modules that build on it (ADR-0015).
+ */
+export interface ProductSection {
+  /** The id of the section's heading, for the in-page links. */
+  anchor: string;
+  /** Translation key of the in-page link. */
+  labelKey: string;
+  render: (context: ProductSectionContext) => ReactNode;
+}
+
 /** One product, as everyone sees it; catalogue managers can edit it from here. */
-export function ProductPage() {
+export function ProductPage({ sections = [] }: { sections?: readonly ProductSection[] }) {
   const { t, i18n } = useTranslation();
   const { id = '' } = useParams();
   const { permissions } = useSignedIn();
@@ -59,12 +78,11 @@ export function ProductPage() {
                   <li>
                     <a href="#units-title">{t('units.title')}</a>
                   </li>
-                  <li>
-                    <a href="#prices-title">{t('prices.title')}</a>
-                  </li>
-                  <li>
-                    <a href="#stock-level-title">{t('stockLevel.short')}</a>
-                  </li>
+                  {sections.map((section) => (
+                    <li key={section.anchor}>
+                      <a href={`#${section.anchor}`}>{t(section.labelKey)}</a>
+                    </li>
+                  ))}
                 </ul>
               </nav>
               <dl className="details">
@@ -76,12 +94,15 @@ export function ProductPage() {
                 ))}
               </dl>
               <UnitsSection productId={p.id} canManage={permissions.includes('catalog.manage')} />
-              <PricesSection productId={p.id} canChange={permissions.includes('prices.change')} />
-              <StockLevelSection
-                productId={p.id}
-                baseUnit={base ? unitName(base, i18n.language) : null}
-                canManage={permissions.includes('catalog.manage')}
-              />
+              {sections.map((section) => (
+                <Fragment key={section.anchor}>
+                  {section.render({
+                    productId: p.id,
+                    baseUnit: base ? unitName(base, i18n.language) : null,
+                    permissions,
+                  })}
+                </Fragment>
+              ))}
             </>
           );
         }}

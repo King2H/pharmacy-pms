@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
-import { useSignedIn } from '../auth/queries.js';
+import { useSignedIn } from '../auth/index.js';
 import { localName, strengthOf } from './labels.js';
 import { productListQuery, useProducts, useReferenceEntries } from './queries.js';
 

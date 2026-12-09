@@ -1,7 +1,7 @@
 import type { SetupRequest, SetupStatusResponse } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError } from '../../lib/errors.js';
-import { recordAuditEvent, SYSTEM_ACTOR } from '../audit/audit.service.js';
+import { recordAuditEvent, SYSTEM_ACTOR } from '../audit/index.js';
 import { defaultLocations } from './organization.policy.js';
 import {
   insertBranch,

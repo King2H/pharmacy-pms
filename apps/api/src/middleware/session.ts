@@ -3,8 +3,8 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Queryable } from '../db/tx.js';
 import { readCookie } from '../lib/cookies.js';
 import { AppError } from '../lib/errors.js';
-import type { AuditActor } from '../modules/audit/audit.service.js';
-import { recordActivity, resolveSession, type AuthLimits } from '../modules/auth/auth.service.js';
+import type { AuditActor } from '../modules/audit/index.js';
+import { recordActivity, resolveSession, type AuthLimits } from '../modules/auth/index.js';
 
 export const SESSION_COOKIE = 'pms_session';
 export const CSRF_HEADER = 'x-csrf-token';

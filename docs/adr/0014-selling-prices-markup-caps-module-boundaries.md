@@ -35,8 +35,9 @@ would make it the owner of every rule about a product and the bottleneck of ever
 6. **Module boundaries.** `catalogue` owns what a product *is* (products, units, barcodes, reference lists);
    `pricing` owns what it *sells for* (prices, caps); `inventory` owns what a branch *holds and needs* (stock
    levels now, the stock ledger later). Dependencies point one way: pricing and inventory may read catalogue
-   through its repository functions; catalogue never imports them. The web follows the same split:
-   `features/pricing` and `features/inventory` provide sections that the product page composes.
+   through its public interface; catalogue never imports them. The web follows the same split:
+   `features/pricing` and `features/inventory` provide sections that the app layer adds to the product page
+   (ADR-0015).
 
 ## Consequences
 
