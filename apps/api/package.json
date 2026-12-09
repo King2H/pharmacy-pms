@@ -14,6 +14,7 @@
     "setup": "dotenv -e ../../.env -- tsx scripts/setup.ts",
     "create-admin": "dotenv -e ../../.env -- tsx scripts/create-admin.ts",
     "audit:verify": "dotenv -e ../../.env -- tsx scripts/audit-verify.ts",
+    "db:reference-data": "dotenv -e ../../.env -- tsx scripts/reference-data.ts",
     "db:types": "dotenv -e ../../.env -- kysely-codegen --dialect postgres --url \"env(MIGRATION_DATABASE_URL)\" --exclude-pattern pgmigrations --date-parser string --numeric-parser string --out-file src/db/types.generated.ts",
     "openapi": "tsx src/openapi/write.ts"
   },

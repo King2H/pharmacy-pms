@@ -131,12 +131,10 @@ export const ProductSchema = z
 
 /** `GET /products`: filtered, by brand name, a page at a time. */
 export const ProductQuerySchema = z.object({
-  search: z
-    .string()
-    .trim()
-    .max(100)
-    .optional()
-    .meta({ description: 'Part of the brand name, generic name, internal code or EFDA registration number.' }),
+  search: z.string().trim().max(100).optional().meta({
+    description:
+      'Words, each found in part of the brand, generic, internal code, EFDA number or strength (Ethiopic homophones alike); or a whole barcode.',
+  }),
   categoryId: z.uuid().optional(),
   productClass: ProductClassSchema.optional(),
   status: z.enum(['active', 'inactive', 'all']).default('active'),
@@ -144,8 +142,19 @@ export const ProductQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+export const ExactMatchSchema = z
+  .object({
+    productId: z.uuid(),
+    unitId: z.uuid().nullable().meta({ description: 'The unit the barcode belongs to.' }),
+    by: z.enum(['barcode', 'code']),
+  })
+  .meta({
+    id: 'ProductExactMatch',
+    description: 'The product a whole barcode or internal code names: a scan opens it.',
+  });
+
 export const ProductListResponseSchema = z
-  .object({ products: z.array(ProductSchema), total: z.number().int() })
+  .object({ products: z.array(ProductSchema), total: z.number().int(), exactMatch: ExactMatchSchema.nullable() })
   .meta({ id: 'ProductList' });
 
 const productFields = {

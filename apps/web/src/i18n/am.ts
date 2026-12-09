@@ -118,7 +118,8 @@ export const am: Messages = {
     backToList: 'ወደ ምርቶች ተመለስ',
     filters: 'የምርት ማጣሪያዎች',
     search: 'ፈልግ',
-    searchHint: 'የንግድ ስም፣ ጠቅላላ ስም፣ የውስጥ ኮድ ወይም የEFDA ቁጥር።',
+    searchHint:
+      'የንግድ ስም፣ ጄኔሪክ፣ ጥንካሬ፣ የውስጥ ኮድ ወይም የEFDA ቁጥር ክፍል፣ ወይም ባርኮድ ይቃኙ። / ለመፈለግ፣ Enter የተቃኘውን ምርት ይከፍታል፣ ↓ ወደ ውጤቶቹ።',
     searchButton: 'ፈልግ',
     all: 'ሁሉም',
     status: 'ሁኔታ',

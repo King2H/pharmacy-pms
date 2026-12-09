@@ -81,6 +81,19 @@ After changing an API contract (`packages/shared/src/contracts`) or `apps/api/sr
 `npm run openapi` and commit `docs/api/openapi.json`; a test fails if it is stale. Browse the API description at
 http://localhost:3000/api/v1/openapi.json (paste it into any OpenAPI viewer).
 
+### Reference dataset (search at pharmacy scale)
+
+A real pharmacy carries thousands of products. To try search at that size on your own database:
+
+```bash
+npm run db:reference-data
+```
+
+It loads 15,000 generated products (50 common generics, units with barcodes, some Amharic brand names) into an
+**empty** catalogue, and refuses one that already has products. `npm run db:reference-data -- 5000` loads another count. The
+products are made up: never load them into a pharmacy's real database. The API test
+`search.performance.test.ts` loads the same dataset and checks that search answers within 200 ms (95th percentile).
+
 ## 4. Run
 
 ```bash

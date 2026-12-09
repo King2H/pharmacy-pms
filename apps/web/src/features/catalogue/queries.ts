@@ -67,12 +67,14 @@ export function useUpdateGeneric() {
   });
 }
 
+/** One page of the product list: shared by the list and by Enter, which reads the same cached answer. */
+export const productListQuery = (query: Partial<ProductQuery>) => ({
+  queryKey: catalogueKeys.productList(query),
+  queryFn: ({ signal }: { signal: AbortSignal }) => catalogueApi.products(query, signal),
+});
+
 export const useProducts = (query: Partial<ProductQuery>) =>
-  useQuery({
-    queryKey: catalogueKeys.productList(query),
-    queryFn: ({ signal }) => catalogueApi.products(query, signal),
-    placeholderData: keepPreviousData,
-  });
+  useQuery({ ...productListQuery(query), placeholderData: keepPreviousData });
 
 export const useProduct = (id: string | undefined) =>
   useQuery({

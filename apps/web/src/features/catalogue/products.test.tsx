@@ -64,7 +64,7 @@ const query = (call: Call) => new URLSearchParams(call.path.split('?')[1] ?? '')
 
 describe('Product list', () => {
   it('is open to every signed-in user, without the add button', async () => {
-    api([], on('GET', '/products', ok({ products: [amoxil], total: 1 })));
+    api([], on('GET', '/products', ok({ products: [amoxil], total: 1, exactMatch: null })));
     renderApp('/');
     const user = userEvent.setup();
     await user.click(
@@ -81,7 +81,7 @@ describe('Product list', () => {
   });
 
   it('filters by search text, category, class and status, back to the first page', async () => {
-    const calls = api([], on('GET', '/products', ok({ products: [amoxil], total: 120 })));
+    const calls = api([], on('GET', '/products', ok({ products: [amoxil], total: 120, exactMatch: null })));
     renderApp('/products');
     const user = userEvent.setup();
     await screen.findByRole('link', { name: 'Amoxil' });
@@ -106,6 +106,66 @@ describe('Product list', () => {
         pageSize: '50',
       }),
     );
+  });
+});
+
+describe('Product search', () => {
+  const augmentin: Product = { ...amoxil, id: uuid(22), internalCode: 'P000002', brandName: 'Augmentin' };
+  const searches = (calls: Call[]) =>
+    calls.filter((c) => c.path.startsWith('/products?')).map((c) => query(c).get('search'));
+
+  it('follows the typing, keeps the search in the address and clears it with Escape', async () => {
+    const calls = api([], on('GET', '/products', ok({ products: [amoxil, augmentin], total: 2, exactMatch: null })));
+    const { router } = renderApp('/products?q=amox');
+    const box = await screen.findByRole('searchbox', { name: 'Search' });
+    expect(box).toHaveValue('amox');
+    expect(box).toHaveFocus();
+    await screen.findByRole('link', { name: 'Augmentin' });
+    expect(searches(calls)).toEqual(['amox']);
+
+    const user = userEvent.setup();
+    await user.type(box, 'il 500');
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?q=amoxil+500'));
+    await vi.waitFor(() => expect(searches(calls).at(-1)).toBe('amoxil 500'));
+    expect(searches(calls)).not.toContain('amoxi');
+
+    await user.keyboard('{Escape}');
+    expect(box).toHaveValue('');
+    await vi.waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(searches(calls).at(-1)).toBeNull();
+  });
+
+  it('opens the product of a scanned barcode on Enter', async () => {
+    api(
+      [],
+      on('GET', '/products', (call) =>
+        query(call).get('search') === '5012345678900'
+          ? ok({ products: [amoxil], total: 1, exactMatch: { productId: amoxil.id, unitId: uuid(30), by: 'barcode' } })
+          : ok({ products: [amoxil, augmentin], total: 2, exactMatch: null }),
+      ),
+      on('GET', `/products/${amoxil.id}`, ok(amoxil)),
+    );
+    const { router } = renderApp('/products');
+    await screen.findByRole('link', { name: 'Augmentin' });
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Search' }), '5012345678900{Enter}');
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/products/${amoxil.id}`));
+  });
+
+  it('stays on the list when Enter finds several, and moves between box and results by keyboard', async () => {
+    api([], on('GET', '/products', ok({ products: [amoxil, augmentin], total: 2, exactMatch: null })));
+    const { router } = renderApp('/products');
+    const box = await screen.findByRole('searchbox', { name: 'Search' });
+    await screen.findByRole('link', { name: 'Augmentin' });
+    const user = userEvent.setup();
+    await user.type(box, 'a{Enter}');
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?q=a'));
+    expect(router.state.location.pathname).toBe('/products');
+
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('link', { name: 'Amoxil' })).toHaveFocus();
+    await user.keyboard('/');
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue('a');
   });
 });
 

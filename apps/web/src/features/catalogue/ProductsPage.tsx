@@ -1,24 +1,74 @@
 import { PRODUCT_CLASSES, type ProductClass, type ProductQuery } from '@pms/shared';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { useSignedIn } from '../auth/queries.js';
 import { localName, strengthOf } from './labels.js';
-import { useProducts, useReferenceEntries } from './queries.js';
+import { productListQuery, useProducts, useReferenceEntries } from './queries.js';
 
 const PAGE_SIZE = 50;
+/** Results follow the typing after this pause; Enter searches at once. */
+const TYPING_PAUSE_MS = 250;
 
-/** The product list (#38): every signed-in user can search it; catalogue managers add from here. */
+/**
+ * The product list (#38, #41): every signed-in user can search it; catalogue managers add from here.
+ * Keyboard-first: the search box has focus, "/" returns to it, results follow the typing, Enter opens a scanned
+ * barcode, a typed code or a single result, and ↓ moves into the results. The search is kept in the address, so
+ * Back from a product returns to the same results.
+ */
 export function ProductsPage() {
   const { t, i18n } = useTranslation();
   const { permissions } = useSignedIn();
+  const navigate = useNavigate();
   const categories = useReferenceEntries('categories');
-  const [searchText, setSearchText] = useState('');
+  const [params, setParams] = useSearchParams();
+  const search = params.get('q') ?? '';
+  const [searchText, setSearchText] = useState(search);
   const [query, setQuery] = useState<Partial<ProductQuery>>({ status: 'active', page: 1, pageSize: PAGE_SIZE });
-  const products = useProducts(query);
+  const products = useProducts({ ...query, search: search || undefined });
   const filter = (changes: Partial<ProductQuery>) => setQuery((current) => ({ ...current, ...changes, page: 1 }));
+  const searchBox = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLTableElement>(null);
+  const client = useQueryClient();
+
+  const searchFor = (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed === search) return;
+    setParams(trimmed ? { q: trimmed } : {}, { replace: true });
+    setQuery((current) => ({ ...current, page: 1 }));
+  };
+
+  // Results follow the typing.
+  useEffect(() => {
+    const timer = setTimeout(() => searchFor(searchText), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  });
+
+  // "/" from anywhere on the page goes back to the search box.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key !== '/' || target.closest('input, select, textarea')) return;
+      event.preventDefault();
+      searchBox.current?.focus();
+      searchBox.current?.select();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  /** Enter: search at once, and open the product of a scanned barcode, a typed code or a single result. */
+  const openOrSearch = async () => {
+    const text = searchText.trim();
+    searchFor(text);
+    if (!text) return;
+    const found = await client.fetchQuery(productListQuery({ ...query, page: 1, search: text }));
+    const target = found.exactMatch?.productId ?? (found.total === 1 ? found.products[0]?.id : undefined);
+    if (target) void navigate(`/products/${target}`);
+  };
 
   return (
     <section aria-labelledby="page-title">
@@ -34,17 +84,33 @@ export function ProductsPage() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            filter({ search: searchText.trim() || undefined });
+            void openOrSearch();
           }}
         >
           <div className="field">
             <label htmlFor="product-search">{t('products.search')}</label>
             <input
               id="product-search"
+              ref={searchBox}
               type="search"
+              autoFocus
+              autoComplete="off"
               value={searchText}
               aria-describedby="product-search-hint"
+              aria-keyshortcuts="/"
               onChange={(event) => setSearchText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  setSearchText('');
+                  searchFor('');
+                } else if (event.key === 'ArrowDown') {
+                  const first = results.current?.querySelector<HTMLAnchorElement>('tbody a');
+                  if (first) {
+                    event.preventDefault();
+                    first.focus();
+                  }
+                }
+              }}
             />
             <p id="product-search-hint" className="field-hint">
               {t('products.searchHint')}
@@ -95,7 +161,7 @@ export function ProductsPage() {
             <>
               <p role="status">{t('products.showing', { first, last, total })}</p>
               {list.length > 0 && (
-                <table>
+                <table ref={results} onKeyDown={moveBetweenResults}>
                   <thead>
                     <tr>
                       <th scope="col">{t('products.internalCode')}</th>
@@ -148,4 +214,16 @@ export function ProductsPage() {
       </QueryState>
     </section>
   );
+}
+
+/** ↑ and ↓ move between the product links of the results; ↑ from the first goes back to the search box. */
+function moveBetweenResults(event: React.KeyboardEvent<HTMLTableElement>) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('tbody a')];
+  const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+  if (at < 0) return;
+  event.preventDefault();
+  const next = at + (event.key === 'ArrowDown' ? 1 : -1);
+  if (next < 0) document.getElementById('product-search')?.focus();
+  else links[Math.min(next, links.length - 1)]?.focus();
 }
