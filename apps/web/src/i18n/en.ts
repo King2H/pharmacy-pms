@@ -67,6 +67,7 @@ export const en = {
     passwordTooShort: 'At least 12 characters.',
     pinFormat: '4 to 8 digits.',
     wrongPassword: 'The password is wrong.',
+    samePassword: 'Choose a password different from the current one.',
     invalidDate: 'Not a valid date.',
   },
   dates: {

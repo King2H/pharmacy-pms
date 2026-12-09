@@ -68,6 +68,7 @@ export const am: Messages = {
     passwordTooShort: 'ቢያንስ 12 ቁምፊዎች።',
     pinFormat: 'ከ4 እስከ 8 አሃዞች።',
     wrongPassword: 'የይለፍ ቃሉ ተሳስቷል።',
+    samePassword: 'ከአሁኑ የተለየ የይለፍ ቃል ይምረጡ።',
     invalidDate: 'ትክክለኛ ቀን አይደለም።',
   },
   dates: {

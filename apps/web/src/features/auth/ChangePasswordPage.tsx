@@ -14,8 +14,16 @@ export function ChangePasswordPage() {
   const logout = useLogout();
   const preferences = useSetPreferences();
   const { register, handleSubmit, formState } = useForm({ defaultValues: { currentPassword: '', newPassword: '' } });
-  const wrongCurrent =
-    change.error instanceof ApiError && change.error.issues.some((i) => i.path.includes('currentPassword'));
+  // The server's objections, shown under their fields (it checks the same rules again, and the current password).
+  const serverIssue = (field: string) =>
+    change.error instanceof ApiError ? change.error.issues.find((i) => i.path.includes(field)) : undefined;
+  const wrongCurrent = serverIssue('currentPassword') !== undefined;
+  const newIssue = serverIssue('newPassword');
+  const newPasswordError = formState.errors.newPassword
+    ? formState.errors.newPassword.type === 'validate'
+      ? t('errors.samePassword')
+      : t('errors.passwordTooShort')
+    : newIssue && (newIssue.code === 'custom' ? t('errors.samePassword') : t('errors.passwordTooShort'));
   const onSubmit = handleSubmit((form) => change.mutate(form));
   return (
     <main id="content" className="auth-screen">
@@ -23,7 +31,7 @@ export function ChangePasswordPage() {
         <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
         <h1 id="password-title">{t('auth.changePasswordTitle')}</h1>
         <p>{t('auth.changePasswordHelp')}</p>
-        {change.error && !wrongCurrent && (
+        {change.error && !wrongCurrent && !newIssue && (
           <p role="alert" className="form-error">
             {errorMessage(t, change.error)}
           </p>
@@ -41,11 +49,12 @@ export function ChangePasswordPage() {
           type="password"
           autoComplete="new-password"
           hint={t('auth.newPasswordHint')}
-          error={formState.errors.newPassword && t('errors.passwordTooShort')}
+          error={newPasswordError}
           {...register('newPassword', {
             required: true,
             minLength: PASSWORD_MIN_LENGTH,
             maxLength: PASSWORD_MAX_LENGTH,
+            validate: (value, form) => value !== form.currentPassword,
           })}
         />
         <button type="submit" className="primary" disabled={change.isPending}>
