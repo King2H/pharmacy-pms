@@ -24,13 +24,15 @@
     "openapi": "npm run openapi --workspace=apps/api",
     "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p packages/shared && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
+    "typecheck": "tsc --noEmit -p packages/shared && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web && tsc --noEmit -p e2e",
     "test": "npm run test --workspace=packages/shared && npm run test --workspace=apps/api",
     "test:web": "npm run test --workspace=apps/web",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "format": "prettier --write \"apps/**/*.{ts,tsx}\" \"packages/**/*.ts\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.0.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",

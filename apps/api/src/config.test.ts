@@ -13,6 +13,7 @@ describe('loadConfig', () => {
       SESSION_IDLE_TIMEOUT_MINUTES: 480,
       SESSION_ABSOLUTE_TIMEOUT_HOURS: 12,
       SESSION_COOKIE_SECURE: true,
+      TRUST_PROXY: 0,
     });
   });
 
@@ -26,6 +27,8 @@ describe('loadConfig', () => {
       SESSION_IDLE_TIMEOUT_MINUTES: '60',
       SESSION_ABSOLUTE_TIMEOUT_HOURS: '10',
       SESSION_COOKIE_SECURE: 'false',
+      WEB_DIR: '/app/web',
+      TRUST_PROXY: '1',
     });
     expect(config).toMatchObject({
       PORT: 8080,
@@ -35,6 +38,8 @@ describe('loadConfig', () => {
       SESSION_IDLE_TIMEOUT_MINUTES: 60,
       SESSION_ABSOLUTE_TIMEOUT_HOURS: 10,
       SESSION_COOKIE_SECURE: false,
+      WEB_DIR: '/app/web',
+      TRUST_PROXY: 1,
     });
   });
 
@@ -47,7 +52,7 @@ describe('loadConfig', () => {
   it('lists every problem at once', () => {
     let message = '';
     try {
-      loadConfig({ PORT: '99999', LOG_LEVEL: 'loud', SESSION_COOKIE_SECURE: 'yes' });
+      loadConfig({ PORT: '99999', LOG_LEVEL: 'loud', SESSION_COOKIE_SECURE: 'yes', TRUST_PROXY: 'all' });
     } catch (error) {
       expect(error).toBeInstanceOf(ConfigError);
       message = (error as Error).message;
@@ -56,6 +61,7 @@ describe('loadConfig', () => {
     expect(message).toContain('PORT:');
     expect(message).toContain('LOG_LEVEL:');
     expect(message).toContain('SESSION_COOKIE_SECURE: must be true or false');
+    expect(message).toContain('TRUST_PROXY:');
   });
 
   it('refuses a database address that is not PostgreSQL', () => {

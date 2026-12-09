@@ -105,6 +105,23 @@ npm run test:web
 npm run build
 ```
 
+### E2E journeys on the production images
+
+The journeys (`e2e/`) drive Chromium against the same images a pharmacy server runs, through Caddy on
+https://localhost (ports 80 and 443; the development database on 5433 is not touched). They need a fresh
+installation, so start from empty volumes.
+
+```bash
+copy deploy\.env.example deploy\.env        # once; macOS/Linux: cp deploy/.env.example deploy/.env
+npx playwright install chromium             # once
+docker compose -f deploy/compose.yml --env-file deploy/.env down -v
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait
+npm run test:e2e
+```
+
+A failed run keeps screenshots and traces in `test-results/` (open a trace with `npx playwright show-trace <file>`).
+Open the stack yourself at https://localhost (the browser warns about Caddy's own certificate; continue).
+
 `npm test` drops and recreates its own database (`pms_test`, or the database in `TEST_DATABASE_URL`, whose name must
 end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your development data is never touched.
 
@@ -121,6 +138,8 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 | The web app shows "The server cannot be reached" | The API is not running: `npm run dev:api` in a second terminal. |
 | Amharic text shows as boxes | The browser is using a cached page from before the font was added: reload with Ctrl+F5. |
 | "Switch user" is greyed out | The signed-in user has no PIN yet; set one with `POST /api/v1/auth/pin`. |
+| `test:e2e` says "the E2E journeys need a fresh installation" | Run the `down -v` and `up` commands above, then the journeys again. |
+| `docker compose up --wait` fails, `migrate` exited 1 | `docker compose -f deploy/compose.yml --env-file deploy/.env logs migrate` shows why; often a password in `deploy/.env` with characters other than letters and digits. |
 | `ECONNREFUSED ... 5433` | The database is not running: `docker compose up -d postgres`. |
 | `password authentication failed for user "pms_api"` | Run `npm run db:app-role` (after `npm run migrate`). |
 | `role "pms_app" does not exist` | Run `npm run migrate` before `npm run db:app-role`. |

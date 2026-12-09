@@ -19,12 +19,16 @@ const ConfigSchema = z.object({
   SESSION_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(72).default(12),
   /**
    * Send the session cookie only over HTTPS. Keep it true: browsers treat http://localhost as secure, so
-   * development works; set false only to test from another computer before HTTPS is set up (#22).
+   * development works; set false only to test from another computer without HTTPS.
    */
   SESSION_COOKIE_SECURE: z
     .enum(['true', 'false'], { error: 'must be true or false' })
     .default('true')
     .transform((value) => value === 'true'),
+  /** The built web app to serve from the API (the production image sets it); unset in development. */
+  WEB_DIR: z.string().min(1).optional(),
+  /** Proxies in front of the API whose X-Forwarded-For is believed: 1 behind Caddy (deploy/), 0 otherwise. */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

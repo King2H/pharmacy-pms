@@ -29,7 +29,8 @@ const auth = {
   absoluteTimeoutHours: config.SESSION_ABSOLUTE_TIMEOUT_HOURS,
   cookieSecure: config.SESSION_COOKIE_SECURE,
 };
-const server = createApp({ db: database.db, log, auth }).listen(config.PORT, () => {
+const app = createApp({ db: database.db, log, auth, webDir: config.WEB_DIR, trustProxy: config.TRUST_PROXY });
+const server = app.listen(config.PORT, () => {
   log.info({ port: config.PORT }, 'API listening');
 });
 

@@ -1,0 +1,68 @@
+# Production: PostgreSQL 18, the API serving the web app, and Caddy for HTTPS (ADR-0005, docs/deployment.md).
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+# CI runs the E2E journeys on exactly this (e2e/).
+name: pms
+
+x-database: &database
+  MIGRATION_DATABASE_URL: postgres://pms:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/pms
+  DATABASE_URL: postgres://pms_api:${API_DB_PASSWORD:?set API_DB_PASSWORD in deploy/.env}@postgres:5432/pms
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pms
+      POSTGRES_USER: pms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pms -d pms']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Applies migrations and sets up the API's database user, then exits; the API waits for it.
+  migrate:
+    image: ${PMS_IMAGE:-pms:local}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment: *database
+    command: ['/app/bin/migrate.sh']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    image: ${PMS_IMAGE:-pms:local}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://pms_api:${API_DB_PASSWORD}@postgres:5432/pms
+      TRUST_PROXY: '1'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      PMS_HOST: ${PMS_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  database:
+  caddy-data:
+  caddy-config:

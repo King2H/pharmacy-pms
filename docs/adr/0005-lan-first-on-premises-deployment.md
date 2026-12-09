@@ -35,3 +35,9 @@ low-end Windows PCs is slow and fragile.
 
 - **Docker Desktop on Windows:** too heavy for target hardware.
 - **Offline-first terminals with sync:** high complexity and risk to stock accuracy in V1.
+
+## Implementation
+
+#22: one image (`Dockerfile`) with the API serving the web app, the command-line tools and the migrations;
+`deploy/compose.yml` with PostgreSQL 18, a migrate step, the API and Caddy (`tls internal`); the installation
+steps in `docs/deployment.md`. CI runs the E2E journeys on these images.

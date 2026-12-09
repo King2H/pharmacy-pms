@@ -1,0 +1,73 @@
+# Installing a pharmacy server
+
+How a pharmacy's server is set up (ADR-0005): a dedicated PC with **Ubuntu Server LTS and Docker Engine** runs
+PostgreSQL 18, the application and Caddy (HTTPS) with `deploy/compose.yml`. Counter PCs only need Chrome or
+Edge. These are the same images CI tests with the E2E journeys.
+
+Backups, updates with a pre-upgrade backup, and the installer script come in later milestones (ADR-0005 §5).
+Until then, this guide is for trials, not for a pharmacy's real data.
+
+## 1. Prepare the server (once)
+
+Ubuntu Server LTS, 4 cores, 8 GB RAM, SSD, on a UPS, with a fixed address on the pharmacy's network
+(e.g. `192.168.1.10`). Install Docker Engine with the Compose plugin
+(https://docs.docker.com/engine/install/ubuntu/) and Git.
+
+```bash
+git clone https://github.com/King2H/pharmacy-pms.git
+cd pharmacy-pms
+cp deploy/.env.example deploy/.env
+nano deploy/.env
+```
+
+In `deploy/.env`:
+
+- `POSTGRES_PASSWORD` and `API_DB_PASSWORD`: two different passwords of letters and digits only
+  (`openssl rand -hex 24` makes one). Keep a copy somewhere safe; the file stays on the server.
+- `PMS_HOST`: the address the counter PCs will type, e.g. `192.168.1.10` (or a name your router resolves).
+
+## 2. Start
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait
+```
+
+The first start builds the image (a few minutes), creates the database, applies the migrations and starts the
+API and Caddy. Every later start applies new migrations before the API starts. The services restart by themselves
+after a power cut.
+
+## 3. Set up the pharmacy (once)
+
+Write the organization and first branch into a file shaped like `docs/setup.example.json`, then:
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env exec -T api sh -c 'cat > /tmp/setup.json && node api/dist/setup.mjs /tmp/setup.json' < my-setup.json
+docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/dist/create-admin.mjs admin "Full Name"
+```
+
+The second command prints the administrator's one-time password once; it must be changed at the first sign-in.
+
+## 4. Trust the server's certificate on each counter PC (once per PC)
+
+Caddy is its own certificate authority (`tls internal`): no internet needed. Copy its root certificate off the
+server:
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env cp caddy:/data/caddy/pki/authorities/local/root.crt ./pms-root.crt
+```
+
+On each Windows counter PC: double-click `pms-root.crt` → **Install Certificate** → **Local Machine** → **Place all
+certificates in the following store** → **Trusted Root Certification Authorities**. Restart the browser and open
+`https://<PMS_HOST>`. The certificate is valid for ten years and stays the same while the `caddy-data` volume is
+kept.
+
+## Everyday commands
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env ps                 # is everything running?
+docker compose -f deploy/compose.yml --env-file deploy/.env logs -f api        # the API's log
+docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/dist/audit-verify.mjs
+git pull && docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait   # update
+```
+
+Never run `down -v` on a pharmacy's server: `-v` deletes the database.
