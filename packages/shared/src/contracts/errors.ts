@@ -23,12 +23,28 @@ export const ERROR_CODES = {
     status: 403,
     description: 'The user does not work in that branch, or must name one (`branchCode`).',
   },
+  FORBIDDEN: { status: 403, description: 'The user lacks the permission (`details.permission`) for this action.' },
+  QUALIFICATION_REQUIRED: {
+    status: 403,
+    description:
+      'A clinical action that needs a professional qualification the user does not have (`details.permission`).',
+  },
+  APPROVAL_FAILED: {
+    status: 403,
+    description:
+      'The approval was refused: wrong credentials, the requester approving themselves, or an approver without the permission (`details.reason`).',
+  },
   NOT_FOUND: { status: 404, description: 'No such address, or no such record.' },
   ALREADY_SET_UP: {
     status: 409,
     description: 'This step of setup (organization, first administrator) has already been done; it runs once.',
   },
   PAYLOAD_TOO_LARGE: { status: 413, description: 'The request body is larger than the API accepts (1 MB).' },
+  ALREADY_EXISTS: { status: 409, description: 'A record with that username or code already exists (`details.field`).' },
+  LAST_ADMINISTRATOR: {
+    status: 409,
+    description: 'The change would leave no active user able to manage users and roles.',
+  },
   SESSION_LOCKED: {
     status: 423,
     description: 'The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`).',

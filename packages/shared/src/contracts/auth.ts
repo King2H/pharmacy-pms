@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BRANCH_CODE_PATTERN } from '../documentNumber.js';
+import { PERMISSION_CODES } from '../permissions.js';
 
 /** Lower-case letters, digits, '.', '_' and '-', 3 to 32 characters, starting with a letter or digit. */
 export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
@@ -64,6 +65,10 @@ export const SessionResponseSchema = z
         .meta({ description: 'Until the password is changed, every other request answers PASSWORD_CHANGE_REQUIRED.' }),
     }),
     branch: z.object({ id: z.uuid(), code: z.string(), nameEn: z.string(), nameAm: z.string() }),
+    permissions: z.array(z.enum(PERMISSION_CODES)).meta({
+      description:
+        'What this user may do: granted by their roles, less clinical ones their qualification does not allow.',
+    }),
     csrfToken: z
       .string()
       .meta({ description: 'Send it as the X-CSRF-Token header on every POST, PUT, PATCH, DELETE.' }),

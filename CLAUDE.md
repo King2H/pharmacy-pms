@@ -19,7 +19,7 @@ docker compose up -d postgres   # PostgreSQL 18 only (host port 5433)
 npm run migrate      # apply migrations, as the owner (MIGRATION_DATABASE_URL)
 npm run db:app-role  # create the API's user (DATABASE_URL) as a member of pms_app, after migrating
 npm run setup -- f.json  # set up a fresh installation: organization, first branch, default locations (docs/setup.example.json)
-npm run create-admin -- admin "Full Name"  # the first user, after setup; prints a one-time password
+npm run create-admin -- admin "Full Name"  # the first user (Administrator role), after setup; prints a one-time password
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
 npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)
 npm run dev:api      # API on :3000 (GET /api/v1/health)
@@ -77,7 +77,22 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - Passwords and PINs: only `hashSecret`/`verifySecret` (`lib/password.ts`, Argon2id). Never log or return them;
   the logger blanks password, PIN, token and cookie fields.
 - Sign-in failures always answer `INVALID_CREDENTIALS`, never which part was wrong.
-- Tests sign in through the API (`auth.test.ts` shows the helpers); `resetBusinessData` empties users and sessions.
+- Tests sign in through the API: `addStaff` and `signIn` in `apps/api/src/tests/staff.ts`. `resetBusinessData`
+  empties users and sessions and puts the seeded roles back as migration 0004 made them.
+
+## Authorization (#19, ADR-0010)
+
+- Check permission codes, never role names: `authorize('code')` after the guard, e.g.
+  `.get('/users', guard(), authorize('users.manage'), …)`. Codes live in `PERMISSIONS`
+  (`packages/shared/src/permissions.ts`); a new code needs a migration that inserts it into `permission`.
+- Give every signed-in endpoint outside `/auth` a `permission` in `operations.ts`. The authorization matrix
+  (`apps/api/src/tests/authorization.test.ts`) tests each one against a user lacking it and a user holding it alone.
+- Clinical permissions also need a qualification (`QUALIFICATION_REQUIRED`); the session's `permissions` already
+  leave out what the qualification does not allow.
+- Actions that need a second person use `verifyApproval` (outside the transaction, so failures are counted),
+  then `recordApproval(tx, …)` inside the transaction of the action.
+- Changes to roles, a user's roles or activation take `lockAccessChanges(tx)` first and end with
+  `assertAdministratorRemains(tx)`.
 
 ## Database rules (ADR-0002)
 

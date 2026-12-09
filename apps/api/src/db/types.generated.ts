@@ -23,6 +23,19 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface Approval {
+  approved_by: string;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  details: Generated<Json>;
+  id: Generated<string>;
+  permission_code: string;
+  reason: string;
+  requested_by: string;
+  subject_id: string | null;
+  subject_type: string | null;
+}
+
 export interface AppUser {
   calendar: Generated<string>;
   created_at: Generated<Timestamp>;
@@ -93,6 +106,27 @@ export interface Organization {
   vat_registered: Generated<boolean>;
 }
 
+export interface Permission {
+  code: string;
+  description: string;
+}
+
+export interface Role {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface RolePermission {
+  permission_code: string;
+  role_id: string;
+}
+
 export interface Session {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -124,13 +158,24 @@ export interface UserBranch {
   user_id: string;
 }
 
+export interface UserRole {
+  created_at: Generated<Timestamp>;
+  role_id: string;
+  user_id: string;
+}
+
 export interface DB {
   app_user: AppUser;
+  approval: Approval;
   branch: Branch;
   document_sequence: DocumentSequence;
   location: Location;
   organization: Organization;
+  permission: Permission;
+  role: Role;
+  role_permission: RolePermission;
   session: Session;
   setting: Setting;
   user_branch: UserBranch;
+  user_role: UserRole;
 }

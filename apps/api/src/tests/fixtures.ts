@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { sql } from 'kysely';
 import { SetupRequestSchema, type SetupRequest } from '@pms/shared';
 import { createDatabase, type Database } from '../db/database.js';
@@ -9,14 +10,45 @@ export function openTestDatabases(options: { max?: number } = {}): { app: Databa
   return { app: createDatabase(urls.appUrl, options), owner: createDatabase(urls.ownerUrl, { max: 1 }) };
 }
 
+interface AuthorizationSeed {
+  PERMISSIONS: [code: string, description: string][];
+  ROLES: { code: string; nameEn: string; nameAm: string; permissions: string[] }[];
+}
+
+/** What migration 0004 seeds: the permissions and the default roles. */
+export const authorizationSeed = createRequire(import.meta.url)('../db/migrations/0004_authorization.cjs')
+  .seed as AuthorizationSeed;
+
 /**
  * Empties every business table, as the owner: the API's user may not delete organizations, branches or
- * number series, by design. Add each new business table here.
+ * number series, by design. The default roles go back to what the migration seeded; roles added by tests are
+ * removed. Add each new business table here.
  */
 export async function resetBusinessData(owner: Database): Promise<void> {
-  await sql`TRUNCATE organization, branch, location, setting, document_sequence, app_user, user_branch, session`.execute(
-    owner.db,
-  );
+  await owner.db.transaction().execute(async (tx) => {
+    await sql`TRUNCATE organization, branch, location, setting, document_sequence, user_branch, session,
+      user_role, approval, role_permission`.execute(tx);
+    const codes = authorizationSeed.ROLES.map((role) => role.code);
+    await tx.deleteFrom('role').where('code', 'not in', codes).execute();
+    for (const role of authorizationSeed.ROLES) {
+      await tx
+        .updateTable('role')
+        .set({ name_en: role.nameEn, name_am: role.nameAm, is_active: true, created_by: null })
+        .where('code', '=', role.code)
+        .execute();
+      await tx
+        .insertInto('role_permission')
+        .columns(['role_id', 'permission_code'])
+        .expression((eb) =>
+          eb
+            .selectFrom('role')
+            .select(['id as role_id', sql<string>`unnest(${role.permissions}::text[])`.as('permission_code')])
+            .where('code', '=', role.code),
+        )
+        .execute();
+    }
+    await tx.deleteFrom('app_user').execute();
+  });
 }
 
 export function setupRequest(overrides: { branchCode?: string } = {}): SetupRequest {
