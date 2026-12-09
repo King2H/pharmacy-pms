@@ -19,16 +19,30 @@ interface AuthorizationSeed {
 export const authorizationSeed = createRequire(import.meta.url)('../db/migrations/0004_authorization.cjs')
   .seed as AuthorizationSeed;
 
+type ReferenceSeed = Record<string, { code: string; seed: [code: string, nameEn: string, nameAm: string][] }>;
+
+/** What migration 0006 seeds: the catalogue reference lists, by table. */
+export const referenceSeed = createRequire(import.meta.url)('../db/migrations/0006_catalogue_reference.cjs')
+  .seed as ReferenceSeed;
+
 /**
  * Empties every business table, as the owner: the API's user may not delete organizations, branches or
  * number series, by design. The default roles go back to what the migration seeded; roles added by tests are
- * removed. Add each new business table here. The audit trail is append-only and is not emptied: tests read
+ * removed, and the reference lists go back to their seed. Add each new business table here. The audit trail is append-only and is not emptied: tests read
  * the events written after the head's `seq` at their start.
  */
 export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
     await sql`TRUNCATE organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission`.execute(tx);
+    for (const [table, { seed }] of Object.entries(referenceSeed)) {
+      await sql`TRUNCATE ${sql.table(table)}`.execute(tx);
+      for (const [code, nameEn, nameAm] of seed) {
+        await sql`INSERT INTO ${sql.table(table)} (code, name_en, name_am) VALUES (${code}, ${nameEn}, ${nameAm})`.execute(
+          tx,
+        );
+      }
+    }
     const codes = authorizationSeed.ROLES.map((role) => role.code);
     await tx.deleteFrom('role').where('code', 'not in', codes).execute();
     for (const role of authorizationSeed.ROLES) {

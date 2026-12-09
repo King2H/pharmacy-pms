@@ -27,6 +27,14 @@ export const AUDIT_ACTIONS = {
   'setting.cleared': { entity: 'setting', description: 'A setting value was removed' },
   'approval.granted': { entity: 'user', description: 'A second user approved an action' },
   'approval.failed': { entity: 'user', description: 'A second-user approval was refused' },
+  'reference.created': {
+    entity: 'reference',
+    description: 'A catalogue reference entry (dosage form, route, category, …) was added',
+  },
+  'reference.updated': {
+    entity: 'reference',
+    description: "A catalogue reference entry's names or activation changed",
+  },
 } as const satisfies Record<string, { entity: string; description: string }>;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

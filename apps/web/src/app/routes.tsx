@@ -1,9 +1,11 @@
+import { REFERENCE_KIND_CODES } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams, type RouteObject } from 'react-router';
 import { AuditPage } from '../features/admin/AuditPage.js';
 import { RolesPage } from '../features/admin/RolesPage.js';
 import { SettingsPage } from '../features/admin/SettingsPage.js';
 import { UsersPage } from '../features/admin/UsersPage.js';
+import { ReferencePage } from '../features/catalogue/ReferencePage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
 import { useSession } from '../features/auth/queries.js';
 import { HomePage } from '../features/home/HomePage.js';
@@ -46,6 +48,20 @@ export const routes: RouteObject[] = [
     element: <SessionGate />,
     children: [
       { index: true, element: <HomePage /> },
+      {
+        path: 'reference',
+        children: [
+          { index: true, element: <Navigate to={REFERENCE_KIND_CODES[0]} replace /> },
+          {
+            path: ':kind',
+            element: (
+              <Guarded path="/reference">
+                <ReferencePage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
       guarded('/users', <UsersPage />),
       guarded('/roles', <RolesPage />),
       guarded('/settings', <SettingsPage />),

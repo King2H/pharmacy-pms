@@ -37,7 +37,7 @@ const protectedOperations = operations.filter(
 
 /** The operation's address with its path parameters filled in: no such record, but a valid one. */
 function address(op: ApiOperation): string {
-  return op.path.replace('{id}', randomUUID()).replace('{key}', 'pos.counter_mode');
+  return op.path.replace('{id}', randomUUID()).replace('{key}', 'pos.counter_mode').replace('{kind}', 'dosage-forms');
 }
 
 let userCounter = 0;
