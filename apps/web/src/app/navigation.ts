@@ -8,12 +8,13 @@ import type { PermissionCode } from '@pms/shared';
 export interface PageRule {
   path: string;
   /** Key in the `nav` texts. */
-  label: 'home' | 'users' | 'roles' | 'settings' | 'audit';
+  label: 'home' | 'reference' | 'users' | 'roles' | 'settings' | 'audit';
   permission?: PermissionCode;
 }
 
 export const PAGES: readonly PageRule[] = [
   { path: '/', label: 'home' },
+  { path: '/reference', label: 'reference', permission: 'catalog.manage' },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },

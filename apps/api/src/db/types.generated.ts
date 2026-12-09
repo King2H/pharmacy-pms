@@ -25,6 +25,18 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AdministrationRoute {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Approval {
   approved_by: string;
   branch_id: string;
@@ -91,6 +103,18 @@ export interface Branch {
   updated_at: Generated<Timestamp>;
 }
 
+export interface Country {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface DocumentSequence {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -98,6 +122,18 @@ export interface DocumentSequence {
   next_value: number;
   updated_at: Generated<Timestamp>;
   year: number;
+}
+
+export interface DosageForm {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface Location {
@@ -110,6 +146,18 @@ export interface Location {
   name_am: string;
   name_en: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface Manufacturer {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface Organization {
@@ -131,6 +179,18 @@ export interface Organization {
 export interface Permission {
   code: string;
   description: string;
+}
+
+export interface ProductCategory {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface Role {
@@ -174,6 +234,30 @@ export interface Setting {
   value: Json;
 }
 
+export interface StorageCondition {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface TherapeuticClass {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string;
+  name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface UserBranch {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -187,19 +271,26 @@ export interface UserRole {
 }
 
 export interface DB {
+  administration_route: AdministrationRoute;
   app_user: AppUser;
   approval: Approval;
   audit_event: AuditEvent;
   audit_head: AuditHead;
   branch: Branch;
+  country: Country;
   document_sequence: DocumentSequence;
+  dosage_form: DosageForm;
   location: Location;
+  manufacturer: Manufacturer;
   organization: Organization;
   permission: Permission;
+  product_category: ProductCategory;
   role: Role;
   role_permission: RolePermission;
   session: Session;
   setting: Setting;
+  storage_condition: StorageCondition;
+  therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
   user_role: UserRole;
 }
