@@ -9,6 +9,7 @@ import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
 import { requestLog } from './middleware/requestLog.js';
 import { sessionGuard } from './middleware/session.js';
+import { webApp } from './middleware/webApp.js';
 import { accessRoutes } from './modules/access/access.routes.js';
 import { auditRoutes } from './modules/audit/audit.routes.js';
 import { CLIENT_LIMIT } from './modules/auth/auth.policy.js';
@@ -32,12 +33,26 @@ export interface AppDependencies {
   db: Queryable;
   log?: Logger;
   auth?: AuthOptions;
+  /** The built web app to serve beside the API (production); absent in development, where Vite serves it. */
+  webDir?: string;
+  /**
+   * How many proxies in front of the API to trust for the client's address (`X-Forwarded-For`): 1 behind
+   * Caddy. 0 (the default) uses the connection's address, so a client cannot claim another address.
+   */
+  trustProxy?: number;
 }
 
 /** Builds the Express application. Kept apart from `server.ts` so tests use it without opening a port. */
-export function createApp({ db, log = silentLogger, auth = DEFAULT_AUTH }: AppDependencies): Express {
+export function createApp({
+  db,
+  log = silentLogger,
+  auth = DEFAULT_AUTH,
+  webDir,
+  trustProxy = 0,
+}: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', trustProxy === 0 ? false : trustProxy);
   app.use(requestId);
   app.use(requestLog(log));
   app.use(helmet());
@@ -69,6 +84,7 @@ export function createApp({ db, log = silentLogger, auth = DEFAULT_AUTH }: AppDe
   api.use(settingsRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);
+  if (webDir) app.use(webApp(webDir));
 
   app.use(notFound);
   app.use(errorHandler(log));

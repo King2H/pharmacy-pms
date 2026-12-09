@@ -29,11 +29,14 @@ npm run lint         # ESLint for api, web, shared
 npm run typecheck    # tsc for shared, api, web
 npm test             # shared unit tests and API tests (own pms_test database, recreated each run)
 npm run test:web     # web component tests (jsdom)
-npm run build        # API bundle (apps/api/dist) and web build (apps/web/dist)
+npm run build        # API bundle and CLI tools (apps/api/dist) and web build (apps/web/dist)
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait   # the production stack on https://localhost
+npm run test:e2e     # E2E journeys on that stack (needs a fresh installation: `down -v` first)
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same checks on every pull request to `main`: *Lint, typecheck, audit*,
-*Web tests and build*, *API tests (PostgreSQL 18)*. All three are required before merging. Run them locally first.
+*Web tests and build*, *API tests (PostgreSQL 18)*, *E2E journeys (production images)*. All are required before
+merging. Run them locally first.
 
 ## Collaboration rules (the repository owner decides; follow these exactly)
 
@@ -122,6 +125,18 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   and gives Gregorian ISO dates; never convert in a page.
 - Tests: `renderApp(path)` (`src/tests/renderApp.tsx`) renders the whole app in memory; `fakeApi(on(...))` replaces
   `fetch` and records the calls. Query by role and label, as a user would.
+
+## Production images and E2E (#22, ADR-0005)
+
+- One image (`Dockerfile`): the API bundle serving the web build (`WEB_DIR`), the CLI tools as `api/dist/*.mjs`
+  (`node api/dist/setup.mjs`, `create-admin.mjs`, `app-role.mjs`, `audit-verify.mjs`) and the migrations.
+  A new command-line tool goes into `apps/api/scripts/build.mjs` too.
+- `deploy/compose.yml`: PostgreSQL 18, a `migrate` step (migrations as the owner, then the API's user), the API,
+  and Caddy (HTTPS with its own local CA, `TRUST_PROXY=1`). A package needed at run time (including by
+  migrations) belongs in `dependencies`, or the image lacks it.
+- E2E journeys (`e2e/journeys`) run against that stack through Caddy, like a counter PC. They start from a fresh
+  installation, use the UI texts from `apps/web/src/i18n`, and run server commands with `runInApi`
+  (`e2e/support/server.ts`). Keep each journey a real user's path; edge cases belong in component or API tests.
 
 ## Database rules (ADR-0002)
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage.js';
 import { LockScreen } from '../features/auth/LockScreen.js';
-import { SignedInContext, useSession } from '../features/auth/queries.js';
+import { SignedInContext, signedOutOnPurpose, useSession } from '../features/auth/queries.js';
 import { rememberLanguage } from '../i18n/index.js';
 import { errorMessage } from '../lib/errors.js';
 import { AppLayout } from './AppLayout.js';
@@ -45,7 +45,8 @@ export function SessionGate() {
     );
   if (!session.data) {
     const next = location.pathname + location.search;
-    return <Navigate to={next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`} replace />;
+    const back = next !== '/' && !signedOutOnPurpose();
+    return <Navigate to={back ? `/login?next=${encodeURIComponent(next)}` : '/login'} replace />;
   }
   let screen = <AppLayout />;
   if (session.data.user.mustChangePassword) screen = <ChangePasswordPage />;

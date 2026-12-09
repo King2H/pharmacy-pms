@@ -99,6 +99,27 @@ describe('Sign-in', () => {
     expect(calls.find((c) => c.path === '/auth/logout')?.headers['X-CSRF-Token']).toBe('csrf-token');
   });
 
+  it("does not hand the next user the previous user's page after a sign-out", async () => {
+    let signedIn = true;
+    fakeApi(
+      on('GET', '/auth/session', () =>
+        signedIn ? ok(session({ permissions: ['audit.view'] })) : fail(401, 'UNAUTHENTICATED'),
+      ),
+      on('GET', '/audit-events', ok({ events: [], nextBefore: null })),
+      on('GET', '/users', ok([])),
+      on('POST', '/auth/logout', () => {
+        signedIn = false;
+        return { status: 204 };
+      }),
+    );
+    const { router } = renderApp('/audit');
+    await screen.findByRole('heading', { name: 'Audit log' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sign out' }));
+    await screen.findByRole('heading', { name: 'Sign in to the pharmacy' });
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.search).toBe('');
+  });
+
   it('never sends the user to another site after sign-in', async () => {
     fakeApi(on('GET', '/auth/session', ok(session({}))));
     const { router } = renderApp('/login?next=//evil.example');

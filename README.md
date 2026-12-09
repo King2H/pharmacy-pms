@@ -8,6 +8,7 @@ Gregorian calendars. Runs on premises, on the pharmacy's local network, without 
 
 - Requirements, architecture, data model, API and roadmap: [`docs/phase1-requirements-and-architecture.md`](docs/phase1-requirements-and-architecture.md)
 - Architecture decisions: [`docs/adr/`](docs/adr/README.md)
+- Installing a pharmacy server: [`docs/deployment.md`](docs/deployment.md)
 
 ## Getting started
 

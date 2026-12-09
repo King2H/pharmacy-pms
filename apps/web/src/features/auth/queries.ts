@@ -42,13 +42,24 @@ export function useSignedIn(): SessionResponse {
   return session;
 }
 
+let signedOut = false;
+
+/**
+ * Whether the screen is signed out because its user signed out (not because the session ended): then the
+ * next person starts at the home page, not at the page the previous user had open.
+ */
+export function signedOutOnPurpose(): boolean {
+  return signedOut;
+}
+
 /** Each of these answers a new session (or none), which replaces the cached one; everything else is refetched. */
-function useSessionMutation<V>(fn: (variables: V) => Promise<SessionResponse | void>) {
+function useSessionMutation<V>(fn: (variables: V) => Promise<SessionResponse | void>, signsOut = false) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: (session) => {
       const next = session ?? null;
+      signedOut = signsOut;
       // The session first, so the gate leaves the signed-in screens before their data goes.
       storeSession(client, next);
       const others = { predicate: (q: { queryKey: readonly unknown[] }) => q.queryKey[0] !== sessionKey[0] };
@@ -60,6 +71,6 @@ function useSessionMutation<V>(fn: (variables: V) => Promise<SessionResponse | v
 
 export const useLogin = () => useSessionMutation(authApi.login);
 export const useSwitchUser = () => useSessionMutation(authApi.switchUser);
-export const useLogout = () => useSessionMutation(authApi.logout);
+export const useLogout = () => useSessionMutation(authApi.logout, true);
 export const useChangePassword = () => useSessionMutation(authApi.changePassword);
 export const useSetPreferences = () => useSessionMutation(authApi.setPreferences);
