@@ -4,6 +4,7 @@ import { AppError, NotFoundError } from '../../lib/errors.js';
 import { generateTemporaryPassword, hashSecret } from '../../lib/password.js';
 import { findExistingRoleIds, lockAccessChanges } from '../access/access.repository.js';
 import { assertAdministratorRemains } from '../access/access.service.js';
+import { recordAuditEvent, SYSTEM_ACTOR, type AuditActor } from '../audit/audit.service.js';
 import { endSessionsOfUser } from '../auth/auth.repository.js';
 import { getSetupStatus } from '../organization/organization.service.js';
 import { checkAllFound, checkLicence } from './users.policy.js';
@@ -61,6 +62,12 @@ export async function createFirstAdministrator(
       });
       const branchCodes = await grantAllActiveBranches(tx, userId);
       await grantRoleByCode(tx, userId, 'administrator');
+      await recordAuditEvent(tx, {
+        actor: SYSTEM_ACTOR,
+        action: 'user.created',
+        entityId: userId,
+        data: { username: input.username, firstAdministrator: true, roles: ['administrator'] },
+      });
       return { userId, username: input.username, temporaryPassword, branchCodes };
     },
     { isolationLevel: 'serializable' },
@@ -74,6 +81,11 @@ function toUser(row: UserRow): User {
     language: row.language as User['language'],
     lockedUntil: row.lockedUntil ? row.lockedUntil.toISOString() : null,
   };
+}
+
+/** The fields a change names, as they stand in `row` (for the audit trail's before and after). */
+function changedFields(row: UserRow, input: UpdateUserRequest): Record<string, unknown> {
+  return Object.fromEntries(Object.keys(input).map((key) => [key, row[key as keyof UserRow]]));
 }
 
 async function loadUser(db: Queryable, userId: string): Promise<UserRow> {
@@ -97,7 +109,7 @@ export async function listUsers(db: Queryable): Promise<User[]> {
  */
 export async function createUser(
   db: Queryable,
-  actorId: string,
+  actor: AuditActor,
   input: CreateUserRequest,
 ): Promise<TemporaryPasswordResponse> {
   const temporaryPassword = generateTemporaryPassword();
@@ -111,10 +123,21 @@ export async function createUser(
       ...input,
       professionalLicenceNo: input.qualification === 'none' ? null : (input.professionalLicenceNo ?? null),
       passwordHash,
-      createdBy: actorId,
+      createdBy: actor.userId as string,
     });
     await replaceUserRoles(tx, id, input.roleIds);
     await replaceUserBranches(tx, id, input.branchIds);
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'user.created',
+      entityId: id,
+      data: {
+        username: input.username,
+        qualification: input.qualification,
+        roleIds: input.roleIds,
+        branchIds: input.branchIds,
+      },
+    });
     return id;
   });
   return { user: toUser(await loadUser(db, userId)), temporaryPassword };
@@ -125,7 +148,12 @@ export async function createUser(
  * the user's next request. Deactivating ends all their sessions; removing a branch ends their sessions there.
  * Refused when no active administrator would remain (LAST_ADMINISTRATOR).
  */
-export async function updateUser(db: Queryable, userId: string, input: UpdateUserRequest): Promise<User> {
+export async function updateUser(
+  db: Queryable,
+  actor: AuditActor,
+  userId: string,
+  input: UpdateUserRequest,
+): Promise<User> {
   return withTransaction(db, async (tx) => {
     await lockAccessChanges(tx);
     const current = await loadUser(tx, userId);
@@ -140,7 +168,14 @@ export async function updateUser(db: Queryable, userId: string, input: UpdateUse
     if (input.isActive === false) await endSessionsOfUser(tx, userId, 'deactivated');
     else if (input.branchIds) await endSessionsOfUser(tx, userId, 'access_changed', input.branchIds);
     await assertAdministratorRemains(tx);
-    return toUser(await loadUser(tx, userId));
+    const after = await loadUser(tx, userId);
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'user.updated',
+      entityId: userId,
+      data: { username: current.username, before: changedFields(current, input), after: changedFields(after, input) },
+    });
+    return toUser(after);
   });
 }
 
@@ -148,14 +183,25 @@ export async function updateUser(db: Queryable, userId: string, input: UpdateUse
  * Use case: a user forgot their password. A new one-time password replaces it; the lockout is cleared and the
  * user's sessions end. The PIN is kept.
  */
-export async function resetPassword(db: Queryable, userId: string): Promise<TemporaryPasswordResponse> {
+export async function resetPassword(
+  db: Queryable,
+  actor: AuditActor,
+  userId: string,
+): Promise<TemporaryPasswordResponse> {
   const temporaryPassword = generateTemporaryPassword();
   const passwordHash = await hashSecret(temporaryPassword);
   const user = await withTransaction(db, async (tx) => {
     await loadUser(tx, userId);
     await resetUserPassword(tx, userId, passwordHash);
     await endSessionsOfUser(tx, userId, 'password_changed');
-    return loadUser(tx, userId);
+    const user = await loadUser(tx, userId);
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'user.password_reset',
+      entityId: userId,
+      data: { username: user.username },
+    });
+    return user;
   });
   return { user: toUser(user), temporaryPassword };
 }

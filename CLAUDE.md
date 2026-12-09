@@ -20,6 +20,7 @@ npm run migrate      # apply migrations, as the owner (MIGRATION_DATABASE_URL)
 npm run db:app-role  # create the API's user (DATABASE_URL) as a member of pms_app, after migrating
 npm run setup -- f.json  # set up a fresh installation: organization, first branch, default locations (docs/setup.example.json)
 npm run create-admin -- admin "Full Name"  # the first user (Administrator role), after setup; prints a one-time password
+npm run audit:verify # check the audit hash chain (exits 1 and names the first broken event)
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
 npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)
 npm run dev:api      # API on :3000 (GET /api/v1/health)
@@ -93,6 +94,16 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   then `recordApproval(tx, …)` inside the transaction of the action.
 - Changes to roles, a user's roles or activation take `lockAccessChanges(tx)` first and end with
   `assertAdministratorRemains(tx)`.
+
+## Audit trail (#20, ADR-0011)
+
+- Every security event and business change writes an audit event with `recordAuditEvent(tx, …)`
+  (`modules/audit`), inside the transaction of the change, last (it locks the chain until commit).
+- Actions come from `AUDIT_ACTIONS` (`packages/shared/src/audit.ts`); add new ones there, never rename one.
+- The actor comes from the session: `auditActor(req)` in controllers; `SYSTEM_ACTOR` for setup and CLI work.
+- Put what changed in `data` (before and after), never passwords, PINs or tokens.
+- `audit_event` is append-only for everyone; `resetBusinessData` leaves it alone. Tests compare events written
+  after the head's `seq` at the start of the test.
 
 ## Database rules (ADR-0002)
 

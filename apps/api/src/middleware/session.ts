@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Queryable } from '../db/tx.js';
 import { readCookie } from '../lib/cookies.js';
 import { AppError } from '../lib/errors.js';
+import type { AuditActor } from '../modules/audit/audit.service.js';
 import { recordActivity, resolveSession, type AuthLimits } from '../modules/auth/auth.service.js';
 
 export const SESSION_COOKIE = 'pms_session';
@@ -58,4 +59,10 @@ export function sessionGuard(db: Queryable, limits: AuthLimits) {
 export function signedIn(req: Request) {
   if (!req.auth) throw new Error('signedIn() was called on a route without the session guard');
   return req.auth;
+}
+
+/** Who makes the request, for the audit trail: the signed-in user and branch, and the client's IP. */
+export function auditActor(req: Request): AuditActor {
+  const session = signedIn(req);
+  return { userId: session.user.id, branchId: session.branch.id, ip: req.ip ?? null };
 }

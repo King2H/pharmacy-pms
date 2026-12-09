@@ -1,7 +1,7 @@
 import { DeleteSettingQuerySchema, PutSettingRequestSchema, SettingParamsSchema } from '@pms/shared';
 import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
-import { signedIn } from '../../middleware/session.js';
+import { auditActor, signedIn } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import { clearSetting, describeSettings, writeSetting } from './settings.service.js';
 
@@ -25,14 +25,14 @@ export function settingsController(db: Queryable) {
         key: params.key,
         value: body.value,
         branchId: scopeBranch(req, body.scope),
-        actorId: session.user.id,
+        actor: auditActor(req),
       });
       res.json(await describeSettings(db, session.branch.id));
     },
 
     async remove(req: Request, res: Response): Promise<void> {
       const { params, query } = valid(req, deleteSettingSchemas);
-      await clearSetting(db, { key: params.key, branchId: scopeBranch(req, query.scope) });
+      await clearSetting(db, { key: params.key, branchId: scopeBranch(req, query.scope), actor: auditActor(req) });
       res.json(await describeSettings(db, signedIn(req).branch.id));
     },
   };

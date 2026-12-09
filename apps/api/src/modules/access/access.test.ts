@@ -1,6 +1,7 @@
 import { DEFAULT_ROLES, effectivePermissions, PERMISSION_CODES, PERMISSIONS } from '@pms/shared';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { SYSTEM_ACTOR } from '../audit/audit.service.js';
 import { createApp } from '../../app.js';
 import {
   authorizationSeed,
@@ -187,7 +188,7 @@ describe('roles', () => {
     const { second } = await db.transaction().execute(async (tx) => {
       await lockAccessChanges(tx);
       await tx.updateTable('role').set({ is_active: false }).where('code', '=', 'owner').execute();
-      const pending = updateRole(db, adminRole, { isActive: false }).then(
+      const pending = updateRole(db, SYSTEM_ACTOR, adminRole, { isActive: false }).then(
         () => 'changed',
         (error: { code?: string }) => error.code,
       );

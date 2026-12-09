@@ -110,6 +110,36 @@ describe('verifyApproval', () => {
   });
 });
 
+describe('audit trail', () => {
+  const eventsSince = (seq: string | null) =>
+    db
+      .selectFrom('audit_event')
+      .select(['action', 'user_id', 'entity_id', 'data'])
+      .where('seq', '>', seq ?? '0')
+      .orderBy('seq')
+      .execute();
+
+  it('records each refusal with its reason, and the approval with what it allowed', async () => {
+    const managerId = await addStaff(db, 'manager', {
+      branchIds: [branchId],
+      permissions: ['inventory.adjust_approve'],
+      pin: true,
+    });
+    const { seq } = await db.selectFrom('audit_head').select('seq').executeTakeFirstOrThrow();
+    await refusal(approve({ username: 'cashier' }));
+    await refusal(approve({ pin: '0000' }));
+    const verified = await approve();
+    await withTransaction(db, (tx) => recordApproval(tx, verified, { requesterId: cashierId, branchId }));
+
+    const events = await eventsSince(seq);
+    expect(events.map((e) => [e.action, e.user_id, e.entity_id, (e.data as { reason?: string }).reason])).toEqual([
+      ['approval.failed', cashierId, cashierId, 'same_user'],
+      ['approval.failed', cashierId, managerId, 'invalid_credentials'],
+      ['approval.granted', cashierId, managerId, 'Count difference'],
+    ]);
+  });
+});
+
 describe('recordApproval', () => {
   it('stores who asked, who approved, why and what for; append-only', async () => {
     await addStaff(db, 'manager', { branchIds: [branchId], permissions: ['inventory.adjust_approve'], pin: true });

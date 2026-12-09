@@ -1,6 +1,7 @@
 import type { SetupRequest, SetupStatusResponse } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError } from '../../lib/errors.js';
+import { recordAuditEvent, SYSTEM_ACTOR } from '../audit/audit.service.js';
 import { defaultLocations } from './organization.policy.js';
 import {
   insertBranch,
@@ -34,6 +35,12 @@ export async function setupInstallation(db: Queryable, input: SetupRequest): Pro
     }
     const branch = await insertBranch(tx, input.branch);
     const locations = await insertLocations(tx, branch.id, defaultLocations());
+    await recordAuditEvent(tx, {
+      actor: SYSTEM_ACTOR,
+      action: 'installation.set_up',
+      entityId: organizationId,
+      data: { branchCode: branch.code },
+    });
     return { organizationId, branch, locations };
   });
 }

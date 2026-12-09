@@ -1,0 +1,34 @@
+/**
+ * Audit actions (#20, FR-AUD-1): what an audit event records. An action is part of stored data, so it is
+ * never renamed or reused; add new ones here. `entity` names what `entity_id` refers to.
+ */
+export const AUDIT_ACTIONS = {
+  'installation.set_up': { entity: 'organization', description: 'The installation was set up' },
+  'auth.login': { entity: 'user', description: 'Signed in' },
+  'auth.login_failed': {
+    entity: 'user',
+    description: 'A sign-in was refused (wrong credentials, unknown or inactive user, or locked account)',
+  },
+  'auth.switch': { entity: 'user', description: 'The terminal was handed over or unlocked with a PIN' },
+  'auth.switch_failed': { entity: 'user', description: 'A PIN switch or unlock was refused' },
+  'auth.logout': { entity: 'user', description: 'Signed out' },
+  'auth.password_changed': { entity: 'user', description: 'Changed their own password' },
+  'auth.pin_set': { entity: 'user', description: 'Set their own PIN' },
+  'auth.password_check_failed': {
+    entity: 'user',
+    description: 'A wrong password when confirming a change of password or PIN',
+  },
+  'user.created': { entity: 'user', description: 'A user was created' },
+  'user.updated': { entity: 'user', description: "A user's details, roles, branches or activation changed" },
+  'user.password_reset': { entity: 'user', description: "A user's password was reset" },
+  'role.created': { entity: 'role', description: 'A role was created' },
+  'role.updated': { entity: 'role', description: "A role's names, permissions or activation changed" },
+  'setting.changed': { entity: 'setting', description: 'A setting was given a value' },
+  'setting.cleared': { entity: 'setting', description: 'A setting value was removed' },
+  'approval.granted': { entity: 'user', description: 'A second user approved an action' },
+  'approval.failed': { entity: 'user', description: 'A second-user approval was refused' },
+} as const satisfies Record<string, { entity: string; description: string }>;
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS;
+
+export const AUDIT_ACTION_CODES = Object.keys(AUDIT_ACTIONS) as AuditAction[];

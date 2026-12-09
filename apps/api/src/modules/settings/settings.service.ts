@@ -7,8 +7,9 @@ import {
   type SettingValue,
   type SettingValues,
 } from '@pms/shared';
-import type { Queryable } from '../../db/tx.js';
+import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
+import { recordAuditEvent, type AuditActor } from '../audit/audit.service.js';
 import { findBranch } from '../organization/organization.repository.js';
 import { checkSettingKey, checkSettingWrite, resolveSettings } from './settings.policy.js';
 import { deleteSetting, findSettingRows, upsertSetting } from './settings.repository.js';
@@ -33,29 +34,61 @@ async function assertBranch(db: Queryable, branchId: string | null): Promise<voi
   }
 }
 
+/** The value stored at exactly this scope (null: none), for the audit trail's before and after. */
+async function ownValue(db: Queryable, key: SettingKey, branchId: string | null): Promise<unknown> {
+  const rows = await findSettingRows(db, branchId);
+  return rows.find((row) => row.key === key && row.branchId === branchId)?.value ?? null;
+}
+
 /**
  * Use case: change a setting for the organization (`branchId` null) or for one branch. The value is checked
- * against the key's schema first; nothing is stored if it fails. `actorId`: the signed-in user making the change. Answers the settings now in force there.
+ * against the key's schema first; nothing is stored if it fails. Recorded in the audit trail with the value
+ * before and after. Answers the settings now in force there.
  */
 export async function writeSetting(
   db: Queryable,
-  input: { key: string; value: unknown; branchId: string | null; actorId?: string | null },
+  input: { key: string; value: unknown; branchId: string | null; actor: AuditActor },
 ): Promise<SettingValues> {
   const checked = checkSettingWrite(input.key, input.value, input.branchId);
   await assertBranch(db, input.branchId);
-  await upsertSetting(db, { key: checked.key, branchId: input.branchId, value: checked.value }, input.actorId ?? null);
-  return readSettings(db, input.branchId);
+  return withTransaction(db, async (tx) => {
+    const before = await ownValue(tx, checked.key, input.branchId);
+    await upsertSetting(tx, { key: checked.key, branchId: input.branchId, value: checked.value }, input.actor.userId);
+    await recordAuditEvent(tx, {
+      actor: input.actor,
+      action: 'setting.changed',
+      entityId: checked.key,
+      data: {
+        scope: input.branchId === null ? 'organization' : 'branch',
+        branchId: input.branchId,
+        before,
+        after: checked.value,
+      },
+    });
+    return readSettings(tx, input.branchId);
+  });
 }
 
 /** Use case: remove a value, so the branch falls back to the organization's and the organization to the default. */
 export async function clearSetting(
   db: Queryable,
-  input: { key: string; branchId: string | null },
+  input: { key: string; branchId: string | null; actor: AuditActor },
 ): Promise<SettingValues> {
   const key = checkSettingKey(input.key, input.branchId);
   await assertBranch(db, input.branchId);
-  await deleteSetting(db, key, input.branchId);
-  return readSettings(db, input.branchId);
+  return withTransaction(db, async (tx) => {
+    const before = await ownValue(tx, key, input.branchId);
+    await deleteSetting(tx, key, input.branchId);
+    if (before !== null) {
+      await recordAuditEvent(tx, {
+        actor: input.actor,
+        action: 'setting.cleared',
+        entityId: key,
+        data: { scope: input.branchId === null ? 'organization' : 'branch', branchId: input.branchId, before },
+      });
+    }
+    return readSettings(tx, input.branchId);
+  });
 }
 
 /** Use case: what applies at a branch, each level's own values, and what each key means (`GET /settings`). */

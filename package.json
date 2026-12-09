@@ -19,6 +19,7 @@
     "db:app-role": "npm run db:app-role --workspace=apps/api",
     "setup": "npm run setup --workspace=apps/api --",
     "create-admin": "npm run create-admin --workspace=apps/api --",
+    "audit:verify": "npm run audit:verify --workspace=apps/api",
     "db:types": "npm run db:types --workspace=apps/api",
     "openapi": "npm run openapi --workspace=apps/api",
     "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
