@@ -1,6 +1,7 @@
 export * from './api.js';
 export * from './audit.js';
 export * from './barcode.js';
+export * from './csv.js';
 export * from './contracts/access.js';
 export * from './contracts/audit.js';
 export * from './contracts/auth.js';
@@ -8,6 +9,7 @@ export * from './contracts/catalogue.js';
 export * from './contracts/errors.js';
 export * from './contracts/organization.js';
 export * from './contracts/pricing.js';
+export * from './contracts/productImport.js';
 export * from './contracts/products.js';
 export * from './contracts/settings.js';
 export * from './contracts/system.js';

@@ -7,6 +7,7 @@ import { SettingsPage } from '../features/admin/SettingsPage.js';
 import { UsersPage } from '../features/admin/UsersPage.js';
 import { GenericsPage } from '../features/catalogue/GenericsPage.js';
 import { ProductFormPage } from '../features/catalogue/ProductFormPage.js';
+import { ProductImportPage } from '../features/catalogue/ProductImportPage.js';
 import { MarkupCapsPage } from '../features/pricing/MarkupCapsPage.js';
 import { LabelsPage } from '../features/catalogue/LabelsPage.js';
 import { ProductPage } from '../features/catalogue/ProductPage.js';
@@ -63,6 +64,14 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/products/new">
                 <ProductFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'import',
+            element: (
+              <Guarded path="/products/import">
+                <ProductImportPage />
               </Guarded>
             ),
           },

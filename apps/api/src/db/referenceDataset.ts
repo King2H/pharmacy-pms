@@ -73,7 +73,7 @@ const GENERICS: readonly [
 type Form = 'tablet' | 'capsule' | 'syrup' | 'injection' | 'cream' | 'ointment' | 'powder';
 
 /** The dosage form reference code of each form. */
-const FORM_CODES: Record<Form, string> = {
+export const FORM_CODES: Record<Form, string> = {
   tablet: 'tablet',
   capsule: 'capsule',
   syrup: 'syrup',

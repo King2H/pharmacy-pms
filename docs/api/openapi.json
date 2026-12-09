@@ -1177,6 +1177,318 @@
         }
       }
     },
+    "/imports/products": {
+      "post": {
+        "operationId": "importProducts",
+        "summary": "Import products in one transaction, creating the new generics and manufacturers named in `create`; nothing if any row has an error",
+        "tags": [
+          "Catalogue"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "rows": {
+                    "minItems": 1,
+                    "maxItems": 20000,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ProductImportRow"
+                    }
+                  },
+                  "create": {
+                    "default": {
+                      "generics": [],
+                      "manufacturers": []
+                    },
+                    "description": "The new generics and manufacturers to create, as the dry run listed them in `toCreate`.",
+                    "type": "object",
+                    "properties": {
+                      "generics": {
+                        "default": [],
+                        "maxItems": 20000,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "manufacturers": {
+                        "default": [],
+                        "maxItems": 20000,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "rows"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "catalog.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "How many were imported and created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error: `PAYLOAD_TOO_LARGE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error: `MARKUP_ABOVE_CAP`, `IMPORT_NOT_VALID`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/products/check": {
+      "post": {
+        "operationId": "checkProductImport",
+        "summary": "Dry run of a product import: every row checked, with errors and warnings, and nothing written",
+        "tags": [
+          "Catalogue"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "rows": {
+                    "minItems": 1,
+                    "maxItems": 20000,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ProductImportRow"
+                    }
+                  },
+                  "create": {
+                    "default": {
+                      "generics": [],
+                      "manufacturers": []
+                    },
+                    "description": "The new generics and manufacturers to create, as the dry run listed them in `toCreate`.",
+                    "type": "object",
+                    "properties": {
+                      "generics": {
+                        "default": [],
+                        "maxItems": 20000,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "manufacturers": {
+                        "default": [],
+                        "maxItems": 20000,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "rows"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "catalog.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductImportReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error: `PAYLOAD_TOO_LARGE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/markup-caps": {
       "get": {
         "operationId": "listMarkupCaps",
@@ -3500,7 +3812,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5480,6 +5792,91 @@
         ],
         "additionalProperties": false
       },
+      "ImportIssue": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "internal_code",
+                  "brand_name",
+                  "generic",
+                  "atc_code",
+                  "strength",
+                  "strength_unit",
+                  "strength_text",
+                  "dosage_form",
+                  "route",
+                  "category",
+                  "therapeutic_class",
+                  "manufacturer",
+                  "country",
+                  "storage_condition",
+                  "product_class",
+                  "controlled_schedule",
+                  "tax_category",
+                  "efda_reg_no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "required",
+              "invalid",
+              "not_found",
+              "inactive",
+              "code_taken",
+              "duplicate_code",
+              "strength_needs_unit",
+              "single_or_combination",
+              "schedule_required",
+              "schedule_not_allowed",
+              "will_create",
+              "similar_product",
+              "duplicate_row",
+              "atc_differs"
+            ]
+          },
+          "value": {
+            "description": "The cell, or what the issue names: the other row, the similar product, the ATC code.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "column",
+          "severity",
+          "code",
+          "value",
+          "message"
+        ],
+        "additionalProperties": false
+      },
       "MarkupCap": {
         "type": "object",
         "properties": {
@@ -6100,6 +6497,179 @@
         ],
         "additionalProperties": false,
         "description": "The product a whole barcode or internal code names: a scan opens it."
+      },
+      "ProductImportReport": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rowsWithErrors": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rowsWithWarnings": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportIssue"
+            },
+            "description": "Errors first, at most 1000."
+          },
+          "moreIssues": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Issues not listed."
+          },
+          "toCreate": {
+            "type": "object",
+            "properties": {
+              "generics": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "manufacturers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "generics",
+              "manufacturers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "rows",
+          "rowsWithErrors",
+          "rowsWithWarnings",
+          "issues",
+          "moreIssues",
+          "toCreate"
+        ],
+        "additionalProperties": false
+      },
+      "ProductImportResult": {
+        "type": "object",
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdGenerics": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdManufacturers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "imported",
+          "createdGenerics",
+          "createdManufacturers"
+        ],
+        "additionalProperties": false
+      },
+      "ProductImportRow": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "description": "The row's number in the file, for the report.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "internal_code": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "brand_name": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "generic": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "atc_code": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "strength": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "strength_unit": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "strength_text": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "dosage_form": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "route": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "therapeutic_class": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "storage_condition": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "product_class": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "controlled_schedule": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "tax_category": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "efda_reg_no": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
       },
       "ProductList": {
         "type": "object",

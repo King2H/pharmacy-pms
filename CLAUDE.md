@@ -67,6 +67,10 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - Module boundaries (ADR-0014): `catalogue` owns what a product is, `pricing` what it sells for, `inventory` what a
   branch holds and needs. Dependencies point one way: another module reads catalogue data through catalogue's
   repository functions; catalogue never imports pricing or inventory.
+- Imports (#42, `catalogue/productImport.*`): the browser reads the file (CSV in `@pms/shared`, Excel in
+  `apps/web/src/lib/xlsx.ts`) into rows of text; the API checks them in `productImport.policy.ts` (dry run, writes
+  nothing) and imports all or none in one transaction. New generics and manufacturers are created only if the request
+  names them. Import routes read bodies up to 16 MB, after the session check (`lib/limits.ts`); others 1 MB.
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).
@@ -173,6 +177,7 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   Never `parseFloat`, `Number()` or `Math.round` on an amount. Rounding is half away from zero; `allocate()` splits
   an amount so the parts add up exactly; `format('am' | 'en')` for display.
 - **Pricing** (`pricing.ts`): markup over cost per unit (`checkMarkup`), the highest price within a cap, price per base unit.
+- **CSV** (`csv.ts`): `parseCsv` reads what spreadsheets write (quotes, `;` or tab separators, a byte-order mark); `toCsv`.
 - **Quantities**: whole base units only (`assertQuantity`, `toBaseUnits`, `formatQuantity` for "3 Box + 4 Strip + 2 Tablet").
 - **Dates**: Gregorian `'YYYY-MM-DD'` strings (`dates.ts`), never a JS `Date` for a calendar day. `businessDate()` gives
   the day in Africa/Addis_Ababa; `expiryFromMonthYear()` for "EXP 03/2027". Ethiopian dates (`ethiopianDate.ts`) are

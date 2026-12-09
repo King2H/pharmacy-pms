@@ -8,6 +8,9 @@ import type {
   CreateReferenceEntryRequest,
   Generic,
   Product,
+  ProductImportReport,
+  ProductImportRequest,
+  ProductImportResult,
   ProductListResponse,
   ProductQuery,
   ReferenceEntry,
@@ -25,6 +28,9 @@ export const catalogueApi = {
     api.post<ReferenceEntry>(`/reference/${kind}`, body),
   updateReferenceEntry: (kind: ReferenceKind, id: string, body: UpdateReferenceEntryRequest) =>
     api.patch<ReferenceEntry>(`/reference/${kind}/${id}`, body),
+
+  checkProductImport: (body: ProductImportRequest) => api.post<ProductImportReport>('/imports/products/check', body),
+  importProducts: (body: ProductImportRequest) => api.post<ProductImportResult>('/imports/products', body),
 
   generics: (signal?: AbortSignal) => api.get<Generic[]>('/generics', { signal }),
   createGeneric: (body: Partial<CreateGenericRequest> & { innName: string }) => api.post<Generic>('/generics', body),

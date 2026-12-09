@@ -46,6 +46,10 @@ export const AUDIT_ACTIONS = {
   'generic.updated': { entity: 'generic', description: "A generic's name, ATC code, notes or activation changed" },
   'product.created': { entity: 'product', description: 'A product was added' },
   'product.updated': { entity: 'product', description: "A product's attributes or activation changed" },
+  'product.imported': {
+    entity: 'product',
+    description: 'Products were imported from a file, with any new generics and manufacturers',
+  },
   'reference.updated': {
     entity: 'reference',
     description: "A catalogue reference entry's names or activation changed",

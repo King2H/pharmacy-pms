@@ -94,6 +94,19 @@ It loads 15,000 generated products (50 common generics, units with barcodes, som
 products are made up: never load them into a pharmacy's real database. The API test
 `search.performance.test.ts` loads the same dataset and checks that search answers within 200 ms (95th percentile).
 
+### Importing a product list
+
+A pharmacy that already has a product list loads it from **Products → Import** (`catalog.manage`):
+
+1. Download the Excel or CSV template. The Excel template's Help sheet says what each column takes.
+2. Fill in one product per row (`brand_name`, `category` and `product_class` are required) and choose the file.
+3. Review the check. Errors (a wrong class, an unknown dosage form, a code that is taken) must be corrected in the
+   file. Warnings (a product that looks like one that exists, a new generic) are for review.
+4. Confirm any new generics and manufacturers, then import. All rows are imported, or none.
+
+Products are imported without units, barcodes or prices; add them on each product page. The API test
+`productImport.performance.test.ts` checks that 10,000 products are checked and imported in under a minute.
+
 ## 4. Run
 
 ```bash

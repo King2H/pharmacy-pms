@@ -39,7 +39,10 @@ export const ERROR_CODES = {
     status: 409,
     description: 'This step of setup (organization, first administrator) has already been done; it runs once.',
   },
-  PAYLOAD_TOO_LARGE: { status: 413, description: 'The request body is larger than the API accepts (1 MB).' },
+  PAYLOAD_TOO_LARGE: {
+    status: 413,
+    description: 'The request body is larger than the API accepts (1 MB; 16 MB for an import).',
+  },
   ALREADY_EXISTS: { status: 409, description: 'A record with that username or code already exists (`details.field`).' },
   MARKUP_ABOVE_CAP: {
     status: 422,
@@ -53,6 +56,11 @@ export const ERROR_CODES = {
   UNIT_NOT_SELLABLE: {
     status: 409,
     description: 'The unit is not sellable or not active, so it has no selling price.',
+  },
+  IMPORT_NOT_VALID: {
+    status: 422,
+    description:
+      'Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does).',
   },
   LAST_ADMINISTRATOR: {
     status: 409,
