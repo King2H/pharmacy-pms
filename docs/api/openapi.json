@@ -1462,7 +1462,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "description": "Part of the brand name, generic name, internal code or EFDA registration number.",
+              "description": "Words, each found in part of the brand, generic, internal code, EFDA number or strength (Ethiopic homophones alike); or a whole barcode.",
               "type": "string",
               "maxLength": 100
             }
@@ -6064,6 +6064,43 @@
         ],
         "additionalProperties": false
       },
+      "ProductExactMatch": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "unitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The unit the barcode belongs to."
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "barcode",
+              "code"
+            ]
+          }
+        },
+        "required": [
+          "productId",
+          "unitId",
+          "by"
+        ],
+        "additionalProperties": false,
+        "description": "The product a whole barcode or internal code names: a scan opens it."
+      },
       "ProductList": {
         "type": "object",
         "properties": {
@@ -6077,11 +6114,22 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "exactMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductExactMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "products",
-          "total"
+          "total",
+          "exactMatch"
         ],
         "additionalProperties": false
       },

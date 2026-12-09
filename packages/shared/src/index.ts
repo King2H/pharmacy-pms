@@ -19,4 +19,5 @@ export * from './money.js';
 export * from './permissions.js';
 export * from './pricing.js';
 export * from './quantity.js';
+export * from './search.js';
 export * from './settings.js';

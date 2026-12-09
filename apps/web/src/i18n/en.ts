@@ -117,7 +117,8 @@ export const en = {
     backToList: 'Back to products',
     filters: 'Product filters',
     search: 'Search',
-    searchHint: 'Brand, generic, internal code or EFDA number.',
+    searchHint:
+      'Part of a brand, generic, strength, internal code or EFDA number, or scan a barcode. / to search, Enter opens a scanned product, ↓ to the results.',
     searchButton: 'Search',
     all: 'All',
     status: 'Status',

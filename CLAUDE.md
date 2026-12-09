@@ -20,6 +20,7 @@ npm run migrate      # apply migrations, as the owner (MIGRATION_DATABASE_URL)
 npm run db:app-role  # create the API's user (DATABASE_URL) as a member of pms_app, after migrating
 npm run setup -- f.json  # set up a fresh installation: organization, first branch, default locations (docs/setup.example.json)
 npm run create-admin -- admin "Full Name"  # the first user (Administrator role), after setup; prints a one-time password
+npm run db:reference-data  # load 15,000 generated products into an EMPTY catalogue, to try search at pharmacy scale (`-- 5000` for another count)
 npm run audit:verify # check the audit hash chain (exits 1 and names the first broken event)
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
 npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)

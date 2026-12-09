@@ -261,6 +261,11 @@ export interface ProductPrice {
   product_unit_id: string;
 }
 
+export interface ProductSearch {
+  product_id: string;
+  search_text: string;
+}
+
 export interface ProductUnit {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -384,6 +389,7 @@ export interface DB {
   product_barcode: ProductBarcode;
   product_category: ProductCategory;
   product_price: ProductPrice;
+  product_search: ProductSearch;
   product_unit: ProductUnit;
   role: Role;
   role_permission: RolePermission;

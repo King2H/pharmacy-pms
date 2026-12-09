@@ -4,6 +4,7 @@ import {
   type Product,
   type ProductQuery,
   type ProductReferenceField,
+  searchTokens,
 } from '@pms/shared';
 import { sql, type RawBuilder } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
@@ -59,31 +60,53 @@ export async function findProduct(db: Queryable, id: string): Promise<Product | 
   return (await productQuery(db).where('product.id', '=', id).executeTakeFirst()) as Product | undefined;
 }
 
-/** A LIKE pattern matching the text anywhere, its own % and _ taken literally. */
-const containing = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+/** The text in a LIKE pattern, its own % and _ taken literally. */
+const literal = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+const containing = (text: string) => `%${literal(text)}%`;
+const startingWith = (text: string) => `${literal(text)}%`;
 
+/**
+ * Products matching a query, best match first. Every word of the search must appear somewhere in the product's
+ * search key (brand, internal code, EFDA number, generic, strength), as part of a word, with Ethiopic
+ * homophones alike; a barcode or internal code typed in full also finds its product. Without a search, by name.
+ */
 export async function findProducts(
   db: Queryable,
   query: ProductQuery,
-): Promise<{ products: Product[]; total: number }> {
+): Promise<{ products: Product[]; total: number; exactMatch: ExactMatch | null }> {
   let filtered = productQuery(db);
-  if (query.search) {
-    const pattern = containing(query.search);
-    filtered = filtered.where((eb) =>
-      eb.or([
-        eb('product.brand_name', 'ilike', pattern),
-        eb('product.internal_code', 'ilike', pattern),
-        eb('product.efda_reg_no', 'ilike', pattern),
-        eb('generic.inn_name', 'ilike', pattern),
-      ]),
+  const tokens = query.search ? searchTokens(query.search) : [];
+  const typed = query.search?.trim() ?? '';
+  if (tokens.length > 0) {
+    const words = sql.join(
+      tokens.map((token) => sql`s.search_text LIKE ${containing(token)}`),
+      sql` AND `,
+    );
+    filtered = filtered.where(
+      'product.id',
+      'in',
+      sql<string>`(SELECT s.product_id FROM product_search s WHERE ${words}
+        UNION SELECT u.product_id FROM product_barcode b JOIN product_unit u ON u.id = b.product_unit_id
+          WHERE b.barcode = ${typed})`,
     );
   }
   if (query.categoryId) filtered = filtered.where('product.category_id', '=', query.categoryId);
   if (query.productClass) filtered = filtered.where('product.product_class', '=', query.productClass);
   if (query.status !== 'all') filtered = filtered.where('product.is_active', '=', query.status === 'active');
 
-  const [products, count] = await Promise.all([
-    filtered
+  // Best first: the product of a typed barcode, then of a typed code, then names starting with the first word.
+  const ranked =
+    tokens.length === 0
+      ? filtered
+      : filtered.orderBy(sql`CASE
+          WHEN EXISTS (SELECT 1 FROM product_barcode b JOIN product_unit u ON u.id = b.product_unit_id
+                       WHERE b.barcode = ${typed} AND u.product_id = product.id) THEN 0
+          WHEN product.internal_code = upper(${typed}) THEN 1
+          WHEN pms_search_key(product.brand_name) LIKE ${startingWith(tokens[0] as string)} THEN 2
+          ELSE 3 END`);
+
+  const [products, count, exactMatch] = await Promise.all([
+    ranked
       .orderBy(sql`lower(product.brand_name)`)
       .orderBy('product.internal_code')
       .limit(query.pageSize)
@@ -93,8 +116,32 @@ export async function findProducts(
       .clearSelect()
       .select((eb) => eb.fn.countAll<string>().as('total'))
       .executeTakeFirstOrThrow(),
+    typed === '' ? Promise.resolve(null) : findExactMatch(db, typed),
   ]);
-  return { products: products as Product[], total: Number(count.total) };
+  return { products: products as Product[], total: Number(count.total), exactMatch };
+}
+
+export interface ExactMatch {
+  productId: string;
+  unitId: string | null;
+  by: 'barcode' | 'code';
+}
+
+/** The product a whole barcode (with its unit) or internal code names, if any: a scan opens it directly. */
+export async function findExactMatch(db: Queryable, typed: string): Promise<ExactMatch | null> {
+  const barcode = await db
+    .selectFrom('product_barcode as b')
+    .innerJoin('product_unit as u', 'u.id', 'b.product_unit_id')
+    .select(['u.product_id as productId', 'u.id as unitId'])
+    .where('b.barcode', '=', typed)
+    .executeTakeFirst();
+  if (barcode) return { ...barcode, by: 'barcode' };
+  const code = await db
+    .selectFrom('product')
+    .select('id')
+    .where('internal_code', '=', typed.toUpperCase())
+    .executeTakeFirst();
+  return code ? { productId: code.id, unitId: null, by: 'code' } : null;
 }
 
 /** Whether a reference entry exists, and whether it is active; undefined when there is no such entry. */
