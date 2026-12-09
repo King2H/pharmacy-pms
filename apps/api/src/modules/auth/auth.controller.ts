@@ -1,6 +1,7 @@
 import {
   ChangePasswordRequestSchema,
   LoginRequestSchema,
+  PreferencesRequestSchema,
   SetPinRequestSchema,
   SwitchUserRequestSchema,
 } from '@pms/shared';
@@ -15,6 +16,7 @@ import {
   login,
   logout,
   setPin,
+  setPreferences,
   switchUser,
   type AuthLimits,
   type ClientInfo,
@@ -32,6 +34,7 @@ export const loginSchemas = { body: LoginRequestSchema };
 export const switchSchemas = { body: SwitchUserRequestSchema };
 export const passwordSchemas = { body: ChangePasswordRequestSchema };
 export const pinSchemas = { body: SetPinRequestSchema };
+export const preferencesSchemas = { body: PreferencesRequestSchema };
 
 export function authController({ db, limits, limiter, cookieSecure }: AuthDependencies) {
   const cookie: CookieOptions = { httpOnly: true, secure: cookieSecure, sameSite: 'strict', path: '/api' };
@@ -66,6 +69,11 @@ export function authController({ db, limits, limiter, cookieSecure }: AuthDepend
     async changePassword(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, passwordSchemas);
       res.set('Cache-Control', 'no-store').json(await changePassword(db, signedIn(req), body, client(req)));
+    },
+
+    async setPreferences(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, preferencesSchemas);
+      res.set('Cache-Control', 'no-store').json(await setPreferences(db, signedIn(req), body));
     },
 
     async setPin(req: Request, res: Response): Promise<void> {

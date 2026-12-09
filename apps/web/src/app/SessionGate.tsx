@@ -1,0 +1,54 @@
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate, useLocation } from 'react-router';
+import { ChangePasswordPage } from '../features/auth/ChangePasswordPage.js';
+import { LockScreen } from '../features/auth/LockScreen.js';
+import { SignedInContext, useSession } from '../features/auth/queries.js';
+import { rememberLanguage } from '../i18n/index.js';
+import { errorMessage } from '../lib/errors.js';
+import { AppLayout } from './AppLayout.js';
+
+/**
+ * Everything but the sign-in page goes through here: no session → sign in (and come back); a password set by
+ * someone else → change it; idle → the lock screen. Only then the app. The server decides each of these; the
+ * session is read again every 30 seconds and after any answer saying it changed.
+ */
+export function SessionGate() {
+  const { t, i18n } = useTranslation();
+  const location = useLocation();
+  const session = useSession();
+  const language = session.data?.user.language;
+
+  useEffect(() => {
+    if (language && i18n.language !== language) {
+      void i18n.changeLanguage(language);
+      rememberLanguage(language);
+    }
+  }, [language, i18n]);
+
+  if (session.isPending)
+    return (
+      <p role="status" className="splash">
+        {t('common.loading')}
+      </p>
+    );
+  if (session.error && !session.data)
+    return (
+      <main id="content" className="auth-screen">
+        <div role="alert" className="auth-card">
+          <p>{errorMessage(t, session.error)}</p>
+          <button type="button" onClick={() => void session.refetch()}>
+            {t('common.retry')}
+          </button>
+        </div>
+      </main>
+    );
+  if (!session.data) {
+    const next = location.pathname + location.search;
+    return <Navigate to={next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`} replace />;
+  }
+  let screen = <AppLayout />;
+  if (session.data.user.mustChangePassword) screen = <ChangePasswordPage />;
+  else if (session.data.locked) screen = <LockScreen />;
+  return <SignedInContext value={session.data}>{screen}</SignedInContext>;
+}

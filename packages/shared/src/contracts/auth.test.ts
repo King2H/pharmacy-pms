@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ChangePasswordRequestSchema,
   LoginRequestSchema,
+  PreferencesRequestSchema,
   SetPinRequestSchema,
   SwitchUserRequestSchema,
 } from './auth.js';
@@ -32,5 +33,17 @@ describe('sign-in contracts', () => {
     ]);
     expect(issues({ currentPassword: 'old', newPassword: 'a long new password' })).toBeUndefined();
     expect(issues({ currentPassword: 'old', newPassword: 'x'.repeat(129) })).toEqual(['At most 128 characters']);
+  });
+
+  it('take a language, a calendar or both, and nothing else', () => {
+    expect(PreferencesRequestSchema.parse({ calendar: 'gregorian' })).toEqual({ calendar: 'gregorian' });
+    expect(PreferencesRequestSchema.parse({ language: 'en', calendar: 'ethiopian' })).toEqual({
+      language: 'en',
+      calendar: 'ethiopian',
+    });
+    expect(PreferencesRequestSchema.safeParse({}).error?.issues.map((i) => i.message)).toEqual([
+      'Change at least one preference',
+    ]);
+    expect(PreferencesRequestSchema.safeParse({ language: 'fr' }).success).toBe(false);
   });
 });

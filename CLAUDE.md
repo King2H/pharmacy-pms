@@ -105,6 +105,24 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - `audit_event` is append-only for everyone; `resetBusinessData` leaves it alone. Tests compare events written
   after the head's `seq` at the start of the test.
 
+## Web app (#21, ADR-0012)
+
+- `apps/web/src`: `app/` is the shell (providers, routes, session gate, layout, navigation rule), `features/<domain>/`
+  holds `api.ts` (typed endpoint functions), `queries.ts` (TanStack Query keys and hooks) and the pages.
+  `features/admin` is the reference feature.
+- Pages never call `fetch`: every request goes through `lib/api.ts` (`api.get/post/…`), to `/api/v1`, with the
+  session's CSRF token. Failures are `ApiError` with the registered code; show them with `errorMessage(t, error)`.
+- A new page gets an entry in `PAGES` (`app/navigation.ts`) with its permission, and its route goes through
+  `guarded(...)` in `app/routes.tsx`. The sidebar and the guards both read that one rule.
+- The server decides the session state (signed out, idle lock, forced password change); `SessionGate` only shows the
+  matching screen. Screens behind it read the session with `useSignedIn()`, never from the query cache.
+- Every text goes through i18next (`t('group.key')`): add it to both `i18n/en.ts` and `i18n/am.ts` (a test checks
+  that the keys and placeholders match). Amharic is the default. Never hard-code text in a component.
+- Dates: show them with `<DateText>`, enter them with `<DateField>` (both follow the user's calendar). The API takes
+  and gives Gregorian ISO dates; never convert in a page.
+- Tests: `renderApp(path)` (`src/tests/renderApp.tsx`) renders the whole app in memory; `fakeApi(on(...))` replaces
+  `fetch` and records the calls. Query by role and label, as a user would.
+
 ## Database rules (ADR-0002)
 
 - Migrations (`apps/api/src/db/migrations`, `.cjs`) are the only source of schema truth; forward-only; no DDL at runtime.

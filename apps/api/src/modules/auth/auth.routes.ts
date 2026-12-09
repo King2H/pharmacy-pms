@@ -6,6 +6,7 @@ import {
   loginSchemas,
   passwordSchemas,
   pinSchemas,
+  preferencesSchemas,
   switchSchemas,
   type AuthDependencies,
 } from './auth.controller.js';
@@ -37,5 +38,12 @@ export function authRoutes(deps: AuthDependencies): Router {
         controller.changePassword,
       )
       .post('/auth/pin', guard(), validate(pinSchemas), controller.setPin)
+      // Also before the forced password change, so the change screen can be read in the user's language.
+      .put(
+        '/auth/preferences',
+        guard({ allowPasswordChange: true }),
+        validate(preferencesSchemas),
+        controller.setPreferences,
+      )
   );
 }

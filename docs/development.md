@@ -88,6 +88,11 @@ npm run dev:api      # API on http://localhost:3000 (try /api/v1/health)
 npm run dev:web      # web on http://localhost:5173, forwards /api to the API
 ```
 
+Open http://localhost:5173 and sign in as the administrator with the one-time password; the app then asks for a
+new password. The language buttons switch between Amharic and English (saved for your user); dates are shown in
+the Ethiopian calendar unless the user chose the Gregorian one. After 5 minutes without activity (setting
+`security.idle_lock_minutes`) the terminal locks: unlock it with a PIN, or sign in with a password again.
+
 ## 5. Check before a pull request
 
 The same checks CI runs:
@@ -113,6 +118,9 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 | `audit_event is append-only: UPDATE refused` | Intended: audit events are never changed or deleted, by anyone. |
 | `audit:verify` says the chain is BROKEN | Someone changed the database directly. Keep the output, do not repair it, and tell whoever is responsible for the server. |
 | `FORBIDDEN` with `details.permission` | The signed-in user's roles lack that permission; an administrator changes them (`PATCH /api/v1/users/{id}`). |
+| The web app shows "The server cannot be reached" | The API is not running: `npm run dev:api` in a second terminal. |
+| Amharic text shows as boxes | The browser is using a cached page from before the font was added: reload with Ctrl+F5. |
+| "Switch user" is greyed out | The signed-in user has no PIN yet; set one with `POST /api/v1/auth/pin`. |
 | `ECONNREFUSED ... 5433` | The database is not running: `docker compose up -d postgres`. |
 | `password authentication failed for user "pms_api"` | Run `npm run db:app-role` (after `npm run migrate`). |
 | `role "pms_app" does not exist` | Run `npm run migrate` before `npm run db:app-role`. |

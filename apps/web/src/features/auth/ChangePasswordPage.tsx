@@ -1,0 +1,60 @@
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@pms/shared';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { ApiError } from '../../lib/api.js';
+import { errorMessage } from '../../lib/errors.js';
+import { FormField } from '../../components/FormField.js';
+import { LanguageSwitch } from '../../components/LanguageSwitch.js';
+import { useChangePassword, useLogout, useSetPreferences } from './queries.js';
+
+/** Shown until a user who was given a one-time password chooses their own; nothing else can be opened. */
+export function ChangePasswordPage() {
+  const { t } = useTranslation();
+  const change = useChangePassword();
+  const logout = useLogout();
+  const preferences = useSetPreferences();
+  const { register, handleSubmit, formState } = useForm({ defaultValues: { currentPassword: '', newPassword: '' } });
+  const wrongCurrent =
+    change.error instanceof ApiError && change.error.issues.some((i) => i.path.includes('currentPassword'));
+  const onSubmit = handleSubmit((form) => change.mutate(form));
+  return (
+    <main id="content" className="auth-screen">
+      <form className="auth-card" onSubmit={onSubmit} noValidate aria-labelledby="password-title">
+        <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
+        <h1 id="password-title">{t('auth.changePasswordTitle')}</h1>
+        <p>{t('auth.changePasswordHelp')}</p>
+        {change.error && !wrongCurrent && (
+          <p role="alert" className="form-error">
+            {errorMessage(t, change.error)}
+          </p>
+        )}
+        <FormField
+          label={t('auth.currentPassword')}
+          type="password"
+          autoComplete="current-password"
+          autoFocus
+          error={wrongCurrent ? t('errors.wrongPassword') : formState.errors.currentPassword && t('errors.required')}
+          {...register('currentPassword', { required: true })}
+        />
+        <FormField
+          label={t('auth.newPassword')}
+          type="password"
+          autoComplete="new-password"
+          hint={t('auth.newPasswordHint')}
+          error={formState.errors.newPassword && t('errors.passwordTooShort')}
+          {...register('newPassword', {
+            required: true,
+            minLength: PASSWORD_MIN_LENGTH,
+            maxLength: PASSWORD_MAX_LENGTH,
+          })}
+        />
+        <button type="submit" className="primary" disabled={change.isPending}>
+          {t('auth.changePassword')}
+        </button>
+        <button type="button" className="link" onClick={() => logout.mutate(undefined)}>
+          {t('nav.logout')}
+        </button>
+      </form>
+    </main>
+  );
+}

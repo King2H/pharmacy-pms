@@ -1,0 +1,56 @@
+import { useTranslation } from 'react-i18next';
+import { Navigate, useSearchParams, type RouteObject } from 'react-router';
+import { AuditPage } from '../features/admin/AuditPage.js';
+import { RolesPage } from '../features/admin/RolesPage.js';
+import { SettingsPage } from '../features/admin/SettingsPage.js';
+import { UsersPage } from '../features/admin/UsersPage.js';
+import { LoginPage } from '../features/auth/LoginPage.js';
+import { useSession } from '../features/auth/queries.js';
+import { HomePage } from '../features/home/HomePage.js';
+import { Guarded } from './Guarded.js';
+import { SessionGate } from './SessionGate.js';
+
+/** Back to where the user was going, but only within the app. */
+function safeNext(next: string | null): string {
+  return next?.startsWith('/') && !next.startsWith('//') ? next : '/';
+}
+
+function LoginRoute() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const [params] = useSearchParams();
+  if (session.isPending)
+    return (
+      <p role="status" className="splash">
+        {t('common.loading')}
+      </p>
+    );
+  if (session.data) return <Navigate to={safeNext(params.get('next'))} replace />;
+  return <LoginPage />;
+}
+
+function NotFound() {
+  const { t } = useTranslation();
+  return <p role="alert">{t('common.notFound')}</p>;
+}
+
+const guarded = (path: string, element: React.ReactNode) => ({
+  path: path.slice(1),
+  element: <Guarded path={path}>{element}</Guarded>,
+});
+
+export const routes: RouteObject[] = [
+  { path: '/login', element: <LoginRoute /> },
+  {
+    path: '/',
+    element: <SessionGate />,
+    children: [
+      { index: true, element: <HomePage /> },
+      guarded('/users', <UsersPage />),
+      guarded('/roles', <RolesPage />),
+      guarded('/settings', <SettingsPage />),
+      guarded('/audit', <AuditPage />),
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+];
