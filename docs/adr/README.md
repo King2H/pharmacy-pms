@@ -14,8 +14,10 @@
 | [0010](0010-authorization-permissions-roles-approvals.md) | Authorization: permission codes, editable roles, second-user approvals (*Proposed*) |
 | [0011](0011-audit-trail-hash-chain.md) | Audit trail: append-only events in one hash chain (*Proposed*) |
 | [0012](0012-web-shell-session-gate.md) | Web shell: one API client, a server-driven session gate, one navigation rule (*Proposed*) |
+| [0013](0013-tax-regimes-and-fiscal-receipts.md) | Tax regimes: ready for VAT, every regime by setup; fiscal receipts through e-invoicing (*Proposed*) |
 
 Open: **D11**, the pilot pharmacy and the pharmacist and tax adviser who validate regulatory items R2–R12
-(Phase 1 §3.3). Needed before milestone M5 (controlled medicines) and before go-live (fiscal receipts, ADR-0006).
+(Phase 1 §3.3, [`docs/compliance-checklist.md`](../compliance-checklist.md)). Until then the system is built
+for every tax regime (ADR-0013). Needed before milestone M5 (controlled medicines) and before go-live.
 
 New decisions: copy the format of an existing ADR, status *Proposed* until the owner accepts it.

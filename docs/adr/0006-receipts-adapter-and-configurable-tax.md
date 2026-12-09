@@ -1,6 +1,6 @@
 # ADR-0006: Receipts behind an adapter; fiscal device integration later
 
-- **Status:** Accepted
+- **Status:** Accepted; §4 amended by [ADR-0013](0013-tax-regimes-and-fiscal-receipts.md)
 - **Date:** 2026-12-03
 - **Decision owner:** King2H
 - **Related:** Phase 1 §3.2 R7–R8, D4
@@ -19,6 +19,8 @@ validated. Tax regimes differ between pharmacies (VAT, turnover tax, presumptive
 3. Receipt issuing goes through a `ReceiptIssuer` interface, so a fiscal device or e-invoice adapter can be
    added without changing sales logic.
 4. If the pilot pharmacy is VAT-registered, fiscal integration moves into V1 scope before go-live.
+   *Amended by ADR-0013: every pharmacy set up as VAT-registered needs the fiscal adapter before go-live;
+   the adapter targets the Ministry of Revenues' electronic invoicing system.*
 
 ## Consequences
 
