@@ -6,6 +6,7 @@ export * from './contracts/auth.js';
 export * from './contracts/catalogue.js';
 export * from './contracts/errors.js';
 export * from './contracts/organization.js';
+export * from './contracts/products.js';
 export * from './contracts/settings.js';
 export * from './contracts/system.js';
 export * from './dates.js';

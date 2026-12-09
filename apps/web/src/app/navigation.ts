@@ -8,12 +8,18 @@ import type { PermissionCode } from '@pms/shared';
 export interface PageRule {
   path: string;
   /** Key in the `nav` texts. */
-  label: 'home' | 'reference' | 'users' | 'roles' | 'settings' | 'audit';
+  label: 'home' | 'products' | 'generics' | 'reference' | 'users' | 'roles' | 'settings' | 'audit';
   permission?: PermissionCode;
+  /** false: a page reached from another (a form), not listed in the sidebar. */
+  inMenu?: false;
 }
 
 export const PAGES: readonly PageRule[] = [
   { path: '/', label: 'home' },
+  { path: '/products', label: 'products' },
+  { path: '/products/new', label: 'products', permission: 'catalog.manage', inMenu: false },
+  { path: '/products/:id/edit', label: 'products', permission: 'catalog.manage', inMenu: false },
+  { path: '/generics', label: 'generics', permission: 'catalog.manage' },
   { path: '/reference', label: 'reference', permission: 'catalog.manage' },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
@@ -27,7 +33,7 @@ export function canOpen(page: PageRule, permissions: readonly string[]): boolean
 
 /** The pages to show in the sidebar, in order. */
 export function visiblePages(permissions: readonly string[]): PageRule[] {
-  return PAGES.filter((page) => canOpen(page, permissions));
+  return PAGES.filter((page) => page.inMenu !== false && canOpen(page, permissions));
 }
 
 export function pageAt(path: string): PageRule {

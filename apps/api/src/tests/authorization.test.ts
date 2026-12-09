@@ -50,7 +50,9 @@ async function signedInWith(permissions: readonly string[], qualification?: 'pha
 
 describe('authorization matrix', () => {
   it('has a permission on every signed-in endpoint outside /auth', () => {
-    const unguarded = operations.filter((op) => op.auth && !op.path.startsWith('/auth/') && !op.permission);
+    const unguarded = operations.filter(
+      (op) => op.auth && !op.path.startsWith('/auth/') && !op.permission && !op.everySignedInUser,
+    );
     expect(unguarded.map((op) => op.operationId)).toEqual([]);
     expect(protectedOperations.length).toBeGreaterThan(0);
   });
@@ -59,6 +61,28 @@ describe('authorization matrix', () => {
     expect(permissionTable).toEqual([...PERMISSION_CODES].sort());
     for (const op of protectedOperations) expect(permissionTable).toContain(op.permission);
   });
+
+  const openReads = operations.filter((op) => op.everySignedInUser);
+
+  it('opens to every signed-in user only reads that check no permission', () => {
+    expect(openReads.length).toBeGreaterThan(0);
+    for (const op of openReads)
+      expect({ op: op.operationId, method: op.method, permission: op.permission }).toEqual({
+        op: op.operationId,
+        method: 'get',
+        permission: undefined,
+      });
+  });
+
+  it.each(openReads.map((op) => [op.operationId, op] as const))(
+    'lets %s through with no permission',
+    async (_id, op) => {
+      const who = await signedInWith([]);
+      const res = await as(app, who, op.method, address(op));
+      expect(res.status, JSON.stringify(res.body)).not.toBe(403);
+      expect(res.status).toBeLessThan(500);
+    },
+  );
 
   describe.each(protectedOperations.map((op) => [op.operationId, op] as const))('%s', (_id, op) => {
     it(`refuses a user with every permission but ${op.permission} (FORBIDDEN)`, async () => {

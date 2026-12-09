@@ -13,7 +13,7 @@ import {
 export function referenceRoutes(db: Queryable, guard: Guard): Router {
   const controller = referenceController(db);
   return Router()
-    .get('/reference/:kind', guard(), authorize('catalog.manage'), validate(listReferenceSchemas), controller.list)
+    .get('/reference/:kind', guard(), validate(listReferenceSchemas), controller.list)
     .post('/reference/:kind', guard(), authorize('catalog.manage'), validate(createReferenceSchemas), controller.create)
     .patch(
       '/reference/:kind/:id',

@@ -5,6 +5,10 @@ import { AuditPage } from '../features/admin/AuditPage.js';
 import { RolesPage } from '../features/admin/RolesPage.js';
 import { SettingsPage } from '../features/admin/SettingsPage.js';
 import { UsersPage } from '../features/admin/UsersPage.js';
+import { GenericsPage } from '../features/catalogue/GenericsPage.js';
+import { ProductFormPage } from '../features/catalogue/ProductFormPage.js';
+import { ProductPage } from '../features/catalogue/ProductPage.js';
+import { ProductsPage } from '../features/catalogue/ProductsPage.js';
 import { ReferencePage } from '../features/catalogue/ReferencePage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
 import { useSession } from '../features/auth/queries.js';
@@ -48,6 +52,30 @@ export const routes: RouteObject[] = [
     element: <SessionGate />,
     children: [
       { index: true, element: <HomePage /> },
+      {
+        path: 'products',
+        children: [
+          { index: true, element: <ProductsPage /> },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/products/new">
+                <ProductFormPage />
+              </Guarded>
+            ),
+          },
+          { path: ':id', element: <ProductPage /> },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/products/:id/edit">
+                <ProductFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      guarded('/generics', <GenericsPage />),
       {
         path: 'reference',
         children: [

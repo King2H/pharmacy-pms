@@ -28,6 +28,7 @@ test('first installation: administrator creates a user, who sees only permitted 
   const nav = page.getByRole('navigation', { name: en.nav.main });
   await expect(nav.getByRole('link')).toHaveText([
     en.nav.home,
+    en.nav.products,
     en.nav.users,
     en.nav.roles,
     en.nav.settings,
@@ -63,7 +64,7 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(page.getByRole('heading', { name: am.home.title })).toBeVisible();
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
-  await expect(userNav.getByRole('link')).toHaveText([am.nav.home, am.nav.audit]);
+  await expect(userNav.getByRole('link')).toHaveText([am.nav.home, am.nav.products, am.nav.audit]);
 
   // A page the role does not allow, typed in the address bar, stays closed.
   await page.goto('/users');

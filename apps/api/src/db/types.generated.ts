@@ -23,6 +23,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface AdministrationRoute {
@@ -136,6 +138,18 @@ export interface DosageForm {
   updated_by: string | null;
 }
 
+export interface Generic {
+  atc_code: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  inn_name: string;
+  is_active: Generated<boolean>;
+  notes: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Location {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -179,6 +193,32 @@ export interface Organization {
 export interface Permission {
   code: string;
   description: string;
+}
+
+export interface Product {
+  brand_name: string;
+  category_id: string;
+  controlled_schedule: string | null;
+  country_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  dosage_form_id: string | null;
+  efda_reg_no: string | null;
+  generic_id: string | null;
+  id: Generated<string>;
+  internal_code: string;
+  is_active: Generated<boolean>;
+  manufacturer_id: string | null;
+  product_class: string;
+  route_id: string | null;
+  storage_condition_id: string | null;
+  strength_text: string | null;
+  strength_unit: string | null;
+  strength_value: Numeric | null;
+  tax_category: Generated<string>;
+  therapeutic_class_id: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface ProductCategory {
@@ -280,10 +320,12 @@ export interface DB {
   country: Country;
   document_sequence: DocumentSequence;
   dosage_form: DosageForm;
+  generic: Generic;
   location: Location;
   manufacturer: Manufacturer;
   organization: Organization;
   permission: Permission;
+  product: Product;
   product_category: ProductCategory;
   role: Role;
   role_permission: RolePermission;
