@@ -60,6 +60,10 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The unit is not sellable or not active, so it has no selling price.',
   },
+  INSUFFICIENT_STOCK: {
+    status: 409,
+    description: 'The lot does not hold enough stock at that location for the movement; nothing was posted.',
+  },
   IMPORT_NOT_VALID: {
     status: 422,
     description:

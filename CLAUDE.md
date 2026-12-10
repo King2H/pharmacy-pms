@@ -22,6 +22,7 @@ npm run setup -- f.json  # set up a fresh installation: organization, first bran
 npm run create-admin -- admin "Full Name"  # the first user (Administrator role), after setup; prints a one-time password
 npm run db:reference-data  # load 15,000 generated products into an EMPTY catalogue, to try search at pharmacy scale (`-- 5000` for another count)
 npm run audit:verify # check the audit hash chain (exits 1 and names the first broken event)
+npm run ledger:check # every stock balance must equal the sum of its movements (exits 1 and lists the differences)
 npm run db:types     # regenerate Kysely types after a migration (CI checks them)
 npm run openapi      # regenerate docs/api/openapi.json after changing a contract or an operation (a test checks)
 npm run dev:api      # API on :3000 (GET /api/v1/health)
@@ -82,6 +83,13 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - Suppliers (#50, `modules/suppliers`): master data for purchasing, receiving and payables, upstream of them.
   Purchasing and finance read them (TIN and payment terms are commercial data); `purchasing.manage` changes them.
   Code, name (any letter case) and TIN are unique; deactivated, never deleted.
+- Stock ledger (#51, ADR-0004, `modules/inventory`): `batch` (product + batch number + expiry; a month expiry is the
+  last day of the month), `lot` (one arrival at a branch at one cost per base unit), `stock_movement` (append-only)
+  and `stock_balance`, which only the trigger on `stock_movement` writes (the API's role may only read it).
+  Documents that move stock post through the inventory port (`receiveStock`, `postMovements` in its `index.ts`),
+  inside their own transaction; going below zero fails the whole document with `INSUFFICIENT_STOCK`. Opening stock
+  (`OPN`, `inventory.adjust`) is an import posted as one document. Stock on hand is open to every signed-in user;
+  lot costs only with `costs.view`. Each new stock table goes into `resetBusinessData` (`tests/fixtures.ts`).
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).

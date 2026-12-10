@@ -1,0 +1,59 @@
+import { sql } from 'kysely';
+import type { Queryable } from '../../db/tx.js';
+
+/** A product's unit, with what another module needs to take a line of stock in it (#51). */
+export interface UnitRef {
+  productId: string;
+  internalCode: string;
+  brandName: string;
+  productActive: boolean;
+  unitId: string;
+  nameEn: string;
+  nameAm: string | null;
+  factor: number;
+  unitActive: boolean;
+}
+
+export interface UnitLookup {
+  /** Every unit of the products named by code or by one of the barcodes. */
+  units: UnitRef[];
+  /** The unit each known barcode is printed on. */
+  barcodes: { barcode: string; unitId: string }[];
+}
+
+/** Products by internal code and units by barcode, in two queries whatever the number of rows (imports). */
+export async function lookupUnits(
+  db: Queryable,
+  input: { codes: readonly string[]; barcodes: readonly string[] },
+): Promise<UnitLookup> {
+  const barcodes =
+    input.barcodes.length === 0
+      ? []
+      : await db
+          .selectFrom('product_barcode as b')
+          .innerJoin('product_unit as u', 'u.id', 'b.product_unit_id')
+          .select(['b.barcode', 'b.product_unit_id as unitId', 'u.product_id as productId'])
+          .where(sql<boolean>`b.barcode = any(${[...input.barcodes]}::text[])`)
+          .execute();
+  const productIds = [...new Set(barcodes.map((row) => row.productId))];
+  if (input.codes.length === 0 && productIds.length === 0) return { units: [], barcodes: [] };
+  const units = await db
+    .selectFrom('product_unit as u')
+    .innerJoin('product as p', 'p.id', 'u.product_id')
+    .select([
+      'p.id as productId',
+      'p.internal_code as internalCode',
+      'p.brand_name as brandName',
+      'p.is_active as productActive',
+      'u.id as unitId',
+      'u.name_en as nameEn',
+      'u.name_am as nameAm',
+      'u.factor',
+      'u.is_active as unitActive',
+    ])
+    .where(sql<boolean>`(p.internal_code = any(${[...input.codes]}::text[]) OR p.id = any(${productIds}::uuid[]))`)
+    .orderBy('p.id')
+    .orderBy('u.factor')
+    .execute();
+  return { units, barcodes: barcodes.map(({ barcode, unitId }) => ({ barcode, unitId })) };
+}

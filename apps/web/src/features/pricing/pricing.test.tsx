@@ -64,6 +64,7 @@ function api(permissions: string[], prices: PriceEntry[], ...extra: Parameters<t
     on('GET', `${base}/units`, ok([box, strip, tablet])),
     on('GET', `${base}/prices`, ok({ prices, markupCapPercent: '25.00' })),
     on('GET', `${base}/stock-level`, ok({ branchId: uuid(99), level: null })),
+    on('GET', `${base}/stock`, ok({ productId: uuid(1), onHand: 0, sellable: 0, lots: [] })),
   );
 }
 

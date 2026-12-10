@@ -84,3 +84,32 @@ export async function findBranch(db: Queryable, branchId: string): Promise<Branc
     .where('id', '=', branchId)
     .executeTakeFirst();
 }
+
+export interface BranchLocation {
+  id: string;
+  nameEn: string;
+  nameAm: string;
+  kind: LocationKind;
+  isDefault: boolean;
+  isActive: boolean;
+}
+
+/** A branch's stock locations, the default of each kind first. */
+export async function findBranchLocations(db: Queryable, branchId: string): Promise<BranchLocation[]> {
+  const rows = await db
+    .selectFrom('location')
+    .select([
+      'id',
+      'name_en as nameEn',
+      'name_am as nameAm',
+      'kind',
+      'is_default as isDefault',
+      'is_active as isActive',
+    ])
+    .where('branch_id', '=', branchId)
+    .orderBy('kind')
+    .orderBy('is_default', 'desc')
+    .orderBy('name_en')
+    .execute();
+  return rows.map((row) => ({ ...row, kind: row.kind as LocationKind }));
+}

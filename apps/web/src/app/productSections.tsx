@@ -1,5 +1,5 @@
 import type { ProductSection } from '../features/catalogue/index.js';
-import { StockLevelSection } from '../features/inventory/index.js';
+import { StockLevelSection, StockSection } from '../features/inventory/index.js';
 import { PricesSection } from '../features/pricing/index.js';
 
 /**
@@ -13,6 +13,11 @@ export const productSections: readonly ProductSection[] = [
     render: ({ productId, permissions }) => (
       <PricesSection productId={productId} canChange={permissions.includes('prices.change')} />
     ),
+  },
+  {
+    anchor: 'stock-title',
+    labelKey: 'stock.short',
+    render: ({ productId }) => <StockSection productId={productId} />,
   },
   {
     anchor: 'stock-level-title',

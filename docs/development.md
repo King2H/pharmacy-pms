@@ -114,6 +114,20 @@ Errors: an invalid TIN (ten digits), phone, e-mail or payment terms (whole days,
 another supplier or another row already has. A supplier without a TIN is a warning: withholding and tax reports
 need it. Suppliers without a code get the next of the S00001 series.
 
+### Loading opening stock
+
+**Opening stock → Load opening stock** (`inventory.adjust`) brings the stock counted at go-live in, with the same
+check-then-confirm steps. One row per batch and location: the product (code or barcode), the unit counted (empty: the
+base unit, or the barcode's pack), quantity, batch number, expiry as printed (`2027-03-15`, `15/03/2027` or a month,
+`03/2027`, which means the end of that month), and the cost of one of the unit counted. The location is the sales
+location unless named; expired stock can only go to Quarantine. Warnings: expiry within 180 days, a product the
+branch already holds, a repeated row. Posting creates one `OPN` document that never changes; correct a mistake with
+a stock adjustment. Check that stock balances still match the ledger with:
+
+```bash
+npm run ledger:check
+```
+
 ## 4. Run
 
 ```bash
@@ -167,6 +181,8 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 | `relation "role" does not exist`, or the session has no `permissions` after `git pull` | A pull added a migration: run `npm run migrate`. Your existing administrator gets the Administrator role. |
 | `audit_event is append-only: UPDATE refused` | Intended: audit events are never changed or deleted, by anyone. |
 | `audit:verify` says the chain is BROKEN | Someone changed the database directly. Keep the output, do not repair it, and tell whoever is responsible for the server. |
+| `stock_movement rows are never changed or deleted` | Intended: the stock ledger is append-only; post a correcting document. |
+| `ledger:check` lists differences | Someone changed `stock_balance` directly. Keep the output, do not repair it, and tell whoever is responsible for the server. |
 | `FORBIDDEN` with `details.permission` | The signed-in user's roles lack that permission; an administrator changes them (`PATCH /api/v1/users/{id}`). |
 | The web app shows "The server cannot be reached" | The API is not running: `npm run dev:api` in a second terminal. |
 | Amharic text shows as boxes | The browser is using a cached page from before the font was added: reload with Ctrl+F5. |
