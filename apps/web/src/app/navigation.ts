@@ -16,6 +16,7 @@ export interface PageRule {
     | 'markupCaps'
     | 'suppliers'
     | 'openingStock'
+    | 'purchaseOrders'
     | 'users'
     | 'roles'
     | 'settings'
@@ -41,6 +42,21 @@ export const PAGES: readonly PageRule[] = [
   { path: '/suppliers/import', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
   { path: '/suppliers/:id', label: 'suppliers', permission: ['purchasing.manage', 'finance.manage'], inMenu: false },
   { path: '/suppliers/:id/edit', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
+  { path: '/purchase-orders', label: 'purchaseOrders', permission: ['purchasing.manage', 'finance.manage'] },
+  { path: '/purchase-orders/new', label: 'purchaseOrders', permission: 'purchasing.manage', inMenu: false },
+  {
+    path: '/purchase-orders/:id',
+    label: 'purchaseOrders',
+    permission: ['purchasing.manage', 'finance.manage'],
+    inMenu: false,
+  },
+  { path: '/purchase-orders/:id/edit', label: 'purchaseOrders', permission: 'purchasing.manage', inMenu: false },
+  {
+    path: '/purchase-orders/:id/print',
+    label: 'purchaseOrders',
+    permission: ['purchasing.manage', 'finance.manage'],
+    inMenu: false,
+  },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },
   { path: '/users', label: 'users', permission: 'users.manage' },

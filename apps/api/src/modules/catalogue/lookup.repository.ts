@@ -12,6 +12,7 @@ export interface UnitRef {
   nameAm: string | null;
   factor: number;
   unitActive: boolean;
+  unitPurchasable: boolean;
 }
 
 export interface UnitLookup {
@@ -50,10 +51,47 @@ export async function lookupUnits(
       'u.name_am as nameAm',
       'u.factor',
       'u.is_active as unitActive',
+      'u.is_purchasable as unitPurchasable',
     ])
     .where(sql<boolean>`(p.internal_code = any(${[...input.codes]}::text[]) OR p.id = any(${productIds}::uuid[]))`)
     .orderBy('p.id')
     .orderBy('u.factor')
     .execute();
   return { units, barcodes: barcodes.map(({ barcode, unitId }) => ({ barcode, unitId })) };
+}
+
+function unitRefs(db: Queryable) {
+  return db
+    .selectFrom('product_unit as u')
+    .innerJoin('product as p', 'p.id', 'u.product_id')
+    .select([
+      'p.id as productId',
+      'p.internal_code as internalCode',
+      'p.brand_name as brandName',
+      'p.is_active as productActive',
+      'u.id as unitId',
+      'u.name_en as nameEn',
+      'u.name_am as nameAm',
+      'u.factor',
+      'u.is_active as unitActive',
+      'u.is_purchasable as unitPurchasable',
+    ]);
+}
+
+/** The units with these ids (unknown ids are left out). */
+export async function unitsByIds(db: Queryable, unitIds: readonly string[]): Promise<UnitRef[]> {
+  if (unitIds.length === 0) return [];
+  return unitRefs(db)
+    .where(sql<boolean>`u.id = any(${[...unitIds]}::uuid[])`)
+    .execute();
+}
+
+/** Every unit of these products, smallest first. */
+export async function unitsOfProducts(db: Queryable, productIds: readonly string[]): Promise<UnitRef[]> {
+  if (productIds.length === 0) return [];
+  return unitRefs(db)
+    .where(sql<boolean>`p.id = any(${[...productIds]}::uuid[])`)
+    .orderBy('p.id')
+    .orderBy('u.factor')
+    .execute();
 }

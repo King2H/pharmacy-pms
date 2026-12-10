@@ -113,3 +113,41 @@ export async function findBranchLocations(db: Queryable, branchId: string): Prom
     .execute();
   return rows.map((row) => ({ ...row, kind: row.kind as LocationKind }));
 }
+
+export interface Letterhead {
+  branch: { id: string; code: string; nameEn: string; nameAm: string; phone: string | null; address: string | null };
+  buyer: { nameEn: string; nameAm: string; tin: string | null; licenceNo: string | null };
+}
+
+/** The pharmacy and branch as a printed document names them. */
+export async function findLetterhead(db: Queryable, branchId: string): Promise<Letterhead | undefined> {
+  const row = await db
+    .selectFrom('branch as b')
+    .crossJoin('organization as o')
+    .select([
+      'b.id',
+      'b.code',
+      'b.name_en as branchNameEn',
+      'b.name_am as branchNameAm',
+      'b.phone',
+      'b.address',
+      'o.name_en as nameEn',
+      'o.name_am as nameAm',
+      'o.tin',
+      'o.licence_no as licenceNo',
+    ])
+    .where('b.id', '=', branchId)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  return {
+    branch: {
+      id: row.id,
+      code: row.code,
+      nameEn: row.branchNameEn,
+      nameAm: row.branchNameAm,
+      phone: row.phone,
+      address: row.address,
+    },
+    buyer: { nameEn: row.nameEn, nameAm: row.nameAm, tin: row.tin, licenceNo: row.licenceNo },
+  };
+}

@@ -15,6 +15,12 @@ import { MarkupCapsPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
 import { OpeningStockImportPage, OpeningStockPage } from '../features/inventory/index.js';
+import {
+  PurchaseOrderFormPage,
+  PurchaseOrderPage,
+  PurchaseOrderPrintPage,
+  PurchaseOrdersPage,
+} from '../features/purchasing/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
 import { productSections } from './productSections.js';
@@ -137,6 +143,51 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/suppliers/:id/edit">
                 <SupplierFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'purchase-orders',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/purchase-orders">
+                <PurchaseOrdersPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/purchase-orders/new">
+                <PurchaseOrderFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/purchase-orders/:id">
+                <PurchaseOrderPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/purchase-orders/:id/edit">
+                <PurchaseOrderFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/print',
+            element: (
+              <Guarded path="/purchase-orders/:id/print">
+                <PurchaseOrderPrintPage />
               </Guarded>
             ),
           },

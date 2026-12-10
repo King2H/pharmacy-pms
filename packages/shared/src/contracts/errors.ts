@@ -60,6 +60,10 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The unit is not sellable or not active, so it has no selling price.',
   },
+  PURCHASE_ORDER_STATUS: {
+    status: 409,
+    description: "The purchase order's status does not allow this (`details.status`): only a draft changes or is sent.",
+  },
   INSUFFICIENT_STOCK: {
     status: 409,
     description: 'The lot does not hold enough stock at that location for the movement; nothing was posted.',

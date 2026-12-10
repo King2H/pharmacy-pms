@@ -90,6 +90,11 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   inside their own transaction; going below zero fails the whole document with `INSUFFICIENT_STOCK`. Opening stock
   (`OPN`, `inventory.adjust`) is an import posted as one document. Stock on hand is open to every signed-in user;
   lot costs only with `costs.view`. Each new stock table goes into `resetBusinessData` (`tests/fixtures.ts`).
+- Purchase orders (#52, `modules/purchasing`): per branch and supplier, in purchase units; numbered `PO` when
+  created. The allowed actions per status are the pure `purchaseOrder.policy.ts`; a trigger keeps lines fixed once the
+  order leaves draft, except `received_base_qty`, which goods receipts (#53) update. Reorder suggestions read
+  inventory's `findReorderCandidates`. Purchasing depends on catalogue, inventory, numbering, organization and
+  suppliers; none of them depends on it.
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).
