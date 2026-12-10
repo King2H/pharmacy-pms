@@ -22,6 +22,8 @@ export async function addStaff(
     roles?: readonly string[];
     qualification?: Qualification;
     pin?: boolean;
+    /** The adjustment limit of the role made for them (0 by default; null for none). */
+    adjustmentLimit?: string | null;
   },
 ): Promise<string> {
   const qualification = options.qualification ?? 'none';
@@ -46,7 +48,12 @@ export async function addStaff(
     roleCounter += 1;
     const role = await db
       .insertInto('role')
-      .values({ code: `test_role_${roleCounter}`, name_en: `Role of ${username}`, name_am: 'ሙከራ' })
+      .values({
+        code: `test_role_${roleCounter}`,
+        name_en: `Role of ${username}`,
+        name_am: 'ሙከራ',
+        adjustment_limit: options.adjustmentLimit === undefined ? '0' : options.adjustmentLimit,
+      })
       .returning('id')
       .executeTakeFirstOrThrow();
     if (options.permissions.length > 0) {

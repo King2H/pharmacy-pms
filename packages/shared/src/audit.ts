@@ -22,7 +22,10 @@ export const AUDIT_ACTIONS = {
   'user.updated': { entity: 'user', description: "A user's details, roles, branches or activation changed" },
   'user.password_reset': { entity: 'user', description: "A user's password was reset" },
   'role.created': { entity: 'role', description: 'A role was created' },
-  'role.updated': { entity: 'role', description: "A role's names, permissions or activation changed" },
+  'role.updated': {
+    entity: 'role',
+    description: "A role's names, permissions, adjustment limit or activation changed",
+  },
   'setting.changed': { entity: 'setting', description: 'A setting was given a value' },
   'setting.cleared': { entity: 'setting', description: 'A setting value was removed' },
   'approval.granted': { entity: 'user', description: 'A second user approved an action' },
@@ -107,6 +110,10 @@ export const AUDIT_ACTIONS = {
   'stock_transfer.cancelled': {
     entity: 'stock_transfer',
     description: 'A draft stock transfer was cancelled, with a reason',
+  },
+  'stock_adjustment.posted': {
+    entity: 'stock_adjustment',
+    description: 'Stock was adjusted, with a reason code (and an approval above the limit)',
   },
   'batch.blocked': { entity: 'batch', description: 'A batch was blocked, with a reason: it can no longer be sold' },
   'batch.unblocked': { entity: 'batch', description: 'A blocked batch was released, with a reason' },

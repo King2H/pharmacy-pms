@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { UpdateRoleRequest } from '@pms/shared';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from './api.js';
 
 export const adminKeys = {
@@ -14,6 +15,15 @@ export const useUsers = () =>
   useQuery({ queryKey: adminKeys.users(), queryFn: ({ signal }) => adminApi.users(signal) });
 export const useRoles = () =>
   useQuery({ queryKey: adminKeys.roles(), queryFn: ({ signal }) => adminApi.roles(signal) });
+export function useUpdateRole(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateRoleRequest) => adminApi.updateRole(id, body),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+  });
+}
 export const useSettings = () =>
   useQuery({ queryKey: adminKeys.settings(), queryFn: ({ signal }) => adminApi.settings(signal) });
 

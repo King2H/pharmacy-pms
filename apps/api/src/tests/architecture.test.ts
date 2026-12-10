@@ -18,7 +18,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   approvals: ['access', 'audit', 'auth'],
   catalogue: ['audit'],
   pricing: ['audit', 'catalogue', 'inventory', 'organization', 'settings'],
-  inventory: ['audit', 'catalogue', 'numbering', 'organization'],
+  inventory: ['approvals', 'audit', 'catalogue', 'numbering', 'organization'],
   suppliers: ['audit'],
   payables: ['audit', 'numbering', 'organization', 'settings', 'suppliers'],
   purchasing: [

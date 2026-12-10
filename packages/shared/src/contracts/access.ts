@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AMOUNT_PATTERN } from '../money.js';
 import { PERMISSION_CODES } from '../permissions.js';
 import { PIN_PATTERN, QualificationSchema, UsernameSchema } from './auth.js';
 
@@ -29,6 +30,9 @@ export const RoleSchema = z
     nameAm: z.string(),
     isActive: z.boolean(),
     permissions: z.array(PermissionCodeSchema),
+    adjustmentLimit: z.string().nullable().meta({
+      description: 'Value at cost of a stock adjustment the role may post without approval (ETB); null is no limit.',
+    }),
   })
   .meta({ id: 'Role' });
 
@@ -38,15 +42,26 @@ const permissionList = z
   .array(PermissionCodeSchema)
   .refine((codes) => new Set(codes).size === codes.length, 'List each permission once');
 
+/** An amount of birr, 0 or more, up to 2 decimal places; null is no limit. */
+const limit = z
+  .string()
+  .trim()
+  .regex(AMOUNT_PATTERN, 'An amount such as 1000 or 1000.50')
+  .refine((value) => !value.startsWith('-'), 'Not below zero')
+  .nullable();
+
 export const CreateRoleRequestSchema = z.object({
   code: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/, 'Lower-case letters, digits and _, starting with a letter'),
   nameEn: name,
   nameAm: name,
   permissions: permissionList,
+  adjustmentLimit: limit.default('0').meta({
+    description: 'Value at cost of a stock adjustment the role may post without approval; null is no limit.',
+  }),
 });
 
 export const UpdateRoleRequestSchema = z
-  .object({ nameEn: name, nameAm: name, isActive: z.boolean(), permissions: permissionList })
+  .object({ nameEn: name, nameAm: name, isActive: z.boolean(), permissions: permissionList, adjustmentLimit: limit })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Change at least one field');
 

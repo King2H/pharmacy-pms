@@ -3,7 +3,9 @@ import type {
   BatchStatusChangeBody,
   CancelStockTransferRequest,
   CreateRecallBody,
+  CreateStockAdjustmentBody,
   RecallQuery,
+  StockAdjustmentQuery,
   OpeningStockRequest,
   SaveStockTransferBody,
   SetStockLevelRequest,
@@ -11,7 +13,7 @@ import type {
   StockTransferQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { batchesApi, inventoryApi, transfersApi } from './api.js';
+import { adjustmentsApi, batchesApi, inventoryApi, transfersApi } from './api.js';
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
@@ -157,6 +159,34 @@ export function useCreateRecall() {
     mutationFn: (body: CreateRecallBody) => batchesApi.createRecall(body),
     onSuccess: async (recall) => {
       client.setQueryData(batchKeys.recall(recall.id), recall);
+      await client.invalidateQueries({ queryKey: inventoryKeys.all });
+    },
+  });
+}
+
+export const adjustmentKeys = {
+  all: [...inventoryKeys.all, 'adjustments'] as const,
+  list: (query: Partial<StockAdjustmentQuery>) => [...adjustmentKeys.all, 'list', query] as const,
+  one: (id: string) => [...adjustmentKeys.all, 'one', id] as const,
+};
+
+export const useStockAdjustments = (query: Partial<StockAdjustmentQuery>) =>
+  useQuery({
+    queryKey: adjustmentKeys.list(query),
+    queryFn: ({ signal }) => adjustmentsApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useStockAdjustment = (id: string) =>
+  useQuery({ queryKey: adjustmentKeys.one(id), queryFn: ({ signal }) => adjustmentsApi.one(id, signal) });
+
+/** An adjustment is posted at once and moves stock: every stock view is refetched. */
+export function useCreateStockAdjustment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateStockAdjustmentBody) => adjustmentsApi.create(body),
+    onSuccess: async (adjustment) => {
+      client.setQueryData(adjustmentKeys.one(adjustment.id), adjustment);
       await client.invalidateQueries({ queryKey: inventoryKeys.all });
     },
   });

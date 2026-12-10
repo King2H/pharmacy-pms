@@ -55,6 +55,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 403 | `FORBIDDEN` | The user lacks the permission (`details.permission`) for this action. |
 | 403 | `QUALIFICATION_REQUIRED` | A clinical action that needs a professional qualification the user does not have (`details.permission`). |
 | 403 | `APPROVAL_FAILED` | The approval was refused: wrong credentials, the requester approving themselves, or an approver without the permission (`details.reason`). |
+| 403 | `APPROVAL_REQUIRED` | The action is above the user's limit: send it again with a second user's approval (`details.permission`). |
 | 404 | `NOT_FOUND` | No such address, or no such record. |
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB; 16 MB for an import). |

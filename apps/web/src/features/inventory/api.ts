@@ -9,6 +9,10 @@ import type {
   RecallListResponse,
   RecallQuery,
   CancelStockTransferRequest,
+  CreateStockAdjustmentBody,
+  StockAdjustment,
+  StockAdjustmentListResponse,
+  StockAdjustmentQuery,
   OpeningStock,
   OpeningStockReport,
   OpeningStockRequest,
@@ -55,4 +59,11 @@ export const batchesApi = {
     api.get<RecallListResponse>('/recalls', { query, signal }),
   recall: (id: string, signal?: AbortSignal) => api.get<Recall>(`/recalls/${id}`, { signal }),
   createRecall: (body: CreateRecallBody) => api.post<Recall>('/recalls', body),
+};
+
+export const adjustmentsApi = {
+  list: (query: Partial<StockAdjustmentQuery>, signal?: AbortSignal) =>
+    api.get<StockAdjustmentListResponse>('/stock-adjustments', { query, signal }),
+  one: (id: string, signal?: AbortSignal) => api.get<StockAdjustment>(`/stock-adjustments/${id}`, { signal }),
+  create: (body: CreateStockAdjustmentBody) => api.post<StockAdjustment>('/stock-adjustments', body),
 };

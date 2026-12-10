@@ -19,6 +19,13 @@ interface AuthorizationSeed {
 export const authorizationSeed = createRequire(import.meta.url)('../db/migrations/0004_authorization.cjs')
   .seed as AuthorizationSeed;
 
+/** What migration 0019 seeds: the default roles' adjustment limits (others have 0). */
+const adjustmentLimits = (
+  createRequire(import.meta.url)('../db/migrations/0019_stock_adjustments.cjs').seed as {
+    ADJUSTMENT_LIMITS: Record<string, string | null>;
+  }
+).ADJUSTMENT_LIMITS;
+
 type ReferenceSeed = Record<string, { code: string; seed: [code: string, nameEn: string, nameAm: string][] }>;
 
 /** What migration 0006 seeds: the catalogue reference lists, by table. */
@@ -36,7 +43,7 @@ export async function resetBusinessData(owner: Database): Promise<void> {
     await sql`TRUNCATE organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission, product_price, price_review, stock_level, category_markup_cap, product_search, product_barcode, product_unit, product,
       generic, supplier, supplier_credit_note, supplier_payment_allocation, supplier_payment, supplier_invoice,
-      batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
+      stock_adjustment_line, stock_adjustment, batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
       tx,
     );
     await sql`ALTER SEQUENCE product_code_seq RESTART`.execute(tx);
@@ -56,7 +63,13 @@ export async function resetBusinessData(owner: Database): Promise<void> {
     for (const role of authorizationSeed.ROLES) {
       await tx
         .updateTable('role')
-        .set({ name_en: role.nameEn, name_am: role.nameAm, is_active: true, created_by: null })
+        .set({
+          name_en: role.nameEn,
+          name_am: role.nameAm,
+          is_active: true,
+          adjustment_limit: role.code in adjustmentLimits ? adjustmentLimits[role.code] : '0',
+          created_by: null,
+        })
         .where('code', '=', role.code)
         .execute();
       await tx

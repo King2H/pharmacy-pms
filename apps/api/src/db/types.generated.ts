@@ -471,6 +471,10 @@ export interface PurchaseOrderLine {
 }
 
 export interface Role {
+  /**
+   * Value at cost of a stock adjustment this role may post without approval; null is no limit.
+   */
+  adjustment_limit: Generated<Numeric | null>;
   code: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -509,6 +513,40 @@ export interface Setting {
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
   value: Json;
+}
+
+export interface StockAdjustment {
+  approval_id: string | null;
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  note: string;
+  number: string;
+  reason: string;
+  /**
+   * Sum of the lines' values at lot cost, in or out alike.
+   */
+  value: Numeric;
+}
+
+export interface StockAdjustmentLine {
+  /**
+   * quantity × the unit's factor: what moves.
+   */
+  base_quantity: number;
+  id: Generated<string>;
+  line_no: number;
+  location_id: string;
+  lot_id: string;
+  product_unit_id: string;
+  /**
+   * In the unit chosen (product_unit_id): above zero in, below out.
+   */
+  quantity: number;
+  stock_adjustment_id: string;
+  unit_cost: Numeric;
 }
 
 export interface StockBalance {
@@ -753,6 +791,8 @@ export interface DB {
   role_permission: RolePermission;
   session: Session;
   setting: Setting;
+  stock_adjustment: StockAdjustment;
+  stock_adjustment_line: StockAdjustmentLine;
   stock_balance: StockBalance;
   stock_level: StockLevel;
   stock_movement: StockMovement;

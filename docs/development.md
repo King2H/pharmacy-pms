@@ -208,6 +208,20 @@ recall's reference (from EFDA or the manufacturer) and reason. Every batch with 
 good, and the branch's stock of them moves to Quarantine. From Quarantine, recalled, blocked and expired stock leaves
 only by a return to the supplier or a disposal (#68).
 
+### Stock adjustments
+
+**Stock adjustments → New adjustment** (`inventory.adjust`) records stock that was damaged, broken, lost or found, or
+a correction of a recording mistake, with a note. Choose the reason, then each product's lot and location (as the
+branch holds them) and the quantity; found stock of a batch the branch has no lot of is entered with its batch number
+and expiry and becomes a new lot, valued at the last cost paid for the product. The adjustment is posted at once and
+never changed: a mistake is put right by another adjustment. Expired, recalled, blocked or quarantined stock is not
+taken out this way (it leaves by a disposal or a supplier return), and such stock found goes only into Quarantine.
+
+An adjustment worth more at cost than the user's limit needs a second person: the screen asks for an approver, who
+types their own username and PIN or password (`inventory.adjust_approve`; nobody approves their own). Each role's
+limit is set under **Roles** (empty for no limit); a user's limit is the highest of their roles that may adjust.
+Defaults: Owner no limit, Pharmacist 1,000 birr, Inventory manager 5,000 birr; a new role starts at 0.
+
 ## 4. Run
 
 ```bash

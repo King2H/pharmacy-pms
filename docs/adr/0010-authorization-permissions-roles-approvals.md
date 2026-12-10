@@ -50,3 +50,14 @@ second person.
   ever shows in profiles.
 - Permission limits within a code ("discounts up to the role's limit") are not modelled yet; they come with
   the features that need them, as settings or role attributes.
+
+## Amendment (#65): limits as role attributes
+
+- The first limit is `role.adjustment_limit`: the value at cost of a stock adjustment a role may post alone (null:
+  no limit; a new role starts at 0, so nothing passes unapproved until the pharmacy decides). A user's limit is the
+  highest of their active roles that grant `inventory.adjust`, so adding a role never lowers it.
+- Above it the request carries the approval (`ApprovalInput`) and the service verifies it before its transaction,
+  so wrong attempts count even though nothing is posted, then records it in the transaction with what it allowed.
+  Without one it answers `APPROVAL_REQUIRED` (403, `details.permission`), and the screen asks for an approver.
+- Approval attempts and sign-ins share one per-computer `AttemptLimiter`. The discount limit (FR-POS-4) follows the
+  same pattern.

@@ -3,10 +3,13 @@ import type { Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError } from '../../lib/errors.js';
 import { withTransaction } from '../../db/tx.js';
-import { findGrantedPermissions } from '../access/index.js';
+import { findAdjustmentLimit, findGrantedPermissions } from '../access/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { checkSecret, type ClientInfo, findUserForSignIn, recordSignInSuccess } from '../auth/index.js';
 import { findQualification, insertApproval, worksInBranch } from './approvals.repository.js';
+
+/** The terminal an approval is typed at: its failures count toward that computer's limit, like a sign-in. */
+export type ApprovalClient = ClientInfo;
 
 export type ApprovalRefusal = 'same_user' | 'invalid_credentials' | 'not_permitted';
 
@@ -116,4 +119,13 @@ export async function recordApproval(
     },
   });
   return approvalId;
+}
+
+/**
+ * The value at cost of a stock adjustment the user may post without approval (#65): the highest limit of their
+ * active roles that grant inventory.adjust; null is no limit. A user none of whose roles grants it has 0.
+ */
+export async function adjustmentLimit(db: Queryable, userId: string): Promise<string | null> {
+  const limit = await findAdjustmentLimit(db, userId);
+  return limit === undefined ? '0' : limit;
 }

@@ -22,6 +22,9 @@ import {
   RecallFormPage,
   RecallPage,
   RecallsPage,
+  StockAdjustmentFormPage,
+  StockAdjustmentPage,
+  StockAdjustmentsPage,
   StockTransferFormPage,
   StockTransferPage,
   StockTransfersPage,
@@ -382,6 +385,35 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/batches/:id">
                 <BatchPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'stock-adjustments',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/stock-adjustments">
+                <StockAdjustmentsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/stock-adjustments/new">
+                <StockAdjustmentFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/stock-adjustments/:id">
+                <StockAdjustmentPage />
               </Guarded>
             ),
           },
