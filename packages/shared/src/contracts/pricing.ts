@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isIsoDate } from '../dates.js';
-import { AMOUNT_PATTERN, Money } from '../money.js';
+import { AMOUNT_PATTERN, Money, UNIT_COST_PATTERN } from '../money.js';
+import { PRICE_REVIEW_REASONS } from '../pricing.js';
 import { MAX_QUANTITY } from '../quantity.js';
 
 /**
@@ -72,6 +73,69 @@ export type SetPriceResponse = z.output<typeof SetPriceResponseSchema>;
 
 export const ProductUnitPriceParamsSchema = z.object({ id: z.uuid(), unitId: z.uuid() });
 export const ProductPriceParamsSchema = z.object({ id: z.uuid(), priceId: z.uuid() });
+
+export const ProductCostSchema = z
+  .object({
+    baseUnitCost: z
+      .string()
+      .nullable()
+      .meta({ description: 'Latest cost of one base unit, any branch; null if none.' }),
+    previousBaseUnitCost: z.string().nullable().meta({ description: 'The cost of the receipt before it.' }),
+    changePercent: z.string().nullable(),
+    receivedAt: z.string().nullable().meta({ description: 'When the latest cost arrived (ISO 8601 instant).' }),
+  })
+  .meta({ id: 'ProductCost', description: 'What pricing compares prices with: the newest received or opening lot.' });
+export type ProductCost = z.output<typeof ProductCostSchema>;
+
+export const PriceReviewUnitSchema = z
+  .object({
+    unitId: z.uuid(),
+    nameEn: z.string(),
+    nameAm: z.string().nullable(),
+    factor: z.number().int(),
+    cost: z.string().meta({ description: 'The cost of this unit: base unit cost × factor, to 2 decimals.' }),
+    price: z.string().nullable().meta({ description: 'The current price; null if the unit has none.' }),
+    markupPercent: z.string().nullable().meta({ description: 'The current price over the cost, in percent.' }),
+    belowCost: z.boolean(),
+    aboveCap: z.boolean(),
+    maxPrice: z.string().nullable().meta({ description: "The highest price within the category's cap, if any." }),
+  })
+  .meta({ id: 'PriceReviewUnit' });
+
+export const PriceReviewItemSchema = z
+  .object({
+    productId: z.uuid(),
+    internalCode: z.string(),
+    brandName: z.string(),
+    baseUnitCost: z.string(),
+    previousBaseUnitCost: z.string().nullable(),
+    changePercent: z.string().nullable(),
+    costReceivedAt: z.string(),
+    reasons: z.array(z.enum(PRICE_REVIEW_REASONS)).min(1),
+    units: z.array(PriceReviewUnitSchema),
+  })
+  .meta({ id: 'PriceReviewItem' });
+export type PriceReviewItem = z.output<typeof PriceReviewItemSchema>;
+
+export const PriceReviewResponseSchema = z
+  .object({
+    thresholdPercent: z.number().int().meta({ description: 'The setting pricing.review_cost_change_percent.' }),
+    items: z.array(PriceReviewItemSchema),
+  })
+  .meta({
+    id: 'PriceReviewList',
+    description: 'Products whose latest cost arrived after their prices were last set or kept, and no longer fit it.',
+  });
+export type PriceReviewResponse = z.output<typeof PriceReviewResponseSchema>;
+
+export const KeepPricesRequestSchema = z
+  .object({
+    baseUnitCost: z.string().regex(UNIT_COST_PATTERN).meta({
+      description: 'The cost the prices were reviewed against; refused if a newer cost has arrived since.',
+    }),
+  })
+  .meta({ id: 'KeepPricesRequest' });
+export type KeepPricesRequest = z.output<typeof KeepPricesRequestSchema>;
 
 const percent = z
   .string()

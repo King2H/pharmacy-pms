@@ -64,10 +64,11 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(page.getByRole('heading', { name: am.home.title })).toBeVisible();
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
-  // An auditor reads payables too (reports.all), and nothing they could change.
+  // An auditor reads purchase history (costs.view) and payables (reports.all), and nothing they could change.
   await expect(userNav.getByRole('link')).toHaveText([
     am.nav.home,
     am.nav.products,
+    am.nav.purchaseHistory,
     am.nav.payables,
     am.nav.supplierPayments,
     am.nav.audit,

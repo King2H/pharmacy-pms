@@ -56,6 +56,11 @@ export const ERROR_CODES = {
     status: 409,
     description: 'Only a price that has not started can be cancelled; set a new price instead.',
   },
+  COST_CHANGED: {
+    status: 409,
+    description:
+      'A newer cost has arrived since the prices were reviewed (`details.baseUnitCost`); review them against it.',
+  },
   UNIT_NOT_SELLABLE: {
     status: 409,
     description: 'The unit is not sellable or not active, so it has no selling price.',

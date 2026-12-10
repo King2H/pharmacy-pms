@@ -7,6 +7,9 @@ import type {
   GoodsReceiptListResponse,
   GoodsReceiptQuery,
   PostGoodsReceiptRequest,
+  ProductPurchaseCosts,
+  PurchaseHistoryQuery,
+  PurchaseHistoryResponse,
   CreatePurchaseOrderRequest,
   PurchaseOrder,
   PurchaseOrderListResponse,
@@ -37,4 +40,11 @@ export const receivingApi = {
   post: (id: string, body: PostGoodsReceiptRequest) => api.post<GoodsReceipt>(`/goods-receipts/${id}/post`, body),
   cancel: (id: string, body: CancelGoodsReceiptRequest) => api.post<GoodsReceipt>(`/goods-receipts/${id}/cancel`, body),
   locations: (signal?: AbortSignal) => api.get<BranchLocationEntry[]>('/locations', { signal }),
+};
+
+export const purchaseHistoryApi = {
+  list: (query: Partial<PurchaseHistoryQuery>, signal?: AbortSignal) =>
+    api.get<PurchaseHistoryResponse>('/purchase-history', { query, signal }),
+  productCosts: (productId: string, signal?: AbortSignal) =>
+    api.get<ProductPurchaseCosts>(`/products/${productId}/purchase-costs`, { signal }),
 };

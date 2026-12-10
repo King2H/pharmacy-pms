@@ -1,6 +1,9 @@
 import type {
+  KeepPricesRequest,
   MarkupCap,
   MarkupCapListResponse,
+  PriceReviewResponse,
+  ProductCost,
   ProductPricesResponse,
   SetMarkupCapRequest,
   SetPriceRequest,
@@ -18,4 +21,8 @@ export const pricingApi = {
   markupCaps: (signal?: AbortSignal) => api.get<MarkupCapListResponse>('/markup-caps', { signal }),
   setMarkupCap: (categoryId: string, body: SetMarkupCapRequest) =>
     api.put<MarkupCap>(`/markup-caps/${categoryId}`, body),
+  cost: (productId: string, signal?: AbortSignal) => api.get<ProductCost>(`/products/${productId}/cost`, { signal }),
+  reviews: (signal?: AbortSignal) => api.get<PriceReviewResponse>('/price-reviews', { signal }),
+  keepPrices: (productId: string, body: KeepPricesRequest) =>
+    api.post<void>(`/products/${productId}/price-review`, body),
 };

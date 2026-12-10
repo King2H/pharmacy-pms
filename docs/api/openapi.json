@@ -965,7 +965,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1112,7 +1112,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1844,7 +1844,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1974,7 +1974,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2101,7 +2101,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2540,7 +2540,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2822,7 +2822,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3478,6 +3478,74 @@
         }
       }
     },
+    "/price-reviews": {
+      "get": {
+        "operationId": "listPriceReviews",
+        "summary": "Products whose prices no longer fit a cost that arrived after they were last set or kept",
+        "tags": [
+          "Pricing"
+        ],
+        "parameters": [],
+        "x-permission": "prices.change",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The products to review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceReviewList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products": {
       "get": {
         "operationId": "listProducts",
@@ -3896,7 +3964,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4322,6 +4390,218 @@
         }
       }
     },
+    "/products/{id}/cost": {
+      "get": {
+        "operationId": "getProductCost",
+        "summary": "The cost prices are compared with: the newest lot bought at any branch, and the cost before it",
+        "tags": [
+          "Pricing"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "prices.change or costs.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest cost, or nulls",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}/price-review": {
+      "post": {
+        "operationId": "keepProductPrices",
+        "summary": "Keep a product's prices after reviewing them against its latest cost",
+        "tags": [
+          "Pricing"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepPricesRequest"
+              }
+            }
+          }
+        },
+        "x-permission": "prices.change",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The prices are kept until the next cost"
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products/{id}/prices": {
       "get": {
         "operationId": "listProductPrices",
@@ -4509,7 +4789,106 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}/purchase-costs": {
+      "get": {
+        "operationId": "getProductPurchaseCosts",
+        "summary": "A product's last cost at the signed-in branch and its trend over the last paid receipts",
+        "tags": [
+          "Purchasing"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "purchasing.manage or finance.manage or costs.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Last cost, lowest, highest and trend",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPurchaseCosts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5067,7 +5446,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5368,7 +5747,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5618,7 +5997,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5629,6 +6008,145 @@
           },
           "422": {
             "description": "Error: `MARKUP_ABOVE_CAP`, `GOODS_RECEIPT_NOT_VALID`, `IMPORT_NOT_VALID`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchase-history": {
+      "get": {
+        "operationId": "listPurchaseHistory",
+        "summary": "What the signed-in branch bought, by product, supplier and period, from posted goods receipts",
+        "tags": [
+          "Purchasing"
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "supplierId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "First posting date, inclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Last posting date, inclusive.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "x-permission": "purchasing.manage or finance.manage or costs.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of lines, the count and total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6206,7 +6724,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6336,7 +6854,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6446,7 +6964,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6556,7 +7074,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6857,7 +7375,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7221,7 +7739,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7391,7 +7909,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7516,6 +8034,7 @@
                 "pos.counter_mode",
                 "pos.cash_rounding",
                 "pricing.markup_cap_mode",
+                "pricing.review_cost_change_percent",
                 "security.idle_lock_minutes",
                 "ui.default_language"
               ]
@@ -7638,6 +8157,7 @@
                 "pos.counter_mode",
                 "pos.cash_rounding",
                 "pricing.markup_cap_mode",
+                "pricing.review_cost_change_percent",
                 "security.idle_lock_minutes",
                 "ui.default_language"
               ]
@@ -8012,7 +8532,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8142,7 +8662,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8676,7 +9196,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8905,7 +9425,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9214,7 +9734,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9513,7 +10033,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9773,7 +10293,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9946,7 +10466,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `INSUFFICIENT_STOCK`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10325,6 +10845,59 @@
           "timeZone",
           "businessDate",
           "ethiopianDate"
+        ],
+        "additionalProperties": false
+      },
+      "CostPoint": {
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "postedDate": {
+            "type": "string"
+          },
+          "supplier": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "baseUnitCost": {
+            "type": "string"
+          },
+          "changePercent": {
+            "description": "Against the receipt before it; null for the first.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "receiptId",
+          "receiptNumber",
+          "postedDate",
+          "supplier",
+          "baseUnitCost",
+          "changePercent"
         ],
         "additionalProperties": false
       },
@@ -11085,6 +11658,19 @@
         ],
         "additionalProperties": false
       },
+      "KeepPricesRequest": {
+        "type": "object",
+        "properties": {
+          "baseUnitCost": {
+            "type": "string",
+            "pattern": "^-?\\d{1,10}(\\.\\d{1,4})?$",
+            "description": "The cost the prices were reviewed against; refused if a newer cost has arrived since."
+          }
+        },
+        "required": [
+          "baseUnitCost"
+        ]
+      },
       "MarkupCap": {
         "type": "object",
         "properties": {
@@ -11657,6 +12243,162 @@
         ],
         "additionalProperties": false
       },
+      "PriceReviewItem": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "internalCode": {
+            "type": "string"
+          },
+          "brandName": {
+            "type": "string"
+          },
+          "baseUnitCost": {
+            "type": "string"
+          },
+          "previousBaseUnitCost": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changePercent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "costReceivedAt": {
+            "type": "string"
+          },
+          "reasons": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cost_changed",
+                "below_cost",
+                "above_cap",
+                "no_price"
+              ]
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceReviewUnit"
+            }
+          }
+        },
+        "required": [
+          "productId",
+          "internalCode",
+          "brandName",
+          "baseUnitCost",
+          "previousBaseUnitCost",
+          "changePercent",
+          "costReceivedAt",
+          "reasons",
+          "units"
+        ],
+        "additionalProperties": false
+      },
+      "PriceReviewList": {
+        "type": "object",
+        "properties": {
+          "thresholdPercent": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The setting pricing.review_cost_change_percent."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceReviewItem"
+            }
+          }
+        },
+        "required": [
+          "thresholdPercent",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Products whose latest cost arrived after their prices were last set or kept, and no longer fit it."
+      },
+      "PriceReviewUnit": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "factor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cost": {
+            "type": "string",
+            "description": "The cost of this unit: base unit cost × factor, to 2 decimals."
+          },
+          "price": {
+            "description": "The current price; null if the unit has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "markupPercent": {
+            "description": "The current price over the cost, in percent.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "belowCost": {
+            "type": "boolean"
+          },
+          "aboveCap": {
+            "type": "boolean"
+          },
+          "maxPrice": {
+            "description": "The highest price within the category's cap, if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "unitId",
+          "nameEn",
+          "nameAm",
+          "factor",
+          "cost",
+          "price",
+          "markupPercent",
+          "belowCost",
+          "aboveCap",
+          "maxPrice"
+        ],
+        "additionalProperties": false
+      },
       "Product": {
         "type": "object",
         "properties": {
@@ -12022,6 +12764,46 @@
         ],
         "additionalProperties": false
       },
+      "ProductCost": {
+        "type": "object",
+        "properties": {
+          "baseUnitCost": {
+            "description": "Latest cost of one base unit, any branch; null if none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousBaseUnitCost": {
+            "description": "The cost of the receipt before it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changePercent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receivedAt": {
+            "description": "When the latest cost arrived (ISO 8601 instant).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "baseUnitCost",
+          "previousBaseUnitCost",
+          "changePercent",
+          "receivedAt"
+        ],
+        "additionalProperties": false,
+        "description": "What pricing compares prices with: the newest received or opening lot."
+      },
       "ProductExactMatch": {
         "type": "object",
         "properties": {
@@ -12288,6 +13070,54 @@
         ],
         "additionalProperties": false
       },
+      "ProductPurchaseCosts": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "lastCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CostPoint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The branch's last paid purchase; null if none."
+          },
+          "lowest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "highest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostPoint"
+            },
+            "description": "Up to 12 paid receipts, newest first."
+          }
+        },
+        "required": [
+          "productId",
+          "lastCost",
+          "lowest",
+          "highest",
+          "trend"
+        ],
+        "additionalProperties": false
+      },
       "ProductUnit": {
         "type": "object",
         "properties": {
@@ -12345,6 +13175,167 @@
           "$ref": "#/components/schemas/ProductUnit"
         },
         "description": "Largest unit first."
+      },
+      "PurchaseHistory": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseHistoryLine"
+            },
+            "description": "Newest posting first."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paidTotal": {
+            "type": "string",
+            "description": "Sum of the line totals of every matching line, not just this page."
+          }
+        },
+        "required": [
+          "lines",
+          "total",
+          "paidTotal"
+        ],
+        "additionalProperties": false
+      },
+      "PurchaseHistoryLine": {
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "postedDate": {
+            "type": "string"
+          },
+          "supplier": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "internalCode": {
+                "type": "string"
+              },
+              "brandName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "internalCode",
+              "brandName"
+            ],
+            "additionalProperties": false
+          },
+          "unit": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "nameEn": {
+                "type": "string"
+              },
+              "nameAm": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "factor": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "nameEn",
+              "nameAm",
+              "factor"
+            ],
+            "additionalProperties": false
+          },
+          "batchNo": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string"
+          },
+          "paidQty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "bonusQty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unitCost": {
+            "type": "string",
+            "description": "Invoiced cost of one paid unit received."
+          },
+          "lineTotal": {
+            "type": "string"
+          },
+          "baseUnitCost": {
+            "type": "string",
+            "description": "Cost of one base unit of the paid lot, bonus included if it dilutes."
+          }
+        },
+        "required": [
+          "receiptId",
+          "receiptNumber",
+          "postedDate",
+          "supplier",
+          "product",
+          "unit",
+          "batchNo",
+          "expiryDate",
+          "paidQty",
+          "bonusQty",
+          "unitCost",
+          "lineTotal",
+          "baseUnitCost"
+        ],
+        "additionalProperties": false
       },
       "PurchaseOrder": {
         "type": "object",

@@ -7,10 +7,11 @@ import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
 import { setupInstallation } from '../organization/organization.service.js';
 import { writeSetting } from '../settings/settings.service.js';
 
-// No lots exist before receiving (M2): tests give pricing a cost through its one cost port.
+// These tests give pricing a cost through its one cost port; priceReviews.test.ts reads real received lots.
 const cost = vi.hoisted(() => ({ base: null as string | null }));
 vi.mock('./costs.js', () => ({
   latestBaseUnitCost: async () => (cost.base === null ? null : Money.of(cost.base)),
+  latestCosts: async () => new Map(),
 }));
 
 const { app: database, owner } = openTestDatabases({ max: 4 });

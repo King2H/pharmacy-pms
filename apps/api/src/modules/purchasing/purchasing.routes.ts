@@ -10,6 +10,8 @@ import {
   goodsReceiptsController,
   listGoodsReceiptsSchemas,
   postGoodsReceiptSchemas,
+  productPurchaseCostsSchemas,
+  purchaseHistorySchemas,
   updateGoodsReceiptSchemas,
 } from './goodsReceipts.controller.js';
 import {
@@ -23,13 +25,15 @@ import {
 
 /**
  * Purchase orders (#52) and goods receipts (#53) of the signed-in branch: purchasing manages them; finance reads
- * them, to match supplier invoices. The branch always comes from the session.
+ * them, to match supplier invoices. Purchase history and costs (#55) are also read with costs.view. The branch
+ * always comes from the session.
  */
 export function purchasingRoutes(db: Queryable, guard: Guard): Router {
   const orders = purchaseOrdersController(db);
   const receipts = goodsReceiptsController(db);
   const read = authorize('purchasing.manage', 'finance.manage');
   const manage = authorize('purchasing.manage');
+  const history = authorize('purchasing.manage', 'finance.manage', 'costs.view');
   return Router()
     .get('/purchase-orders', guard(), read, validate(listPurchaseOrdersSchemas), orders.list)
     .get('/purchase-orders/suggestions', guard(), manage, orders.suggestions)
@@ -39,6 +43,8 @@ export function purchasingRoutes(db: Queryable, guard: Guard): Router {
     .post('/purchase-orders/:id/send', guard(), manage, validate(purchaseOrderSchemas), orders.send)
     .post('/purchase-orders/:id/cancel', guard(), manage, validate(cancelPurchaseOrderSchemas), orders.cancel)
     .post('/purchase-orders/:id/close', guard(), manage, validate(purchaseOrderSchemas), orders.close)
+    .get('/purchase-history', guard(), history, validate(purchaseHistorySchemas), receipts.history)
+    .get('/products/:id/purchase-costs', guard(), history, validate(productPurchaseCostsSchemas), receipts.productCosts)
     .get('/goods-receipts', guard(), read, validate(listGoodsReceiptsSchemas), receipts.list)
     .get('/goods-receipts/:id', guard(), read, validate(goodsReceiptSchemas), receipts.get)
     .post('/goods-receipts', guard(), manage, validate(createGoodsReceiptSchemas), receipts.create)

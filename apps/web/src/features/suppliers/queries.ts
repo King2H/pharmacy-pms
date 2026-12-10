@@ -8,11 +8,13 @@ export const supplierKeys = {
   one: (id: string) => [...supplierKeys.all, 'one', id] as const,
 };
 
-export const useSuppliers = (query: Partial<SupplierQuery>) =>
+/** `enabled` false: not fetched, for a reader without the permission to list suppliers. */
+export const useSuppliers = (query: Partial<SupplierQuery>, enabled = true) =>
   useQuery({
     queryKey: supplierKeys.list(query),
     queryFn: ({ signal }) => suppliersApi.list(query, signal),
     placeholderData: keepPreviousData,
+    enabled,
   });
 
 export const useSupplier = (id: string | undefined) =>

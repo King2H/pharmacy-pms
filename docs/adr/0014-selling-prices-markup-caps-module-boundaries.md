@@ -47,6 +47,23 @@ would make it the owner of every rule about a product and the bottleneck of ever
   makes a current price fall below cost (Phase 1 §6, goods receipt).
 - Per-branch prices need a migration and a precedence rule (branch over organization) when they are needed.
 
+## Implementation notes (#55)
+
+- `costs.ts` reads inventory's `findLatestCosts`: the newest lot with a cost (source receipt or opening; bonus lots
+  at no cost and finds do not count), over every branch, as prices are the organization's. Pricing now depends on
+  inventory; inventory never imports pricing, and purchasing (which uses both) stays downstream of them.
+- The goods receipt keeps its warnings at the receiving desk (cost change beyond
+  `purchasing.cost_change_warn_percent`, a selling price below the new cost). The follow-up is a **price review**
+  list owned by pricing, derived rather than written by receiving: a product is listed when its latest cost
+  arrived after the latest price set for it or its latest "keep prices" decision, and `priceReviewReasons`
+  finds a reason (cost moved by `pricing.review_cost_change_percent` or more, below cost, above the cap, a sellable
+  unit without a price). A first cost alone is no reason, so loading opening stock does not flood the list.
+  "Keep prices" is recorded in `price_review` (append-only) with the cost it was weighed against, refused with
+  `COST_CHANGED` if a newer cost has arrived meanwhile.
+- Purchase history and the cost trend per branch come from posted goods receipt lines (purchasing). With one branch
+  the branch's last cost and pricing's last cost are the same; with several, pricing uses the newest at any branch
+  until per-branch prices are needed.
+
 ## Alternatives considered
 
 - **One current-price column on the unit, plus an audit log:** simpler reads, but the price at a past moment has to

@@ -542,3 +542,40 @@ tr.warning td:first-child {
 .table-scroll select {
   min-width: 7rem;
 }
+
+/* A product to review its prices (#55). */
+.review {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.review h2 {
+  margin-top: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.tags li {
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  color: var(--danger);
+  padding: 0.1rem 0.6rem;
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
