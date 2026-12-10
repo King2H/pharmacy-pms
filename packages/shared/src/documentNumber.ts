@@ -20,6 +20,8 @@ export const DOCUMENT_TYPES = {
   DSP: 'Disposal',
   DO: 'Dispensing order',
   OPN: 'Opening stock',
+  SPY: 'Supplier payment',
+  SCN: 'Supplier credit note',
 } as const satisfies Record<string, string>;
 
 export type DocumentType = keyof typeof DOCUMENT_TYPES;

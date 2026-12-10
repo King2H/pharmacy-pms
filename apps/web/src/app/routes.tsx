@@ -16,6 +16,14 @@ import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
 import { OpeningStockImportPage, OpeningStockPage } from '../features/inventory/index.js';
 import {
+  PayablesPage,
+  SupplierAccountPage,
+  SupplierInvoicePage,
+  SupplierPaymentFormPage,
+  SupplierPaymentPage,
+  SupplierPaymentsPage,
+} from '../features/payables/index.js';
+import {
   GoodsReceiptFormPage,
   GoodsReceiptPage,
   GoodsReceiptsPage,
@@ -228,6 +236,59 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/goods-receipts/:id/edit">
                 <GoodsReceiptFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'payables',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/payables">
+                <PayablesPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'suppliers/:id',
+            element: (
+              <Guarded path="/payables/suppliers/:id">
+                <SupplierAccountPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'invoices/:id',
+            element: (
+              <Guarded path="/payables/invoices/:id">
+                <SupplierInvoicePage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'payments',
+            element: (
+              <Guarded path="/payables/payments">
+                <SupplierPaymentsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'payments/new',
+            element: (
+              <Guarded path="/payables/payments/new">
+                <SupplierPaymentFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'payments/:id',
+            element: (
+              <Guarded path="/payables/payments/:id">
+                <SupplierPaymentPage />
               </Guarded>
             ),
           },

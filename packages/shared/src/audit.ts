@@ -94,6 +94,26 @@ export const AUDIT_ACTIONS = {
     entity: 'goods_receipt',
     description: 'A draft goods receipt was cancelled, with a reason',
   },
+  'supplier_invoice.recorded': {
+    entity: 'supplier_invoice',
+    description: 'A supplier invoice became payable when its goods receipt was posted',
+  },
+  'supplier_payment.posted': {
+    entity: 'supplier_payment',
+    description: 'A payment to a supplier settled invoices; withholding, if any, is listed',
+  },
+  'supplier_payment.voided': {
+    entity: 'supplier_payment',
+    description: 'A supplier payment was voided, with a reason: the invoices it settled are open again',
+  },
+  'supplier_credit_note.posted': {
+    entity: 'supplier_credit_note',
+    description: 'A supplier credit note lowered an invoice',
+  },
+  'supplier_credit_note.voided': {
+    entity: 'supplier_credit_note',
+    description: 'A supplier credit note was voided, with a reason',
+  },
   'opening_stock.posted': {
     entity: 'opening_stock',
     description: 'Opening stock was posted: lots with batch, expiry and cost brought into a branch',

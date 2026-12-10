@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Money } from './money.js';
 
 /**
  * Typed settings (#17, Phase 1 §8.1): business rules that vary by pharmacy. Each key has a zod schema and a
@@ -52,6 +53,30 @@ export const SETTINGS = {
       'A goods receipt warns when a unit cost differs from the last cost of the product at the branch by more than this percentage.',
     schema: z.int().min(1).max(1000),
     default: 20,
+    branchOverride: false,
+  }),
+  'payables.withholding_enabled': define({
+    description:
+      'Withholding tax on purchases (G25, ADR-0013): a supplier payment may withhold part of what it settles for the tax authority.',
+    schema: z.boolean(),
+    default: false,
+    branchOverride: false,
+  }),
+  'payables.withholding_rate_percent': define({
+    description:
+      'The withholding rate on purchases, in percent of the invoice before VAT (to be confirmed by the tax adviser, #23).',
+    schema: z
+      .string()
+      .regex(/^\d{1,2}(\.\d{1,2})?$/, 'A percentage below 100, up to 2 decimals')
+      .refine((value) => Money.of(value).isPositive(), 'More than zero'),
+    default: '3',
+    branchOverride: false,
+  }),
+  'payables.withholding_threshold': define({
+    description:
+      'Withholding applies to invoices whose amount before VAT is at least this many birr (to be confirmed by the tax adviser, #23).',
+    schema: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'An amount in birr, up to 2 decimals'),
+    default: '20000',
     branchOverride: false,
   }),
   'pos.counter_mode': define({

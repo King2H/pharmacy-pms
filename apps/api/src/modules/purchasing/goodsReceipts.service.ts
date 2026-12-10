@@ -1,5 +1,6 @@
 import {
   businessDate,
+  Money,
   type CancelGoodsReceiptRequest,
   type CreateGoodsReceiptRequest,
   type GoodsReceipt,
@@ -16,6 +17,7 @@ import { unitsByIds } from '../catalogue/index.js';
 import { findLastLotCosts, receiveStock, type ReceiptLine } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import { recordSupplierInvoice } from '../payables/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSettings } from '../settings/index.js';
 import { findSupplier } from '../suppliers/index.js';
@@ -197,6 +199,8 @@ export async function getGoodsReceipt(
     postedDate: header.postedDate,
     total: receiptTotal(lines).toFixed(2),
     createdAt: header.createdAt,
+    invoiceTaxAmount: header.invoiceTaxAmount,
+    invoiceTotal: receiptTotal(lines).plus(Money.of(header.invoiceTaxAmount)).toFixed(2),
     notes: header.notes,
     cancelReason: header.cancelReason,
     lines: lines.map((line) => ({
@@ -381,6 +385,17 @@ export async function postGoodsReceipt(
         });
       }
 
+      // What the supplier is now owed: posting is where a delivery becomes payable (Phase 1 §5.1).
+      await recordSupplierInvoice(tx, actor, {
+        branchId,
+        supplierId: receipt.supplier.id,
+        goodsReceiptId: receiptId,
+        goodsReceiptNumber: receipt.number,
+        invoiceNo: receipt.supplierInvoiceNo as string,
+        invoiceDate: receipt.invoiceDate as string,
+        subtotal: receiptTotal(lines).toFixed(2),
+        taxAmount: receipt.invoiceTaxAmount,
+      });
       await markPosted(tx, receiptId, { businessDate: date, userId: actor.userId });
       await recordAuditEvent(tx, {
         actor,
@@ -394,6 +409,7 @@ export async function postGoodsReceipt(
           lines: lines.length,
           baseUnits: stock.reduce((total, line) => total + line.baseQuantity, 0),
           total: receiptTotal(lines).toFixed(2),
+          invoiceTaxAmount: receipt.invoiceTaxAmount,
           warnings: issues.map(({ lineNo, code }) => ({ lineNo, code })),
         },
       });

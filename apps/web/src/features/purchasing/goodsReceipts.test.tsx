@@ -95,6 +95,8 @@ const receipt: GoodsReceipt = {
   postedDate: null,
   total: '1350.00',
   createdAt: '2026-12-10T09:00:00+03:00',
+  invoiceTaxAmount: '0.00',
+  invoiceTotal: '1350.00',
   notes: null,
   cancelReason: null,
   lines: [
@@ -152,7 +154,14 @@ describe('Goods receipts', () => {
     expect(screen.getByLabelText(`Cost per unit of ${name}`)).toHaveValue('450.0000');
     expect(screen.getByLabelText(`Location of ${name}`)).toHaveValue(shop.id);
     await user.type(screen.getByLabelText('Supplier invoice number'), 'INV-1001');
+    const vat = screen.getByLabelText("VAT on the supplier's invoice");
+    expect(vat).toHaveValue('0');
+    await user.clear(vat);
+    await user.type(vat, '-5');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Write the VAT in birr, up to 2 decimals.')).toBeInTheDocument();
+    await user.clear(vat);
+    await user.type(vat, '202.50');
     expect(await screen.findByText('Letters, digits and / . _ - only, up to 40.')).toBeInTheDocument();
     expect(screen.getByText('A date (2027-03-15 or 15/03/2027) or a month (03/2027).')).toBeInTheDocument();
     await user.type(screen.getByLabelText(`Batch of ${name}`), 'am-2401');
@@ -166,6 +175,7 @@ describe('Goods receipts', () => {
       purchaseOrderId: order.id,
       supplierInvoiceNo: 'INV-1001',
       invoiceDate: null,
+      invoiceTaxAmount: '202.50',
       notes: null,
       lines: [
         {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EXPIRY_PRECISIONS, parseExpiry } from '../expiry.js';
-import { UNIT_COST_PATTERN } from '../money.js';
+import { AMOUNT_PATTERN, UNIT_COST_PATTERN } from '../money.js';
 import { MAX_QUANTITY } from '../quantity.js';
 import { BATCH_NO_PATTERN } from './stock.js';
 
@@ -113,6 +113,13 @@ export const CreateGoodsReceiptRequestSchema = z
     purchaseOrderId: z.uuid().nullable().default(null),
     supplierInvoiceNo: optionalText(40),
     invoiceDate: z.iso.date().nullable().default(null),
+    invoiceTaxAmount: z
+      .string()
+      .trim()
+      .regex(AMOUNT_PATTERN, 'An amount in birr, up to 2 decimal places')
+      .refine((value) => !value.startsWith('-'), 'Not below zero')
+      .default('0')
+      .meta({ description: "VAT on the supplier's invoice, as printed on it; added to the total payable." }),
     notes: optionalText(2000),
     lines: z.array(GoodsReceiptLineInputSchema).max(MAX_GOODS_RECEIPT_LINES),
   })
@@ -190,6 +197,8 @@ export const GoodsReceiptSummarySchema = z
 
 export const GoodsReceiptSchema = GoodsReceiptSummarySchema.omit({ lines: true })
   .extend({
+    invoiceTaxAmount: z.string(),
+    invoiceTotal: z.string().meta({ description: 'The total plus VAT: what the supplier is owed once posted.' }),
     notes: z.string().nullable(),
     cancelReason: z.string().nullable(),
     lines: z.array(GoodsReceiptLineSchema),

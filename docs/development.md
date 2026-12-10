@@ -154,6 +154,20 @@ location. **Save draft** keeps it; the receipt's page then lists what posting wo
 **Post the receipt** brings the stock in, at one cost per base unit: the paid amount spread over paid and bonus units
 (setting `purchasing.bonus_dilutes_cost`; off, the bonus is a separate lot at no cost). The order counts the paid
 units and becomes partly received, or closed when everything came. A posted receipt never changes.
+Enter the **VAT on the supplier's invoice** as printed (0 if none): posting makes the receipt's total plus that VAT
+payable to the supplier.
+
+### Paying suppliers
+
+**Payables** (`finance.manage`; auditors with `reports.all` read) shows what each supplier is owed by days past the
+due date (not yet due, 1–30, 31–60, 61–90, over 90). Every posted receipt with something to pay becomes a supplier
+invoice, due after the supplier's payment terms. **Pay a supplier**: choose the supplier, tick the invoices and the
+amount to settle on each (a part is fine), the method and reference. With withholding switched on
+(`payables.withholding_enabled`, rate `payables.withholding_rate_percent`, threshold
+`payables.withholding_threshold` before VAT; confirm the figures with the tax adviser), the form shows what is
+withheld and what is left to pay; what is withheld settles the invoice too. On an invoice, **Add a credit note**
+lowers it by up to what is open (a damaged or short delivery, a price correction). A payment or credit note entered
+by mistake is **voided** with a reason, never changed or deleted.
 
 ## 4. Run
 

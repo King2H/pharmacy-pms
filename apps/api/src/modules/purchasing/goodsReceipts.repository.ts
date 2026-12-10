@@ -11,6 +11,7 @@ export interface ReceiptHeader {
   purchaseOrder: { id: string; number: string } | null;
   supplierInvoiceNo: string | null;
   invoiceDate: string | null;
+  invoiceTaxAmount: string;
   notes: string | null;
   cancelReason: string | null;
   postedDate: string | null;
@@ -67,6 +68,7 @@ export interface ReceiptHeaderFields {
   purchaseOrderId: string | null;
   supplierInvoiceNo: string | null;
   invoiceDate: string | null;
+  invoiceTaxAmount: string;
   notes: string | null;
 }
 
@@ -83,6 +85,7 @@ export async function insertReceipt(
       purchase_order_id: receipt.purchaseOrderId,
       supplier_invoice_no: receipt.supplierInvoiceNo,
       invoice_date: receipt.invoiceDate,
+      invoice_tax_amount: receipt.invoiceTaxAmount,
       notes: receipt.notes,
       created_by: receipt.userId,
     })
@@ -99,6 +102,7 @@ export async function updateReceiptHeader(db: Queryable, receiptId: string, fiel
       purchase_order_id: fields.purchaseOrderId,
       supplier_invoice_no: fields.supplierInvoiceNo,
       invoice_date: fields.invoiceDate,
+      invoice_tax_amount: fields.invoiceTaxAmount,
       notes: fields.notes,
       updated_at: sql`now()`,
     })
@@ -195,6 +199,7 @@ function headerQuery(db: Queryable) {
         ELSE jsonb_build_object('id', o.id, 'number', o.number) END`.as('purchaseOrder'),
       'r.supplier_invoice_no as supplierInvoiceNo',
       'r.invoice_date as invoiceDate',
+      'r.invoice_tax_amount as invoiceTaxAmount',
       'r.notes',
       'r.cancel_reason as cancelReason',
       'r.posted_date as postedDate',

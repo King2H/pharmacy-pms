@@ -178,6 +178,10 @@ export interface GoodsReceipt {
   created_by: string | null;
   id: Generated<string>;
   invoice_date: string | null;
+  /**
+   * VAT on the supplier's invoice, as printed on it.
+   */
+  invoice_tax_amount: Generated<Numeric>;
   notes: string | null;
   number: string;
   posted_at: Timestamp | null;
@@ -535,6 +539,85 @@ export interface Supplier {
   updated_by: string | null;
 }
 
+export interface SupplierCreditNote {
+  amount: Numeric;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  note_date: string;
+  number: string;
+  reason: string;
+  status: Generated<string>;
+  supplier_id: string;
+  supplier_invoice_id: string;
+  /**
+   * The supplier's own credit note number.
+   */
+  supplier_reference: string | null;
+  /**
+   * The VAT part of the amount.
+   */
+  tax_amount: Generated<Numeric>;
+  updated_at: Generated<Timestamp>;
+  void_reason: string | null;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
+export interface SupplierInvoice {
+  amount: Numeric;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  due_date: string;
+  goods_receipt_id: string;
+  id: Generated<string>;
+  invoice_date: string;
+  invoice_no: string;
+  /**
+   * The goods receipt's total, before VAT.
+   */
+  subtotal: Numeric;
+  supplier_id: string;
+  tax_amount: Numeric;
+}
+
+export interface SupplierPayment {
+  /**
+   * What the payment settles: paid to the supplier plus withheld.
+   */
+  amount: Numeric;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  method: string;
+  notes: string | null;
+  number: string;
+  payment_date: string;
+  reference: string | null;
+  status: Generated<string>;
+  supplier_id: string;
+  updated_at: Generated<Timestamp>;
+  void_reason: string | null;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+  withholding_amount: Generated<Numeric>;
+  /**
+   * The withholding rate applied, in percent, as it was that day.
+   */
+  withholding_rate: Numeric | null;
+}
+
+export interface SupplierPaymentAllocation {
+  amount: Numeric;
+  id: Generated<string>;
+  supplier_invoice_id: string;
+  supplier_payment_id: string;
+  withholding_amount: Generated<Numeric>;
+}
+
 export interface TherapeuticClass {
   code: string;
   created_at: Generated<Timestamp>;
@@ -598,6 +681,10 @@ export interface DB {
   stock_movement: StockMovement;
   storage_condition: StorageCondition;
   supplier: Supplier;
+  supplier_credit_note: SupplierCreditNote;
+  supplier_invoice: SupplierInvoice;
+  supplier_payment: SupplierPayment;
+  supplier_payment_allocation: SupplierPaymentAllocation;
   therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
   user_role: UserRole;

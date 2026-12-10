@@ -78,6 +78,19 @@ export const ERROR_CODES = {
     description:
       'The goods receipt has warnings (`details.issues`) that were not confirmed; post again with `confirmWarnings`.',
   },
+  SUPPLIER_PAYMENT_STATUS: {
+    status: 409,
+    description: 'The supplier payment is already voided (`details.status`).',
+  },
+  SUPPLIER_CREDIT_NOTE_STATUS: {
+    status: 409,
+    description: 'The supplier credit note is already voided (`details.status`).',
+  },
+  INVOICE_BALANCE_EXCEEDED: {
+    status: 409,
+    description:
+      'More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted.',
+  },
   INSUFFICIENT_STOCK: {
     status: 409,
     description: 'The lot does not hold enough stock at that location for the movement; nothing was posted.',

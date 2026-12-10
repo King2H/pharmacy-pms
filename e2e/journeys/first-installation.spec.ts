@@ -64,7 +64,14 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(page.getByRole('heading', { name: am.home.title })).toBeVisible();
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
-  await expect(userNav.getByRole('link')).toHaveText([am.nav.home, am.nav.products, am.nav.audit]);
+  // An auditor reads payables too (reports.all), and nothing they could change.
+  await expect(userNav.getByRole('link')).toHaveText([
+    am.nav.home,
+    am.nav.products,
+    am.nav.payables,
+    am.nav.supplierPayments,
+    am.nav.audit,
+  ]);
 
   // A page the role does not allow, typed in the address bar, stays closed.
   await page.goto('/users');
