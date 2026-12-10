@@ -108,6 +108,12 @@ export const AUDIT_ACTIONS = {
     entity: 'stock_transfer',
     description: 'A draft stock transfer was cancelled, with a reason',
   },
+  'batch.blocked': { entity: 'batch', description: 'A batch was blocked, with a reason: it can no longer be sold' },
+  'batch.unblocked': { entity: 'batch', description: 'A blocked batch was released, with a reason' },
+  'batch.recalled': {
+    entity: 'batch_recall',
+    description: "A recall recalled a product's batches and moved the branch's stock of them to Quarantine",
+  },
   'supplier_invoice.recorded': {
     entity: 'supplier_invoice',
     description: 'A supplier invoice became payable when its goods receipt was posted',

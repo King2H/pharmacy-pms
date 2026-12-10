@@ -9,3 +9,5 @@ export {
   type Receipt,
   type ReceiptLine,
 } from './ledger.service.js';
+export { type DocumentRefLookup, type DocumentRefLookups } from './documentRefs.js';
+export { lotRestriction, mayLeave, stockRestriction, type StockExit, type StockRestriction } from './stock.policy.js';

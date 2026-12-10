@@ -15,8 +15,13 @@ import { MarkupCapsPage, PriceReviewPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
 import {
+  BatchesPage,
+  BatchPage,
   OpeningStockImportPage,
   OpeningStockPage,
+  RecallFormPage,
+  RecallPage,
+  RecallsPage,
   StockTransferFormPage,
   StockTransferPage,
   StockTransfersPage,
@@ -356,6 +361,56 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/stock-transfers/:id/edit">
                 <StockTransferFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'batches',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/batches">
+                <BatchesPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/batches/:id">
+                <BatchPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'recalls',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/recalls">
+                <RecallsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/recalls/new">
+                <RecallFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/recalls/:id">
+                <RecallPage />
               </Guarded>
             ),
           },

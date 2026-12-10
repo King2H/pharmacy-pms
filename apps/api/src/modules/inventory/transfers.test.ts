@@ -271,32 +271,29 @@ describe('stock transfers', () => {
     expect(fieldOf(repeated)).toEqual(['body', 'lines', 1, 'lotId']);
   });
 
-  it('keeps expired, blocked and recalled stock away from sellable locations', async () => {
-    const expired = await receive(10, locations.quarantine, '2020-01-31', 'OLD1');
-    const toShelf = await draft(
-      expired,
-      {
-        fromLocationId: locations.quarantine,
-        lines: [{ lotId: expired, productUnitId: units.capsule, quantity: 5 }],
-      },
-      pharmacist,
-    );
+  it('moves expired, blocked and recalled stock only into quarantine', async () => {
+    const expired = await receive(10, locations.store, '2020-01-31', 'OLD1');
+    const lines = [{ lotId: expired, productUnitId: units.capsule, quantity: 5 }];
+    const toShelf = await draft(expired, { lines });
     expect(toShelf.status).toBe(400);
     expect(toShelf.body.error.details.issues[0]).toMatchObject({
       path: ['body', 'lines', 0, 'lotId'],
-      message: 'An expired lot cannot go to a sellable location',
+      message: 'An expired lot goes only into Quarantine',
     });
-    // To the store is fine (on its way back to the supplier, say).
-    const toStore = await draft(
-      expired,
+    // Nor out of quarantine to the store: it waits there for a return or disposal.
+    const held = await receive(10, locations.quarantine, '2020-01-31', 'OLD2');
+    const release = await draft(
+      held,
       {
         fromLocationId: locations.quarantine,
         toLocationId: locations.store,
-        lines: [{ lotId: expired, productUnitId: units.capsule, quantity: 5 }],
+        lines: [{ lotId: held, productUnitId: units.capsule, quantity: 5 }],
       },
       pharmacist,
     );
-    expect(toStore.status, JSON.stringify(toStore.body)).toBe(201);
+    expect(fieldOf(release)).toEqual(['body', 'lines', 0, 'lotId']);
+    const toQuarantine = await draft(expired, { toLocationId: locations.quarantine, lines });
+    expect(toQuarantine.status, JSON.stringify(toQuarantine.body)).toBe(201);
 
     const lotId = await receive(500);
     const id = (await draft(lotId)).body.id as string;
@@ -306,7 +303,7 @@ describe('stock transfers', () => {
     );
     const post = await as(app, manager, 'post', `/stock-transfers/${id}/post`).send();
     expect(post.status).toBe(422);
-    expect(post.body.error.details.issues[0].message).toBe('A recalled batch cannot go to a sellable location');
+    expect(post.body.error.details.issues[0].message).toBe('A recalled batch goes only into Quarantine');
     expect(await balance(lotId, locations.sellable)).toBe(0);
     // Into quarantine it may go.
     const quarantine = await draft(lotId, { toLocationId: locations.quarantine });

@@ -104,6 +104,37 @@ export interface Batch {
   status: Generated<string>;
 }
 
+export interface BatchBlock {
+  action: string;
+  batch_id: string;
+  batch_recall_id: string | null;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  reason: string;
+  reference: string | null;
+}
+
+export interface BatchRecall {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  number: string;
+  product_id: string;
+  reason: string;
+  /**
+   * The authority's or manufacturer's recall reference.
+   */
+  reference: string;
+}
+
+export interface BatchRecallBatch {
+  batch_id: string;
+  batch_recall_id: string;
+}
+
 export interface Branch {
   address: string | null;
   code: string;
@@ -691,6 +722,9 @@ export interface DB {
   audit_event: AuditEvent;
   audit_head: AuditHead;
   batch: Batch;
+  batch_block: BatchBlock;
+  batch_recall: BatchRecall;
+  batch_recall_batch: BatchRecallBatch;
   branch: Branch;
   category_markup_cap: CategoryMarkupCap;
   country: Country;

@@ -20,15 +20,18 @@ describe('transfer policy', () => {
 
   it('finds what is wrong with a line', () => {
     const today = '2026-12-10';
-    const problem = (line: Parameters<typeof transferLineProblem>[0], to: 'sellable' | 'store' = 'sellable') =>
-      transferLineProblem(line, to, today)?.field ?? null;
+    const problem = (
+      line: Parameters<typeof transferLineProblem>[0],
+      to: 'sellable' | 'store' | 'quarantine' = 'sellable',
+    ) => transferLineProblem(line, to, today)?.field ?? null;
     expect(problem({ lot, unit, quantity: 2 })).toBeNull();
     expect(problem({ unit, quantity: 1 })).toBe('lotId');
     expect(problem({ lot, quantity: 1 })).toBe('productUnitId');
     expect(problem({ lot, unit: { ...unit, unitActive: false }, quantity: 1 })).toBe('productUnitId');
     expect(problem({ lot, unit: { ...unit, productId: 'q' }, quantity: 1 })).toBe('productUnitId');
     expect(problem({ lot: { ...lot, batchStatus: 'blocked' }, unit, quantity: 1 })).toBe('lotId');
-    expect(problem({ lot: { ...lot, batchStatus: 'blocked' }, unit, quantity: 1 }, 'store')).toBeNull();
+    expect(problem({ lot: { ...lot, batchStatus: 'blocked' }, unit, quantity: 1 }, 'store')).toBe('lotId');
+    expect(problem({ lot: { ...lot, batchStatus: 'recalled' }, unit, quantity: 1 }, 'quarantine')).toBeNull();
     expect(problem({ lot: { ...lot, expiryDate: '2026-12-09' }, unit, quantity: 1 })).toBe('lotId');
     // Good through its expiry day.
     expect(problem({ lot: { ...lot, expiryDate: today }, unit, quantity: 1 })).toBeNull();

@@ -195,6 +195,19 @@ quarantine is a release decision: it also needs `batches.block` (pharmacists hav
 cancelled with a reason; a posted transfer never changes, so a mistake is corrected by a transfer back. Those with
 `reports.stock` can read transfers.
 
+### Batches and recalls
+
+**Batches** (`batches.block`, `inventory.adjust` or `reports.stock`) lists every batch with what the branch holds of
+it; search by batch number or product. A batch's page is its trace: its status history, where it came from (each lot
+and the receipt and supplier, or opening stock, that brought it in), where it is now, and every movement with its
+document. With `batches.block` (pharmacists) you can **Block the batch** with a reason and an optional reference: it
+stays where it is, but none of it can be sold and it can be moved only into Quarantine until it is unblocked.
+
+**Recalls → Enter a recall** (`batches.block`): choose the product, tick the recalled batch numbers, and give the
+recall's reference (from EFDA or the manufacturer) and reason. Every batch with those numbers is recalled at once, for
+good, and the branch's stock of them moves to Quarantine. From Quarantine, recalled, blocked and expired stock leaves
+only by a return to the supplier or a disposal (#68).
+
 ## 4. Run
 
 ```bash

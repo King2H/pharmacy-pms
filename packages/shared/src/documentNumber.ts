@@ -20,6 +20,7 @@ export const DOCUMENT_TYPES = {
   DSP: 'Disposal',
   DO: 'Dispensing order',
   OPN: 'Opening stock',
+  RCL: 'Batch recall',
   SPY: 'Supplier payment',
   SCN: 'Supplier credit note',
 } as const satisfies Record<string, string>;

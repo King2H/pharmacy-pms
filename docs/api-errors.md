@@ -64,6 +64,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `COST_CHANGED` | A newer cost has arrived since the prices were reviewed (`details.baseUnitCost`); review them against it. |
 | 409 | `UNIT_NOT_SELLABLE` | The unit is not sellable or not active, so it has no selling price. |
 | 409 | `PURCHASE_ORDER_STATUS` | The purchase order's status does not allow this (`details.status`): only a draft changes or is sent. |
+| 409 | `BATCH_STATUS` | The batch's status does not allow this (`details.status`): only an ok batch is blocked, only a blocked one unblocked. |
 | 409 | `STOCK_TRANSFER_STATUS` | The stock transfer's status does not allow this (`details.status`): only a draft changes or is posted. |
 | 422 | `STOCK_TRANSFER_NOT_VALID` | The stock transfer is no longer valid (`details.issues`), such as a lot that expired or a source location without enough stock; nothing was posted. |
 | 409 | `GOODS_RECEIPT_STATUS` | The goods receipt's status does not allow this (`details.status`): only a draft changes or is posted. |
