@@ -1,6 +1,6 @@
 import type { LocationKind, StockLot, StockTransferStatus } from '@pms/shared';
 import { AppError } from '../../lib/errors.js';
-import { isExpired } from './stock.policy.js';
+import { lotRestriction, mayMoveTo } from './stock.policy.js';
 
 export type StockTransferAction = 'edit' | 'post' | 'cancel';
 
@@ -35,7 +35,7 @@ export type TransferLineProblem = { field: 'lotId' | 'productUnitId' | 'quantity
 
 /**
  * What is wrong with one line, if anything: the lot must be at the branch with enough at the source, the unit one
- * of its product's, and nothing that may not be sold (expired, blocked, recalled) goes to a sellable location.
+ * of its product's, and stock that may not be sold (expired, blocked, recalled) goes only into Quarantine.
  */
 export function transferLineProblem(
   line: TransferLineFacts,
@@ -47,11 +47,12 @@ export function transferLineProblem(
   if (!unit || !unit.unitActive || unit.productId !== lot.productId) {
     return { field: 'productUnitId', message: "Not an active unit of the lot's product" };
   }
-  if (to === 'sellable' && lot.batchStatus !== 'ok') {
-    return { field: 'lotId', message: `A ${lot.batchStatus} batch cannot go to a sellable location` };
-  }
-  if (to === 'sellable' && isExpired(lot.expiryDate, today)) {
-    return { field: 'lotId', message: 'An expired lot cannot go to a sellable location' };
+  if (!mayMoveTo(lot, to, today)) {
+    const restriction = lotRestriction(lot, today);
+    return {
+      field: 'lotId',
+      message: `${restriction === 'expired' ? 'An expired lot' : `A ${restriction} batch`} goes only into Quarantine`,
+    };
   }
   if (line.quantity * unit.factor > lot.available) {
     return { field: 'quantity', message: `Only ${lot.available} base units of this lot are at the source location` };

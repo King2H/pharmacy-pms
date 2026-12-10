@@ -342,3 +342,18 @@ export async function findOrderLinesForReceiving(
     .orderBy('l.line_no')
     .execute();
 }
+
+/** Number and supplier of these receipts: what the batch trace shows of the receipt that brought a lot in. */
+export async function findReceiptRefs(
+  db: Queryable,
+  ids: readonly string[],
+): Promise<Map<string, { number: string; party: string | null }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .selectFrom('goods_receipt as r')
+    .innerJoin('supplier as s', 's.id', 'r.supplier_id')
+    .select(['r.id', 'r.number', 's.name as party'])
+    .where('r.id', 'in', [...ids])
+    .execute();
+  return new Map(rows.map((row) => [row.id, { number: row.number, party: row.party }]));
+}

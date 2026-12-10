@@ -1,5 +1,13 @@
 import type {
+  Batch,
+  BatchListResponse,
+  BatchQuery,
+  BatchStatusChangeBody,
   BranchLocationEntry,
+  CreateRecallBody,
+  Recall,
+  RecallListResponse,
+  RecallQuery,
   CancelStockTransferRequest,
   OpeningStock,
   OpeningStockReport,
@@ -36,4 +44,15 @@ export const transfersApi = {
   post: (id: string) => api.post<StockTransfer>(`/stock-transfers/${id}/post`),
   cancel: (id: string, body: CancelStockTransferRequest) =>
     api.post<StockTransfer>(`/stock-transfers/${id}/cancel`, body),
+};
+
+export const batchesApi = {
+  list: (query: Partial<BatchQuery>, signal?: AbortSignal) => api.get<BatchListResponse>('/batches', { query, signal }),
+  one: (id: string, signal?: AbortSignal) => api.get<Batch>(`/batches/${id}`, { signal }),
+  change: (id: string, action: 'block' | 'unblock', body: BatchStatusChangeBody) =>
+    api.post<Batch>(`/batches/${id}/${action}`, body),
+  recalls: (query: Partial<RecallQuery>, signal?: AbortSignal) =>
+    api.get<RecallListResponse>('/recalls', { query, signal }),
+  recall: (id: string, signal?: AbortSignal) => api.get<Recall>(`/recalls/${id}`, { signal }),
+  createRecall: (body: CreateRecallBody) => api.post<Recall>('/recalls', body),
 };

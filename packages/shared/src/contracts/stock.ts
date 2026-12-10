@@ -12,7 +12,7 @@ import { LocationKindSchema } from './organization.js';
 export const BATCH_STATUSES = ['ok', 'blocked', 'recalled'] as const;
 export const LOT_SOURCES = ['receipt', 'opening', 'found', 'return'] as const;
 
-const LocationSummarySchema = z.object({
+export const LocationSummarySchema = z.object({
   id: z.uuid(),
   nameEn: z.string(),
   nameAm: z.string(),

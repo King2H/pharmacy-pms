@@ -123,6 +123,15 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   and a `transfer_in` movement per line at the lot's own cost; a posted transfer never changes (trigger). Read with
   `inventory.adjust` or `reports.stock`, made with `inventory.adjust`; out of quarantine also needs `batches.block`.
   The web's stock locations (`useLocations`) live in the inventory feature; `ProductPicker` in catalogue.
+- Batch status and recalls (#64, `modules/inventory`, `RCL`): `batch.status` (`ok`, `blocked`, `recalled`) says
+  whether a batch may be sold; `batch_block` keeps every change (append-only), and a recalled batch stays recalled
+  (trigger). Block and unblock with `batches.block`; a block holds the batch where it is. A recall names a product's
+  batch numbers, recalls every batch with them (any expiry) and moves the branch's stock of them to the default
+  Quarantine with `RCL` movements, in one transaction. One exit rule for every document that takes stock out
+  (`stock.policy.ts`: `stockRestriction`, `mayLeave`, `mayMoveTo`): expired, recalled, blocked or quarantined stock
+  leaves only by a supplier return or a disposal, and moves only into Quarantine. The batch page is the recall
+  trace (`GET /batches/:id`); documents of modules that depend on inventory are named through a
+  `DocumentRefLookup` plugged in by `app.ts` (purchasing's `goodsReceiptRefs` for `GRN`).
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).

@@ -56,6 +56,15 @@ once at different costs.
 - Stock that may not be sold (expired, blocked, recalled) never goes to a sellable location; leaving quarantine is
   a release and needs `batches.block`.
 
+### Implementation notes (#64)
+
+- `batch.status` is the organization's: a block or recall stops the batch at every branch at once. A recall moves the
+  stock of the branch it is entered at to that branch's default Quarantine (`RCL` movements at the lots' cost).
+- One exit rule (`inventory/stock.policy.ts`) for every document that takes stock out: expired, recalled, blocked or
+  quarantined stock leaves only by a supplier return or a disposal, and within the branch moves only into Quarantine.
+  Since #64 that also holds for transfers: a blocked or expired lot no longer goes from Quarantine to the store.
+- A recalled batch is never released: a recall is the end of a batch's life at the pharmacy (trigger).
+
 ## Consequences
 
 **Positive**

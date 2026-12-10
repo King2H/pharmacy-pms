@@ -69,6 +69,11 @@ export const ERROR_CODES = {
     status: 409,
     description: "The purchase order's status does not allow this (`details.status`): only a draft changes or is sent.",
   },
+  BATCH_STATUS: {
+    status: 409,
+    description:
+      "The batch's status does not allow this (`details.status`): only an ok batch is blocked, only a blocked one unblocked.",
+  },
   STOCK_TRANSFER_STATUS: {
     status: 409,
     description:

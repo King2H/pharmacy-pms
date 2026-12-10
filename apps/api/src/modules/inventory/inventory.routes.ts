@@ -5,6 +5,16 @@ import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
 import {
+  batchesController,
+  batchSchemas,
+  changeBatchStatusSchemas,
+  createRecallSchemas,
+  listBatchesSchemas,
+  listRecallsSchemas,
+  recallSchemas,
+} from './batches.controller.js';
+import type { DocumentRefLookups } from './documentRefs.js';
+import {
   getStockLevelSchemas,
   inventoryController,
   openingStockSchemas,
@@ -25,12 +35,17 @@ import {
  * request. Every signed-in user reads stock levels and stock on hand (costs only with costs.view); catalogue
  * managers set stock levels; opening stock needs inventory.adjust. Stock transfers (#63) are read with
  * inventory.adjust or reports.stock and made with inventory.adjust; taking stock out of quarantine also needs
- * batches.block, which the service checks since it depends on the locations.
+ * batches.block, which the service checks since it depends on the locations. Batches and recalls (#64) are read
+ * with batches.block, inventory.adjust or reports.stock; blocking, unblocking and recalling need batches.block.
+ * `lookups` name the documents of other modules in the batch trace.
  */
-export function inventoryRoutes(db: Queryable, guard: Guard): Router {
+export function inventoryRoutes(db: Queryable, guard: Guard, lookups: DocumentRefLookups = {}): Router {
   const inventory = inventoryController(db);
   const transfers = stockTransfersController(db);
   const readTransfers = authorize('inventory.adjust', 'reports.stock');
+  const batches = batchesController(db, lookups);
+  const readBatches = authorize('batches.block', 'inventory.adjust', 'reports.stock');
+  const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
   // An import's rows are read only once the session and permission are checked.
   const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
@@ -66,5 +81,12 @@ export function inventoryRoutes(db: Queryable, guard: Guard): Router {
     .post('/stock-transfers', guard(), adjust, validate(createStockTransferSchemas), transfers.create)
     .put('/stock-transfers/:id', guard(), adjust, validate(updateStockTransferSchemas), transfers.update)
     .post('/stock-transfers/:id/post', guard(), adjust, validate(stockTransferSchemas), transfers.post)
-    .post('/stock-transfers/:id/cancel', guard(), adjust, validate(cancelStockTransferSchemas), transfers.cancel);
+    .post('/stock-transfers/:id/cancel', guard(), adjust, validate(cancelStockTransferSchemas), transfers.cancel)
+    .get('/batches', guard(), readBatches, validate(listBatchesSchemas), batches.list)
+    .get('/batches/:id', guard(), readBatches, validate(batchSchemas), batches.get)
+    .post('/batches/:id/block', guard(), decide, validate(changeBatchStatusSchemas), batches.block)
+    .post('/batches/:id/unblock', guard(), decide, validate(changeBatchStatusSchemas), batches.unblock)
+    .get('/recalls', guard(), readBatches, validate(listRecallsSchemas), batches.listRecalls)
+    .get('/recalls/:id', guard(), readBatches, validate(recallSchemas), batches.getRecall)
+    .post('/recalls', guard(), decide, validate(createRecallSchemas), batches.createRecall);
 }

@@ -6,3 +6,8 @@ export { StockTransferFormPage } from './StockTransferFormPage.js';
 export { StockTransferPage } from './StockTransferPage.js';
 export { StockTransfersPage } from './StockTransfersPage.js';
 export { useLocations } from './queries.js';
+export { BatchesPage } from './BatchesPage.js';
+export { BatchPage } from './BatchPage.js';
+export { RecallFormPage } from './RecallFormPage.js';
+export { RecallPage } from './RecallPage.js';
+export { RecallsPage } from './RecallsPage.js';
