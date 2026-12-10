@@ -99,6 +99,13 @@ export const SETTINGS = {
     default: 'warn',
     branchOverride: false,
   }),
+  'pricing.review_cost_change_percent': define({
+    description:
+      "A product's prices are listed for review when a new cost differs from the cost before it by at least this percentage.",
+    schema: z.int().min(1).max(1000),
+    default: 5,
+    branchOverride: false,
+  }),
   'security.idle_lock_minutes': define({
     description:
       'A signed-in terminal locks after this many idle minutes; a PIN unlocks it. Null: it never locks (not advised).',

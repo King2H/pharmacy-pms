@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SetMarkupCapRequestSchema, SetPriceRequestSchema, SetStockLevelRequestSchema } from './pricing.js';
+import {
+  KeepPricesRequestSchema,
+  SetMarkupCapRequestSchema,
+  SetPriceRequestSchema,
+  SetStockLevelRequestSchema,
+} from './pricing.js';
 
 describe('pricing contracts', () => {
   it('takes a positive price with up to 2 decimals, starting at once unless dated', () => {
@@ -30,5 +35,12 @@ describe('pricing contracts', () => {
     expect(low.error?.issues[0]?.path).toEqual(['reorderLevel']);
     expect(SetStockLevelRequestSchema.safeParse({ minStock: 0, reorderLevel: 0, reorderQty: 0 }).success).toBe(false);
     expect(SetStockLevelRequestSchema.safeParse({ minStock: 1.5, reorderLevel: 2 }).success).toBe(false);
+  });
+});
+
+describe('keeping prices after a review', () => {
+  it('takes the cost reviewed, as a lot keeps it', () => {
+    expect(KeepPricesRequestSchema.safeParse({ baseUnitCost: '1.2345' }).success).toBe(true);
+    expect(KeepPricesRequestSchema.safeParse({ baseUnitCost: '1.23456' }).success).toBe(false);
   });
 });

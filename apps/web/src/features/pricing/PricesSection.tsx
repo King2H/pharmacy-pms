@@ -1,4 +1,11 @@
-import { Money, pricePerBaseUnit, type PriceEntry, type ProductUnit, type SetPriceResponse } from '@pms/shared';
+import {
+  Money,
+  markupPercent,
+  pricePerBaseUnit,
+  type PriceEntry,
+  type ProductUnit,
+  type SetPriceResponse,
+} from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DateField } from '../../components/DateField.js';
@@ -8,20 +15,31 @@ import type { Language } from '../../i18n/index.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { unitName, useUnits } from '../catalogue/index.js';
-import { usePriceChanges, usePrices } from './queries.js';
+import { usePriceChanges, usePrices, useProductCost } from './queries.js';
 
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
 
 /**
  * Selling prices of a product's sellable units (#40, FR-PRD-5): what is charged now, what is scheduled, and the
- * history. Shown to everyone; changed with prices.change.
+ * history. Shown to everyone; changed with prices.change. Those who may see costs also see the latest cost and the
+ * markup of each current price over it (#55).
  */
-export function PricesSection({ productId, canChange }: { productId: string; canChange: boolean }) {
+export function PricesSection({
+  productId,
+  canChange,
+  canSeeCost = false,
+}: {
+  productId: string;
+  canChange: boolean;
+  canSeeCost?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const language = i18n.language as Language;
   const units = useUnits(productId);
   const prices = usePrices(productId);
   const { cancel } = usePriceChanges(productId);
+  const latest = useProductCost(productId, canSeeCost).data;
+  const baseCost = latest?.baseUnitCost ? Money.of(latest.baseUnitCost) : null;
   const money = (amount: string) => Money.of(amount).format(language);
   return (
     <section aria-labelledby="prices-title">
@@ -39,6 +57,14 @@ export function PricesSection({ productId, canChange }: { productId: string; can
                   {markupCapPercent !== null && (
                     <p className="field-hint">{t('prices.capNote', { percent: markupCapPercent })}</p>
                   )}
+                  {baseCost && (
+                    <p className="field-hint">
+                      {t('prices.costNote', {
+                        cost: baseCost.format(language, 4),
+                        unit: base ? unitName(base, language) : '',
+                      })}
+                    </p>
+                  )}
                   {sellable.length === 0 ? (
                     <p className="muted">{t('prices.noSellableUnit')}</p>
                   ) : (
@@ -48,6 +74,7 @@ export function PricesSection({ productId, canChange }: { productId: string; can
                           <th scope="col">{t('units.unit')}</th>
                           <th scope="col">{t('prices.current')}</th>
                           <th scope="col">{t('prices.perBaseUnit', { base: base ? unitName(base, language) : '' })}</th>
+                          {baseCost && <th scope="col">{t('prices.markup')}</th>}
                           <th scope="col">{t('prices.scheduled')}</th>
                           {canChange && <th scope="col">{t('prices.change')}</th>}
                         </tr>
@@ -63,6 +90,8 @@ export function PricesSection({ productId, canChange }: { productId: string; can
                             basePrice !== undefined &&
                             perBase.greaterThan(Money.of(basePrice.price));
                           const scheduled = list.filter((p) => p.unitId === unit.id && p.status === 'scheduled');
+                          const unitCost = baseCost?.times(unit.factor);
+                          const markup = current && unitCost ? markupPercent(Money.of(current.price), unitCost) : null;
                           return (
                             <tr key={unit.id}>
                               <th scope="row">{unitName(unit, language)}</th>
@@ -75,6 +104,14 @@ export function PricesSection({ productId, canChange }: { productId: string; can
                                   : t('common.none')}
                                 {dearer && <p className="field-error">{t('prices.packDearer')}</p>}
                               </td>
+                              {baseCost && (
+                                <td>
+                                  {markup === null ? t('common.none') : `${markup} %`}
+                                  {markup !== null && markup.startsWith('-') && (
+                                    <p className="field-error">{t('prices.belowCost')}</p>
+                                  )}
+                                </td>
+                              )}
                               <td>
                                 <ul className="barcodes">
                                   {scheduled.map((price) => (

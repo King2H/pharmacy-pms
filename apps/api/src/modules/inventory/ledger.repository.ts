@@ -237,3 +237,41 @@ export async function findLastLotCosts(
     ORDER BY b.product_id, l.id DESC`.execute(db);
   return new Map(rows.rows.map((row) => [row.productId, row.unitCost]));
 }
+
+export interface LatestCost {
+  productId: string;
+  /** Cost of one base unit of the newest received or opening lot, any branch. */
+  baseUnitCost: string;
+  /** The cost of the newest lot of an earlier document (receipt or opening stock); null if none. */
+  previousBaseUnitCost: string | null;
+  receivedAt: string;
+}
+
+/**
+ * The latest cost of each product, over every branch (prices are the organization's, ADR-0014), and the cost
+ * before it. Only lots that were bought (receipt, opening stock) at a cost count: bonus lots and finds do not.
+ * `productIds` null: every product with a cost.
+ */
+export async function findLatestCosts(
+  db: Queryable,
+  productIds: readonly string[] | null,
+): Promise<Map<string, LatestCost>> {
+  if (productIds !== null && productIds.length === 0) return new Map();
+  const only = productIds === null ? sql`true` : sql`b.product_id = any(${[...productIds]}::uuid[])`;
+  const rows = await sql<LatestCost>`
+    WITH costed AS (
+      SELECT b.product_id, l.id, l.unit_cost, l.received_at, l.doc_id,
+        first_value(l.doc_id) OVER (PARTITION BY b.product_id ORDER BY l.id DESC) AS latest_doc
+      FROM lot l
+      JOIN batch b ON b.id = l.batch_id
+      WHERE l.source IN ('receipt', 'opening') AND l.unit_cost > 0 AND ${only}
+    )
+    SELECT product_id AS "productId",
+      ((array_agg(unit_cost ORDER BY id DESC))[1])::text AS "baseUnitCost",
+      ((array_agg(unit_cost ORDER BY id DESC) FILTER (WHERE doc_id <> latest_doc))[1])::text
+        AS "previousBaseUnitCost",
+      to_json(max(received_at))#>>'{}' AS "receivedAt"
+    FROM costed
+    GROUP BY product_id`.execute(db);
+  return new Map(rows.rows.map((row) => [row.productId, row]));
+}

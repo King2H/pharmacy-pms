@@ -24,6 +24,8 @@ export interface ProductSection {
   anchor: string;
   /** Translation key of the in-page link. */
   labelKey: string;
+  /** Who sees the section (and its link); everyone when left out. */
+  visible?: (permissions: readonly string[]) => boolean;
   render: (context: ProductSectionContext) => ReactNode;
 }
 
@@ -32,6 +34,7 @@ export function ProductPage({ sections = [] }: { sections?: readonly ProductSect
   const { t, i18n } = useTranslation();
   const { id = '' } = useParams();
   const { permissions } = useSignedIn();
+  const shown = sections.filter((section) => section.visible?.(permissions) ?? true);
   const product = useProduct(id);
   const units = useUnits(id);
   const base = units.data?.find((unit) => unit.factor === 1);
@@ -78,7 +81,7 @@ export function ProductPage({ sections = [] }: { sections?: readonly ProductSect
                   <li>
                     <a href="#units-title">{t('units.title')}</a>
                   </li>
-                  {sections.map((section) => (
+                  {shown.map((section) => (
                     <li key={section.anchor}>
                       <a href={`#${section.anchor}`}>{t(section.labelKey)}</a>
                     </li>
@@ -94,7 +97,7 @@ export function ProductPage({ sections = [] }: { sections?: readonly ProductSect
                 ))}
               </dl>
               <UnitsSection productId={p.id} canManage={permissions.includes('catalog.manage')} />
-              {sections.map((section) => (
+              {shown.map((section) => (
                 <Fragment key={section.anchor}>
                   {section.render({
                     productId: p.id,

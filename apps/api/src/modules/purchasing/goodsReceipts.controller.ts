@@ -4,6 +4,7 @@ import {
   GoodsReceiptQuerySchema,
   IdParamsSchema,
   PostGoodsReceiptRequestSchema,
+  PurchaseHistoryQuerySchema,
   UpdateGoodsReceiptRequestSchema,
 } from '@pms/shared';
 import type { Request, Response } from 'express';
@@ -18,12 +19,15 @@ import {
   postGoodsReceipt,
   updateGoodsReceipt,
 } from './goodsReceipts.service.js';
+import { getProductPurchaseCosts, listPurchaseHistory } from './purchaseHistory.service.js';
 
 export const listGoodsReceiptsSchemas = { query: GoodsReceiptQuerySchema };
 export const goodsReceiptSchemas = { params: IdParamsSchema };
 export const createGoodsReceiptSchemas = { body: CreateGoodsReceiptRequestSchema };
 export const updateGoodsReceiptSchemas = { params: IdParamsSchema, body: UpdateGoodsReceiptRequestSchema };
 export const postGoodsReceiptSchemas = { params: IdParamsSchema, body: PostGoodsReceiptRequestSchema };
+export const purchaseHistorySchemas = { query: PurchaseHistoryQuerySchema };
+export const productPurchaseCostsSchemas = { params: IdParamsSchema };
 export const cancelGoodsReceiptSchemas = { params: IdParamsSchema, body: CancelGoodsReceiptRequestSchema };
 
 export function goodsReceiptsController(db: Queryable) {
@@ -32,6 +36,16 @@ export function goodsReceiptsController(db: Queryable) {
     async list(req: Request, res: Response): Promise<void> {
       const { query } = valid(req, listGoodsReceiptsSchemas);
       res.json(await listGoodsReceipts(db, branchOf(req), query));
+    },
+
+    async history(req: Request, res: Response): Promise<void> {
+      const { query } = valid(req, purchaseHistorySchemas);
+      res.json(await listPurchaseHistory(db, branchOf(req), query));
+    },
+
+    async productCosts(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, productPurchaseCostsSchemas);
+      res.json(await getProductPurchaseCosts(db, branchOf(req), params.id));
     },
 
     async get(req: Request, res: Response): Promise<void> {

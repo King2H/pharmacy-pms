@@ -316,6 +316,14 @@ export interface Permission {
   description: string;
 }
 
+export interface PriceReview {
+  base_unit_cost: Numeric;
+  id: Generated<string>;
+  product_id: string;
+  reviewed_at: Generated<Timestamp>;
+  reviewed_by: string | null;
+}
+
 export interface Product {
   brand_name: string;
   category_id: string;
@@ -664,6 +672,7 @@ export interface DB {
   opening_stock_line: OpeningStockLine;
   organization: Organization;
   permission: Permission;
+  price_review: PriceReview;
   product: Product;
   product_barcode: ProductBarcode;
   product_category: ProductCategory;

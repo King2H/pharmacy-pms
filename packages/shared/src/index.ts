@@ -13,6 +13,7 @@ export * from './contracts/productImport.js';
 export * from './contracts/products.js';
 export * from './contracts/settings.js';
 export * from './contracts/stock.js';
+export * from './contracts/purchaseHistory.js';
 export * from './contracts/purchaseOrders.js';
 export * from './contracts/goodsReceipts.js';
 export * from './contracts/payables.js';

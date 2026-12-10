@@ -5,10 +5,11 @@ import type {
   CreatePurchaseOrderRequest,
   GoodsReceiptQuery,
   PostGoodsReceiptRequest,
+  PurchaseHistoryQuery,
   PurchaseOrderQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { purchasingApi, receivingApi } from './api.js';
+import { purchaseHistoryApi, purchasingApi, receivingApi } from './api.js';
 
 export const purchaseOrderKeys = {
   all: ['purchase-orders'] as const,
@@ -100,6 +101,7 @@ function useReceiptMutation<V>(
       await Promise.all([
         client.invalidateQueries({ queryKey: [...goodsReceiptKeys.all, 'list'] }),
         client.invalidateQueries({ queryKey: purchaseOrderKeys.all }),
+        client.invalidateQueries({ queryKey: purchaseHistoryKeys.all }),
       ]);
     },
     onError: async () => {
@@ -116,3 +118,23 @@ export const usePostGoodsReceipt = (id: string) =>
   useReceiptMutation(id, (body: PostGoodsReceiptRequest) => receivingApi.post(id, body));
 export const useCancelGoodsReceipt = (id: string) =>
   useReceiptMutation(id, (body: CancelGoodsReceiptRequest) => receivingApi.cancel(id, body));
+
+/** What was bought, and costs: posting a receipt adds to both. */
+export const purchaseHistoryKeys = {
+  all: ['purchase-history'] as const,
+  list: (query: Partial<PurchaseHistoryQuery>) => [...purchaseHistoryKeys.all, 'list', query] as const,
+  costs: (productId: string) => [...purchaseHistoryKeys.all, 'costs', productId] as const,
+};
+
+export const usePurchaseHistory = (query: Partial<PurchaseHistoryQuery>) =>
+  useQuery({
+    queryKey: purchaseHistoryKeys.list(query),
+    queryFn: ({ signal }) => purchaseHistoryApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useProductPurchaseCosts = (productId: string) =>
+  useQuery({
+    queryKey: purchaseHistoryKeys.costs(productId),
+    queryFn: ({ signal }) => purchaseHistoryApi.productCosts(productId, signal),
+  });

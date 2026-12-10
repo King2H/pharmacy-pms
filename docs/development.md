@@ -169,6 +169,21 @@ withheld and what is left to pay; what is withheld settles the invoice too. On a
 lowers it by up to what is open (a damaged or short delivery, a price correction). A payment or credit note entered
 by mistake is **voided** with a reason, never changed or deleted.
 
+### Purchase history and price review
+
+**Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the
+branch, newest first: supplier, product, quantity, invoiced cost and the cost of one base unit (with the bonus spread
+over it when it dilutes the cost). Filter by supplier and period; click a supplier or product in a line to see only
+theirs. On a product page, **Purchases** shows the last cost per base unit, its lowest and highest over the last 12
+paid receipts, and the trend with the change from each receipt to the next.
+
+Markup caps are now checked against the latest cost: the newest lot bought at a cost (receipt or opening stock) at
+any branch, since prices are the organization's. Those who may see costs also see that cost and the markup of each
+current price on the product page. **Price review** (`prices.change`) lists products whose latest cost arrived after
+their prices were last set, and no longer fits them: the cost moved by `pricing.review_cost_change_percent` (5 %) or
+more either way, a unit sells below cost or above the category's maximum, or a sellable unit has no price. Set a new
+price on the product page, or **Keep prices**: either takes the product off the list until its next cost.
+
 ## 4. Run
 
 ```bash

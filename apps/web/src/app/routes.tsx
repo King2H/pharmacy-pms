@@ -11,7 +11,7 @@ import {
   ProductsPage,
   ReferencePage,
 } from '../features/catalogue/index.js';
-import { MarkupCapsPage } from '../features/pricing/index.js';
+import { MarkupCapsPage, PriceReviewPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
 import { OpeningStockImportPage, OpeningStockPage } from '../features/inventory/index.js';
@@ -30,6 +30,7 @@ import {
   PurchaseOrderFormPage,
   PurchaseOrderPage,
   PurchaseOrderPrintPage,
+  PurchaseHistoryPage,
   PurchaseOrdersPage,
 } from '../features/purchasing/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
@@ -114,6 +115,8 @@ export const routes: RouteObject[] = [
       },
       guarded('/generics', <GenericsPage />),
       guarded('/markup-caps', <MarkupCapsPage />),
+      guarded('/price-review', <PriceReviewPage />),
+      guarded('/purchase-history', <PurchaseHistoryPage />),
       {
         path: 'suppliers',
         children: [

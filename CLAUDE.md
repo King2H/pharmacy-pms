@@ -109,6 +109,14 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   and the form alike); credit notes lower one invoice. An invoice's open balance is derived, never stored; documents
   that settle an invoice lock it first. Invoices never change (trigger); payments and credit notes are only voided.
   Purchasing depends on payables, never the reverse.
+- Purchase history and costs (#55): purchasing reads posted receipt lines (`/purchase-history`,
+  `/products/:id/purchase-costs`; purchasing, finance or `costs.view`); a line's cost per base unit is its paid
+  lot's (bonus spread over it unless it was kept apart). Pricing's cost port (`modules/pricing/costs.ts`) reads the
+  newest lot bought at a cost at any branch through inventory's `findLatestCosts`, so markup caps are checked against
+  real costs. Price review (`/price-reviews`, `prices.change`): a product whose latest cost arrived after its prices
+  were last set or kept, and no longer fits them (`priceReviewReasons` in `@pms/shared`; threshold
+  `pricing.review_cost_change_percent`), until a price is set or the prices are kept (`price_review`, append-only).
+  Pricing depends on inventory; inventory never on pricing.
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).

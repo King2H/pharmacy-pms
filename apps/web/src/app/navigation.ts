@@ -14,10 +14,12 @@ export interface PageRule {
     | 'generics'
     | 'reference'
     | 'markupCaps'
+    | 'priceReview'
     | 'suppliers'
     | 'openingStock'
     | 'purchaseOrders'
     | 'goodsReceipts'
+    | 'purchaseHistory'
     | 'payables'
     | 'supplierPayments'
     | 'users'
@@ -40,6 +42,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/generics', label: 'generics', permission: 'catalog.manage' },
   { path: '/reference', label: 'reference', permission: 'catalog.manage' },
   { path: '/markup-caps', label: 'markupCaps', permission: 'prices.change' },
+  { path: '/price-review', label: 'priceReview', permission: 'prices.change' },
   { path: '/suppliers', label: 'suppliers', permission: ['purchasing.manage', 'finance.manage'] },
   { path: '/suppliers/new', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
   { path: '/suppliers/import', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
@@ -69,6 +72,11 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/goods-receipts/:id/edit', label: 'goodsReceipts', permission: 'purchasing.manage', inMenu: false },
+  {
+    path: '/purchase-history',
+    label: 'purchaseHistory',
+    permission: ['purchasing.manage', 'finance.manage', 'costs.view'],
+  },
   { path: '/payables', label: 'payables', permission: ['finance.manage', 'reports.all'] },
   {
     path: '/payables/suppliers/:id',
