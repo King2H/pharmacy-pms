@@ -14,14 +14,14 @@ export type DocumentRefLookup = (
 
 export type DocumentRefLookups = Readonly<Partial<Record<string, DocumentRefLookup>>>;
 
-const own = (docType: 'OPN' | 'TRF' | 'RCL'): DocumentRefLookup => {
+const own = (docType: 'OPN' | 'TRF' | 'RCL' | 'ADJ'): DocumentRefLookup => {
   return async (db, ids) => {
     const numbers = await findInventoryDocumentNumbers(db, docType, ids);
     return new Map([...numbers].map(([id, number]) => [id, { number, party: null }]));
   };
 };
 
-const OWN: DocumentRefLookups = { OPN: own('OPN'), TRF: own('TRF'), RCL: own('RCL') };
+const OWN: DocumentRefLookups = { OPN: own('OPN'), TRF: own('TRF'), RCL: own('RCL'), ADJ: own('ADJ') };
 
 /** References for these documents; one whose type nobody looks up keeps its type and id, without a number. */
 export async function documentRefs(

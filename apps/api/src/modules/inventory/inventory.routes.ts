@@ -1,9 +1,16 @@
 import express, { Router } from 'express';
 import type { Queryable } from '../../db/tx.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { IMPORT_BODY_LIMIT } from '../../lib/limits.js';
 import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
+import {
+  createStockAdjustmentSchemas,
+  listStockAdjustmentsSchemas,
+  stockAdjustmentSchemas,
+  stockAdjustmentsController,
+} from './adjustments.controller.js';
 import {
   batchesController,
   batchSchemas,
@@ -37,13 +44,21 @@ import {
  * inventory.adjust or reports.stock and made with inventory.adjust; taking stock out of quarantine also needs
  * batches.block, which the service checks since it depends on the locations. Batches and recalls (#64) are read
  * with batches.block, inventory.adjust or reports.stock; blocking, unblocking and recalling need batches.block.
- * `lookups` name the documents of other modules in the batch trace.
+ * Stock adjustments (#65) are read with inventory.adjust, inventory.adjust_approve or reports.stock and posted
+ * with inventory.adjust; above the user's limit the request carries a second user's approval, checked against
+ * `limiter` like a sign-in. `lookups` name the documents of other modules in the batch trace.
  */
-export function inventoryRoutes(db: Queryable, guard: Guard, lookups: DocumentRefLookups = {}): Router {
+export function inventoryRoutes(
+  db: Queryable,
+  guard: Guard,
+  options: { limiter: AttemptLimiter; lookups?: DocumentRefLookups },
+): Router {
   const inventory = inventoryController(db);
+  const adjustments = stockAdjustmentsController(db, options.limiter);
+  const readAdjustments = authorize('inventory.adjust', 'inventory.adjust_approve', 'reports.stock');
   const transfers = stockTransfersController(db);
   const readTransfers = authorize('inventory.adjust', 'reports.stock');
-  const batches = batchesController(db, lookups);
+  const batches = batchesController(db, options.lookups ?? {});
   const readBatches = authorize('batches.block', 'inventory.adjust', 'reports.stock');
   const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
@@ -82,6 +97,9 @@ export function inventoryRoutes(db: Queryable, guard: Guard, lookups: DocumentRe
     .put('/stock-transfers/:id', guard(), adjust, validate(updateStockTransferSchemas), transfers.update)
     .post('/stock-transfers/:id/post', guard(), adjust, validate(stockTransferSchemas), transfers.post)
     .post('/stock-transfers/:id/cancel', guard(), adjust, validate(cancelStockTransferSchemas), transfers.cancel)
+    .get('/stock-adjustments', guard(), readAdjustments, validate(listStockAdjustmentsSchemas), adjustments.list)
+    .get('/stock-adjustments/:id', guard(), readAdjustments, validate(stockAdjustmentSchemas), adjustments.get)
+    .post('/stock-adjustments', guard(), adjust, validate(createStockAdjustmentSchemas), adjustments.create)
     .get('/batches', guard(), readBatches, validate(listBatchesSchemas), batches.list)
     .get('/batches/:id', guard(), readBatches, validate(batchSchemas), batches.get)
     .post('/batches/:id/block', guard(), decide, validate(changeBatchStatusSchemas), batches.block)

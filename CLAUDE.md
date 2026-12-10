@@ -132,6 +132,14 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   leaves only by a supplier return or a disposal, and moves only into Quarantine. The batch page is the recall
   trace (`GET /batches/:id`); documents of modules that depend on inventory are named through a
   `DocumentRefLookup` plugged in by `app.ts` (purchasing's `goodsReceiptRefs` for `GRN`).
+- Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
+  (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
+  location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the
+  product's last bought cost at the branch, 0 if never bought. The exit rule holds (`adjustment.policy.ts`). Value =
+  every line at lot cost, in and out alike; above the user's limit (`role.adjustment_limit`, the highest of their
+  active roles that grant `inventory.adjust`; null is no limit, new roles start at 0) the request carries a second
+  user's approval (`inventory.adjust_approve`, verified with the approvals module and stored with the adjustment),
+  or answers `APPROVAL_REQUIRED`. Approvals and sign-ins share one per-computer `AttemptLimiter` (`app.ts`).
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).

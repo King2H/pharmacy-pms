@@ -34,6 +34,11 @@ export const ERROR_CODES = {
     description:
       'The approval was refused: wrong credentials, the requester approving themselves, or an approver without the permission (`details.reason`).',
   },
+  APPROVAL_REQUIRED: {
+    status: 403,
+    description:
+      "The action is above the user's limit: send it again with a second user's approval (`details.permission`).",
+  },
   NOT_FOUND: { status: 404, description: 'No such address, or no such record.' },
   ALREADY_SET_UP: {
     status: 409,

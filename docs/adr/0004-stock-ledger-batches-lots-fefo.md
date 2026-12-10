@@ -65,6 +65,13 @@ once at different costs.
   Since #64 that also holds for transfers: a blocked or expired lot no longer goes from Quarantine to the store.
 - A recalled batch is never released: a recall is the end of a batch's life at the pharmacy (trigger).
 
+### Implementation notes (#65)
+
+- Adjustments post `adjustment` movements at the lot's cost, and follow the exit rule: held-back stock is not
+  adjusted out (only a disposal, a supplier return or, later, a count takes it), and held-back stock added goes only
+  into Quarantine. Found stock of a batch the branch has no lot of is a new lot (source `found`) costed at the
+  product's last bought cost at the branch, so a find cannot set its own value; 0 if it was never bought.
+
 ## Consequences
 
 **Positive**

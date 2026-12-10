@@ -77,13 +77,15 @@ export function createApp({
   });
   const limits = { idleTimeoutMinutes: auth.idleTimeoutMinutes, absoluteTimeoutHours: auth.absoluteTimeoutHours };
   const guard = sessionGuard(db, limits);
+  // One count of wrong credentials per computer, whether typed to sign in or to approve (ADR-0010).
+  const limiter = auth.limiter ?? new AttemptLimiter(CLIENT_LIMIT);
   api.use(systemRoutes(db));
   api.use(organizationRoutes(db, guard));
   api.use(
     authRoutes({
       db,
       limits,
-      limiter: auth.limiter ?? new AttemptLimiter(CLIENT_LIMIT),
+      limiter,
       cookieSecure: auth.cookieSecure,
     }),
   );
@@ -94,7 +96,7 @@ export function createApp({
   api.use(catalogueRoutes(db, guard));
   api.use(pricingRoutes(db, guard));
   // Inventory's batch trace names receipts through purchasing, which depends on inventory, not the reverse.
-  api.use(inventoryRoutes(db, guard, { GRN: goodsReceiptRefs }));
+  api.use(inventoryRoutes(db, guard, { limiter, lookups: { GRN: goodsReceiptRefs } }));
   api.use(suppliersRoutes(db, guard));
   api.use(purchasingRoutes(db, guard));
   api.use(payablesRoutes(db, guard));

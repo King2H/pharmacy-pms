@@ -322,11 +322,16 @@ export async function findRecalls(
 /** The numbers of the inventory's own documents with these ids. */
 export async function findInventoryDocumentNumbers(
   db: Queryable,
-  docType: 'OPN' | 'TRF' | 'RCL',
+  docType: 'OPN' | 'TRF' | 'RCL' | 'ADJ',
   ids: readonly string[],
 ): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  const table = { OPN: sql`opening_stock`, TRF: sql`stock_transfer`, RCL: sql`batch_recall` }[docType];
+  const table = {
+    OPN: sql`opening_stock`,
+    TRF: sql`stock_transfer`,
+    RCL: sql`batch_recall`,
+    ADJ: sql`stock_adjustment`,
+  }[docType];
   const rows = await sql<{ id: string; number: string }>`SELECT id, number FROM ${table}
     WHERE id = any(${[...ids]}::uuid[])`.execute(db);
   return new Map(rows.rows.map((row) => [row.id, row.number]));

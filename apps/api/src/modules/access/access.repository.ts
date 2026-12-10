@@ -26,6 +26,7 @@ export interface RoleRow {
   nameAm: string;
   isActive: boolean;
   permissions: string[];
+  adjustmentLimit: string | null;
 }
 
 function roleQuery(db: Queryable) {
@@ -35,6 +36,7 @@ function roleQuery(db: Queryable) {
     'role.name_en as nameEn',
     'role.name_am as nameAm',
     'role.is_active as isActive',
+    'role.adjustment_limit as adjustmentLimit',
     sql<string[]>`coalesce((SELECT array_agg(rp.permission_code ORDER BY rp.permission_code)
         FROM role_permission rp WHERE rp.role_id = role.id), '{}')`.as('permissions'),
   ]);
@@ -54,11 +56,17 @@ export async function roleCodeExists(db: Queryable, code: string): Promise<boole
 
 export async function insertRole(
   db: Queryable,
-  role: { code: string; nameEn: string; nameAm: string; createdBy: string },
+  role: { code: string; nameEn: string; nameAm: string; adjustmentLimit: string | null; createdBy: string },
 ): Promise<string> {
   const row = await db
     .insertInto('role')
-    .values({ code: role.code, name_en: role.nameEn, name_am: role.nameAm, created_by: role.createdBy })
+    .values({
+      code: role.code,
+      name_en: role.nameEn,
+      name_am: role.nameAm,
+      adjustment_limit: role.adjustmentLimit,
+      created_by: role.createdBy,
+    })
     .returning('id')
     .executeTakeFirstOrThrow();
   return row.id;
@@ -67,9 +75,10 @@ export async function insertRole(
 export async function updateRole(
   db: Queryable,
   roleId: string,
-  changes: { nameEn?: string; nameAm?: string; isActive?: boolean },
+  changes: { nameEn?: string; nameAm?: string; isActive?: boolean; adjustmentLimit?: string | null },
 ): Promise<void> {
   const set = {
+    ...(changes.adjustmentLimit !== undefined ? { adjustment_limit: changes.adjustmentLimit } : {}),
     ...(changes.nameEn !== undefined ? { name_en: changes.nameEn } : {}),
     ...(changes.nameAm !== undefined ? { name_am: changes.nameAm } : {}),
     ...(changes.isActive !== undefined ? { is_active: changes.isActive } : {}),
@@ -126,4 +135,26 @@ export async function countAdministrators(db: Queryable, permissions: readonly s
     )
     .executeTakeFirstOrThrow();
   return row.count;
+}
+
+/**
+ * The value of a stock adjustment the user may post alone (#65): the highest limit of their active roles that
+ * grant `inventory.adjust`; null when one of them has no limit, undefined when none grants it.
+ */
+export async function findAdjustmentLimit(db: Queryable, userId: string): Promise<string | null | undefined> {
+  const row = await db
+    .selectFrom('user_role')
+    .innerJoin('role', 'role.id', 'user_role.role_id')
+    .innerJoin('role_permission', 'role_permission.role_id', 'role.id')
+    .select([
+      sql<number>`count(*)::int`.as('roles'),
+      sql<boolean>`bool_or(role.adjustment_limit IS NULL)`.as('unlimited'),
+      sql<string | null>`max(role.adjustment_limit)::text`.as('limit'),
+    ])
+    .where('user_role.user_id', '=', userId)
+    .where('role.is_active', '=', true)
+    .where('role_permission.permission_code', '=', 'inventory.adjust')
+    .executeTakeFirstOrThrow();
+  if (row.roles === 0) return undefined;
+  return row.unlimited ? null : row.limit;
 }

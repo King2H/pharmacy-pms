@@ -18,6 +18,7 @@ export interface PageRule {
     | 'suppliers'
     | 'openingStock'
     | 'stockTransfers'
+    | 'stockAdjustments'
     | 'batches'
     | 'recalls'
     | 'purchaseOrders'
@@ -112,6 +113,18 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/stock-transfers/:id/edit', label: 'stockTransfers', permission: 'inventory.adjust', inMenu: false },
+  {
+    path: '/stock-adjustments',
+    label: 'stockAdjustments',
+    permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
+  },
+  { path: '/stock-adjustments/new', label: 'stockAdjustments', permission: 'inventory.adjust', inMenu: false },
+  {
+    path: '/stock-adjustments/:id',
+    label: 'stockAdjustments',
+    permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
+    inMenu: false,
+  },
   { path: '/batches', label: 'batches', permission: ['batches.block', 'inventory.adjust', 'reports.stock'] },
   {
     path: '/batches/:id',

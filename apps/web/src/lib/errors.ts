@@ -23,6 +23,8 @@ const TRANSLATED = new Set([
   'BATCH_STATUS',
   'STOCK_TRANSFER_NOT_VALID',
   'INSUFFICIENT_STOCK',
+  'APPROVAL_REQUIRED',
+  'APPROVAL_FAILED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

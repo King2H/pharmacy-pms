@@ -6,6 +6,7 @@ const PAGES: Record<string, (id: string) => string> = {
   GRN: (id) => `/goods-receipts/${id}`,
   TRF: (id) => `/stock-transfers/${id}`,
   RCL: (id) => `/recalls/${id}`,
+  ADJ: (id) => `/stock-adjustments/${id}`,
   OPN: () => '/opening-stock',
 };
 
