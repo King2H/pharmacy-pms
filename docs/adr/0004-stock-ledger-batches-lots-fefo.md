@@ -48,6 +48,14 @@ once at different costs.
 - Expired stock is never received; a receipt is checked against the business date when it is posted, not when its
   draft was saved.
 
+### Implementation notes (#63)
+
+- A stock transfer moves the same lot from one location of the branch to another: a `transfer_out` and a
+  `transfer_in` movement per line, both at the lot's cost, so the branch's stock value is unchanged. No new lot is
+  made, so FEFO and traceability follow the lot wherever it is.
+- Stock that may not be sold (expired, blocked, recalled) never goes to a sellable location; leaving quarantine is
+  a release and needs `batches.block`.
+
 ## Consequences
 
 **Positive**

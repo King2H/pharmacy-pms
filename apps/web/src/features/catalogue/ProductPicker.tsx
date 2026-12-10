@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { productListQuery, useProducts } from '../catalogue/index.js';
+import { productListQuery, useProducts } from './queries.js';
 
 export interface PickedProduct {
   id: string;
@@ -39,7 +39,7 @@ export function ProductPicker({ onPick }: { onPick: (product: PickedProduct, uni
   };
   return (
     <div className="field">
-      <label htmlFor={id}>{t('purchaseOrders.addProduct')}</label>
+      <label htmlFor={id}>{t('productPicker.label')}</label>
       <input
         id={id}
         type="search"
@@ -59,9 +59,9 @@ function ProductResults({ search, onPick }: { search: string; onPick: (product: 
   const found = products.data?.products ?? [];
   if (products.isPending) return null;
   return found.length === 0 ? (
-    <p className="muted">{t('purchaseOrders.noProduct')}</p>
+    <p className="muted">{t('productPicker.none')}</p>
   ) : (
-    <ul aria-label={t('purchaseOrders.productResults')} className="pick-list">
+    <ul aria-label={t('productPicker.results')} className="pick-list">
       {found.map((product) => (
         <li key={product.id}>
           <button type="button" onClick={() => onPick(product)}>

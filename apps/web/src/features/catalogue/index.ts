@@ -3,6 +3,7 @@ export { LabelsPage } from './LabelsPage.js';
 export { ProductFormPage } from './ProductFormPage.js';
 export { ProductImportPage } from './ProductImportPage.js';
 export { ProductPage } from './ProductPage.js';
+export { ProductPicker, type PickedProduct } from './ProductPicker.js';
 export { ProductsPage } from './ProductsPage.js';
 export { ReferencePage } from './ReferencePage.js';
 export { unitName } from './UnitsSection.js';

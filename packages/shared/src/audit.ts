@@ -95,6 +95,19 @@ export const AUDIT_ACTIONS = {
     entity: 'goods_receipt',
     description: 'A draft goods receipt was cancelled, with a reason',
   },
+  'stock_transfer.created': { entity: 'stock_transfer', description: 'A stock transfer was started as a draft' },
+  'stock_transfer.updated': {
+    entity: 'stock_transfer',
+    description: "A draft stock transfer's locations or lines changed",
+  },
+  'stock_transfer.posted': {
+    entity: 'stock_transfer',
+    description: 'A stock transfer was posted: its lots moved from one location to the other',
+  },
+  'stock_transfer.cancelled': {
+    entity: 'stock_transfer',
+    description: 'A draft stock transfer was cancelled, with a reason',
+  },
   'supplier_invoice.recorded': {
     entity: 'supplier_invoice',
     description: 'A supplier invoice became payable when its goods receipt was posted',

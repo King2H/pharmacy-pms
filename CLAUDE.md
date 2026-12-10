@@ -117,6 +117,12 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   were last set or kept, and no longer fits them (`priceReviewReasons` in `@pms/shared`; threshold
   `pricing.review_cost_change_percent`), until a price is set or the prices are kept (`price_review`, append-only).
   Pricing depends on inventory; inventory never on pricing.
+- Stock transfers (#63, `modules/inventory`, `TRF`): between two active locations of the signed-in branch. A draft
+  is checked when saved and again when posted (`transfer.policy.ts`): the lot at the branch with enough at the source,
+  a unit of its product, nothing expired, blocked or recalled to a sellable location. Posting writes a `transfer_out`
+  and a `transfer_in` movement per line at the lot's own cost; a posted transfer never changes (trigger). Read with
+  `inventory.adjust` or `reports.stock`, made with `inventory.adjust`; out of quarantine also needs `batches.block`.
+  The web's stock locations (`useLocations`) live in the inventory feature; `ProductPicker` in catalogue.
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).
