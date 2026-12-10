@@ -60,7 +60,8 @@ describe('authorization matrix', () => {
 
   it('checks only permissions that exist in the permission table', () => {
     expect(permissionTable).toEqual([...PERMISSION_CODES].sort());
-    for (const op of protectedOperations) expect(permissionTable).toContain(op.permission);
+    for (const op of protectedOperations)
+      for (const code of [op.permission, ...(op.alsoPermitted ?? [])]) expect(permissionTable).toContain(code);
   });
 
   const openReads = operations.filter((op) => op.everySignedInUser);
@@ -86,8 +87,10 @@ describe('authorization matrix', () => {
   );
 
   describe.each(protectedOperations.map((op) => [op.operationId, op] as const))('%s', (_id, op) => {
-    it(`refuses a user with every permission but ${op.permission} (FORBIDDEN)`, async () => {
-      const allButOne = permissionTable.filter((code) => code !== op.permission);
+    const accepted: PermissionCode[] = [op.permission, ...(op.alsoPermitted ?? [])];
+
+    it(`refuses a user with every permission but ${accepted.join(' or ')} (FORBIDDEN)`, async () => {
+      const allButOne = permissionTable.filter((code) => !accepted.includes(code as PermissionCode));
       const who = await signedInWith(allButOne, 'pharmacist');
       const res = await as(app, who, op.method, address(op)).send({});
       expect({
@@ -97,9 +100,9 @@ describe('authorization matrix', () => {
       }).toEqual({ status: 403, error: 'FORBIDDEN', permission: op.permission });
     });
 
-    it(`lets through a user with ${op.permission} alone`, async () => {
-      const qualification = requiredQualifications(op.permission)[0] as 'pharmacist' | 'druggist' | undefined;
-      const who = await signedInWith([op.permission], qualification);
+    it.each(accepted)('lets through a user with %s alone', async (permission) => {
+      const qualification = requiredQualifications(permission)[0] as 'pharmacist' | 'druggist' | undefined;
+      const who = await signedInWith([permission], qualification);
       const res = await as(app, who, op.method, address(op)).send({});
       expect(res.status, JSON.stringify(res.body)).not.toBe(403);
     });

@@ -43,7 +43,10 @@ export const ERROR_CODES = {
     status: 413,
     description: 'The request body is larger than the API accepts (1 MB; 16 MB for an import).',
   },
-  ALREADY_EXISTS: { status: 409, description: 'A record with that username or code already exists (`details.field`).' },
+  ALREADY_EXISTS: {
+    status: 409,
+    description: 'A record with that username, code, name or TIN already exists (`details.field`).',
+  },
   MARKUP_ABOVE_CAP: {
     status: 422,
     description:

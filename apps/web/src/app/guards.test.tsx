@@ -4,7 +4,7 @@ import { fakeApi, ok, on, session } from '../tests/fakeApi.js';
 import { renderApp } from '../tests/renderApp.js';
 import { PAGES, visiblePages } from './navigation.js';
 
-const ADMIN = PAGES.flatMap((page) => (page.permission ? [page.permission] : []));
+const ADMIN = PAGES.flatMap((page) => page.permission ?? []);
 
 function signedInWith(permissions: Parameters<typeof session>[0]['permissions']) {
   return fakeApi(

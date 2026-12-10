@@ -1,7 +1,7 @@
 import {
   ATC_CODE_PATTERN,
   CONTROLLED_SCHEDULES,
-  MAX_REPORTED_ISSUES,
+  importSummary,
   PRODUCT_CODE_PATTERN,
   STRENGTH_UNITS,
   TAX_CATEGORIES,
@@ -365,26 +365,16 @@ export function planImport(rows: readonly ProductImportRow[], lookups: ImportLoo
     issues.push(...rowIssues);
   });
 
-  const rowsWith = (severity: ImportIssue['severity']) =>
-    new Set(issues.filter((issue) => issue.severity === severity).map((issue) => issue.row)).size;
-  const rowsWithErrors = rowsWith('error');
-  const sorted = [
-    ...issues.filter((issue) => issue.severity === 'error'),
-    ...issues.filter((issue) => issue.severity === 'warning'),
-  ];
+  const summary = importSummary(rows.length, issues);
   return {
     report: {
-      rows: rows.length,
-      rowsWithErrors,
-      rowsWithWarnings: rowsWith('warning'),
-      issues: sorted.slice(0, MAX_REPORTED_ISSUES),
-      moreIssues: Math.max(0, sorted.length - MAX_REPORTED_ISSUES),
+      ...summary,
       toCreate: {
         generics: [...newGenerics.values()].map((entry) => entry.name),
         manufacturers: [...newManufacturers.values()].map((entry) => entry.name),
       },
     },
-    products: rowsWithErrors === 0 ? products : [],
+    products: summary.rowsWithErrors === 0 ? products : [],
     newGenerics: [...newGenerics.values()],
     newManufacturers: [...newManufacturers.values()],
   };

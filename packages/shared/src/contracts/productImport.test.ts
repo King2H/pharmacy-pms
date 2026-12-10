@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  importHeaderKey,
-  importRowsFromTable,
-  MAX_IMPORT_ROWS,
-  ProductImportRequestSchema,
-  ProductImportRowSchema,
-} from './productImport.js';
+import { importHeaderKey, MAX_IMPORT_ROWS } from '../imports.js';
+import { importRowsFromTable, ProductImportRequestSchema, ProductImportRowSchema } from './productImport.js';
 
 describe('Product import rows', () => {
   it('matches headers in any case and spelling, numbers rows as in the file and skips blank ones', () => {

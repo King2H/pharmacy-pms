@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_IMPORT_ROWS, MAX_REPORTED_ISSUES, readImportTable, type ImportTable } from '../imports.js';
 import { PRODUCT_RULES } from './products.js';
 
 /**
@@ -33,12 +34,6 @@ export const PRODUCT_IMPORT_COLUMNS = [
 export type ProductImportColumn = (typeof PRODUCT_IMPORT_COLUMNS)[number];
 
 export const PRODUCT_IMPORT_REQUIRED: readonly ProductImportColumn[] = ['brand_name', 'category', 'product_class'];
-
-/** At most this many rows in one import; a larger list is split into several files. */
-export const MAX_IMPORT_ROWS = 20_000;
-
-/** At most this many issues are listed in a report; the counts cover all of them. */
-export const MAX_REPORTED_ISSUES = 1_000;
 
 const cell = z.string().max(500);
 
@@ -119,45 +114,6 @@ export type ImportIssue = z.infer<typeof ImportIssueSchema>;
 export type ProductImportReport = z.infer<typeof ProductImportReportSchema>;
 export type ProductImportResult = z.infer<typeof ProductImportResultSchema>;
 
-/** A header as typed: "Brand name", "brand-name" and "BRAND_NAME" are all brand_name. */
-export const importHeaderKey = (header: string) =>
-  header
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_');
-
-export interface ImportTable {
-  rows: ProductImportRow[];
-  /** Headers that are not import columns: their cells are left out. */
-  unknownColumns: string[];
-  /** Required columns the file does not have. */
-  missingColumns: ProductImportColumn[];
-}
-
-/**
- * A sheet's cells, header row first, as import rows: cells trimmed, empty cells and blank rows left out, each
- * row numbered as in the file.
- */
-export function importRowsFromTable(table: readonly (readonly string[])[]): ImportTable {
-  const [header = [], ...body] = table;
-  const known = new Set<string>(PRODUCT_IMPORT_COLUMNS);
-  const columns = header.map((name) => {
-    const key = importHeaderKey(name);
-    return known.has(key) ? (key as ProductImportColumn) : null;
-  });
-  const rows: ProductImportRow[] = [];
-  body.forEach((cells, index) => {
-    const row: ProductImportRow = { row: index + 2 };
-    cells.forEach((value, i) => {
-      const column = columns[i];
-      const text = value.trim();
-      if (column && text !== '' && row[column] === undefined) row[column] = text;
-    });
-    if (Object.keys(row).length > 1) rows.push(row);
-  });
-  return {
-    rows,
-    unknownColumns: header.filter((name, i) => columns[i] === null && name.trim() !== ''),
-    missingColumns: PRODUCT_IMPORT_REQUIRED.filter((column) => !columns.includes(column)),
-  };
-}
+/** A sheet's cells, header row first, as product import rows (see `readImportTable`). */
+export const importRowsFromTable = (table: readonly (readonly string[])[]): ImportTable<ProductImportColumn> =>
+  readImportTable(table, PRODUCT_IMPORT_COLUMNS, PRODUCT_IMPORT_REQUIRED);

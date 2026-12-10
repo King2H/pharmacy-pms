@@ -75,7 +75,7 @@ function operationObject(op: ApiOperation) {
         }
       : {}),
     // Public operations override the document's default (signed in) with no requirement at all.
-    ...(op.permission ? { 'x-permission': op.permission } : {}),
+    ...(op.permission ? { 'x-permission': [op.permission, ...(op.alsoPermitted ?? [])].join(' or ') } : {}),
     ...(op.everySignedInUser ? { 'x-permission': 'any signed-in user' } : {}),
     security: !op.auth ? [] : op.method === 'get' ? [{ sessionCookie: [] }] : [{ sessionCookie: [], csrfToken: [] }],
     responses,
