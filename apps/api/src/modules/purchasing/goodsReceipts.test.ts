@@ -157,6 +157,7 @@ describe('goods receipts', () => {
           purchaseOrder: null,
           lines: 1,
           baseUnits: 1200,
+          invoiceTaxAmount: '0.00',
           total: '4500.00',
           warnings: [],
         },

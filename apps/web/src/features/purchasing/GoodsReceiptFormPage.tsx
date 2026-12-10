@@ -2,6 +2,7 @@ import {
   BATCH_NO_PATTERN,
   formatExpiry,
   parseExpiry,
+  AMOUNT_PATTERN,
   UNIT_COST_PATTERN,
   type BranchLocationEntry,
   type CreateGoodsReceiptBody,
@@ -12,6 +13,7 @@ import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { FormField } from '../../components/FormField.js';
 import { DateField } from '../../components/DateField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
@@ -42,18 +44,21 @@ interface ReceiptForm {
   supplierId: string;
   supplierInvoiceNo: string;
   invoiceDate: string | null;
+  invoiceTaxAmount: string;
   notes: string;
   lines: LineForm[];
 }
 
 const WHOLE = /^\d{1,9}$/;
 const cost = (value: string) => UNIT_COST_PATTERN.test(value.trim()) && !value.includes('-');
+const amount = (value: string) => AMOUNT_PATTERN.test(value.trim()) && !value.includes('-');
 
 function fromReceipt(receipt: GoodsReceipt): ReceiptForm {
   return {
     supplierId: receipt.supplier.id,
     supplierInvoiceNo: receipt.supplierInvoiceNo ?? '',
     invoiceDate: receipt.invoiceDate,
+    invoiceTaxAmount: receipt.invoiceTaxAmount,
     notes: receipt.notes ?? '',
     lines: receipt.lines.map((line) => ({
       productId: line.productId,
@@ -78,6 +83,7 @@ function fromOrder(order: PurchaseOrder, locationId: string): ReceiptForm {
     supplierId: order.supplier.id,
     supplierInvoiceNo: '',
     invoiceDate: null,
+    invoiceTaxAmount: '0',
     notes: '',
     lines: order.lines
       .filter((line) => line.receivedBaseQty < line.quantity * line.factor)
@@ -144,7 +150,7 @@ function ReceiptEditor({
       ? fromReceipt(receipt)
       : order
         ? fromOrder(order, place)
-        : { supplierId: '', supplierInvoiceNo: '', invoiceDate: null, notes: '', lines: [] },
+        : { supplierId: '', supplierInvoiceNo: '', invoiceDate: null, invoiceTaxAmount: '0', notes: '', lines: [] },
   });
   const { register, handleSubmit, formState, control, setValue } = form;
   const invoiceDate = useWatch({ control, name: 'invoiceDate' });
@@ -161,6 +167,7 @@ function ReceiptEditor({
       purchaseOrderId: purchaseOrder?.id ?? null,
       supplierInvoiceNo: values.supplierInvoiceNo.trim() || null,
       invoiceDate: values.invoiceDate,
+      invoiceTaxAmount: values.invoiceTaxAmount.trim() || '0',
       notes: values.notes.trim() || null,
       lines: values.lines.map((line) => ({
         purchaseOrderLineId: line.purchaseOrderLineId,
@@ -224,6 +231,18 @@ function ReceiptEditor({
           label={t('goodsReceipts.invoiceDate')}
           value={invoiceDate}
           onChange={(iso) => setValue('invoiceDate', iso)}
+        />
+        <FormField
+          label={t('goodsReceipts.invoiceTax')}
+          hint={t('goodsReceipts.invoiceTaxHint')}
+          inputMode="decimal"
+          autoComplete="off"
+          error={
+            formState.errors.invoiceTaxAmount || fieldIssue(save.error, 'invoiceTaxAmount')
+              ? t('goodsReceipts.invoiceTaxInvalid')
+              : undefined
+          }
+          {...register('invoiceTaxAmount', { validate: (value) => value.trim() === '' || amount(value) })}
         />
         <div className="field">
           <label htmlFor="grn-notes">{t('goodsReceipts.notes')}</label>

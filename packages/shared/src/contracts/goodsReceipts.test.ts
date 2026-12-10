@@ -15,6 +15,13 @@ const line = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('Goods receipt requests', () => {
+  it('takes the VAT on the invoice in birr, not below zero', () => {
+    const tax = (invoiceTaxAmount: string) =>
+      CreateGoodsReceiptRequestSchema.safeParse({ supplierId, invoiceTaxAmount, lines: [] });
+    expect(tax(' 675.5 ').data?.invoiceTaxAmount).toBe('675.5');
+    expect(tax('-1').error?.issues[0]?.message).toBe('Not below zero');
+  });
+
   it('reads a line as typed: batch in capitals, a month expiry, no bonus unless given', () => {
     expect(
       CreateGoodsReceiptRequestSchema.parse({ supplierId, supplierInvoiceNo: ' ', notes: '', lines: [line()] }),
@@ -23,6 +30,7 @@ describe('Goods receipt requests', () => {
       purchaseOrderId: null,
       supplierInvoiceNo: null,
       invoiceDate: null,
+      invoiceTaxAmount: '0',
       notes: null,
       lines: [
         {

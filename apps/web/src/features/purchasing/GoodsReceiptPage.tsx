@@ -111,6 +111,14 @@ function ReceiptView({ receipt }: { receipt: GoodsReceipt }) {
           <dt>{t('goodsReceipts.invoiceDate')}</dt>
           <dd>{receipt.invoiceDate ? <DateText value={receipt.invoiceDate} /> : none}</dd>
         </div>
+        <div>
+          <dt>{t('goodsReceipts.invoiceTax')}</dt>
+          <dd>{birr(receipt.invoiceTaxAmount, i18n.language)}</dd>
+        </div>
+        <div>
+          <dt>{t('goodsReceipts.invoiceTotal')}</dt>
+          <dd>{birr(receipt.invoiceTotal, i18n.language)}</dd>
+        </div>
         {receipt.postedDate && (
           <div>
             <dt>{t('goodsReceipts.postedDate')}</dt>

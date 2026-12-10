@@ -75,6 +75,19 @@ Addis Ababa first. What is known today (to be confirmed by the tax adviser, #23)
    - Fiscal receipts cannot be switched **off** for a `vat` pharmacy that has gone live.
    - Settings are organization-wide (one taxpayer, one TIN, ADR-0003); a branch cannot override them.
 
+### Implementation notes (#54)
+
+- Withholding on purchases is three organization settings for now: `payables.withholding_enabled` (off by default),
+  `payables.withholding_rate_percent` (3) and `payables.withholding_threshold` (ETB 20,000 before VAT). The defaults
+  are placeholders to confirm with the tax adviser (#23). They are not yet dated: each payment stores the rate it
+  applied (`supplier_payment.withholding_rate`) and each allocation the amount withheld, so a later change leaves
+  past payments as they were. Dated rates and the second-person approval of rule 7 come with tax configuration (M6).
+- A payment withholds the rate on the VAT-free share of what it settles on each invoice that reaches the threshold
+  (`withholdingOn` in `@pms/shared`). The withheld amount settles the invoice; the supplier is paid the rest.
+- Input VAT is recorded per supplier invoice (`supplier_invoice.tax_amount`, entered on the goods receipt as printed);
+  lot costs stay before VAT. For a pharmacy that is not VAT-registered that VAT is part of its cost; costing it into
+  lots is left to tax configuration (M6).
+
 ## Consequences
 
 **Positive**

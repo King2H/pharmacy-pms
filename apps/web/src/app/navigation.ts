@@ -18,6 +18,8 @@ export interface PageRule {
     | 'openingStock'
     | 'purchaseOrders'
     | 'goodsReceipts'
+    | 'payables'
+    | 'supplierPayments'
     | 'users'
     | 'roles'
     | 'settings'
@@ -67,6 +69,27 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/goods-receipts/:id/edit', label: 'goodsReceipts', permission: 'purchasing.manage', inMenu: false },
+  { path: '/payables', label: 'payables', permission: ['finance.manage', 'reports.all'] },
+  {
+    path: '/payables/suppliers/:id',
+    label: 'payables',
+    permission: ['finance.manage', 'reports.all'],
+    inMenu: false,
+  },
+  {
+    path: '/payables/invoices/:id',
+    label: 'payables',
+    permission: ['finance.manage', 'reports.all'],
+    inMenu: false,
+  },
+  { path: '/payables/payments', label: 'supplierPayments', permission: ['finance.manage', 'reports.all'] },
+  { path: '/payables/payments/new', label: 'supplierPayments', permission: 'finance.manage', inMenu: false },
+  {
+    path: '/payables/payments/:id',
+    label: 'supplierPayments',
+    permission: ['finance.manage', 'reports.all'],
+    inMenu: false,
+  },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },
   { path: '/users', label: 'users', permission: 'users.manage' },

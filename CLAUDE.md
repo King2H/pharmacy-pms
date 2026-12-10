@@ -93,8 +93,8 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - Purchase orders (#52, `modules/purchasing`): per branch and supplier, in purchase units; numbered `PO` when
   created. The allowed actions per status are the pure `purchaseOrder.policy.ts`; a trigger keeps lines fixed once the
   order leaves draft, except `received_base_qty`, which goods receipts update. Reorder suggestions read
-  inventory's `findReorderCandidates`. Purchasing depends on catalogue, inventory, numbering, organization, pricing,
-  settings and suppliers; none of them depends on it.
+  inventory's `findReorderCandidates`. Purchasing depends on catalogue, inventory, numbering, organization, payables,
+  pricing, settings and suppliers; none of them depends on it.
 - Goods receipts (#53, `modules/purchasing`, `GRN`): a draft is saved with only its references checked; what posting
   checks (expired lines, invoice, short expiry, cost change, selling price below cost, more than ordered) is the pure
   `checkReceipt` in `goodsReceipt.policy.ts`, returned as `issues` on every draft. Errors stop posting
@@ -102,6 +102,13 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   through inventory's `receiveStock`: a lot per line (bonus dilutes the cost unless `purchasing.bonus_dilutes_cost` is
   off, then the bonus is a second lot at no cost), the order's paid units and status, audit. A posted or cancelled
   receipt never changes (trigger); a supplier's invoice number is received once (unique index).
+- Supplier payables (#54, `modules/payables`, `SPY` payments, `SCN` credit notes): posting a goods receipt records its
+  supplier invoice through payables' port (`recordSupplierInvoice`, in the posting transaction): the receipt total plus
+  the VAT on the supplier's invoice, due after the supplier's payment terms. Payments settle invoices through
+  allocations (withholding per `payables.withholding_*`, worked out by `withholdingOn` in `@pms/shared` for the API
+  and the form alike); credit notes lower one invoice. An invoice's open balance is derived, never stored; documents
+  that settle an invoice lock it first. Invoices never change (trigger); payments and credit notes are only voided.
+  Purchasing depends on payables, never the reverse.
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).
