@@ -40,6 +40,14 @@ once at different costs.
 - Other modules post through the inventory module's port (`receiveStock`, `postMovements`); none writes these
   tables itself.
 
+### Implementation notes (#53)
+
+- A goods receipt line becomes one lot whose cost is the paid amount over every unit received, bonus included (G11).
+  With `purchasing.bonus_dilutes_cost` off it becomes two lots of the same batch: the paid units at the invoiced cost
+  and the bonus at no cost. The receipt line keeps both (`lot_id`, `bonus_lot_id`) for traceability.
+- Expired stock is never received; a receipt is checked against the business date when it is posted, not when its
+  draft was saved.
+
 ## Consequences
 
 **Positive**

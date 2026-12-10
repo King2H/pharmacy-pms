@@ -12,6 +12,9 @@ const TRANSLATED = new Set([
   'FORBIDDEN',
   'PRICE_IN_FORCE',
   'UNIT_NOT_SELLABLE',
+  'GOODS_RECEIPT_STATUS',
+  'GOODS_RECEIPT_NOT_VALID',
+  'GOODS_RECEIPT_WARNINGS',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

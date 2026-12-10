@@ -10,20 +10,21 @@ import { AppError } from '../../lib/errors.js';
  *
  * Only a draft changes. An order with goods received against it is never cancelled; the rest of it is closed.
  */
-export type PurchaseOrderAction = 'edit' | 'send' | 'cancel' | 'close';
+export type PurchaseOrderAction = 'edit' | 'send' | 'cancel' | 'close' | 'receive';
 
 const ALLOWED: Record<PurchaseOrderAction, readonly PurchaseOrderStatus[]> = {
   edit: ['draft'],
   send: ['draft'],
   cancel: ['draft', 'sent'],
   close: ['partially_received'],
+  receive: ['sent', 'partially_received'],
 };
 
 export const NEXT_STATUS = {
   send: 'sent',
   cancel: 'cancelled',
   close: 'closed',
-} as const satisfies Record<Exclude<PurchaseOrderAction, 'edit'>, PurchaseOrderStatus>;
+} as const satisfies Record<Exclude<PurchaseOrderAction, 'edit' | 'receive'>, PurchaseOrderStatus>;
 
 export function canDo(action: PurchaseOrderAction, status: PurchaseOrderStatus): boolean {
   return ALLOWED[action].includes(status);
@@ -31,7 +32,9 @@ export function canDo(action: PurchaseOrderAction, status: PurchaseOrderStatus):
 
 export function assertCan(action: PurchaseOrderAction, status: PurchaseOrderStatus): void {
   if (!canDo(action, status)) {
-    const done = { edit: 'changed', send: 'sent', cancel: 'cancelled', close: 'closed' }[action];
+    const done = { edit: 'changed', send: 'sent', cancel: 'cancelled', close: 'closed', receive: 'received against' }[
+      action
+    ];
     throw new AppError('PURCHASE_ORDER_STATUS', `A ${status.replace('_', ' ')} purchase order cannot be ${done}`, {
       status,
       action,
@@ -67,3 +70,10 @@ export function suggestedBaseQuantity(input: {
 
 /** Base units in whole purchase units, rounded up: a supplier sells whole boxes. */
 export const inPurchaseUnits = (baseQuantity: number, factor: number) => Math.max(1, Math.ceil(baseQuantity / factor));
+
+/** After a receipt: closed when every line has all it asked for (paid units), otherwise partly received. */
+export function statusAfterReceiving(
+  lines: readonly { quantity: number; factor: number; receivedBaseQty: number }[],
+): 'partially_received' | 'closed' {
+  return lines.every((line) => line.receivedBaseQty >= line.quantity * line.factor) ? 'closed' : 'partially_received';
+}

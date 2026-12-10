@@ -138,6 +138,23 @@ A draft can be changed; **Mark as sent** records that it went to the supplier an
 A sent order can be cancelled with a reason; a partly received one can be closed when the rest will not come.
 **Print** gives an A4 order (the browser's print dialog also saves it as PDF). Finance may read orders.
 
+### Receiving goods
+
+**Goods receipts → Receive goods** (`purchasing.manage`), or **Receive goods** on a sent order, which fills in what is
+still to come. Scan a barcode (or search) to add a line in the pack scanned; enter the batch, the expiry as printed
+(`2027-03-15`, `15/03/2027` or `03/2027`), the paid and bonus quantities, the invoiced cost of one paid unit and the
+location. **Save draft** keeps it; the receipt's page then lists what posting would say:
+
+- errors to correct: no invoice number or date, an invoice already received from that supplier, an expired line, a
+  manufacturing date after today or not before the expiry;
+- warnings to confirm: expiry within the longest near-expiry threshold (`expiry.near_expiry_days`), a cost that
+  differs from the product's last cost at the branch by more than `purchasing.cost_change_warn_percent` (20 %), a
+  selling price below the new cost, more than is still on the order, a line not on the order.
+
+**Post the receipt** brings the stock in, at one cost per base unit: the paid amount spread over paid and bonus units
+(setting `purchasing.bonus_dilutes_cost`; off, the bonus is a separate lot at no cost). The order counts the paid
+units and becomes partly received, or closed when everything came. A posted receipt never changes.
+
 ## 4. Run
 
 ```bash

@@ -77,7 +77,7 @@ export function createApp({
   const limits = { idleTimeoutMinutes: auth.idleTimeoutMinutes, absoluteTimeoutHours: auth.absoluteTimeoutHours };
   const guard = sessionGuard(db, limits);
   api.use(systemRoutes(db));
-  api.use(organizationRoutes(db));
+  api.use(organizationRoutes(db, guard));
   api.use(
     authRoutes({
       db,

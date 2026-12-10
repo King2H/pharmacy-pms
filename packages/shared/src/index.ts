@@ -14,6 +14,7 @@ export * from './contracts/products.js';
 export * from './contracts/settings.js';
 export * from './contracts/stock.js';
 export * from './contracts/purchaseOrders.js';
+export * from './contracts/goodsReceipts.js';
 export * from './contracts/suppliers.js';
 export * from './contracts/system.js';
 export * from './contracts/units.js';

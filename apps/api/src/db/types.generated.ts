@@ -170,6 +170,60 @@ export interface Generic {
   updated_by: string | null;
 }
 
+export interface GoodsReceipt {
+  branch_id: string;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  invoice_date: string | null;
+  notes: string | null;
+  number: string;
+  posted_at: Timestamp | null;
+  posted_by: string | null;
+  posted_date: string | null;
+  purchase_order_id: string | null;
+  status: Generated<string>;
+  supplier_id: string;
+  supplier_invoice_no: string | null;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface GoodsReceiptLine {
+  batch_no: string;
+  /**
+   * The bonus as its own lot at no cost, when bonus does not dilute.
+   */
+  bonus_lot_id: string | null;
+  /**
+   * Free of charge, in the unit received (G11).
+   */
+  bonus_qty: Generated<number>;
+  expiry_date: string;
+  expiry_precision: string;
+  goods_receipt_id: string;
+  id: Generated<string>;
+  line_no: number;
+  /**
+   * paid_qty × unit_cost, to 2 places.
+   */
+  line_total: Numeric;
+  location_id: string;
+  lot_id: string | null;
+  mfg_date: string | null;
+  /**
+   * Invoiced, in the unit received (product_unit_id).
+   */
+  paid_qty: number;
+  product_unit_id: string;
+  purchase_order_line_id: string | null;
+  /**
+   * Invoiced cost of one paid unit received.
+   */
+  unit_cost: Numeric;
+}
+
 export interface Location {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -518,6 +572,8 @@ export interface DB {
   document_sequence: DocumentSequence;
   dosage_form: DosageForm;
   generic: Generic;
+  goods_receipt: GoodsReceipt;
+  goods_receipt_line: GoodsReceiptLine;
   location: Location;
   lot: Lot;
   manufacturer: Manufacturer;

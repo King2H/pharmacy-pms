@@ -40,6 +40,20 @@ export const SETTINGS = {
     default: null,
     branchOverride: false,
   }),
+  'purchasing.bonus_dilutes_cost': define({
+    description:
+      'Bonus (free) quantities on a goods receipt lower the cost of the lot: paid total ÷ all units (G11). Off: the bonus is a separate lot at no cost.',
+    schema: z.boolean(),
+    default: true,
+    branchOverride: false,
+  }),
+  'purchasing.cost_change_warn_percent': define({
+    description:
+      'A goods receipt warns when a unit cost differs from the last cost of the product at the branch by more than this percentage.',
+    schema: z.int().min(1).max(1000),
+    default: 20,
+    branchOverride: false,
+  }),
   'pos.counter_mode': define({
     description:
       'single_step: the seller takes payment. two_step: a dispensing order is prepared, then paid at the cash desk.',

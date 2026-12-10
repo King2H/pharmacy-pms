@@ -16,6 +16,8 @@ describe('settings registry', () => {
       'pos.counter_mode': 'single_step',
       'pos.cash_rounding': null,
       'pricing.markup_cap_mode': 'warn',
+      'purchasing.bonus_dilutes_cost': true,
+      'purchasing.cost_change_warn_percent': 20,
       'security.idle_lock_minutes': 5,
       'ui.default_language': 'am',
     });

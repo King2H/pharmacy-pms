@@ -7,8 +7,9 @@ import { DateField } from '../../components/DateField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
-import { unitName, useProducts, useUnits } from '../catalogue/index.js';
+import { unitName, useUnits } from '../catalogue/index.js';
 import { useSuppliers } from '../suppliers/index.js';
+import { ProductPicker } from './ProductPicker.js';
 import { usePurchaseOrder, useReorderSuggestions, useSavePurchaseOrder } from './queries.js';
 
 interface LineForm {
@@ -147,13 +148,13 @@ function OrderEditor({ order }: { order?: PurchaseOrder }) {
         <h2 id="lines-title">{t('purchaseOrders.linesTitle')}</h2>
         <div className="no-print">
           <ProductPicker
-            onPick={(product) => {
+            onPick={(product, unitId) => {
               if (getValues('lines').some((line) => line.productId === product.id)) return;
               lines.append({
                 productId: product.id,
                 brandName: product.brandName,
                 internalCode: product.internalCode,
-                productUnitId: '',
+                productUnitId: unitId ?? '',
                 quantity: '1',
                 estUnitCost: '',
               });
@@ -225,17 +226,22 @@ function LineRow({ form, index, onRemove }: { form: UseFormReturn<OrderForm>; in
     <tr>
       <td>{name}</td>
       <td>
-        <select
-          aria-label={t('purchaseOrders.unitOf', { product: name })}
-          {...register(`lines.${index}.productUnitId`, { required: true })}
-        >
-          {line.productUnitId === '' && <option value="">…</option>}
-          {purchasable.map((unit) => (
-            <option key={unit.id} value={unit.id}>
-              {unitName(unit, i18n.language)} ({unit.factor})
-            </option>
-          ))}
-        </select>
+        {/* Mounted once the units are known, so the select starts on the line's unit (a scanned pack's). */}
+        {units.data ? (
+          <select
+            aria-label={t('purchaseOrders.unitOf', { product: name })}
+            {...register(`lines.${index}.productUnitId`, { required: true })}
+          >
+            {line.productUnitId === '' && <option value="">…</option>}
+            {purchasable.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unitName(unit, i18n.language)} ({unit.factor})
+              </option>
+            ))}
+          </select>
+        ) : (
+          '…'
+        )}
         {errors?.productUnitId && <p className="form-error">{t('purchaseOrders.noPurchaseUnit')}</p>}
       </td>
       <td>
@@ -262,62 +268,5 @@ function LineRow({ form, index, onRemove }: { form: UseFormReturn<OrderForm>; in
         </button>
       </td>
     </tr>
-  );
-}
-
-/** Find a product by name, code or barcode and add it as a line. */
-function ProductPicker({
-  onPick,
-}: {
-  onPick: (product: { id: string; brandName: string; internalCode: string }) => void;
-}) {
-  const { t } = useTranslation();
-  const [search, setSearch] = useState('');
-  return (
-    <div className="field">
-      <label htmlFor="po-product-search">{t('purchaseOrders.addProduct')}</label>
-      <input
-        id="po-product-search"
-        type="search"
-        autoComplete="off"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {search.trim().length >= 2 && (
-        <ProductResults
-          search={search.trim()}
-          onPick={(product) => {
-            onPick(product);
-            setSearch('');
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function ProductResults({
-  search,
-  onPick,
-}: {
-  search: string;
-  onPick: (product: { id: string; brandName: string; internalCode: string }) => void;
-}) {
-  const { t } = useTranslation();
-  const products = useProducts({ search, status: 'active', pageSize: 8 });
-  const found = products.data?.products ?? [];
-  if (products.isPending) return null;
-  return found.length === 0 ? (
-    <p className="muted">{t('purchaseOrders.noProduct')}</p>
-  ) : (
-    <ul aria-label={t('purchaseOrders.productResults')} className="pick-list">
-      {found.map((product) => (
-        <li key={product.id}>
-          <button type="button" onClick={() => onPick(product)}>
-            {product.brandName} ({product.internalCode})
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -532,3 +532,13 @@ tr.warning td:first-child {
     padding: 0.2rem 0.4rem;
   }
 }
+
+/* Wide tables (a goods receipt's lines) scroll sideways on a narrow screen instead of squeezing their inputs. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll input:not([type='checkbox']),
+.table-scroll select {
+  min-width: 7rem;
+}

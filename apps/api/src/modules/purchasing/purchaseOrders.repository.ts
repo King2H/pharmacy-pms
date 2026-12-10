@@ -231,3 +231,27 @@ export async function findOnOrder(db: Queryable, branchId: string): Promise<Map<
     GROUP BY u.product_id`.execute(db);
   return new Map(rows.rows.map((row) => [row.productId, Number(row.qty)]));
 }
+
+/** Adds base units received to the order's lines (#53): the one change a sent order's lines allow. */
+export async function addReceivedQuantities(db: Queryable, received: ReadonlyMap<string, number>): Promise<void> {
+  for (const [lineId, baseQuantity] of received) {
+    await db
+      .updateTable('purchase_order_line')
+      .set({ received_base_qty: sql<number>`received_base_qty + ${baseQuantity}` })
+      .where('id', '=', lineId)
+      .execute();
+  }
+}
+
+export async function setReceivingStatus(
+  db: Queryable,
+  orderId: string,
+  status: 'partially_received' | 'closed',
+): Promise<void> {
+  const at = sql<Date>`now()`;
+  await db
+    .updateTable('purchase_order')
+    .set({ status, updated_at: at, ...(status === 'closed' ? { closed_at: at } : {}) })
+    .where('id', '=', orderId)
+    .execute();
+}

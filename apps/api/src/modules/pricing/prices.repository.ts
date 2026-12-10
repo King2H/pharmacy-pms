@@ -110,3 +110,26 @@ export async function cancelPrice(db: Queryable, priceId: string, userId: string
     .where('id', '=', priceId)
     .execute();
 }
+
+export interface CurrentUnitPrice {
+  productId: string;
+  unitId: string;
+  factor: number;
+  price: string;
+}
+
+/** The current selling price of each active sellable unit of the products (other modules compare costs with it). */
+export async function findCurrentUnitPrices(db: Queryable, productIds: readonly string[]): Promise<CurrentUnitPrice[]> {
+  if (productIds.length === 0) return [];
+  const rows = await sql<CurrentUnitPrice>`
+    SELECT u.product_id AS "productId", u.id AS "unitId", u.factor, c.price::text AS price
+    FROM product_unit u
+    JOIN LATERAL (
+      SELECT p.price FROM product_price p
+      WHERE p.product_unit_id = u.id AND p.cancelled_at IS NULL AND p.effective_from <= now()
+      ORDER BY p.effective_from DESC LIMIT 1
+    ) c ON true
+    WHERE u.product_id = any(${[...productIds]}::uuid[]) AND u.is_active AND u.is_sellable
+    ORDER BY u.product_id, u.factor`.execute(db);
+  return rows.rows;
+}
