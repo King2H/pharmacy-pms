@@ -69,6 +69,16 @@ export const ERROR_CODES = {
     status: 409,
     description: "The purchase order's status does not allow this (`details.status`): only a draft changes or is sent.",
   },
+  STOCK_TRANSFER_STATUS: {
+    status: 409,
+    description:
+      "The stock transfer's status does not allow this (`details.status`): only a draft changes or is posted.",
+  },
+  STOCK_TRANSFER_NOT_VALID: {
+    status: 422,
+    description:
+      'The stock transfer is no longer valid (`details.issues`), such as a lot that expired or a source location without enough stock; nothing was posted.',
+  },
   GOODS_RECEIPT_STATUS: {
     status: 409,
     description:

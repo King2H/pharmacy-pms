@@ -1,6 +1,13 @@
-import type { OpeningStockRequest, SetStockLevelRequest } from '@pms/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { inventoryApi } from './api.js';
+import type {
+  CancelStockTransferRequest,
+  OpeningStockRequest,
+  SaveStockTransferBody,
+  SetStockLevelRequest,
+  StockTransfer,
+  StockTransferQuery,
+} from '@pms/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { inventoryApi, transfersApi } from './api.js';
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
@@ -43,3 +50,56 @@ export function usePostOpeningStock() {
     onSuccess: () => client.invalidateQueries({ queryKey: inventoryKeys.all }),
   });
 }
+
+/** The signed-in branch's stock locations; they rarely change. */
+export const useLocations = () =>
+  useQuery({
+    queryKey: ['locations'] as const,
+    queryFn: ({ signal }) => inventoryApi.locations(signal),
+    staleTime: 5 * 60_000,
+  });
+
+export const transferKeys = {
+  all: [...inventoryKeys.all, 'transfers'] as const,
+  list: (query: Partial<StockTransferQuery>) => [...transferKeys.all, 'list', query] as const,
+  one: (id: string) => [...transferKeys.all, 'one', id] as const,
+};
+
+export const useStockTransfers = (query: Partial<StockTransferQuery>) =>
+  useQuery({
+    queryKey: transferKeys.list(query),
+    queryFn: ({ signal }) => transfersApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useStockTransfer = (id: string | undefined) =>
+  useQuery({
+    queryKey: transferKeys.one(id ?? ''),
+    queryFn: ({ signal }) => transfersApi.one(id as string, signal),
+    enabled: id !== undefined,
+  });
+
+/**
+ * Every change returns the whole transfer: it replaces the cached one and lists are refetched. Posting moves
+ * stock, so every stock view is refetched too.
+ */
+function useTransferMutation<V>(mutationFn: (variables: V) => Promise<StockTransfer>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async (transfer) => {
+      client.setQueryData(transferKeys.one(transfer.id), transfer);
+      await client.invalidateQueries({
+        queryKey: transfer.status === 'posted' ? inventoryKeys.all : [...transferKeys.all, 'list'],
+      });
+    },
+  });
+}
+
+export const useSaveStockTransfer = (id: string | undefined) =>
+  useTransferMutation((body: SaveStockTransferBody) =>
+    id ? transfersApi.update(id, body) : transfersApi.create(body),
+  );
+export const usePostStockTransfer = (id: string) => useTransferMutation(() => transfersApi.post(id));
+export const useCancelStockTransfer = (id: string) =>
+  useTransferMutation((body: CancelStockTransferRequest) => transfersApi.cancel(id, body));

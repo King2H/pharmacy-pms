@@ -19,10 +19,10 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
-import { localName, unitName, useUnits } from '../catalogue/index.js';
+import { localName, ProductPicker, unitName, useUnits } from '../catalogue/index.js';
 import { useSuppliers } from '../suppliers/index.js';
-import { ProductPicker } from './ProductPicker.js';
-import { useGoodsReceipt, useLocations, usePurchaseOrder, useSaveGoodsReceipt } from './queries.js';
+import { useLocations } from '../inventory/index.js';
+import { useGoodsReceipt, usePurchaseOrder, useSaveGoodsReceipt } from './queries.js';
 
 interface LineForm {
   productId: string;

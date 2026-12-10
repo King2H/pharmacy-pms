@@ -7,9 +7,8 @@ import { DateField } from '../../components/DateField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
-import { unitName, useUnits } from '../catalogue/index.js';
+import { ProductPicker, unitName, useUnits } from '../catalogue/index.js';
 import { useSuppliers } from '../suppliers/index.js';
-import { ProductPicker } from './ProductPicker.js';
 import { usePurchaseOrder, useReorderSuggestions, useSavePurchaseOrder } from './queries.js';
 
 interface LineForm {

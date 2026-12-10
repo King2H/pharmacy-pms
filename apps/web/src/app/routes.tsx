@@ -14,7 +14,13 @@ import {
 import { MarkupCapsPage, PriceReviewPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
-import { OpeningStockImportPage, OpeningStockPage } from '../features/inventory/index.js';
+import {
+  OpeningStockImportPage,
+  OpeningStockPage,
+  StockTransferFormPage,
+  StockTransferPage,
+  StockTransfersPage,
+} from '../features/inventory/index.js';
 import {
   PayablesPage,
   SupplierAccountPage,
@@ -313,6 +319,43 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/opening-stock/import">
                 <OpeningStockImportPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'stock-transfers',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/stock-transfers">
+                <StockTransfersPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/stock-transfers/new">
+                <StockTransferFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/stock-transfers/:id">
+                <StockTransferPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/stock-transfers/:id/edit">
+                <StockTransferFormPage />
               </Guarded>
             ),
           },

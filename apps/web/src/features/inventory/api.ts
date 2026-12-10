@@ -1,10 +1,16 @@
 import type {
+  BranchLocationEntry,
+  CancelStockTransferRequest,
   OpeningStock,
   OpeningStockReport,
   OpeningStockRequest,
   SetStockLevelRequest,
   StockLevelResponse,
+  SaveStockTransferBody,
   StockOnHand,
+  StockTransfer,
+  StockTransferListResponse,
+  StockTransferQuery,
 } from '@pms/shared';
 import { api } from '../../lib/api.js';
 
@@ -18,4 +24,16 @@ export const inventoryApi = {
   openingStock: (signal?: AbortSignal) => api.get<OpeningStock[]>('/opening-stock', { signal }),
   checkOpeningStock: (body: OpeningStockRequest) => api.post<OpeningStockReport>('/imports/opening-stock/check', body),
   postOpeningStock: (body: OpeningStockRequest) => api.post<OpeningStock>('/imports/opening-stock', body),
+  locations: (signal?: AbortSignal) => api.get<BranchLocationEntry[]>('/locations', { signal }),
+};
+
+export const transfersApi = {
+  list: (query: Partial<StockTransferQuery>, signal?: AbortSignal) =>
+    api.get<StockTransferListResponse>('/stock-transfers', { query, signal }),
+  one: (id: string, signal?: AbortSignal) => api.get<StockTransfer>(`/stock-transfers/${id}`, { signal }),
+  create: (body: SaveStockTransferBody) => api.post<StockTransfer>('/stock-transfers', body),
+  update: (id: string, body: SaveStockTransferBody) => api.put<StockTransfer>(`/stock-transfers/${id}`, body),
+  post: (id: string) => api.post<StockTransfer>(`/stock-transfers/${id}/post`),
+  cancel: (id: string, body: CancelStockTransferRequest) =>
+    api.post<StockTransfer>(`/stock-transfers/${id}/cancel`, body),
 };

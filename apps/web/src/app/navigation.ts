@@ -17,6 +17,7 @@ export interface PageRule {
     | 'priceReview'
     | 'suppliers'
     | 'openingStock'
+    | 'stockTransfers'
     | 'purchaseOrders'
     | 'goodsReceipts'
     | 'purchaseHistory'
@@ -100,6 +101,15 @@ export const PAGES: readonly PageRule[] = [
   },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },
+  { path: '/stock-transfers', label: 'stockTransfers', permission: ['inventory.adjust', 'reports.stock'] },
+  { path: '/stock-transfers/new', label: 'stockTransfers', permission: 'inventory.adjust', inMenu: false },
+  {
+    path: '/stock-transfers/:id',
+    label: 'stockTransfers',
+    permission: ['inventory.adjust', 'reports.stock'],
+    inMenu: false,
+  },
+  { path: '/stock-transfers/:id/edit', label: 'stockTransfers', permission: 'inventory.adjust', inMenu: false },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },

@@ -184,6 +184,17 @@ their prices were last set, and no longer fits them: the cost moved by `pricing.
 more either way, a unit sells below cost or above the category's maximum, or a sellable unit has no price. Set a new
 price on the product page, or **Keep prices**: either takes the product off the list until its next cost.
 
+### Stock transfers
+
+**Stock transfers → New transfer** (`inventory.adjust`) moves stock between the locations of the branch: from the
+store to the dispensary shelves, into quarantine, or back. Choose the source and destination, then scan or search for
+each product, choose one of its lots at the source (first to expire first) and the quantity in any of its units. The
+draft moves nothing; **Post the transfer** moves it at once, each lot at its own cost. Saving and posting both refuse
+more than the source holds, and expired, blocked or recalled stock going to a sales location. Taking stock out of
+quarantine is a release decision: it also needs `batches.block` (pharmacists have it). A draft can be changed or
+cancelled with a reason; a posted transfer never changes, so a mistake is corrected by a transfer back. Those with
+`reports.stock` can read transfers.
+
 ## 4. Run
 
 ```bash

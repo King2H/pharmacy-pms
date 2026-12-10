@@ -1,5 +1,4 @@
 import type {
-  BranchLocationEntry,
   CancelGoodsReceiptRequest,
   CancelPurchaseOrderRequest,
   CreateGoodsReceiptBody,
@@ -39,7 +38,6 @@ export const receivingApi = {
   update: (id: string, body: CreateGoodsReceiptBody) => api.put<GoodsReceipt>(`/goods-receipts/${id}`, body),
   post: (id: string, body: PostGoodsReceiptRequest) => api.post<GoodsReceipt>(`/goods-receipts/${id}/post`, body),
   cancel: (id: string, body: CancelGoodsReceiptRequest) => api.post<GoodsReceipt>(`/goods-receipts/${id}/cancel`, body),
-  locations: (signal?: AbortSignal) => api.get<BranchLocationEntry[]>('/locations', { signal }),
 };
 
 export const purchaseHistoryApi = {

@@ -60,7 +60,6 @@ export const goodsReceiptKeys = {
   all: ['goods-receipts'] as const,
   list: (query: Partial<GoodsReceiptQuery>) => [...goodsReceiptKeys.all, 'list', query] as const,
   one: (id: string) => [...goodsReceiptKeys.all, 'one', id] as const,
-  locations: ['locations'] as const,
 };
 
 export const useGoodsReceipts = (query: Partial<GoodsReceiptQuery>) =>
@@ -75,14 +74,6 @@ export const useGoodsReceipt = (id: string | undefined) =>
     queryKey: goodsReceiptKeys.one(id ?? ''),
     queryFn: ({ signal }) => receivingApi.one(id as string, signal),
     enabled: id !== undefined,
-  });
-
-/** The signed-in branch's stock locations; they rarely change. */
-export const useLocations = () =>
-  useQuery({
-    queryKey: goodsReceiptKeys.locations,
-    queryFn: ({ signal }) => receivingApi.locations(signal),
-    staleTime: 5 * 60_000,
   });
 
 /**

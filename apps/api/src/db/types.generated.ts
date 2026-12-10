@@ -515,6 +515,40 @@ export interface StockMovement {
   unit_cost: Numeric;
 }
 
+export interface StockTransfer {
+  branch_id: string;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  from_location_id: string;
+  id: Generated<string>;
+  notes: string | null;
+  number: string;
+  posted_at: Timestamp | null;
+  posted_by: string | null;
+  posted_date: string | null;
+  status: Generated<string>;
+  to_location_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface StockTransferLine {
+  /**
+   * quantity × the unit's factor: what moves.
+   */
+  base_quantity: number;
+  id: Generated<string>;
+  line_no: number;
+  lot_id: string;
+  product_unit_id: string;
+  /**
+   * In the unit chosen (product_unit_id).
+   */
+  quantity: number;
+  stock_transfer_id: string;
+}
+
 export interface StorageCondition {
   code: string;
   created_at: Generated<Timestamp>;
@@ -688,6 +722,8 @@ export interface DB {
   stock_balance: StockBalance;
   stock_level: StockLevel;
   stock_movement: StockMovement;
+  stock_transfer: StockTransfer;
+  stock_transfer_line: StockTransferLine;
   storage_condition: StorageCondition;
   supplier: Supplier;
   supplier_credit_note: SupplierCreditNote;
