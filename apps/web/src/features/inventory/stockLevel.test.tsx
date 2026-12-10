@@ -46,6 +46,7 @@ function api(permissions: string[], level: unknown, ...extra: Parameters<typeof 
     on('GET', `${base}/units`, ok([tablet])),
     on('GET', `${base}/prices`, ok({ prices: [], markupCapPercent: null })),
     on('GET', `${base}/stock-level`, ok({ branchId: uuid(99), level })),
+    on('GET', `${base}/stock`, ok({ productId: uuid(1), onHand: 0, sellable: 0, lots: [] })),
   );
 }
 

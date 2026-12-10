@@ -29,6 +29,17 @@ once at different costs.
 8. Cost of goods sold is the actual cost of the lots consumed (specific identification).
 9. Expiry given as month/year is stored as the last day of that month, with its precision recorded.
 
+### Implementation notes (#51)
+
+- `stock_balance` is written only by an `AFTER INSERT` trigger on `stock_movement` that runs as the owner; the API's
+  role may only read it. The trigger updates the balance row first and inserts only for a new lot and location:
+  PostgreSQL checks `qty_on_hand >= 0` on a row to insert before `ON CONFLICT` is considered, so an outgoing movement
+  must never take the insert path.
+- A movement's lot and location must belong to its branch (trigger). `ledger:check` re-derives every balance from the
+  ledger and lists the differences; it is the scheduled check of point 3.
+- Other modules post through the inventory module's port (`receiveStock`, `postMovements`); none writes these
+  tables itself.
+
 ## Consequences
 
 **Positive**

@@ -14,6 +14,7 @@ import {
 import { MarkupCapsPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
+import { OpeningStockImportPage, OpeningStockPage } from '../features/inventory/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
 import { productSections } from './productSections.js';
@@ -136,6 +137,27 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/suppliers/:id/edit">
                 <SupplierFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'opening-stock',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/opening-stock">
+                <OpeningStockPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'import',
+            element: (
+              <Guarded path="/opening-stock/import">
+                <OpeningStockImportPage />
               </Guarded>
             ),
           },

@@ -92,6 +92,18 @@ export interface AuditHead {
   seq: Int8 | null;
 }
 
+export interface Batch {
+  batch_no: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  expiry_date: string;
+  expiry_precision: Generated<string>;
+  id: Generated<string>;
+  mfg_date: string | null;
+  product_id: string;
+  status: Generated<string>;
+}
+
 export interface Branch {
   address: string | null;
   code: string;
@@ -170,6 +182,21 @@ export interface Location {
   updated_at: Generated<Timestamp>;
 }
 
+export interface Lot {
+  batch_id: string;
+  branch_id: string;
+  created_by: string | null;
+  doc_id: string;
+  doc_type: string;
+  id: Generated<string>;
+  received_at: Generated<Timestamp>;
+  source: string;
+  /**
+   * Cost of one base unit (tablet, bottle…), the cost of goods sold from this lot.
+   */
+  unit_cost: Numeric;
+}
+
 export interface Manufacturer {
   code: string;
   created_at: Generated<Timestamp>;
@@ -180,6 +207,34 @@ export interface Manufacturer {
   name_en: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface OpeningStock {
+  branch_id: string;
+  business_date: string;
+  file_name: string | null;
+  id: Generated<string>;
+  notes: string | null;
+  number: string;
+  posted_at: Generated<Timestamp>;
+  posted_by: string | null;
+}
+
+export interface OpeningStockLine {
+  id: Generated<string>;
+  line_no: number;
+  location_id: string;
+  lot_id: string;
+  opening_stock_id: string;
+  product_unit_id: string;
+  /**
+   * In the unit counted (product_unit_id), as entered.
+   */
+  quantity: number;
+  /**
+   * Cost of one of the unit counted, as entered.
+   */
+  unit_cost: Numeric;
 }
 
 export interface Organization {
@@ -322,6 +377,14 @@ export interface Setting {
   value: Json;
 }
 
+export interface StockBalance {
+  branch_id: string;
+  location_id: string;
+  lot_id: string;
+  qty_on_hand: number;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface StockLevel {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -331,6 +394,22 @@ export interface StockLevel {
   reorder_qty: number | null;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface StockMovement {
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  doc_id: string;
+  doc_line_id: string | null;
+  doc_type: string;
+  id: Generated<string>;
+  location_id: string;
+  lot_id: string;
+  movement_type: string;
+  qty_delta: number;
+  unit_cost: Numeric;
 }
 
 export interface StorageCondition {
@@ -395,6 +474,7 @@ export interface DB {
   approval: Approval;
   audit_event: AuditEvent;
   audit_head: AuditHead;
+  batch: Batch;
   branch: Branch;
   category_markup_cap: CategoryMarkupCap;
   country: Country;
@@ -402,7 +482,10 @@ export interface DB {
   dosage_form: DosageForm;
   generic: Generic;
   location: Location;
+  lot: Lot;
   manufacturer: Manufacturer;
+  opening_stock: OpeningStock;
+  opening_stock_line: OpeningStockLine;
   organization: Organization;
   permission: Permission;
   product: Product;
@@ -415,7 +498,9 @@ export interface DB {
   role_permission: RolePermission;
   session: Session;
   setting: Setting;
+  stock_balance: StockBalance;
   stock_level: StockLevel;
+  stock_movement: StockMovement;
   storage_condition: StorageCondition;
   supplier: Supplier;
   therapeutic_class: TherapeuticClass;

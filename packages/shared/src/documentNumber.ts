@@ -19,6 +19,7 @@ export const DOCUMENT_TYPES = {
   CNT: 'Stock count',
   DSP: 'Disposal',
   DO: 'Dispensing order',
+  OPN: 'Opening stock',
 } as const satisfies Record<string, string>;
 
 export type DocumentType = keyof typeof DOCUMENT_TYPES;

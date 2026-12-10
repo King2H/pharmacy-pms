@@ -51,6 +51,7 @@ function api(permissions: string[], units: ProductUnit[], ...extra: Parameters<t
     on('GET', `${base}/units`, ok(units)),
     on('GET', `${base}/prices`, ok({ prices: [], markupCapPercent: null })),
     on('GET', `${base}/stock-level`, ok({ branchId: uuid(99), level: null })),
+    on('GET', `${base}/stock`, ok({ productId: uuid(1), onHand: 0, sellable: 0, lots: [] })),
   );
 }
 

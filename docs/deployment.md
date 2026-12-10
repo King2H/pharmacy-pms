@@ -67,6 +67,7 @@ kept.
 docker compose -f deploy/compose.yml --env-file deploy/.env ps                 # is everything running?
 docker compose -f deploy/compose.yml --env-file deploy/.env logs -f api        # the API's log
 docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/dist/audit-verify.mjs
+docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/dist/ledger-check.mjs
 git pull && docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait   # update
 ```
 

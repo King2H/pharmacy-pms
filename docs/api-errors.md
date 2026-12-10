@@ -62,6 +62,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 422 | `MARKUP_ABOVE_CAP` | The price is above the category's maximum markup over cost (`details.maxPrice`), and the setting `pricing.markup_cap_mode` blocks it. |
 | 409 | `PRICE_IN_FORCE` | Only a price that has not started can be cancelled; set a new price instead. |
 | 409 | `UNIT_NOT_SELLABLE` | The unit is not sellable or not active, so it has no selling price. |
+| 409 | `INSUFFICIENT_STOCK` | The lot does not hold enough stock at that location for the movement; nothing was posted. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |
