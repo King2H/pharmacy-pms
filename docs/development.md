@@ -128,6 +128,16 @@ a stock adjustment. Check that stock balances still match the ledger with:
 npm run ledger:check
 ```
 
+### Purchase orders
+
+**Purchase orders → New order** (`purchasing.manage`) orders from one supplier for the signed-in branch, in purchase
+units (a box, a carton). **Add what needs reordering** fills lines for products at or below their reorder level:
+usable stock (not quarantined, not expired) plus what open orders still bring. It orders the reorder quantity, or
+enough to reach twice the level if none is set, rounded up to the product's largest purchasable unit. Expected costs are optional.
+A draft can be changed; **Mark as sent** records that it went to the supplier and fixes the lines.
+A sent order can be cancelled with a reason; a partly received one can be closed when the rest will not come.
+**Print** gives an A4 order (the browser's print dialog also saves it as PDF). Finance may read orders.
+
 ## 4. Run
 
 ```bash

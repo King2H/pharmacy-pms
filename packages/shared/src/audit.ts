@@ -60,6 +60,23 @@ export const AUDIT_ACTIONS = {
     description: "A supplier's details, TIN, payment terms or activation changed",
   },
   'supplier.imported': { entity: 'supplier', description: 'Suppliers were imported from a file' },
+  'purchase_order.created': { entity: 'purchase_order', description: 'A purchase order was started as a draft' },
+  'purchase_order.updated': {
+    entity: 'purchase_order',
+    description: "A draft purchase order's supplier, dates or lines changed",
+  },
+  'purchase_order.sent': {
+    entity: 'purchase_order',
+    description: 'A purchase order was sent to its supplier: it no longer changes',
+  },
+  'purchase_order.cancelled': {
+    entity: 'purchase_order',
+    description: 'A purchase order was cancelled, with a reason',
+  },
+  'purchase_order.closed': {
+    entity: 'purchase_order',
+    description: 'A partly received purchase order was closed: the rest will not come',
+  },
   'opening_stock.posted': {
     entity: 'opening_stock',
     description: 'Opening stock was posted: lots with batch, expiry and cost brought into a branch',

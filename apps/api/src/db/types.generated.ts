@@ -336,6 +336,43 @@ export interface ProductUnit {
   updated_by: string | null;
 }
 
+export interface PurchaseOrder {
+  branch_id: string;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  closed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  expected_date: string | null;
+  id: Generated<string>;
+  notes: string | null;
+  number: string;
+  order_date: string;
+  sent_at: Timestamp | null;
+  status: Generated<string>;
+  supplier_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface PurchaseOrderLine {
+  /**
+   * Expected cost of one purchase unit; a planning figure.
+   */
+  est_unit_cost: Numeric | null;
+  id: Generated<string>;
+  line_no: number;
+  product_unit_id: string;
+  purchase_order_id: string;
+  /**
+   * In the purchase unit (product_unit_id).
+   */
+  quantity: number;
+  /**
+   * Base units received against this line (#53).
+   */
+  received_base_qty: Generated<number>;
+}
+
 export interface Role {
   code: string;
   created_at: Generated<Timestamp>;
@@ -494,6 +531,8 @@ export interface DB {
   product_price: ProductPrice;
   product_search: ProductSearch;
   product_unit: ProductUnit;
+  purchase_order: PurchaseOrder;
+  purchase_order_line: PurchaseOrderLine;
   role: Role;
   role_permission: RolePermission;
   session: Session;

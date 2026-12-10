@@ -486,3 +486,49 @@ tr.error td:first-child {
 tr.warning td:first-child {
   border-left: 3px solid var(--muted);
 }
+
+/* Printed documents (purchase orders): letterhead, parties, lines and signatures on A4. */
+.printed-document .document-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 1rem;
+}
+
+.document-stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  padding: 0.1rem 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.document-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3rem;
+}
+
+.pick-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  .printed-document table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  .printed-document th,
+  .printed-document td {
+    border: 1px solid #999;
+    padding: 0.2rem 0.4rem;
+  }
+}
