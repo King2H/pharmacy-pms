@@ -1,4 +1,4 @@
-import { PRODUCT_IMPORT_COLUMNS, PRODUCT_IMPORT_REQUIRED, parseCsv, toCsv } from '@pms/shared';
+import { parseCsv, toCsv } from '@pms/shared';
 import type { TFunction } from 'i18next';
 import { readXlsx, writeXlsx } from '../../lib/xlsx.js';
 
@@ -8,16 +8,25 @@ export async function readImportFile(file: File): Promise<string[][]> {
   return parseCsv(await file.text());
 }
 
-/** The template workbook: an empty Products sheet with the columns, and a Help sheet in the user's language. */
-export function templateWorkbook(t: TFunction): Uint8Array {
-  const help = PRODUCT_IMPORT_COLUMNS.map((column) => [
+export interface ImportTemplate {
+  /** The data sheet's name, and the start of the template's file name. */
+  sheet: string;
+  columns: readonly string[];
+  required: readonly string[];
+  /** Where each column's help is in the texts: `<helpKey>.<column>.what` and `.example`. */
+  helpKey: string;
+}
+
+/** The template workbook: an empty data sheet with the columns, and a Help sheet in the user's language. */
+export function templateWorkbook(t: TFunction, template: ImportTemplate): Uint8Array {
+  const help = template.columns.map((column) => [
     column,
-    PRODUCT_IMPORT_REQUIRED.includes(column) ? t('imports.help.yes') : '',
-    t(`imports.help.columns.${column}.what`),
-    t(`imports.help.columns.${column}.example`),
+    template.required.includes(column) ? t('imports.help.yes') : '',
+    t(`${template.helpKey}.${column}.what`),
+    t(`${template.helpKey}.${column}.example`),
   ]);
   return writeXlsx([
-    { name: 'Products', rows: [[...PRODUCT_IMPORT_COLUMNS]] },
+    { name: template.sheet, rows: [[...template.columns]] },
     {
       name: t('imports.help.sheet'),
       rows: [
@@ -31,7 +40,7 @@ export function templateWorkbook(t: TFunction): Uint8Array {
 
 /** The CSV template: the header row, with a byte-order mark so Excel reads Amharic as UTF-8. */
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
-export const templateCsv = () => BYTE_ORDER_MARK + toCsv([[...PRODUCT_IMPORT_COLUMNS]]);
+export const templateCsv = (columns: readonly string[]) => BYTE_ORDER_MARK + toCsv([[...columns]]);
 
 /** Saves data as a file through the browser. */
 export function download(name: string, data: string | Uint8Array, type: string): void {

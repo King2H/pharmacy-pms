@@ -35,8 +35,9 @@ export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
     await sql`TRUNCATE organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission, product_price, stock_level, category_markup_cap, product_search, product_barcode, product_unit, product,
-      generic`.execute(tx);
+      generic, supplier`.execute(tx);
     await sql`ALTER SEQUENCE product_code_seq RESTART`.execute(tx);
+    await sql`ALTER SEQUENCE supplier_code_seq RESTART`.execute(tx);
     await sql`ALTER SEQUENCE internal_barcode_seq RESTART`.execute(tx);
     for (const [table, { seed }] of Object.entries(referenceSeed)) {
       // CASCADE: products refer to the lists (and were emptied above).

@@ -20,6 +20,7 @@ import { pricingRoutes } from './modules/pricing/index.js';
 import { catalogueRoutes, referenceRoutes } from './modules/catalogue/index.js';
 import { organizationRoutes } from './modules/organization/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
+import { suppliersRoutes } from './modules/suppliers/index.js';
 import { systemRoutes } from './modules/system/index.js';
 import { usersRoutes } from './modules/users/index.js';
 import { buildOpenApiDocument } from './openapi/document.js';
@@ -91,6 +92,7 @@ export function createApp({
   api.use(catalogueRoutes(db, guard));
   api.use(pricingRoutes(db, guard));
   api.use(inventoryRoutes(db, guard));
+  api.use(suppliersRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);
   if (webDir) app.use(webApp(webDir));

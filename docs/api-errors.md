@@ -58,7 +58,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 404 | `NOT_FOUND` | No such address, or no such record. |
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB; 16 MB for an import). |
-| 409 | `ALREADY_EXISTS` | A record with that username or code already exists (`details.field`). |
+| 409 | `ALREADY_EXISTS` | A record with that username, code, name or TIN already exists (`details.field`). |
 | 422 | `MARKUP_ABOVE_CAP` | The price is above the category's maximum markup over cost (`details.maxPrice`), and the setting `pricing.markup_cap_mode` blocks it. |
 | 409 | `PRICE_IN_FORCE` | Only a price that has not started can be cancelled; set a new price instead. |
 | 409 | `UNIT_NOT_SELLABLE` | The unit is not sellable or not active, so it has no selling price. |

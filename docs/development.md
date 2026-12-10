@@ -107,6 +107,13 @@ A pharmacy that already has a product list loads it from **Products → Import**
 Products are imported without units, barcodes or prices; add them on each product page. The API test
 `productImport.performance.test.ts` checks that 10,000 products are checked and imported in under a minute.
 
+### Importing a supplier list
+
+**Suppliers → Import** (`purchasing.manage`) works the same way, with its own template. Only `name` is required.
+Errors: an invalid TIN (ten digits), phone, e-mail or payment terms (whole days, 0 to 365), or a code, name or TIN that
+another supplier or another row already has. A supplier without a TIN is a warning: withholding and tax reports
+need it. Suppliers without a code get the next of the S00001 series.
+
 ## 4. Run
 
 ```bash

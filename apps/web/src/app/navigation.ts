@@ -8,8 +8,19 @@ import type { PermissionCode } from '@pms/shared';
 export interface PageRule {
   path: string;
   /** Key in the `nav` texts. */
-  label: 'home' | 'products' | 'generics' | 'reference' | 'markupCaps' | 'users' | 'roles' | 'settings' | 'audit';
-  permission?: PermissionCode;
+  label:
+    | 'home'
+    | 'products'
+    | 'generics'
+    | 'reference'
+    | 'markupCaps'
+    | 'suppliers'
+    | 'users'
+    | 'roles'
+    | 'settings'
+    | 'audit';
+  /** The permission the page needs, or several of which any one will do. */
+  permission?: PermissionCode | readonly PermissionCode[];
   /** false: a page reached from another (a form), not listed in the sidebar. */
   inMenu?: false;
 }
@@ -24,6 +35,11 @@ export const PAGES: readonly PageRule[] = [
   { path: '/generics', label: 'generics', permission: 'catalog.manage' },
   { path: '/reference', label: 'reference', permission: 'catalog.manage' },
   { path: '/markup-caps', label: 'markupCaps', permission: 'prices.change' },
+  { path: '/suppliers', label: 'suppliers', permission: ['purchasing.manage', 'finance.manage'] },
+  { path: '/suppliers/new', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
+  { path: '/suppliers/import', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
+  { path: '/suppliers/:id', label: 'suppliers', permission: ['purchasing.manage', 'finance.manage'], inMenu: false },
+  { path: '/suppliers/:id/edit', label: 'suppliers', permission: 'purchasing.manage', inMenu: false },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
@@ -31,7 +47,9 @@ export const PAGES: readonly PageRule[] = [
 ];
 
 export function canOpen(page: PageRule, permissions: readonly string[]): boolean {
-  return page.permission === undefined || permissions.includes(page.permission);
+  if (page.permission === undefined) return true;
+  const accepted: readonly string[] = typeof page.permission === 'string' ? [page.permission] : page.permission;
+  return accepted.some((code) => permissions.includes(code));
 }
 
 /** The pages to show in the sidebar, in order. */

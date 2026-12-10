@@ -7,10 +7,10 @@ function requestWith(granted: string[], permissions: string[]): Request {
   return { auth: { granted, permissions } as unknown as SessionContext } as Request;
 }
 
-function run(req: Request, permission: Parameters<typeof authorize>[0]) {
+function run(req: Request, ...permissions: Parameters<typeof authorize>) {
   const next = vi.fn();
   try {
-    authorize(permission)(req, {} as Response, next);
+    authorize(...permissions)(req, {} as Response, next);
     return { passed: next.mock.calls.length === 1 };
   } catch (error) {
     return { error: error as { code: string; details: Record<string, unknown> } };
@@ -32,6 +32,17 @@ describe('authorize', () => {
     expect(error).toMatchObject({
       code: 'QUALIFICATION_REQUIRED',
       details: { permission: 'rx.dispense', qualifications: ['pharmacist'] },
+    });
+  });
+
+  it('lets through a user who may use any one of several permissions, and names them all when refusing', () => {
+    expect(run(requestWith(['finance.manage'], ['finance.manage']), 'purchasing.manage', 'finance.manage')).toEqual({
+      passed: true,
+    });
+    const { error } = run(requestWith(['pos.sell'], ['pos.sell']), 'purchasing.manage', 'finance.manage');
+    expect(error).toMatchObject({
+      code: 'FORBIDDEN',
+      details: { permission: 'purchasing.manage', anyOf: ['purchasing.manage', 'finance.manage'] },
     });
   });
 

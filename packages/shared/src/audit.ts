@@ -54,6 +54,12 @@ export const AUDIT_ACTIONS = {
     entity: 'reference',
     description: "A catalogue reference entry's names or activation changed",
   },
+  'supplier.created': { entity: 'supplier', description: 'A supplier was added' },
+  'supplier.updated': {
+    entity: 'supplier',
+    description: "A supplier's details, TIN, payment terms or activation changed",
+  },
+  'supplier.imported': { entity: 'supplier', description: 'Suppliers were imported from a file' },
 } as const satisfies Record<string, { entity: string; description: string }>;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

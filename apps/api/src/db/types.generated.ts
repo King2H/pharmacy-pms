@@ -345,6 +345,26 @@ export interface StorageCondition {
   updated_by: string | null;
 }
 
+export interface Supplier {
+  address: string | null;
+  code: string;
+  contact_name: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  email: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  licence_no: string | null;
+  name: string;
+  notes: string | null;
+  payment_terms_days: Generated<number>;
+  phone: string | null;
+  search_text: Generated<string | null>;
+  tin: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface TherapeuticClass {
   code: string;
   created_at: Generated<Timestamp>;
@@ -397,6 +417,7 @@ export interface DB {
   setting: Setting;
   stock_level: StockLevel;
   storage_condition: StorageCondition;
+  supplier: Supplier;
   therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
   user_role: UserRole;

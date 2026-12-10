@@ -71,10 +71,17 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   (ESLint `boundaries/public-interface`; tests may reach inside). Allowed dependencies between modules are declared in
   `apps/api/src/tests/architecture.test.ts` and `apps/web/src/app/architecture.test.ts`, which fail on a new one or a
   cycle. A downstream feature adds to an upstream page through a slot filled in `apps/web/src/app` (`productSections.tsx`).
-- Imports (#42, `catalogue/productImport.*`): the browser reads the file (CSV in `@pms/shared`, Excel in
-  `apps/web/src/lib/xlsx.ts`) into rows of text; the API checks them in `productImport.policy.ts` (dry run, writes
-  nothing) and imports all or none in one transaction. New generics and manufacturers are created only if the request
-  names them. Import routes read bodies up to 16 MB, after the session check (`lib/limits.ts`); others 1 MB.
+- Imports (G31; products #42 `catalogue/productImport.*`, suppliers #50 `suppliers/supplierImport.*`): the browser
+  reads the file (CSV in `@pms/shared`, Excel in `apps/web/src/lib/xlsx.ts`) into rows of text; the API checks them in
+  a pure `*Import.policy.ts` (dry run, writes nothing) and imports all or none in one transaction. What every import
+  shares is in `packages/shared/src/imports.ts` (`readImportTable`, `importSummary`, limits) and the web's
+  `components/imports/` (`ImportWizard`, templates); a new import names its columns, rules and issue codes and
+  configures those. A row is checked with the field rules of the entity's own contract, so a file obeys the same
+  rules as the form. New generics and manufacturers are created only if the request names them. Import routes read
+  bodies up to 16 MB, after the session check (`lib/limits.ts`); others 1 MB.
+- Suppliers (#50, `modules/suppliers`): master data for purchasing, receiving and payables, upstream of them.
+  Purchasing and finance read them (TIN and payment terms are commercial data); `purchasing.manage` changes them.
+  Code, name (any letter case) and TIN are unique; deactivated, never deleted.
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).
@@ -99,7 +106,8 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 ## Authorization (#19, ADR-0010)
 
 - Check permission codes, never role names: `authorize('code')` after the guard, e.g.
-  `.get('/users', guard(), authorize('users.manage'), …)`. Codes live in `PERMISSIONS`
+  `.get('/users', guard(), authorize('users.manage'), …)`; `authorize('a', 'b')` lets through either (list the
+  others as `alsoPermitted` in `operations.ts`; a page's `permission` in `PAGES` takes the same list). Codes live in `PERMISSIONS`
   (`packages/shared/src/permissions.ts`); a new code needs a migration that inserts it into `permission`.
 - Give every signed-in endpoint outside `/auth` a `permission` in `operations.ts`. The authorization matrix
   (`apps/api/src/tests/authorization.test.ts`) tests each one against a user lacking it and a user holding it alone.

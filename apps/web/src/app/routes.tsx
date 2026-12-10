@@ -14,6 +14,7 @@ import {
 import { MarkupCapsPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
+import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
 import { productSections } from './productSections.js';
 import { SessionGate } from './SessionGate.js';
@@ -95,6 +96,51 @@ export const routes: RouteObject[] = [
       },
       guarded('/generics', <GenericsPage />),
       guarded('/markup-caps', <MarkupCapsPage />),
+      {
+        path: 'suppliers',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/suppliers">
+                <SuppliersPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/suppliers/new">
+                <SupplierFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'import',
+            element: (
+              <Guarded path="/suppliers/import">
+                <SupplierImportPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/suppliers/:id">
+                <SupplierPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/suppliers/:id/edit">
+                <SupplierFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
       {
         path: 'reference',
         children: [
