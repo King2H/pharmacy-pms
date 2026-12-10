@@ -1,6 +1,14 @@
-import type { CancelPurchaseOrderRequest, CreatePurchaseOrderRequest, PurchaseOrderQuery } from '@pms/shared';
+import type {
+  CancelGoodsReceiptRequest,
+  CancelPurchaseOrderRequest,
+  CreateGoodsReceiptBody,
+  CreatePurchaseOrderRequest,
+  GoodsReceiptQuery,
+  PostGoodsReceiptRequest,
+  PurchaseOrderQuery,
+} from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { purchasingApi } from './api.js';
+import { purchasingApi, receivingApi } from './api.js';
 
 export const purchaseOrderKeys = {
   all: ['purchase-orders'] as const,
@@ -46,3 +54,65 @@ export const useSendPurchaseOrder = (id: string) => useOrderMutation(() => purch
 export const useCancelPurchaseOrder = (id: string) =>
   useOrderMutation((body: CancelPurchaseOrderRequest) => purchasingApi.cancel(id, body));
 export const useClosePurchaseOrder = (id: string) => useOrderMutation(() => purchasingApi.close(id));
+
+export const goodsReceiptKeys = {
+  all: ['goods-receipts'] as const,
+  list: (query: Partial<GoodsReceiptQuery>) => [...goodsReceiptKeys.all, 'list', query] as const,
+  one: (id: string) => [...goodsReceiptKeys.all, 'one', id] as const,
+  locations: ['locations'] as const,
+};
+
+export const useGoodsReceipts = (query: Partial<GoodsReceiptQuery>) =>
+  useQuery({
+    queryKey: goodsReceiptKeys.list(query),
+    queryFn: ({ signal }) => receivingApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useGoodsReceipt = (id: string | undefined) =>
+  useQuery({
+    queryKey: goodsReceiptKeys.one(id ?? ''),
+    queryFn: ({ signal }) => receivingApi.one(id as string, signal),
+    enabled: id !== undefined,
+  });
+
+/** The signed-in branch's stock locations; they rarely change. */
+export const useLocations = () =>
+  useQuery({
+    queryKey: goodsReceiptKeys.locations,
+    queryFn: ({ signal }) => receivingApi.locations(signal),
+    staleTime: 5 * 60_000,
+  });
+
+/**
+ * Every change returns the whole receipt: it replaces the cached one; lists are refetched, and so are purchase
+ * orders, which posting moves on. A refused post refetches the receipt, whose issues say why.
+ */
+function useReceiptMutation<V>(
+  id: string | undefined,
+  mutationFn: (variables: V) => ReturnType<typeof receivingApi.one>,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async (receipt) => {
+      client.setQueryData(goodsReceiptKeys.one(receipt.id), receipt);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: [...goodsReceiptKeys.all, 'list'] }),
+        client.invalidateQueries({ queryKey: purchaseOrderKeys.all }),
+      ]);
+    },
+    onError: async () => {
+      if (id) await client.invalidateQueries({ queryKey: goodsReceiptKeys.one(id) });
+    },
+  });
+}
+
+export const useSaveGoodsReceipt = (id: string | undefined) =>
+  useReceiptMutation(id, (body: CreateGoodsReceiptBody) =>
+    id ? receivingApi.update(id, body) : receivingApi.create(body),
+  );
+export const usePostGoodsReceipt = (id: string) =>
+  useReceiptMutation(id, (body: PostGoodsReceiptRequest) => receivingApi.post(id, body));
+export const useCancelGoodsReceipt = (id: string) =>
+  useReceiptMutation(id, (body: CancelGoodsReceiptRequest) => receivingApi.cancel(id, body));

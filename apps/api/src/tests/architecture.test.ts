@@ -20,7 +20,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   pricing: ['audit', 'catalogue', 'organization', 'settings'],
   inventory: ['audit', 'catalogue', 'numbering', 'organization'],
   suppliers: ['audit'],
-  purchasing: ['audit', 'catalogue', 'inventory', 'numbering', 'organization', 'suppliers'],
+  purchasing: ['audit', 'catalogue', 'inventory', 'numbering', 'organization', 'pricing', 'settings', 'suppliers'],
 };
 
 const modulesDir = resolve(import.meta.dirname, '../modules');

@@ -16,6 +16,9 @@ import { LoginPage, useSession } from '../features/auth/index.js';
 import { HomePage } from '../features/home/index.js';
 import { OpeningStockImportPage, OpeningStockPage } from '../features/inventory/index.js';
 import {
+  GoodsReceiptFormPage,
+  GoodsReceiptPage,
+  GoodsReceiptsPage,
   PurchaseOrderFormPage,
   PurchaseOrderPage,
   PurchaseOrderPrintPage,
@@ -188,6 +191,43 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/purchase-orders/:id/print">
                 <PurchaseOrderPrintPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'goods-receipts',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/goods-receipts">
+                <GoodsReceiptsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/goods-receipts/new">
+                <GoodsReceiptFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/goods-receipts/:id">
+                <GoodsReceiptPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/goods-receipts/:id/edit">
+                <GoodsReceiptFormPage />
               </Guarded>
             ),
           },

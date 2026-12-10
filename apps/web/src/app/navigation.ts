@@ -17,6 +17,7 @@ export interface PageRule {
     | 'suppliers'
     | 'openingStock'
     | 'purchaseOrders'
+    | 'goodsReceipts'
     | 'users'
     | 'roles'
     | 'settings'
@@ -57,6 +58,15 @@ export const PAGES: readonly PageRule[] = [
     permission: ['purchasing.manage', 'finance.manage'],
     inMenu: false,
   },
+  { path: '/goods-receipts', label: 'goodsReceipts', permission: ['purchasing.manage', 'finance.manage'] },
+  { path: '/goods-receipts/new', label: 'goodsReceipts', permission: 'purchasing.manage', inMenu: false },
+  {
+    path: '/goods-receipts/:id',
+    label: 'goodsReceipts',
+    permission: ['purchasing.manage', 'finance.manage'],
+    inMenu: false,
+  },
+  { path: '/goods-receipts/:id/edit', label: 'goodsReceipts', permission: 'purchasing.manage', inMenu: false },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },
   { path: '/users', label: 'users', permission: 'users.manage' },

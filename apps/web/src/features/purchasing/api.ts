@@ -1,5 +1,12 @@
 import type {
+  BranchLocationEntry,
+  CancelGoodsReceiptRequest,
   CancelPurchaseOrderRequest,
+  CreateGoodsReceiptBody,
+  GoodsReceipt,
+  GoodsReceiptListResponse,
+  GoodsReceiptQuery,
+  PostGoodsReceiptRequest,
   CreatePurchaseOrderRequest,
   PurchaseOrder,
   PurchaseOrderListResponse,
@@ -19,4 +26,15 @@ export const purchasingApi = {
   cancel: (id: string, body: CancelPurchaseOrderRequest) =>
     api.post<PurchaseOrder>(`/purchase-orders/${id}/cancel`, body),
   close: (id: string) => api.post<PurchaseOrder>(`/purchase-orders/${id}/close`, {}),
+};
+
+export const receivingApi = {
+  list: (query: Partial<GoodsReceiptQuery>, signal?: AbortSignal) =>
+    api.get<GoodsReceiptListResponse>('/goods-receipts', { query, signal }),
+  one: (id: string, signal?: AbortSignal) => api.get<GoodsReceipt>(`/goods-receipts/${id}`, { signal }),
+  create: (body: CreateGoodsReceiptBody) => api.post<GoodsReceipt>('/goods-receipts', body),
+  update: (id: string, body: CreateGoodsReceiptBody) => api.put<GoodsReceipt>(`/goods-receipts/${id}`, body),
+  post: (id: string, body: PostGoodsReceiptRequest) => api.post<GoodsReceipt>(`/goods-receipts/${id}/post`, body),
+  cancel: (id: string, body: CancelGoodsReceiptRequest) => api.post<GoodsReceipt>(`/goods-receipts/${id}/cancel`, body),
+  locations: (signal?: AbortSignal) => api.get<BranchLocationEntry[]>('/locations', { signal }),
 };

@@ -53,6 +53,21 @@ export const SetupStatusResponseSchema = z.object({ configured: z.boolean() }).m
 
 export type LicenceType = z.infer<typeof LicenceTypeSchema>;
 export type LocationKind = z.infer<typeof LocationKindSchema>;
+
+/** `GET /locations`: the signed-in branch's stock locations, the default of each kind first. */
+export const BranchLocationSchema = z
+  .object({
+    id: z.uuid(),
+    nameEn: z.string(),
+    nameAm: z.string(),
+    kind: LocationKindSchema,
+    isDefault: z.boolean(),
+    isActive: z.boolean(),
+  })
+  .meta({ id: 'BranchLocation' });
+
+export const BranchLocationListSchema = z.array(BranchLocationSchema).meta({ id: 'BranchLocationList' });
+export type BranchLocationEntry = z.infer<typeof BranchLocationSchema>;
 export type OrganizationInput = z.output<typeof OrganizationInputSchema>;
 export type BranchInput = z.output<typeof BranchInputSchema>;
 export type SetupRequest = z.output<typeof SetupRequestSchema>;

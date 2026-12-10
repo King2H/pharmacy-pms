@@ -92,9 +92,16 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   lot costs only with `costs.view`. Each new stock table goes into `resetBusinessData` (`tests/fixtures.ts`).
 - Purchase orders (#52, `modules/purchasing`): per branch and supplier, in purchase units; numbered `PO` when
   created. The allowed actions per status are the pure `purchaseOrder.policy.ts`; a trigger keeps lines fixed once the
-  order leaves draft, except `received_base_qty`, which goods receipts (#53) update. Reorder suggestions read
-  inventory's `findReorderCandidates`. Purchasing depends on catalogue, inventory, numbering, organization and
-  suppliers; none of them depends on it.
+  order leaves draft, except `received_base_qty`, which goods receipts update. Reorder suggestions read
+  inventory's `findReorderCandidates`. Purchasing depends on catalogue, inventory, numbering, organization, pricing,
+  settings and suppliers; none of them depends on it.
+- Goods receipts (#53, `modules/purchasing`, `GRN`): a draft is saved with only its references checked; what posting
+  checks (expired lines, invoice, short expiry, cost change, selling price below cost, more than ordered) is the pure
+  `checkReceipt` in `goodsReceipt.policy.ts`, returned as `issues` on every draft. Errors stop posting
+  (`GOODS_RECEIPT_NOT_VALID`); warnings need `confirmWarnings` (`GOODS_RECEIPT_WARNINGS`). Posting is one transaction
+  through inventory's `receiveStock`: a lot per line (bonus dilutes the cost unless `purchasing.bonus_dilutes_cost` is
+  off, then the bonus is a second lot at no cost), the order's paid units and status, audit. A posted or cancelled
+  receipt never changes (trigger); a supplier's invoice number is received once (unique index).
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).

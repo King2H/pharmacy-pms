@@ -63,6 +63,9 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `PRICE_IN_FORCE` | Only a price that has not started can be cancelled; set a new price instead. |
 | 409 | `UNIT_NOT_SELLABLE` | The unit is not sellable or not active, so it has no selling price. |
 | 409 | `PURCHASE_ORDER_STATUS` | The purchase order's status does not allow this (`details.status`): only a draft changes or is sent. |
+| 409 | `GOODS_RECEIPT_STATUS` | The goods receipt's status does not allow this (`details.status`): only a draft changes or is posted. |
+| 422 | `GOODS_RECEIPT_NOT_VALID` | The goods receipt has errors (`details.issues`), such as an expired line; nothing was posted. |
+| 409 | `GOODS_RECEIPT_WARNINGS` | The goods receipt has warnings (`details.issues`) that were not confirmed; post again with `confirmWarnings`. |
 | 409 | `INSUFFICIENT_STOCK` | The lot does not hold enough stock at that location for the movement; nothing was posted. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |

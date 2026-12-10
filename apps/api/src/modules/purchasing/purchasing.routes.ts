@@ -4,6 +4,15 @@ import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
 import {
+  cancelGoodsReceiptSchemas,
+  createGoodsReceiptSchemas,
+  goodsReceiptSchemas,
+  goodsReceiptsController,
+  listGoodsReceiptsSchemas,
+  postGoodsReceiptSchemas,
+  updateGoodsReceiptSchemas,
+} from './goodsReceipts.controller.js';
+import {
   cancelPurchaseOrderSchemas,
   createPurchaseOrderSchemas,
   listPurchaseOrdersSchemas,
@@ -13,11 +22,12 @@ import {
 } from './purchaseOrders.controller.js';
 
 /**
- * Purchase orders of the signed-in branch (#52): purchasing manages them; finance reads them, to match supplier
- * invoices. The branch always comes from the session.
+ * Purchase orders (#52) and goods receipts (#53) of the signed-in branch: purchasing manages them; finance reads
+ * them, to match supplier invoices. The branch always comes from the session.
  */
 export function purchasingRoutes(db: Queryable, guard: Guard): Router {
   const orders = purchaseOrdersController(db);
+  const receipts = goodsReceiptsController(db);
   const read = authorize('purchasing.manage', 'finance.manage');
   const manage = authorize('purchasing.manage');
   return Router()
@@ -28,5 +38,11 @@ export function purchasingRoutes(db: Queryable, guard: Guard): Router {
     .put('/purchase-orders/:id', guard(), manage, validate(updatePurchaseOrderSchemas), orders.update)
     .post('/purchase-orders/:id/send', guard(), manage, validate(purchaseOrderSchemas), orders.send)
     .post('/purchase-orders/:id/cancel', guard(), manage, validate(cancelPurchaseOrderSchemas), orders.cancel)
-    .post('/purchase-orders/:id/close', guard(), manage, validate(purchaseOrderSchemas), orders.close);
+    .post('/purchase-orders/:id/close', guard(), manage, validate(purchaseOrderSchemas), orders.close)
+    .get('/goods-receipts', guard(), read, validate(listGoodsReceiptsSchemas), receipts.list)
+    .get('/goods-receipts/:id', guard(), read, validate(goodsReceiptSchemas), receipts.get)
+    .post('/goods-receipts', guard(), manage, validate(createGoodsReceiptSchemas), receipts.create)
+    .put('/goods-receipts/:id', guard(), manage, validate(updateGoodsReceiptSchemas), receipts.update)
+    .post('/goods-receipts/:id/post', guard(), manage, validate(postGoodsReceiptSchemas), receipts.post)
+    .post('/goods-receipts/:id/cancel', guard(), manage, validate(cancelGoodsReceiptSchemas), receipts.cancel);
 }

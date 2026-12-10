@@ -59,6 +59,13 @@ function OrderView({ order }: { order: PurchaseOrder }) {
               {t('purchaseOrders.cancel')}
             </button>
           )}
+          {canManage && (order.status === 'sent' || order.status === 'partially_received') && (
+            <>
+              <Link className="button primary" to={`/goods-receipts/new?order=${order.id}`}>
+                {t('purchaseOrders.receive')}
+              </Link>{' '}
+            </>
+          )}
           {canManage && order.status === 'partially_received' && (
             <button type="button" disabled={busy} onClick={() => close.mutate()}>
               {t('purchaseOrders.close')}

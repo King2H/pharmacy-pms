@@ -77,6 +77,23 @@ export const AUDIT_ACTIONS = {
     entity: 'purchase_order',
     description: 'A partly received purchase order was closed: the rest will not come',
   },
+  'purchase_order.received': {
+    entity: 'purchase_order',
+    description: 'A goods receipt was posted against a purchase order: it is partly received or, in full, closed',
+  },
+  'goods_receipt.created': { entity: 'goods_receipt', description: 'A goods receipt was started as a draft' },
+  'goods_receipt.updated': {
+    entity: 'goods_receipt',
+    description: "A draft goods receipt's invoice, order or lines changed",
+  },
+  'goods_receipt.posted': {
+    entity: 'goods_receipt',
+    description: 'A goods receipt was posted: lots and stock movements created; warnings confirmed are listed',
+  },
+  'goods_receipt.cancelled': {
+    entity: 'goods_receipt',
+    description: 'A draft goods receipt was cancelled, with a reason',
+  },
   'opening_stock.posted': {
     entity: 'opening_stock',
     description: 'Opening stock was posted: lots with batch, expiry and cost brought into a branch',

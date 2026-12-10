@@ -216,3 +216,24 @@ export async function findLedgerDifferences(db: Queryable): Promise<LedgerDiffer
     ORDER BY 1, 2`.execute(db);
   return rows.rows.map((row) => ({ ...row, ledger: Number(row.ledger), balance: Number(row.balance) }));
 }
+
+/**
+ * The cost per base unit of each product's latest lot at the branch that came in at a cost (a receipt or opening
+ * stock; bonus lots at no cost are left out): what a new receipt's cost is compared with. Lot ids are UUIDv7, so
+ * the greatest is the newest.
+ */
+export async function findLastLotCosts(
+  db: Queryable,
+  branchId: string,
+  productIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (productIds.length === 0) return new Map();
+  const rows = await sql<{ productId: string; unitCost: string }>`
+    SELECT DISTINCT ON (b.product_id) b.product_id AS "productId", l.unit_cost::text AS "unitCost"
+    FROM lot l
+    JOIN batch b ON b.id = l.batch_id
+    WHERE l.branch_id = ${branchId} AND b.product_id = any(${[...productIds]}::uuid[])
+      AND l.source IN ('receipt', 'opening') AND l.unit_cost > 0
+    ORDER BY b.product_id, l.id DESC`.execute(db);
+  return new Map(rows.rows.map((row) => [row.productId, row.unitCost]));
+}

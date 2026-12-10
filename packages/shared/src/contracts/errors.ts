@@ -64,6 +64,20 @@ export const ERROR_CODES = {
     status: 409,
     description: "The purchase order's status does not allow this (`details.status`): only a draft changes or is sent.",
   },
+  GOODS_RECEIPT_STATUS: {
+    status: 409,
+    description:
+      "The goods receipt's status does not allow this (`details.status`): only a draft changes or is posted.",
+  },
+  GOODS_RECEIPT_NOT_VALID: {
+    status: 422,
+    description: 'The goods receipt has errors (`details.issues`), such as an expired line; nothing was posted.',
+  },
+  GOODS_RECEIPT_WARNINGS: {
+    status: 409,
+    description:
+      'The goods receipt has warnings (`details.issues`) that were not confirmed; post again with `confirmWarnings`.',
+  },
   INSUFFICIENT_STOCK: {
     status: 409,
     description: 'The lot does not hold enough stock at that location for the movement; nothing was posted.',

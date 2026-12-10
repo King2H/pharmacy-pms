@@ -1,4 +1,5 @@
 export { inventoryRoutes } from './inventory.routes.js';
+export { findLastLotCosts } from './ledger.repository.js';
 export { findReorderCandidates, type ReorderCandidate } from './stockLevels.repository.js';
 export {
   postMovements,
