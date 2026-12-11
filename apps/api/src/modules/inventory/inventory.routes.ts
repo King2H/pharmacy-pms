@@ -52,6 +52,7 @@ import {
   stockTransfersController,
   updateStockTransferSchemas,
 } from './transfers.controller.js';
+import { stockValuationSchemas, valuationController } from './valuation.controller.js';
 
 /**
  * Branch inventory (#40 onwards). Everything belongs to the signed-in branch: the branch is never taken from the
@@ -67,7 +68,8 @@ import {
  * only by a reviewer, which the service checks). The near-expiry list and the expiry calendar (#67) are read with
  * reports.stock, reports.all, inventory.adjust or batches.block, worth at cost only with costs.view. Stock in Quarantine (#68) is read with inventory.dispose, purchasing.manage,
  * batches.block, reports.stock or reports.all; disposals are read with inventory.dispose, reports.stock or
- * reports.all and recorded with inventory.dispose. `lookups` name the documents of other modules in the batch trace.
+ * reports.all and recorded with inventory.dispose. The stock valuation at cost (#69) is read with costs.view.
+ * `lookups` name the documents of other modules in the batch trace.
  */
 export function inventoryRoutes(
   db: Queryable,
@@ -93,6 +95,7 @@ export function inventoryRoutes(
     'reports.all',
   );
   const readDisposals = authorize('inventory.dispose', 'reports.stock', 'reports.all');
+  const valuation = valuationController(db);
   const review = authorize('inventory.adjust_approve');
   const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
@@ -162,5 +165,6 @@ export function inventoryRoutes(
     .get('/quarantine-stock', guard(), readQuarantine, disposals.quarantine)
     .get('/disposals', guard(), readDisposals, validate(listDisposalsSchemas), disposals.list)
     .get('/disposals/:id', guard(), readDisposals, validate(disposalSchemas), disposals.get)
-    .post('/disposals', guard(), authorize('inventory.dispose'), validate(createDisposalSchemas), disposals.create);
+    .post('/disposals', guard(), authorize('inventory.dispose'), validate(createDisposalSchemas), disposals.create)
+    .get('/stock-valuation', guard(), authorize('costs.view'), validate(stockValuationSchemas), valuation.valuation);
 }

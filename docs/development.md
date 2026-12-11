@@ -263,6 +263,14 @@ ways, both posted at once and never changed:
 Stock in the store or the dispensary is moved to Quarantine first (a stock transfer). The near-expiry page links to
 both from its *Expired, still held* section.
 
+### Stock valuation
+
+**Stock valuation** (`costs.view`) shows what the branch's stock is worth at the cost of each lot, now or at the
+close of any past day: choose the day, then show it by product, lot, location or category, for one location or
+category if needed. A past day is rebuilt from the stock ledger, so month-end figures can be produced afterwards.
+*Export to Excel* saves the same table, with quantities and values as numbers and a total row. The choices are in
+the page's address, so a valuation can be bookmarked.
+
 ## 4. Run
 
 ```bash

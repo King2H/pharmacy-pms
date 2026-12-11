@@ -28,6 +28,7 @@ import {
   DisposalFormPage,
   DisposalPage,
   DisposalsPage,
+  StockValuationPage,
   StockAdjustmentFormPage,
   StockAdjustmentPage,
   StockAdjustmentsPage,
@@ -422,6 +423,14 @@ export const routes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: 'stock-valuation',
+        element: (
+          <Guarded path="/stock-valuation">
+            <StockValuationPage />
+          </Guarded>
+        ),
       },
       {
         path: 'disposals',
