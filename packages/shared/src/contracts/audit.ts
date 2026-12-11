@@ -8,6 +8,7 @@ export const AuditEventSchema = z
     seq,
     occurredAt: z.iso.datetime(),
     userId: z.uuid().nullable().meta({ description: 'Who did it; null for the system or before sign-in.' }),
+    userName: z.string().nullable().meta({ description: 'Their full name as it is now; null when there is no user.' }),
     branchId: z.uuid().nullable(),
     action: z.string(),
     entityType: z.string().nullable(),

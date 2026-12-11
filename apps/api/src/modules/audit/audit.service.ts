@@ -5,6 +5,7 @@ import {
   findChainHead,
   findEvents,
   findEventsAfter,
+  findUserNames,
   insertAuditEvent,
   lockChainHead,
   type StoredAuditEvent,
@@ -52,9 +53,11 @@ export async function recordAuditEvent(tx: Queryable, input: AuditEventInput): P
 export async function listAuditEvents(db: Queryable, query: AuditEventQuery): Promise<AuditEventListResponse> {
   const rows = await findEvents(db, query);
   const page = rows.slice(0, query.limit);
+  const names = await findUserNames(db, [...new Set(page.flatMap((row) => (row.userId ? [row.userId] : [])))]);
   return {
     events: page.map((row: StoredAuditEvent) => ({
       ...row,
+      userName: row.userId ? (names.get(row.userId) ?? null) : null,
       occurredAt: row.occurredAt.toISOString(),
       prevHash: row.prevHash.toString('hex'),
       hash: row.hash.toString('hex'),

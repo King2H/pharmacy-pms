@@ -165,6 +165,50 @@ export function canOpen(page: PageRule, permissions: readonly string[]): boolean
   return accepted.some((code) => permissions.includes(code));
 }
 
+type MenuLabel = Exclude<PageRule['label'], 'home'>;
+
+/**
+ * The sidebar's sections, in order, and the pages each holds (by label, in order). Home stands above them. Every
+ * page listed in the sidebar belongs to exactly one section (a test checks).
+ */
+export const SECTIONS = [
+  { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
+  { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'purchaseHistory'] },
+  {
+    id: 'inventory',
+    labels: ['openingStock', 'stockTransfers', 'stockAdjustments', 'stockCounts', 'batches', 'recalls'],
+  },
+  { id: 'finance', labels: ['payables', 'supplierPayments'] },
+  { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },
+] as const satisfies readonly { id: string; labels: readonly MenuLabel[] }[];
+
+export type SectionId = (typeof SECTIONS)[number]['id'];
+
+export interface MenuSection {
+  id: SectionId;
+  pages: PageRule[];
+}
+
+/** The sidebar for these permissions: the pages above the sections, then each section with a page to open. */
+export function menu(permissions: readonly string[]): { top: PageRule[]; sections: MenuSection[] } {
+  const pages = visiblePages(permissions);
+  const listed = new Set<string>(SECTIONS.flatMap((section) => section.labels));
+  return {
+    top: pages.filter((page) => !listed.has(page.label)),
+    sections: SECTIONS.map((section) => ({
+      id: section.id,
+      pages: section.labels.flatMap((label) => pages.filter((page) => page.label === label)),
+    })).filter((section) => section.pages.length > 0),
+  };
+}
+
+/** The section of the page at this address (a page of a section, or a page under one), if any. */
+export function sectionAt(pathname: string, sections: readonly MenuSection[]): SectionId | undefined {
+  return sections.find((section) =>
+    section.pages.some((page) => pathname === page.path || pathname.startsWith(`${page.path}/`)),
+  )?.id;
+}
+
 /** The pages to show in the sidebar, in order. */
 export function visiblePages(permissions: readonly string[]): PageRule[] {
   return PAGES.filter((page) => page.inMenu !== false && canOpen(page, permissions));

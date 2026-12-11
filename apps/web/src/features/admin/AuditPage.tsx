@@ -1,62 +1,219 @@
+import { AUDIT_ACTION_CODES, type AuditEvent } from '@pms/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { SelectField } from '../../components/SelectField.js';
+import type { AuditFilter } from './api.js';
 import { useAuditEvents, useUsers } from './queries.js';
 
-/** The audit trail, newest first, a page at a time. */
-export function AuditPage() {
+/** The area of an action, by its first part: how the action filter is grouped. */
+const AREAS: Record<string, string> = {
+  installation: 'access',
+  auth: 'access',
+  user: 'access',
+  role: 'access',
+  setting: 'access',
+  approval: 'access',
+  product_unit: 'catalogue',
+  barcode: 'catalogue',
+  price: 'catalogue',
+  markup_cap: 'catalogue',
+  stock_level: 'catalogue',
+  reference: 'catalogue',
+  generic: 'catalogue',
+  product: 'catalogue',
+  supplier: 'purchasing',
+  purchase_order: 'purchasing',
+  goods_receipt: 'purchasing',
+  stock_transfer: 'inventory',
+  stock_adjustment: 'inventory',
+  stock_count: 'inventory',
+  batch: 'inventory',
+  opening_stock: 'inventory',
+  supplier_invoice: 'finance',
+  supplier_payment: 'finance',
+  supplier_credit_note: 'finance',
+};
+const AREA_ORDER = ['access', 'catalogue', 'purchasing', 'inventory', 'finance', 'other'] as const;
+
+export const areaOf = (action: string) => AREAS[action.split('.')[0] ?? ''] ?? 'other';
+
+/** Details shown in a row; the rest wait behind "n more". */
+const SHOWN_DETAILS = 3;
+
+/** camelCase to words: `baseUnitsOut` → `base units out`. */
+const words = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+const valueText = (value: unknown) =>
+  value === null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+
+/** Where the record an event is about can be opened by this user, if it has a page. */
+export type RecordLink = (entityType: string, entityId: string) => string | null;
+
+/** The audit trail (FR-AUD-1), newest first, filtered by action, user and dates; a page at a time. */
+export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink; canListUsers: boolean }) {
   const { t } = useTranslation();
-  const events = useAuditEvents();
-  const users = useUsers();
-  const who = (id: string | null) => {
-    if (!id) return t('common.none');
-    return users.data?.find((u) => u.id === id)?.username ?? id.slice(0, 8);
-  };
+  const [filter, setFilter] = useState<AuditFilter>({});
+  const [days, setDays] = useState<{ from: string | null; to: string | null }>({ from: null, to: null });
+  const events = useAuditEvents(filter);
+  // Only those who manage users may list them (to filter by one); the events carry the names anyway.
+  const users = useUsers(canListUsers);
+  const set = (next: AuditFilter) => setFilter((current) => ({ ...current, ...next }));
+  const filtered = Object.values(filter).some((value) => value !== undefined);
   return (
     <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('admin.auditTitle')}</h1>
-      <QueryState query={events}>
-        {(data) => (
-          <>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">{t('admin.when')}</th>
-                  <th scope="col">{t('admin.who')}</th>
-                  <th scope="col">{t('admin.action')}</th>
-                  <th scope="col">{t('admin.details')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.pages.flatMap((page) =>
-                  page.events.map((event) => (
-                    <tr key={event.seq}>
-                      <td>{event.seq}</td>
-                      <td>
-                        <DateText value={event.occurredAt} dateTime />
-                      </td>
-                      <td>{who(event.userId)}</td>
-                      <td>
-                        <code>{event.action}</code>
-                      </td>
-                      <td className="wrap">
-                        {[event.entityType, event.entityId].filter(Boolean).join(' ')}
-                        {Object.keys(event.data).length > 0 && <code> {JSON.stringify(event.data)}</code>}
-                      </td>
-                    </tr>
-                  )),
-                )}
-              </tbody>
-            </table>
-            {events.hasNextPage && (
-              <button type="button" onClick={() => void events.fetchNextPage()} disabled={events.isFetchingNextPage}>
-                {t('admin.older')}
-              </button>
-            )}
-          </>
+      <h1 id="page-title">{t('audit.title')}</h1>
+      <p className="muted">{t('audit.explain')}</p>
+      <div className="filters audit-filters" role="search" aria-label={t('audit.filters')}>
+        <SelectField
+          label={t('audit.action')}
+          value={filter.action ?? ''}
+          onChange={(event) => set({ action: event.target.value || undefined })}
+        >
+          <option value="">{t('audit.allActions')}</option>
+          {AREA_ORDER.map((area) => {
+            const actions = AUDIT_ACTION_CODES.filter((action) => areaOf(action) === area);
+            return actions.length === 0 ? null : (
+              <optgroup key={area} label={t(`audit.areas.${area}`)}>
+                {actions.map((action) => (
+                  <option key={action} value={action}>
+                    {t(`audit.actions.${action}`)}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
+        </SelectField>
+        {users.data && (
+          <SelectField
+            label={t('audit.user')}
+            value={filter.userId ?? ''}
+            onChange={(event) => set({ userId: event.target.value || undefined })}
+          >
+            <option value="">{t('audit.allUsers')}</option>
+            {users.data.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.fullName} ({user.username})
+              </option>
+            ))}
+          </SelectField>
         )}
+        <div className="date-range">
+          <DateField
+            label={t('audit.from')}
+            value={days.from}
+            onChange={(day) => {
+              setDays((current) => ({ ...current, from: day }));
+              set({ from: day ? new Date(`${day}T00:00:00`).toISOString() : undefined });
+            }}
+          />
+          <DateField
+            label={t('audit.to')}
+            value={days.to}
+            onChange={(day) => {
+              setDays((current) => ({ ...current, to: day }));
+              set({ to: day ? new Date(`${day}T23:59:59.999`).toISOString() : undefined });
+            }}
+          />
+        </div>
+        {filtered && (
+          <button
+            type="button"
+            onClick={() => {
+              setFilter({});
+              setDays({ from: null, to: null });
+            }}
+          >
+            {t('audit.clear')}
+          </button>
+        )}
+      </div>
+      <QueryState query={events}>
+        {(data) => {
+          const rows = data.pages.flatMap((page) => page.events);
+          return rows.length === 0 ? (
+            <p className="muted">{t('audit.none')}</p>
+          ) : (
+            <>
+              <table className="audit-log">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('audit.when')}</th>
+                    <th scope="col">{t('audit.who')}</th>
+                    <th scope="col">{t('audit.what')}</th>
+                    <th scope="col">{t('audit.record')}</th>
+                    <th scope="col">{t('audit.details')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((event) => (
+                    <AuditRow key={event.seq} event={event} recordLink={recordLink} />
+                  ))}
+                </tbody>
+              </table>
+              {events.hasNextPage && (
+                <button type="button" onClick={() => void events.fetchNextPage()} disabled={events.isFetchingNextPage}>
+                  {t('audit.older')}
+                </button>
+              )}
+            </>
+          );
+        }}
       </QueryState>
     </section>
+  );
+}
+
+function AuditRow({ event, recordLink }: { event: AuditEvent; recordLink: RecordLink }) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  // The record's own name where the event carries one: a document number, a code or a username.
+  const nameKey = ['number', 'code', 'username'].find((key) => typeof event.data[key] === 'string');
+  const number = nameKey ? (event.data[nameKey] as string) : null;
+  const details = Object.entries(event.data).filter(([key]) => key !== nameKey);
+  const shown = expanded ? details : details.slice(0, SHOWN_DETAILS);
+  // Sign-ins and the like are about the user who did them: the "who" column says it already.
+  const aboutThemselves = event.entityType === 'user' && event.entityId === event.userId;
+  const entity = event.entityType ? t(`audit.entities.${event.entityType}`, { defaultValue: event.entityType }) : null;
+  const link = event.entityType && event.entityId ? recordLink(event.entityType, event.entityId) : null;
+  const label = number ?? entity;
+  return (
+    <tr>
+      <td className="nowrap">
+        <DateText value={event.occurredAt} dateTime />
+      </td>
+      <td className="nowrap">
+        {event.userId === null ? t('audit.system') : (event.userName ?? t('audit.unknownUser'))}
+      </td>
+      <td>{t(`audit.actions.${event.action}`, { defaultValue: event.action })}</td>
+      <td>
+        {aboutThemselves || !label ? null : link ? (
+          <Link to={link}>{number ? `${entity} ${number}` : label}</Link>
+        ) : number ? (
+          `${entity} ${number}`
+        ) : (
+          label
+        )}
+      </td>
+      <td className="wrap">
+        {shown.length > 0 && (
+          <dl className="audit-details">
+            {shown.map(([key, value]) => (
+              <div key={key}>
+                <dt>{words(key)}</dt>
+                <dd>{valueText(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {!expanded && details.length > SHOWN_DETAILS && (
+          <button type="button" className="link" onClick={() => setExpanded(true)}>
+            {t('audit.moreDetails', { count: details.length - SHOWN_DETAILS })}
+          </button>
+        )}
+      </td>
+    </tr>
   );
 }

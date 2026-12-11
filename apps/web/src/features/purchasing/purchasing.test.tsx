@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ProductUnit, PurchaseOrder, ReorderSuggestion } from '@pms/shared';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { menuLink } from '../../tests/menu.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -107,7 +108,7 @@ describe('Purchase orders', () => {
     );
     const { router } = renderApp('/');
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('link', { name: 'Purchase orders' }));
+    await user.click(await menuLink(user, 'Purchasing', 'Purchase orders'));
     expect(router.state.location.pathname).toBe('/purchase-orders');
     const row = (await screen.findByRole('link', { name: order.number })).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('Ethio Pharma Import');

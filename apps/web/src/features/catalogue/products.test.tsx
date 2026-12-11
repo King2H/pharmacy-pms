@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Generic, Product, ReferenceEntry } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { menuLink } from '../../tests/menu.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -67,9 +68,7 @@ describe('Product list', () => {
     api([], on('GET', '/products', ok({ products: [amoxil], total: 1, exactMatch: null })));
     renderApp('/');
     const user = userEvent.setup();
-    await user.click(
-      within(await screen.findByRole('navigation', { name: 'Main menu' })).getByRole('link', { name: 'Products' }),
-    );
+    await user.click(await menuLink(user, 'Catalogue', 'Products'));
     const row = (await screen.findByRole('link', { name: 'Amoxil' })).closest('tr') as HTMLElement;
     expect(
       within(row)

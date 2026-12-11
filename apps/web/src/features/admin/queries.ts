@@ -1,6 +1,6 @@
 import type { UpdateRoleRequest } from '@pms/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adminApi } from './api.js';
+import { adminApi, type AuditFilter } from './api.js';
 
 export const adminKeys = {
   all: ['admin'] as const,
@@ -8,11 +8,11 @@ export const adminKeys = {
   roles: () => [...adminKeys.all, 'roles'] as const,
   permissions: () => [...adminKeys.all, 'permissions'] as const,
   settings: () => [...adminKeys.all, 'settings'] as const,
-  audit: () => [...adminKeys.all, 'audit'] as const,
+  audit: (filter: AuditFilter = {}) => [...adminKeys.all, 'audit', filter] as const,
 };
 
-export const useUsers = () =>
-  useQuery({ queryKey: adminKeys.users(), queryFn: ({ signal }) => adminApi.users(signal) });
+export const useUsers = (enabled = true) =>
+  useQuery({ queryKey: adminKeys.users(), queryFn: ({ signal }) => adminApi.users(signal), enabled });
 export const useRoles = () =>
   useQuery({ queryKey: adminKeys.roles(), queryFn: ({ signal }) => adminApi.roles(signal) });
 export function useUpdateRole(id: string) {
@@ -27,10 +27,10 @@ export function useUpdateRole(id: string) {
 export const useSettings = () =>
   useQuery({ queryKey: adminKeys.settings(), queryFn: ({ signal }) => adminApi.settings(signal) });
 
-export const useAuditEvents = () =>
+export const useAuditEvents = (filter: AuditFilter) =>
   useInfiniteQuery({
-    queryKey: adminKeys.audit(),
-    queryFn: ({ pageParam, signal }) => adminApi.auditEvents(pageParam, signal),
+    queryKey: adminKeys.audit(filter),
+    queryFn: ({ pageParam, signal }) => adminApi.auditEvents(filter, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextBefore ?? undefined,
   });

@@ -92,6 +92,13 @@ export async function findEvents(db: Queryable, filter: AuditEventQuery): Promis
   return (await query.execute()) as StoredAuditEvent[];
 }
 
+/** The full names of these users (the audit log shows who, not an id). */
+export async function findUserNames(db: Queryable, userIds: readonly string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db.selectFrom('app_user').select(['id', 'full_name']).where('id', 'in', userIds).execute();
+  return new Map(rows.map((row) => [row.id, row.full_name]));
+}
+
 export async function findChainHead(db: Queryable): Promise<{ seq: string | null; hash: Buffer }> {
   return db.selectFrom('audit_head').select(['seq', 'hash']).executeTakeFirstOrThrow();
 }

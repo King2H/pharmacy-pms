@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
 import { installPharmacy, runInApi } from '../support/server.js';
@@ -25,7 +25,10 @@ test('first installation: administrator creates a user, who sees only permitted 
   await page.reload();
   await expect(page.getByRole('heading', { name: en.home.title })).toBeVisible();
 
+  // The menu is grouped into collapsible sections; only those with a page the role allows are shown.
   const nav = page.getByRole('navigation', { name: en.nav.main });
+  await expect(nav.getByRole('button')).toHaveText(sections([en.nav.sections.catalogue, en.nav.sections.admin]));
+  await openAllSections(nav);
   await expect(nav.getByRole('link')).toHaveText([
     en.nav.home,
     en.nav.products,
@@ -65,6 +68,10 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
   // An auditor reads purchase history (costs.view) and payables (reports.all), and nothing they could change.
+  await expect(userNav.getByRole('button')).toHaveText(
+    sections([am.nav.sections.catalogue, am.nav.sections.purchasing, am.nav.sections.finance, am.nav.sections.admin]),
+  );
+  await openAllSections(userNav);
   await expect(userNav.getByRole('link')).toHaveText([
     am.nav.home,
     am.nav.products,
@@ -78,15 +85,26 @@ test('first installation: administrator creates a user, who sees only permitted 
   await page.goto('/users');
   await expect(page.getByRole('alert')).toHaveText(am.common.notAllowed);
 
-  // The audit log, which the role allows, shows the whole story.
+  // The audit log, which the role allows, shows the whole story in the user's language.
   await page.goto('/audit');
   const log = page.getByRole('table');
-  for (const action of ['installation.set_up', 'user.created', 'auth.password_changed']) {
-    await expect(log.getByText(action, { exact: true }).first()).toBeVisible();
+  for (const action of ['installation.set_up', 'user.created', 'auth.password_changed'] as const) {
+    await expect(log.getByRole('cell', { name: am.audit.actions[action], exact: true }).first()).toBeVisible();
   }
 
   expect(runInApi(['node', 'api/dist/audit-verify.mjs'])).toMatch(/Audit chain intact/);
 });
+
+/** Section toggles read as their name followed by an open or closed chevron. */
+function sections(names: string[]) {
+  return names.map((name) => new RegExp(`^${name}\\s*[▸▾]$`));
+}
+
+/** Opens every collapsed menu section, so that all the links the role allows are visible. */
+async function openAllSections(nav: Locator) {
+  const closed = nav.locator('button[aria-expanded="false"]');
+  while ((await closed.count()) > 0) await closed.first().click();
+}
 
 async function signIn(page: Page, username: string, password: string) {
   await page.locator('input[autocomplete="username"]').fill(username);
