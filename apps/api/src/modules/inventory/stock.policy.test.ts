@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSellable, mayLeave, mayMoveTo, stockRestriction } from './stock.policy.js';
+import { isSellable, isUsable, mayLeave, mayMoveTo, stockRestriction, usableQuantity } from './stock.policy.js';
 
 const today = '2026-12-10';
 const lot = (overrides: Partial<{ expiryDate: string; batchStatus: 'ok' | 'blocked' | 'recalled' }> = {}) => ({
@@ -38,5 +38,30 @@ describe('the stock exit rule', () => {
     expect(isSellable(at('sellable'), today)).toBe(true);
     expect(isSellable(at('store'), today)).toBe(false);
     expect(isSellable(at('sellable', lot({ batchStatus: 'blocked' })), today)).toBe(false);
+  });
+
+  it('counts as usable what the branch holds on the counter or in the store, held back by nothing', () => {
+    expect(isUsable(at('store'), today)).toBe(true);
+    expect(isUsable(at('quarantine'), today)).toBe(false);
+    const position = (quantity: number, kind: 'sellable' | 'store' | 'quarantine', state = lot()) => ({
+      ...at(kind, state),
+      lotId: 'l',
+      locationId: kind,
+      receivedAt: '2026-01-01T00:00:00Z',
+      quantity,
+      unitCost: '1.0000',
+    });
+    expect(
+      usableQuantity(
+        [
+          position(10, 'sellable'),
+          position(5, 'store'),
+          position(100, 'quarantine'),
+          position(50, 'sellable', lot({ expiryDate: '2026-12-09' })),
+          position(30, 'store', lot({ batchStatus: 'blocked' })),
+        ],
+        today,
+      ),
+    ).toBe(15);
   });
 });

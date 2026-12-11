@@ -2,10 +2,11 @@ import { z } from 'zod';
 
 /**
  * Alerts (#67, Phase 1 §7.3): what a branch should act on, raised by background jobs. An alert is never removed;
- * someone acknowledges it once they have seen to it. Expiry raises two kinds; low stock, backups and licences follow.
+ * someone acknowledges it once they have seen to it. Expiry raises two kinds and the low-stock check one
+ * (#83); backups and licences follow.
  */
 
-export const ALERT_KINDS = ['expired_quarantined', 'near_expiry'] as const;
+export const ALERT_KINDS = ['expired_quarantined', 'near_expiry', 'low_stock'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export const ALERT_SEVERITIES = ['info', 'warning', 'critical'] as const;
 export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
@@ -23,6 +24,11 @@ export const AlertDataSchema = z.discriminatedUnion('kind', [
     days: z.number().int().meta({ description: 'The near-expiry threshold the lots came within.' }),
     lots: z.number().int(),
     quantity: z.number().int(),
+  }),
+  z.object({
+    kind: z.literal('low_stock'),
+    products: z.number().int().meta({ description: 'Products at or below their reorder level.' }),
+    newlyLow: z.number().int().meta({ description: 'Of those, how many fell there since the last check.' }),
   }),
 ]);
 export type AlertData = z.output<typeof AlertDataSchema>;

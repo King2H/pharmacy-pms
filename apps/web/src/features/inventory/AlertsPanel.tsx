@@ -6,7 +6,7 @@ import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { useAcknowledgeAlert, useAlerts } from './queries.js';
 
-function AlertText({ alert }: { alert: Alert }) {
+function AlertText({ alert, canOrder }: { alert: Alert; canOrder: boolean }) {
   const { t } = useTranslation();
   const { data } = alert;
   if (data.kind === 'expired_quarantined') {
@@ -14,6 +14,14 @@ function AlertText({ alert }: { alert: Alert }) {
       <>
         {t('alerts.expiredQuarantined', { count: data.lots, quantity: data.quantity, number: data.number })}{' '}
         <Link to="/expiry#expired">{t('alerts.reviewExpired')}</Link>
+      </>
+    );
+  }
+  if (data.kind === 'low_stock') {
+    return (
+      <>
+        {t('alerts.lowStock', { count: data.newlyLow, total: data.products })}{' '}
+        {canOrder && <Link to="/purchase-orders/new">{t('alerts.reorder')}</Link>}
       </>
     );
   }
@@ -25,13 +33,15 @@ function AlertText({ alert }: { alert: Alert }) {
   );
 }
 
-/** The branch's open alerts (#67), for the home page; those who act on stock acknowledge them. */
+/** The branch's open alerts (#67, #83), for the home page; those who act on stock acknowledge them. */
 export function AlertsPanel() {
   const { t } = useTranslation();
   const { permissions } = useSignedIn();
   const alerts = useAlerts({ status: 'open' });
   const acknowledge = useAcknowledgeAlert();
-  const canAct = permissions.includes('inventory.adjust') || permissions.includes('batches.block');
+  const canAct = (['inventory.adjust', 'batches.block', 'purchasing.manage'] as const).some((p) =>
+    permissions.includes(p),
+  );
   if (!alerts.data || alerts.data.alerts.length === 0) return null;
   return (
     <section aria-labelledby="alerts-title" className="alerts-panel">
@@ -44,7 +54,7 @@ export function AlertsPanel() {
               <DateText value={alert.businessDate} />
             </span>
             <span className="alert-text">
-              <AlertText alert={alert} />
+              <AlertText alert={alert} canOrder={permissions.includes('purchasing.manage')} />
             </span>
             {canAct && (
               <button type="button" disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(alert.id)}>

@@ -1,18 +1,7 @@
-import type { LocationKind, StockLot } from '@pms/shared';
-import { isSellable, stockRestriction, type StockRestriction } from './stock.policy.js';
+import { isSellable, stockRestriction, type StockPosition, type StockRestriction } from './stock.policy.js';
 
-/** A lot's stock at one location, as the ledger holds it: a candidate for allocation. */
-export interface CandidateLot {
-  lotId: string;
-  locationId: string;
-  location: { kind: LocationKind };
-  expiryDate: string;
-  batchStatus: StockLot['batchStatus'];
-  /** When the lot came in: among lots expiring the same day, the oldest goes first. */
-  receivedAt: string;
-  quantity: number;
-  unitCost: string;
-}
+/** A lot's stock at one location: a candidate for allocation. */
+export type CandidateLot = StockPosition;
 
 /** Base units taken from one lot at one location, at that lot's cost. */
 export interface Allocation {

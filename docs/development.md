@@ -132,7 +132,7 @@ npm run ledger:check
 
 **Purchase orders → New order** (`purchasing.manage`) orders from one supplier for the signed-in branch, in purchase
 units (a box, a carton). **Add what needs reordering** fills lines for products at or below their reorder level:
-usable stock (not quarantined, not expired) plus what open orders still bring. It orders the reorder quantity, or
+usable stock (not in Quarantine, expired, blocked or recalled) plus what open orders still bring. It orders the reorder quantity, or
 enough to reach twice the level if none is set, rounded up to the product's largest purchasable unit. Expected costs are optional.
 A draft can be changed; **Mark as sent** records that it went to the supplier and fixes the lines.
 A sent order can be cancelled with a reason; a partly received one can be closed when the rest will not come.
@@ -262,6 +262,15 @@ ways, both posted at once and never changed:
 
 Stock in the store or the dispensary is moved to Quarantine first (a stock transfer). The near-expiry page links to
 both from its *Expired, still held* section.
+
+### Low stock
+
+Once a day (with the expiry run) the system checks each branch for products whose usable stock is at or below
+their reorder level (set on the product's *Stock levels*). Usable stock is what the branch holds anywhere but
+Quarantine, not expired, blocked or recalled, the same figure **Add what needs reordering** uses. When products have
+fallen to their level since the last check, the home page shows a low-stock alert with **Order what is low**, which
+opens a new purchase order. Products that stay low do not alert again every day; they alert again after they have
+been restocked and fall again. Buyers, and those who act on stock, can acknowledge it.
 
 ### Stock valuation
 
