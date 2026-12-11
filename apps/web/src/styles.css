@@ -518,6 +518,17 @@ tr.warning td:first-child {
   margin-top: 3rem;
 }
 
+/* A fact the reader must act on, such as money the supplier still owes. */
+.notice {
+  border-left: 3px solid var(--danger);
+  padding: 0.4rem 0.75rem;
+}
+
+/* Witnesses sign by hand on the printed disposal record: leave room for it. */
+table.signatures td {
+  height: 2.5rem;
+}
+
 .pick-list {
   list-style: none;
   padding: 0;

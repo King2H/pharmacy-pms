@@ -142,6 +142,13 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   `expiry.policy.ts`, expired stock still held, or one month) and `GET /expiry/calendar`; worth at cost only with
   `costs.view`. Alerts (`modules/alerts`, `raiseAlert` inside the caller's transaction; one per kind, branch and
   business date) are never removed, only acknowledged once (trigger); the home page lists the open ones.
+- Disposals and supplier returns (#68): held-back stock leaves only from Quarantine (`quarantine.policy.ts`), by a
+  disposal (`modules/inventory`, `DSP`, `inventory.dispose`: method, 2–6 witnesses, authority reference) or a return
+  to the supplier (`modules/purchasing`, `SUR`, `purchasing.manage`), both at lot cost, numbered, never changed
+  (triggers). A lot goes back only to the supplier of the receipt that brought it in. The return raises its credit
+  note through payables' `creditSupplierReturn` in the same transaction (cost plus the invoice's share of VAT, capped
+  at what is unpaid); `credit_due` keeps what was owed, so the rest shows as still owed. `GET /quarantine-stock`
+  lists what can leave; purchasing plugs `supplierReturnRefs` (`SUR`) into the document lookup.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the

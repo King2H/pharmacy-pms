@@ -22,7 +22,7 @@ import { catalogueRoutes, referenceRoutes } from './modules/catalogue/index.js';
 import { organizationRoutes } from './modules/organization/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
 import { payablesRoutes } from './modules/payables/index.js';
-import { goodsReceiptRefs, purchasingRoutes } from './modules/purchasing/index.js';
+import { goodsReceiptRefs, purchasingRoutes, supplierReturnRefs } from './modules/purchasing/index.js';
 import { suppliersRoutes } from './modules/suppliers/index.js';
 import { systemRoutes } from './modules/system/index.js';
 import { usersRoutes } from './modules/users/index.js';
@@ -97,7 +97,7 @@ export function createApp({
   api.use(catalogueRoutes(db, guard));
   api.use(pricingRoutes(db, guard));
   // Inventory's batch trace names receipts through purchasing, which depends on inventory, not the reverse.
-  api.use(inventoryRoutes(db, guard, { limiter, lookups: { GRN: goodsReceiptRefs } }));
+  api.use(inventoryRoutes(db, guard, { limiter, lookups: { GRN: goodsReceiptRefs, SUR: supplierReturnRefs } }));
   api.use(suppliersRoutes(db, guard));
   api.use(purchasingRoutes(db, guard));
   api.use(payablesRoutes(db, guard));

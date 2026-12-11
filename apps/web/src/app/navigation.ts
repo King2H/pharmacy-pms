@@ -27,6 +27,8 @@ export interface PageRule {
     | 'purchaseOrders'
     | 'goodsReceipts'
     | 'purchaseHistory'
+    | 'supplierReturns'
+    | 'disposals'
     | 'payables'
     | 'supplierPayments'
     | 'users'
@@ -41,6 +43,10 @@ export interface PageRule {
 
 /** Expiry reports: whoever acts on stock or reads its reports. */
 const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'batches.block'] as const;
+/** Disposal documents: who disposes of stock, and who reads stock reports. */
+const DISPOSAL_READERS = ['inventory.dispose', 'reports.stock', 'reports.all'] as const;
+/** Returns to suppliers: buyers, finance (they raise credit notes), and who reads stock reports. */
+const RETURN_READERS = ['purchasing.manage', 'finance.manage', 'reports.stock', 'reports.all'] as const;
 
 export const PAGES: readonly PageRule[] = [
   { path: '/', label: 'home' },
@@ -87,6 +93,9 @@ export const PAGES: readonly PageRule[] = [
     label: 'purchaseHistory',
     permission: ['purchasing.manage', 'finance.manage', 'costs.view'],
   },
+  { path: '/supplier-returns', label: 'supplierReturns', permission: RETURN_READERS },
+  { path: '/supplier-returns/new', label: 'supplierReturns', permission: 'purchasing.manage', inMenu: false },
+  { path: '/supplier-returns/:id', label: 'supplierReturns', permission: RETURN_READERS, inMenu: false },
   { path: '/payables', label: 'payables', permission: ['finance.manage', 'reports.all'] },
   {
     path: '/payables/suppliers/:id',
@@ -160,6 +169,9 @@ export const PAGES: readonly PageRule[] = [
   },
   { path: '/expiry', label: 'nearExpiry', permission: EXPIRY_READERS },
   { path: '/expiry/calendar', label: 'expiryCalendar', permission: EXPIRY_READERS },
+  { path: '/disposals', label: 'disposals', permission: DISPOSAL_READERS },
+  { path: '/disposals/new', label: 'disposals', permission: 'inventory.dispose', inMenu: false },
+  { path: '/disposals/:id', label: 'disposals', permission: DISPOSAL_READERS, inMenu: false },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
@@ -180,7 +192,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  */
 export const SECTIONS = [
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
-  { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'purchaseHistory'] },
+  { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {
     id: 'inventory',
     labels: [
@@ -192,6 +204,7 @@ export const SECTIONS = [
       'recalls',
       'nearExpiry',
       'expiryCalendar',
+      'disposals',
     ],
   },
   { id: 'finance', labels: ['payables', 'supplierPayments'] },

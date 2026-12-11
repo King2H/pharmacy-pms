@@ -12,3 +12,10 @@ export {
 } from './ledger.service.js';
 export { type DocumentRefLookup, type DocumentRefLookups } from './documentRefs.js';
 export { lotRestriction, mayLeave, stockRestriction, type StockExit, type StockRestriction } from './stock.policy.js';
+export {
+  checkQuarantineLines,
+  quarantineStock,
+  quarantineValue,
+  takeFromQuarantine,
+  type CheckedQuarantineLine,
+} from './quarantine.service.js';

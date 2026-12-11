@@ -11,6 +11,7 @@ import {
   type InvoiceToSettle,
   openBalance,
   planPayment,
+  returnCredit,
 } from './payables.policy.js';
 
 const invoice = (overrides: Partial<InvoiceToSettle> = {}): InvoiceToSettle => ({
@@ -125,6 +126,21 @@ describe('payables policy', () => {
     expect(() => assertCanVoid('SUPPLIER_PAYMENT_STATUS', 'posted')).not.toThrow();
     expect(() => assertCanVoid('SUPPLIER_CREDIT_NOTE_STATUS', 'voided')).toThrow(
       expect.objectContaining({ code: 'SUPPLIER_CREDIT_NOTE_STATUS' }),
+    );
+  });
+
+  it('credits a return at cost plus the invoice’s VAT share, up to what is open', () => {
+    const vat15 = { subtotal: '22500.00', taxAmount: '3375.00' };
+    const full = returnCredit(Money.of('1000.0049'), vat15, Money.of('25875.00'));
+    expect([full.due, full.amount, full.taxAmount].map((m) => m.toFixed(2))).toEqual(['1150.00', '1150.00', '150.00']);
+    const part = returnCredit(Money.of('1000'), vat15, Money.of('575.00'));
+    expect([part.due, part.amount, part.taxAmount].map((m) => m.toFixed(2))).toEqual(['1150.00', '575.00', '75.00']);
+    const paid = returnCredit(Money.of('1000'), vat15, Money.zero);
+    expect([paid.due, paid.amount, paid.taxAmount].map((m) => m.toFixed(2))).toEqual(['1150.00', '0.00', '0.00']);
+    const noVat = returnCredit(Money.of('80.50'), { subtotal: '500.00', taxAmount: '0.00' }, Money.of('500'));
+    expect([noVat.due, noVat.taxAmount].map((m) => m.toFixed(2))).toEqual(['80.50', '0.00']);
+    expect(returnCredit(Money.of('5'), { subtotal: '0.00', taxAmount: '0.00' }, Money.of('1')).due.toFixed(2)).toBe(
+      '5.00',
     );
   });
 });

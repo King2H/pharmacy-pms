@@ -25,6 +25,9 @@ import {
   RecallsPage,
   ExpiryCalendarPage,
   ExpiryPage,
+  DisposalFormPage,
+  DisposalPage,
+  DisposalsPage,
   StockAdjustmentFormPage,
   StockAdjustmentPage,
   StockAdjustmentsPage,
@@ -45,6 +48,9 @@ import {
 } from '../features/payables/index.js';
 import {
   GoodsReceiptFormPage,
+  SupplierReturnFormPage,
+  SupplierReturnPage,
+  SupplierReturnsPage,
   GoodsReceiptPage,
   GoodsReceiptsPage,
   PurchaseOrderFormPage,
@@ -412,6 +418,64 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/batches/:id">
                 <BatchPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'disposals',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/disposals">
+                <DisposalsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/disposals/new">
+                <DisposalFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/disposals/:id">
+                <DisposalPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'supplier-returns',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/supplier-returns">
+                <SupplierReturnsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/supplier-returns/new">
+                <SupplierReturnFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/supplier-returns/:id">
+                <SupplierReturnPage />
               </Guarded>
             ),
           },
