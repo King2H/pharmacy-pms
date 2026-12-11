@@ -1,4 +1,11 @@
-import type { CreateUserRequest, Qualification, TemporaryPasswordResponse, UpdateUserRequest, User } from '@pms/shared';
+import type {
+  CreateUserRequest,
+  Qualification,
+  TemporaryPasswordResponse,
+  UpdateUserRequest,
+  User,
+  UserQuery,
+} from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
 import { generateTemporaryPassword, hashSecret } from '../../lib/password.js';
@@ -98,8 +105,8 @@ async function checkReferences(tx: Queryable, input: { roleIds?: string[]; branc
   if (input.branchIds) checkAllFound('branchIds', input.branchIds, await findActiveBranchIds(tx, input.branchIds));
 }
 
-export async function listUsers(db: Queryable): Promise<User[]> {
-  return (await findUsers(db)).map(toUser);
+export async function listUsers(db: Queryable, query: UserQuery = {}): Promise<User[]> {
+  return (await findUsers(db, query.search)).map(toUser);
 }
 
 /**

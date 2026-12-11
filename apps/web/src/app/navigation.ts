@@ -194,6 +194,8 @@ export const PAGES: readonly PageRule[] = [
   { path: '/disposals/:id', label: 'disposals', permission: DISPOSAL_READERS, inMenu: false },
   { path: '/stock-valuation', label: 'stockValuation', permission: 'costs.view' },
   { path: '/users', label: 'users', permission: 'users.manage' },
+  { path: '/users/new', label: 'users', permission: 'users.manage', inMenu: false },
+  { path: '/users/:id', label: 'users', permission: 'users.manage', inMenu: false },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
   { path: '/audit', label: 'audit', permission: 'audit.view' },

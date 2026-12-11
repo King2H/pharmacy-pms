@@ -194,6 +194,11 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   #93; Rx and controlled lines (`PRESCRIPTION_REQUIRED`) until M5. A deferred trigger checks at commit that lines,
   lots and payments add up; nothing is ever changed. The `idempotencyKey` is locked for the transaction: the same
   request again returns the sale (200), another request with that key is `IDEMPOTENCY_KEY_REUSED`.
+- Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
+  name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
+  and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch
+  list until branch management. The E2E journeys add their users through these screens (`addUser` in
+  `e2e/support/ui.ts`).
 - The counter (#88, `features/sales`, `/counter`, `pos.sell`): `GET /counter/products/:id` gives a product's
   priced sellable units and what may be sold now (`saleAvailability`: the same `sellableLots` rule FEFO allocates
   from, so the screen never promises stock a sale would refuse); `GET /counter/settings` the cash rounding. The cart

@@ -17335,7 +17335,18 @@
         "tags": [
           "Users"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the username or full name.",
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
         "x-permission": "users.manage",
         "security": [
           {

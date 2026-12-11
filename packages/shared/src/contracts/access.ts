@@ -84,6 +84,16 @@ export const UserSchema = z
   })
   .meta({ id: 'User' });
 
+/** `GET /users`: everyone, or those matching a search. */
+export const UserQuerySchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .meta({ description: 'Words, each found in part of the username or full name.' }),
+});
+
 export const UserListResponseSchema = z.array(UserSchema).meta({ id: 'UserList' });
 
 const uuidList = z.array(z.uuid()).refine((ids) => new Set(ids).size === ids.length, 'List each one once');
@@ -150,6 +160,7 @@ export type Role = z.infer<typeof RoleSchema>;
 export type CreateRoleRequest = z.output<typeof CreateRoleRequestSchema>;
 export type UpdateRoleRequest = z.output<typeof UpdateRoleRequestSchema>;
 export type User = z.infer<typeof UserSchema>;
+export type UserQuery = z.output<typeof UserQuerySchema>;
 export type CreateUserRequest = z.output<typeof CreateUserRequestSchema>;
 export type UpdateUserRequest = z.output<typeof UpdateUserRequestSchema>;
 export type TemporaryPasswordResponse = z.infer<typeof TemporaryPasswordResponseSchema>;

@@ -859,3 +859,10 @@ td.number {
 .alert-item.info {
   border-left-color: var(--focus);
 }
+
+/* A one-time password, read aloud or copied by hand: large and unambiguous. */
+.one-time-password {
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
