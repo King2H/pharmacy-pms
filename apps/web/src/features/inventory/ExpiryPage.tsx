@@ -2,6 +2,7 @@ import { formatExpiry, Money, type ExpiryLine, type ExpiryTotal } from '@pms/sha
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
+import { useSignedIn } from '../auth/index.js';
 import { monthName } from './expiryText.js';
 import { useExpiryReport } from './queries.js';
 
@@ -21,6 +22,9 @@ export function ExpiryPage() {
   const language = i18n.language === 'am' ? 'am' : 'en';
   const [params] = useSearchParams();
   const month = params.get('month') ?? undefined;
+  const { permissions } = useSignedIn();
+  const canReturn = permissions.includes('purchasing.manage');
+  const canDispose = permissions.includes('inventory.dispose');
   const report = useExpiryReport(month ? { month } : {});
   const money = (value: string | null) => (value === null ? '—' : Money.of(value).format(language));
   const location = (line: ExpiryLine) => (language === 'am' ? line.location.nameAm : line.location.nameEn);
@@ -128,6 +132,20 @@ export function ExpiryPage() {
                 <section aria-labelledby="expired" className="expiry-expired">
                   <h2 id="expired">{t('expiry.expiredTitle')}</h2>
                   <p className="muted">{t('expiry.expiredExplain')}</p>
+                  {data.expired.length > 0 && (canReturn || canDispose) && (
+                    <p className="no-print">
+                      {canReturn && (
+                        <Link className="button" to="/supplier-returns/new">
+                          {t('expiry.returnToSupplier')}
+                        </Link>
+                      )}{' '}
+                      {canDispose && (
+                        <Link className="button" to="/disposals/new">
+                          {t('expiry.dispose')}
+                        </Link>
+                      )}
+                    </p>
+                  )}
                   {data.expired.length === 0 ? (
                     <p className="muted">{t('expiry.noneExpired')}</p>
                   ) : (

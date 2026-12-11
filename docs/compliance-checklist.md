@@ -26,7 +26,7 @@ Each answer below either confirms a default or becomes dated configuration.
 | R2 | Current outlet categories and which product classes each may sell. What qualification each must have to dispense (pharmacist, druggist)? | | Outlet-type setting; product-class rules |
 | R3 | Prescription-only medicines: how many days is a prescription valid? Which fields are required? How long must prescriptions be kept, and on paper or as images? | | `prescription validity days`; required fields; retention |
 | R4 | Controlled medicines: the special prescription form (serial numbers?), the register's columns, how often reports go and to whom, refill rules, who may dispense | | Controlled register report; M5 |
-| R5 | Expired and damaged medicines: the disposal procedure, the form, the witnesses and who must be present | | Disposal document |
+| R5 | Expired and damaged medicines: the disposal procedure, the form, the witnesses and who must be present | | Disposal document (#68): method, date, 2–6 witnesses with their role, authority reference; printed for signatures. Confirm the minimum of two witnesses and the methods allowed |
 | R6 | Recalls: how EFDA announces them, and what the pharmacy must report back | | Recall block and trace report |
 | R9 | Retention periods for prescriptions, controlled registers and dispensing records | | Archiving setting |
 | R10 | Patient data: what may be collected, consent, and who may see it (Personal Data Protection Proclamation, 2024) | | Patient fields; permissions |

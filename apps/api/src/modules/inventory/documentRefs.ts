@@ -14,7 +14,7 @@ export type DocumentRefLookup = (
 
 export type DocumentRefLookups = Readonly<Partial<Record<string, DocumentRefLookup>>>;
 
-const own = (docType: 'OPN' | 'TRF' | 'RCL' | 'ADJ' | 'CNT' | 'EXQ'): DocumentRefLookup => {
+const own = (docType: 'OPN' | 'TRF' | 'RCL' | 'ADJ' | 'CNT' | 'EXQ' | 'DSP'): DocumentRefLookup => {
   return async (db, ids) => {
     const numbers = await findInventoryDocumentNumbers(db, docType, ids);
     return new Map([...numbers].map(([id, number]) => [id, { number, party: null }]));
@@ -28,6 +28,7 @@ const OWN: DocumentRefLookups = {
   ADJ: own('ADJ'),
   CNT: own('CNT'),
   EXQ: own('EXQ'),
+  DSP: own('DSP'),
 };
 
 /** References for these documents; one whose type nobody looks up keeps its type and id, without a number. */

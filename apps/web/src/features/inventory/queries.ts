@@ -1,5 +1,7 @@
 import type {
   AlertQuery,
+  CreateDisposalBody,
+  DisposalQuery,
   ExpiryReportQuery,
   BatchQuery,
   BatchStatusChangeBody,
@@ -20,7 +22,16 @@ import type {
   StockTransferQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adjustmentsApi, alertsApi, batchesApi, countsApi, expiryApi, inventoryApi, transfersApi } from './api.js';
+import {
+  adjustmentsApi,
+  alertsApi,
+  batchesApi,
+  countsApi,
+  disposalsApi,
+  expiryApi,
+  inventoryApi,
+  transfersApi,
+} from './api.js';
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
@@ -194,6 +205,40 @@ export function useCreateStockAdjustment() {
     mutationFn: (body: CreateStockAdjustmentBody) => adjustmentsApi.create(body),
     onSuccess: async (adjustment) => {
       client.setQueryData(adjustmentKeys.one(adjustment.id), adjustment);
+      await client.invalidateQueries({ queryKey: inventoryKeys.all });
+    },
+  });
+}
+
+/** What waits in Quarantine: what disposals and returns to suppliers take from. */
+export const quarantineKeys = { all: [...inventoryKeys.all, 'quarantine'] as const };
+
+export const useQuarantineStock = () =>
+  useQuery({ queryKey: quarantineKeys.all, queryFn: ({ signal }) => disposalsApi.quarantine(signal) });
+
+export const disposalKeys = {
+  all: [...inventoryKeys.all, 'disposals'] as const,
+  list: (query: Partial<DisposalQuery>) => [...disposalKeys.all, 'list', query] as const,
+  one: (id: string) => [...disposalKeys.all, 'one', id] as const,
+};
+
+export const useDisposals = (query: Partial<DisposalQuery>) =>
+  useQuery({
+    queryKey: disposalKeys.list(query),
+    queryFn: ({ signal }) => disposalsApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useDisposal = (id: string) =>
+  useQuery({ queryKey: disposalKeys.one(id), queryFn: ({ signal }) => disposalsApi.one(id, signal) });
+
+/** A disposal is posted at once and takes stock out: every stock view is refetched. */
+export function useCreateDisposal() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateDisposalBody) => disposalsApi.create(body),
+    onSuccess: async (disposal) => {
+      client.setQueryData(disposalKeys.one(disposal.id), disposal);
       await client.invalidateQueries({ queryKey: inventoryKeys.all });
     },
   });

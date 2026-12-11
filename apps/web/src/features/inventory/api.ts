@@ -1,4 +1,9 @@
 import type {
+  CreateDisposalBody,
+  Disposal,
+  DisposalListResponse,
+  DisposalQuery,
+  QuarantineStockResponse,
   Alert,
   AlertListResponse,
   AlertQuery,
@@ -72,6 +77,14 @@ export const batchesApi = {
     api.get<RecallListResponse>('/recalls', { query, signal }),
   recall: (id: string, signal?: AbortSignal) => api.get<Recall>(`/recalls/${id}`, { signal }),
   createRecall: (body: CreateRecallBody) => api.post<Recall>('/recalls', body),
+};
+
+export const disposalsApi = {
+  quarantine: (signal?: AbortSignal) => api.get<QuarantineStockResponse>('/quarantine-stock', { signal }),
+  list: (query: Partial<DisposalQuery>, signal?: AbortSignal) =>
+    api.get<DisposalListResponse>('/disposals', { query, signal }),
+  one: (id: string, signal?: AbortSignal) => api.get<Disposal>(`/disposals/${id}`, { signal }),
+  create: (body: CreateDisposalBody) => api.post<Disposal>('/disposals', body),
 };
 
 export const adjustmentsApi = {

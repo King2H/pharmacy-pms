@@ -84,6 +84,20 @@ once at different costs.
   transaction began before a lot was counted but committed after is treated as before it. Counting a lot while it is
   being sold is rare and gives at most a variance of that sale, which the reviewer sees.
 
+### Implementation notes (#68)
+
+- Held-back stock leaves the pharmacy from Quarantine only: a disposal (`DSP`, `disposal` movements) or a return to
+  the supplier (`SUR`, `supplier_return` movements), both at the lot's cost, numbered and never changed once posted
+  (triggers). Stock still in the store or the dispensary is moved to Quarantine first, so every write-off passes the
+  same place and the same review.
+- A disposal names its method, the day it was done (not after the business date), two to six witnesses and the
+  authority's reference; the printed record carries their signatures.
+- A lot goes back only to the supplier whose goods receipt brought it in. Opening or found stock has no receipt and
+  may go back to any supplier: its credit is settled outside the system and the return shows it as still owed.
+- The credit note is raised by payables (`creditSupplierReturn`) in the same transaction: goods at cost plus their
+  share of the receipt invoice's VAT, capped at what is still unpaid on that invoice. What the cap leaves out is shown
+  on the return as still owed by the supplier.
+
 ## Consequences
 
 **Positive**

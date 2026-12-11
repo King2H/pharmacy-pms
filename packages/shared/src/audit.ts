@@ -135,6 +135,11 @@ export const AUDIT_ACTIONS = {
     description: "The daily expiry run moved the branch's expired stock to Quarantine",
   },
   'alert.acknowledged': { entity: 'alert', description: 'An alert was acknowledged' },
+  'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },
+  'supplier_return.posted': {
+    entity: 'supplier_return',
+    description: 'Stock in Quarantine was returned to its supplier',
+  },
   'supplier_invoice.recorded': {
     entity: 'supplier_invoice',
     description: 'A supplier invoice became payable when its goods receipt was posted',

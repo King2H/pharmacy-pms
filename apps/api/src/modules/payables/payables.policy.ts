@@ -26,6 +26,31 @@ export function openBalance(invoice: InvoiceBalance): Money {
   return Money.of(invoice.amount).minus(Money.of(invoice.paid)).minus(Money.of(invoice.credited));
 }
 
+/** What a return to the supplier is worth on one invoice it was bought on, and what can be credited there. */
+export interface ReturnCredit {
+  /** The goods' cost plus the invoice's VAT share: what the supplier owes for them. */
+  due: Money;
+  /** The credit note: no more than is still open on the invoice (nothing once it is paid). */
+  amount: Money;
+  /** The VAT part of the credit note, in proportion. */
+  taxAmount: Money;
+}
+
+/**
+ * The credit a return earns on an invoice (#68): the goods' cost, plus VAT in the invoice's own proportion of VAT
+ * to subtotal, rounded to the cent; credited up to what is open on the invoice, the VAT part in proportion.
+ */
+export function returnCredit(cost: Money, invoice: { subtotal: string; taxAmount: string }, open: Money): ReturnCredit {
+  const goods = cost.round();
+  const subtotal = Money.of(invoice.subtotal);
+  const vat = subtotal.isPositive() ? goods.times(invoice.taxAmount).dividedBy(invoice.subtotal).round() : Money.zero;
+  const due = goods.plus(vat);
+  const amount = Money.max(Money.zero, Money.min(due, open));
+  if (amount.isZero()) return { due, amount, taxAmount: Money.zero };
+  if (amount.equals(due)) return { due, amount, taxAmount: vat };
+  return { due, amount, taxAmount: vat.times(amount.toString()).dividedBy(due.toString()).round() };
+}
+
 export function invoiceStatus(invoice: InvoiceBalance): SupplierInvoiceStatus {
   const open = openBalance(invoice);
   if (!open.isPositive()) return 'paid';

@@ -30,6 +30,12 @@ import {
   stockCountsController,
 } from './counts.controller.js';
 import type { DocumentRefLookups } from './documentRefs.js';
+import {
+  createDisposalSchemas,
+  disposalSchemas,
+  disposalsController,
+  listDisposalsSchemas,
+} from './disposals.controller.js';
 import { expiryCalendarSchemas, expiryController, expiryReportSchemas } from './expiry.controller.js';
 import {
   getStockLevelSchemas,
@@ -59,7 +65,9 @@ import {
  * `limiter` like a sign-in. Stock counts (#66) are read like adjustments; started, counted and submitted with
  * inventory.adjust, sent back and posted with inventory.adjust_approve, and cancelled with either (a submitted one
  * only by a reviewer, which the service checks). The near-expiry list and the expiry calendar (#67) are read with
- * reports.stock, reports.all, inventory.adjust or batches.block, worth at cost only with costs.view. `lookups` name the documents of other modules in the batch trace.
+ * reports.stock, reports.all, inventory.adjust or batches.block, worth at cost only with costs.view. Stock in Quarantine (#68) is read with inventory.dispose, purchasing.manage,
+ * batches.block, reports.stock or reports.all; disposals are read with inventory.dispose, reports.stock or
+ * reports.all and recorded with inventory.dispose. `lookups` name the documents of other modules in the batch trace.
  */
 export function inventoryRoutes(
   db: Queryable,
@@ -76,6 +84,15 @@ export function inventoryRoutes(
   const counts = stockCountsController(db);
   const expiry = expiryController(db);
   const readExpiry = authorize('reports.stock', 'reports.all', 'inventory.adjust', 'batches.block');
+  const disposals = disposalsController(db, options.lookups ?? {});
+  const readQuarantine = authorize(
+    'inventory.dispose',
+    'purchasing.manage',
+    'batches.block',
+    'reports.stock',
+    'reports.all',
+  );
+  const readDisposals = authorize('inventory.dispose', 'reports.stock', 'reports.all');
   const review = authorize('inventory.adjust_approve');
   const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
@@ -141,5 +158,9 @@ export function inventoryRoutes(
     .get('/recalls/:id', guard(), readBatches, validate(recallSchemas), batches.getRecall)
     .post('/recalls', guard(), decide, validate(createRecallSchemas), batches.createRecall)
     .get('/expiry', guard(), readExpiry, validate(expiryReportSchemas), expiry.report)
-    .get('/expiry/calendar', guard(), readExpiry, validate(expiryCalendarSchemas), expiry.calendar);
+    .get('/expiry/calendar', guard(), readExpiry, validate(expiryCalendarSchemas), expiry.calendar)
+    .get('/quarantine-stock', guard(), readQuarantine, disposals.quarantine)
+    .get('/disposals', guard(), readDisposals, validate(listDisposalsSchemas), disposals.list)
+    .get('/disposals/:id', guard(), readDisposals, validate(disposalSchemas), disposals.get)
+    .post('/disposals', guard(), authorize('inventory.dispose'), validate(createDisposalSchemas), disposals.create);
 }

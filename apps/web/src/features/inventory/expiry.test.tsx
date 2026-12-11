@@ -49,7 +49,7 @@ const report: ExpiryReportResponse = {
 
 describe('Near expiry', () => {
   it('shows stock by threshold with what to do, and expired stock held in Quarantine', async () => {
-    fakeApi(signedIn(['reports.stock', 'costs.view']), on('GET', '/expiry', ok(report)));
+    fakeApi(signedIn(['reports.stock', 'costs.view', 'inventory.dispose']), on('GET', '/expiry', ok(report)));
     renderApp('/expiry');
     expect(await screen.findByRole('heading', { name: 'Near expiry' })).toBeInTheDocument();
     const summary = await screen.findByRole('group', { name: 'Summary' });
@@ -71,6 +71,8 @@ describe('Near expiry', () => {
     expect(within(rows[2] as HTMLElement).getByText('Promote')).toBeInTheDocument();
     expect(within(expired as HTMLElement).getByRole('link', { name: 'OLD1' })).toBeInTheDocument();
     expect(expired).toHaveTextContent('Quarantine');
+    expect(screen.getByRole('link', { name: 'Record a disposal' })).toHaveAttribute('href', '/disposals/new');
+    expect(screen.queryByRole('link', { name: 'Return to a supplier' })).not.toBeInTheDocument();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Expiry calendar' })).toHaveAttribute(
       'href',
       '/expiry/calendar',

@@ -35,6 +35,7 @@ import {
   type InvoiceToSettle,
   openBalance,
   planPayment,
+  returnCredit,
 } from './payables.policy.js';
 import {
   findCreditNote,
@@ -52,6 +53,7 @@ import {
   type InvoiceRow,
   type PaymentRow,
   lockInvoices,
+  lockReceiptInvoices,
   markVoided,
 } from './payables.repository.js';
 
@@ -133,6 +135,92 @@ export async function recordSupplierInvoice(
     },
   });
   return id;
+}
+
+/** Goods going back to the supplier, at cost, by the receipt they came on. */
+export interface ReturnedGoods {
+  goodsReceiptId: string;
+  /** Cost of the goods, before VAT. */
+  cost: string;
+}
+
+/**
+ * Port for purchasing (#68): what a return to the supplier is worth on the invoices its goods were bought on, and,
+ * with `requestCredit`, a credit note (SCN) on each, linked to the return, up to what is still open there. In the
+ * transaction that posts the return. Returns what the supplier owes for the goods (VAT included) and what was
+ * credited; the difference is the pharmacy's to settle with the supplier.
+ */
+export async function creditSupplierReturn(
+  tx: Queryable,
+  actor: AuditActor,
+  supplierReturn: {
+    id: string;
+    number: string;
+    branchId: string;
+    supplierId: string;
+    businessDate: string;
+    supplierReference: string | null;
+    requestCredit: boolean;
+    goods: readonly ReturnedGoods[];
+  },
+): Promise<{ due: Money; credited: Money }> {
+  const costs = new Map<string, Money>();
+  for (const line of supplierReturn.goods) {
+    costs.set(line.goodsReceiptId, (costs.get(line.goodsReceiptId) ?? Money.zero).plus(Money.of(line.cost)));
+  }
+  const invoices = await lockReceiptInvoices(tx, supplierReturn.branchId, [...costs.keys()]);
+  const invoiceOf = new Map(invoices.map((invoice) => [invoice.goodsReceipt.id, invoice]));
+  let due = Money.zero;
+  let credited = Money.zero;
+  let branch: BranchRow | undefined;
+  for (const [receiptId, cost] of costs) {
+    const invoice = invoiceOf.get(receiptId);
+    if (!invoice) {
+      due = due.plus(cost.round());
+      continue;
+    }
+    if (invoice.supplier.id !== supplierReturn.supplierId) {
+      throw new Error(`Invoice ${invoice.id} is not the supplier's ${supplierReturn.supplierId}`);
+    }
+    const credit = returnCredit(cost, invoice, openBalance(invoice));
+    due = due.plus(credit.due);
+    if (!supplierReturn.requestCredit || credit.amount.isZero()) continue;
+    branch ??= await branchOf(tx, supplierReturn.branchId);
+    const { number } = await nextDocumentNumber(tx, {
+      branch,
+      docType: 'SCN',
+      businessDate: supplierReturn.businessDate,
+    });
+    const reason = `Return to supplier ${supplierReturn.number}`;
+    const noteId = await insertCreditNote(tx, {
+      number,
+      branchId: supplierReturn.branchId,
+      supplierId: supplierReturn.supplierId,
+      invoiceId: invoice.id,
+      supplierReference: supplierReturn.supplierReference,
+      noteDate: supplierReturn.businessDate,
+      amount: credit.amount.toFixed(2),
+      taxAmount: credit.taxAmount.toFixed(2),
+      reason,
+      supplierReturnId: supplierReturn.id,
+      userId: actor.userId,
+    });
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'supplier_credit_note.posted',
+      entityId: noteId,
+      data: {
+        number,
+        supplierId: supplierReturn.supplierId,
+        invoiceId: invoice.id,
+        amount: credit.amount.toFixed(2),
+        taxAmount: credit.taxAmount.toFixed(2),
+        reason,
+      },
+    });
+    credited = credited.plus(credit.amount);
+  }
+  return { due, credited };
 }
 
 /** Use case: the branch's supplier invoices, unpaid by default, the earliest due first. */

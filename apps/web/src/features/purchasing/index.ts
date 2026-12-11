@@ -7,3 +7,6 @@ export { PurchaseOrderPrintPage } from './PurchaseOrderPrintPage.js';
 export { PurchaseOrdersPage } from './PurchaseOrdersPage.js';
 export { ProductPurchasesSection } from './ProductPurchasesSection.js';
 export { PurchaseHistoryPage } from './PurchaseHistoryPage.js';
+export { SupplierReturnFormPage } from './SupplierReturnFormPage.js';
+export { SupplierReturnPage } from './SupplierReturnPage.js';
+export { SupplierReturnsPage } from './SupplierReturnsPage.js';

@@ -180,6 +180,41 @@ export interface Country {
   updated_by: string | null;
 }
 
+export interface Disposal {
+  authority_reference: string | null;
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  disposed_on: string;
+  id: Generated<string>;
+  method: string;
+  method_note: string | null;
+  note: string | null;
+  number: string;
+  /**
+   * Cost of the stock destroyed.
+   */
+  value: Numeric;
+  /**
+   * Who saw it destroyed: [{"name", "role"}], two to six people.
+   */
+  witnesses: Json;
+}
+
+export interface DisposalLine {
+  disposal_id: string;
+  id: Generated<string>;
+  line_no: number;
+  location_id: string;
+  lot_id: string;
+  /**
+   * Base units destroyed.
+   */
+  quantity: number;
+  unit_cost: Numeric;
+}
+
 export interface DocumentSequence {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -744,6 +779,10 @@ export interface SupplierCreditNote {
    */
   supplier_reference: string | null;
   /**
+   * The return to the supplier that raised it, if any.
+   */
+  supplier_return_id: string | null;
+  /**
    * The VAT part of the amount.
    */
   tax_amount: Generated<Numeric>;
@@ -806,6 +845,45 @@ export interface SupplierPaymentAllocation {
   withholding_amount: Generated<Numeric>;
 }
 
+export interface SupplierReturn {
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  /**
+   * What the supplier owes for the goods: their cost plus the VAT share of the invoice they were bought on.
+   */
+  credit_due: Numeric;
+  id: Generated<string>;
+  note: string | null;
+  number: string;
+  reason: string;
+  request_credit: boolean;
+  supplier_id: string;
+  supplier_reference: string | null;
+  /**
+   * Cost of the stock returned.
+   */
+  value: Numeric;
+}
+
+export interface SupplierReturnLine {
+  /**
+   * The receipt the lot came on; null for opening or found stock.
+   */
+  goods_receipt_id: string | null;
+  id: Generated<string>;
+  line_no: number;
+  location_id: string;
+  lot_id: string;
+  /**
+   * Base units returned.
+   */
+  quantity: number;
+  supplier_return_id: string;
+  unit_cost: Numeric;
+}
+
 export interface TherapeuticClass {
   code: string;
   created_at: Generated<Timestamp>;
@@ -844,6 +922,8 @@ export interface DB {
   branch: Branch;
   category_markup_cap: CategoryMarkupCap;
   country: Country;
+  disposal: Disposal;
+  disposal_line: DisposalLine;
   document_sequence: DocumentSequence;
   dosage_form: DosageForm;
   expiry_quarantine: ExpiryQuarantine;
@@ -886,6 +966,8 @@ export interface DB {
   supplier_invoice: SupplierInvoice;
   supplier_payment: SupplierPayment;
   supplier_payment_allocation: SupplierPaymentAllocation;
+  supplier_return: SupplierReturn;
+  supplier_return_line: SupplierReturnLine;
   therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
   user_role: UserRole;

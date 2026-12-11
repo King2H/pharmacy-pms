@@ -248,6 +248,21 @@ midnight (and when the API starts, if that day was missed), the API moves expire
 numbered expiry run (`EXQ`) and puts an alert on the home page; lots that have come within the shortest threshold
 raise another. Whoever adjusts stock or decides on quarantine acknowledges alerts once they have seen to them.
 
+### Disposals and returns to suppliers
+
+Stock that can never be sold (expired, recalled, blocked or held) waits in Quarantine. It leaves only in one of two
+ways, both posted at once and never changed:
+
+- **Supplier returns** (`purchasing.manage`): choose the supplier, then the lots they delivered, a reason and their
+  reference (RMA). With *Ask the supplier for a credit note* ticked, a credit note is raised against the goods
+  receipt's invoice for the goods at cost plus their VAT, up to what is still unpaid on it; whatever is left is shown
+  on the return as still owed. Print the return to go with the goods.
+- **Disposals** (`inventory.dispose`): the lots destroyed, the method, the day, at least two witnesses and the
+  authority's reference. Print the record for the witnesses to sign.
+
+Stock in the store or the dispensary is moved to Quarantine first (a stock transfer). The near-expiry page links to
+both from its *Expired, still held* section.
+
 ## 4. Run
 
 ```bash

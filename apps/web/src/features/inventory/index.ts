@@ -20,3 +20,8 @@ export { RecallsPage } from './RecallsPage.js';
 export { AlertsPanel } from './AlertsPanel.js';
 export { ExpiryCalendarPage } from './ExpiryCalendarPage.js';
 export { ExpiryPage } from './ExpiryPage.js';
+export { DisposalFormPage } from './DisposalFormPage.js';
+export { DisposalPage } from './DisposalPage.js';
+export { DisposalsPage } from './DisposalsPage.js';
+export { inventoryKeys } from './queries.js';
+export { lineIssues, linesOf, QuarantinePicker, validQuantity, type Picks } from './QuarantinePicker.js';

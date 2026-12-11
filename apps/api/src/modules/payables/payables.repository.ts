@@ -5,7 +5,10 @@ import type {
   SupplierCreditNoteQuery,
   SupplierInvoiceQuery,
   SupplierPaymentQuery,
+  SupplierReturn,
 } from '@pms/shared';
+
+type SupplierReturnCreditNote = SupplierReturn['creditNotes'][number];
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
@@ -127,6 +130,26 @@ export async function findUnpaidInvoices(db: Queryable, branchId: string): Promi
     .where(sql<boolean>`${openSql} > 0`)
     .orderBy('i.due_date')
     .execute();
+}
+
+/** The invoices of these goods receipts, locked like `lockInvoices`; receipts with nothing to pay have none. */
+export async function lockReceiptInvoices(
+  db: Queryable,
+  branchId: string,
+  goodsReceiptIds: readonly string[],
+): Promise<InvoiceRow[]> {
+  if (goodsReceiptIds.length === 0) return [];
+  const ids = await db
+    .selectFrom('supplier_invoice')
+    .select('id')
+    .where('branch_id', '=', branchId)
+    .where('goods_receipt_id', 'in', [...goodsReceiptIds])
+    .execute();
+  return lockInvoices(
+    db,
+    branchId,
+    ids.map((row) => row.id),
+  );
 }
 
 /** Locks the invoices (in id order, so two payments never wait on each other) and reads their balances. */
@@ -328,6 +351,7 @@ export async function insertCreditNote(
     amount: string;
     taxAmount: string;
     reason: string;
+    supplierReturnId?: string | null;
     userId: string | null;
   },
 ): Promise<string> {
@@ -343,6 +367,7 @@ export async function insertCreditNote(
       amount: note.amount,
       tax_amount: note.taxAmount,
       reason: note.reason,
+      supplier_return_id: note.supplierReturnId ?? null,
       created_by: note.userId,
     })
     .returning('id')
@@ -419,4 +444,34 @@ export async function markVoided(
     .set({ status: 'voided', void_reason: voided.reason, voided_by: voided.userId, voided_at: sql`now()` })
     .where('id', '=', id)
     .execute();
+}
+
+/** The credit notes raised by these returns to the supplier (#68), by return, oldest first. */
+export async function findReturnCreditNotes(
+  db: Queryable,
+  supplierReturnIds: readonly string[],
+): Promise<Map<string, SupplierReturnCreditNote[]>> {
+  if (supplierReturnIds.length === 0) return new Map();
+  const rows = await db
+    .selectFrom('supplier_credit_note as c')
+    .innerJoin('supplier_invoice as i', 'i.id', 'c.supplier_invoice_id')
+    .select([
+      'c.supplier_return_id as supplierReturnId',
+      'c.id',
+      'c.number',
+      'i.invoice_no as invoiceNo',
+      sql<string>`c.amount::text`.as('amount'),
+      sql<string>`c.tax_amount::text`.as('taxAmount'),
+      sql<PayableDocumentStatus>`c.status`.as('status'),
+    ])
+    .where('c.supplier_return_id', 'in', [...supplierReturnIds])
+    .orderBy('c.created_at')
+    .orderBy('c.id')
+    .execute();
+  const byReturn = new Map<string, SupplierReturnCreditNote[]>();
+  for (const { supplierReturnId, ...note } of rows) {
+    const id = supplierReturnId as string;
+    byReturn.set(id, [...(byReturn.get(id) ?? []), note]);
+  }
+  return byReturn;
 }

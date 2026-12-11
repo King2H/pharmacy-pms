@@ -1,4 +1,6 @@
 import type {
+  CreateSupplierReturnBody,
+  SupplierReturnQuery,
   CancelGoodsReceiptRequest,
   CancelPurchaseOrderRequest,
   CreateGoodsReceiptBody,
@@ -9,7 +11,8 @@ import type {
   PurchaseOrderQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { purchaseHistoryApi, purchasingApi, receivingApi } from './api.js';
+import { inventoryKeys } from '../inventory/index.js';
+import { purchaseHistoryApi, purchasingApi, receivingApi, supplierReturnsApi } from './api.js';
 
 export const purchaseOrderKeys = {
   all: ['purchase-orders'] as const,
@@ -129,3 +132,43 @@ export const useProductPurchaseCosts = (productId: string) =>
     queryKey: purchaseHistoryKeys.costs(productId),
     queryFn: ({ signal }) => purchaseHistoryApi.productCosts(productId, signal),
   });
+
+export const supplierReturnKeys = {
+  all: ['supplier-returns'] as const,
+  returnable: (supplierId: string) => [...supplierReturnKeys.all, 'returnable', supplierId] as const,
+  list: (query: Partial<SupplierReturnQuery>) => [...supplierReturnKeys.all, 'list', query] as const,
+  one: (id: string) => [...supplierReturnKeys.all, 'one', id] as const,
+};
+
+/** What in Quarantine may go back to this supplier; nothing until one is chosen. */
+export const useReturnableStock = (supplierId: string) =>
+  useQuery({
+    queryKey: supplierReturnKeys.returnable(supplierId),
+    queryFn: ({ signal }) => supplierReturnsApi.returnable(supplierId, signal),
+    enabled: supplierId !== '',
+  });
+
+export const useSupplierReturns = (query: Partial<SupplierReturnQuery>) =>
+  useQuery({
+    queryKey: supplierReturnKeys.list(query),
+    queryFn: ({ signal }) => supplierReturnsApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useSupplierReturn = (id: string) =>
+  useQuery({ queryKey: supplierReturnKeys.one(id), queryFn: ({ signal }) => supplierReturnsApi.one(id, signal) });
+
+/** A return is posted at once: it takes stock out of Quarantine, so every stock view is refetched. */
+export function useCreateSupplierReturn() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateSupplierReturnBody) => supplierReturnsApi.create(body),
+    onSuccess: async (saved) => {
+      client.setQueryData(supplierReturnKeys.one(saved.id), saved);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: supplierReturnKeys.all }),
+        client.invalidateQueries({ queryKey: inventoryKeys.all }),
+      ]);
+    },
+  });
+}

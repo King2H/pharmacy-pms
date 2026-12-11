@@ -1,4 +1,9 @@
 import type {
+  CreateSupplierReturnBody,
+  QuarantineStockResponse,
+  SupplierReturn,
+  SupplierReturnListResponse,
+  SupplierReturnQuery,
   CancelGoodsReceiptRequest,
   CancelPurchaseOrderRequest,
   CreateGoodsReceiptBody,
@@ -45,4 +50,13 @@ export const purchaseHistoryApi = {
     api.get<PurchaseHistoryResponse>('/purchase-history', { query, signal }),
   productCosts: (productId: string, signal?: AbortSignal) =>
     api.get<ProductPurchaseCosts>(`/products/${productId}/purchase-costs`, { signal }),
+};
+
+export const supplierReturnsApi = {
+  returnable: (supplierId: string, signal?: AbortSignal) =>
+    api.get<QuarantineStockResponse>('/supplier-returns/returnable', { query: { supplierId }, signal }),
+  list: (query: Partial<SupplierReturnQuery>, signal?: AbortSignal) =>
+    api.get<SupplierReturnListResponse>('/supplier-returns', { query, signal }),
+  one: (id: string, signal?: AbortSignal) => api.get<SupplierReturn>(`/supplier-returns/${id}`, { signal }),
+  create: (body: CreateSupplierReturnBody) => api.post<SupplierReturn>('/supplier-returns', body),
 };
