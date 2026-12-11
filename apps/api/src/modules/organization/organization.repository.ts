@@ -85,6 +85,16 @@ export async function findBranch(db: Queryable, branchId: string): Promise<Branc
     .executeTakeFirst();
 }
 
+/** The branches that are open, for background jobs that work branch by branch. */
+export async function findActiveBranches(db: Queryable): Promise<BranchRow[]> {
+  return db
+    .selectFrom('branch')
+    .select(['id', 'code', 'time_zone as timeZone'])
+    .where('is_active', '=', true)
+    .orderBy('code')
+    .execute();
+}
+
 export interface BranchLocation {
   id: string;
   nameEn: string;

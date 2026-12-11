@@ -12,6 +12,7 @@ import { requestLog } from './middleware/requestLog.js';
 import { sessionGuard } from './middleware/session.js';
 import { webApp } from './middleware/webApp.js';
 import { accessRoutes } from './modules/access/index.js';
+import { alertsRoutes } from './modules/alerts/index.js';
 import { auditRoutes } from './modules/audit/index.js';
 import { authRoutes, CLIENT_LIMIT } from './modules/auth/index.js';
 import type { AuthLimits } from './modules/auth/index.js';
@@ -100,6 +101,7 @@ export function createApp({
   api.use(suppliersRoutes(db, guard));
   api.use(purchasingRoutes(db, guard));
   api.use(payablesRoutes(db, guard));
+  api.use(alertsRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);
   if (webDir) app.use(webApp(webDir));

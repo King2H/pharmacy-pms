@@ -236,6 +236,18 @@ who neither started nor counted it sees what the ledger held and each difference
 either sends it back for a recount with a reason, or posts it: the ledger is put right at the cost of each lot. An
 unfinished count can be cancelled with a reason; one under review only by a reviewer.
 
+### Expiry
+
+**Near expiry** lists the stock that expires within the thresholds of the setting `expiry.near_expiry_days`
+(180, 90 and 30 days at first), nearest first, with what it is worth at cost (`costs.view`) and what can still be
+done: return it to the supplier within the shortest threshold, transfer or promote it in between, promote it
+within the longest. **Expiry calendar** shows the stock by the month it expires; open a month to see its lots.
+
+Expired stock can never be sold, whether or not anything else has run. Once a day per branch, shortly after
+midnight (and when the API starts, if that day was missed), the API moves expired stock to Quarantine with a
+numbered expiry run (`EXQ`) and puts an alert on the home page; lots that have come within the shortest threshold
+raise another. Whoever adjusts stock or decides on quarantine acknowledges alerts once they have seen to them.
+
 ## 4. Run
 
 ```bash

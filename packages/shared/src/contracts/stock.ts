@@ -10,6 +10,7 @@ import { LocationKindSchema } from './organization.js';
  */
 
 export const BATCH_STATUSES = ['ok', 'blocked', 'recalled'] as const;
+export type BatchStatus = (typeof BATCH_STATUSES)[number];
 export const LOT_SOURCES = ['receipt', 'opening', 'found', 'return'] as const;
 
 export const LocationSummarySchema = z.object({

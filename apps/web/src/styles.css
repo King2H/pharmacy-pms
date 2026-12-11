@@ -715,3 +715,136 @@ td.nowrap {
   flex-wrap: wrap;
   gap: 0 1.5rem;
 }
+
+/* Near expiry, the expiry calendar and alerts (#67). */
+th.number,
+td.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.stat-card .stat-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stat-card .stat-value {
+  font-size: 1.35rem;
+}
+
+.stat-card.urgent,
+.stat-card.expired {
+  border-left-color: var(--danger);
+}
+
+.stat-card.soon {
+  border-left-color: #b26a00;
+}
+
+.stat-card.watch {
+  border-left-color: var(--focus);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.badge.urgent {
+  background: #fde7e5;
+  color: var(--danger);
+}
+
+.badge.soon {
+  background: #fff1d6;
+  color: #7a4a00;
+}
+
+.badge.watch {
+  background: #e3edf9;
+  color: var(--focus);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.expiry-expired {
+  margin-top: 1.5rem;
+}
+
+.expiry-calendar .bar-cell {
+  width: 30%;
+}
+
+.expiry-calendar .bar {
+  display: block;
+  height: 0.6rem;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.alerts-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.alert-item .alert-text {
+  flex: 1;
+}
+
+.alert-item.critical,
+.alert-item.warning {
+  border-left-color: var(--danger);
+}
+
+.alert-item.info {
+  border-left-color: var(--focus);
+}

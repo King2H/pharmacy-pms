@@ -130,6 +130,11 @@ export const AUDIT_ACTIONS = {
     entity: 'batch_recall',
     description: "A recall recalled a product's batches and moved the branch's stock of them to Quarantine",
   },
+  'expiry.quarantined': {
+    entity: 'expiry_quarantine',
+    description: "The daily expiry run moved the branch's expired stock to Quarantine",
+  },
+  'alert.acknowledged': { entity: 'alert', description: 'An alert was acknowledged' },
   'supplier_invoice.recorded': {
     entity: 'supplier_invoice',
     description: 'A supplier invoice became payable when its goods receipt was posted',

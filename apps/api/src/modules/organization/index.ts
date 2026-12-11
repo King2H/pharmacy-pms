@@ -1,4 +1,5 @@
 export {
+  findActiveBranches,
   findBranch,
   findBranchLocations,
   findLetterhead,

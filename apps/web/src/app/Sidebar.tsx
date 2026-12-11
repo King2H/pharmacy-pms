@@ -133,7 +133,7 @@ export function Sidebar({ permissions, rail, onExpand }: SidebarProps) {
               <ul id={listId} hidden={!expanded}>
                 {section.pages.map((page) => (
                   <li key={page.path}>
-                    <NavLink to={page.path}>
+                    <NavLink to={page.path} end={section.pages.some((other) => other.path.startsWith(`${page.path}/`))}>
                       <Entry icon={PAGE_ICONS[page.label]} label={t(`nav.${page.label}`)} rail={false} />
                     </NavLink>
                   </li>

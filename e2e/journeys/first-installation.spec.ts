@@ -72,10 +72,11 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(page.getByRole('heading', { name: am.home.title })).toBeVisible();
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
-  // An auditor reads purchase history (costs.view) and payables (reports.all), and nothing they could change.
+  // An auditor reads purchase history (costs.view), expiry reports and payables (reports.all), and changes nothing.
   await expect(userNav.getByRole('button')).toHaveText([
     am.nav.sections.catalogue,
     am.nav.sections.purchasing,
+    am.nav.sections.inventory,
     am.nav.sections.finance,
     am.nav.sections.admin,
   ]);
@@ -84,6 +85,8 @@ test('first installation: administrator creates a user, who sees only permitted 
     am.nav.home,
     am.nav.products,
     am.nav.purchaseHistory,
+    am.nav.nearExpiry,
+    am.nav.expiryCalendar,
     am.nav.payables,
     am.nav.supplierPayments,
     am.nav.audit,
