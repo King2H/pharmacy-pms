@@ -204,7 +204,8 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   session's CSRF token. Failures are `ApiError` with the registered code; show them with `errorMessage(t, error)`.
 - A new page gets an entry in `PAGES` (`app/navigation.ts`) with its permission, and its route goes through
   `guarded(...)` in `app/routes.tsx`. The sidebar and the guards both read that one rule. A menu page also belongs
-  to one section in `SECTIONS` (same file), which the sidebar shows as a collapsible group (a test checks).
+  to one section in `SECTIONS` (same file), which the sidebar shows as a collapsible group, and has an icon in
+  `app/menuIcons.ts` (Lucide; the type system and a test check both).
 - The server decides the session state (signed out, idle lock, forced password change); `SessionGate` only shows the
   matching screen. Screens behind it read the session with `useSignedIn()`, never from the query cache.
 - Every text goes through i18next (`t('group.key')`): add it to both `i18n/en.ts` and `i18n/am.ts` (a test checks
