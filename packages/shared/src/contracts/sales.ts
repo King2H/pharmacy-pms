@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AMOUNT_PATTERN, Money } from '../money.js';
 import { PAYMENT_METHOD_KINDS } from './paymentMethods.js';
-import { TAX_CATEGORIES } from './products.js';
+import { PRODUCT_CLASSES, TAX_CATEGORIES } from './products.js';
 
 /**
  * Completing a counter sale (#87, FR-POS-2, FR-POS-3, FR-POS-6, FR-BAT-3, Phase 1 §5.2). One request, one
@@ -122,6 +122,40 @@ export const SaleSchema = z
   })
   .meta({ id: 'Sale' });
 
+/** `GET /counter/settings`: what the counter needs to show the same total the sale will record. */
+export const CounterSettingsSchema = z
+  .object({
+    cashRounding: z
+      .enum(['0.50', '1.00'])
+      .nullable()
+      .meta({ description: 'Cash totals round to this increment (pos.cash_rounding); null: no rounding.' }),
+  })
+  .meta({ id: 'CounterSettings' });
+
+/**
+ * `GET /counter/products/{id}`: a product as the counter sells it now: its sellable units at their prices, the
+ * base units a sale could take, and the expiry of the lot FEFO would take first (#88).
+ */
+export const CounterProductSchema = z
+  .object({
+    id: z.uuid(),
+    internalCode: z.string(),
+    brandName: z.string(),
+    productClass: z.enum(PRODUCT_CLASSES).meta({ description: 'rx and controlled are dispensed, not sold here.' }),
+    sellable: z.number().int().meta({ description: 'Base units a sale could take now.' }),
+    nearestExpiry: z.iso.date().nullable(),
+    units: z.array(
+      z.object({
+        id: z.uuid(),
+        nameEn: z.string(),
+        nameAm: z.string().nullable(),
+        factor: z.number().int(),
+        price: z.string().meta({ description: 'Price of one, tax included.' }),
+      }),
+    ),
+  })
+  .meta({ id: 'CounterProduct' });
+
 export type SaleLineRequest = z.input<typeof SaleLineRequestSchema>;
 export type SalePaymentRequest = z.input<typeof SalePaymentRequestSchema>;
 export type CompleteSaleRequest = z.output<typeof CompleteSaleRequestSchema>;
@@ -129,3 +163,5 @@ export type SaleLineLot = z.infer<typeof SaleLineLotSchema>;
 export type SaleLine = z.infer<typeof SaleLineSchema>;
 export type SalePayment = z.infer<typeof SalePaymentSchema>;
 export type Sale = z.infer<typeof SaleSchema>;
+export type CounterSettings = z.infer<typeof CounterSettingsSchema>;
+export type CounterProduct = z.infer<typeof CounterProductSchema>;

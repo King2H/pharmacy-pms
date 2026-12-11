@@ -1,7 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
 import { installPharmacy, runInApi } from '../support/server.js';
+import { choosePassword, openAllSections, signIn } from '../support/ui.js';
 
 /**
  * A new pharmacy, from an empty server to a second user at work: set up the installation, the administrator
@@ -113,23 +114,3 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   expect(runInApi(['node', 'api/dist/audit-verify.mjs'])).toMatch(/Audit chain intact/);
 });
-
-/** Opens every collapsed menu section, so that all the links the role allows are visible. */
-async function openAllSections(nav: Locator) {
-  const closed = nav.locator('button[aria-expanded="false"]');
-  while ((await closed.count()) > 0) await closed.first().click();
-}
-
-async function signIn(page: Page, username: string, password: string) {
-  await page.locator('input[autocomplete="username"]').fill(username);
-  await page.locator('input[autocomplete="current-password"]').fill(password);
-  await page.keyboard.press('Enter');
-}
-
-async function choosePassword(page: Page, texts: typeof en, current: string, next: string) {
-  await expect(page.getByRole('heading', { name: texts.auth.changePasswordTitle })).toBeVisible();
-  await page.getByLabel(texts.auth.currentPassword, { exact: true }).fill(current);
-  await page.getByLabel(texts.auth.newPassword, { exact: true }).fill(next);
-  await page.getByRole('button', { name: texts.auth.changePassword }).click();
-  await expect(page.getByRole('navigation')).toBeVisible();
-}

@@ -52,6 +52,25 @@ function take(lots: readonly CandidateLot[], quantity: number): Allocation[] {
   return allocations;
 }
 
+/** Whether a lot expires too soon to sell: before today + `expiry.sale_block_days`; never when that is null. */
+function nearExpiryRule(today: string, saleBlockDays: number | null): (lot: CandidateLot) => boolean {
+  const blockedBefore = saleBlockDays === null ? null : addDays(today, saleBlockDays);
+  return (lot) => blockedBefore !== null && lot.expiryDate < blockedBefore;
+}
+
+/**
+ * The lots a sale may take, in the order FEFO takes them: sellable (FR-BAT-3), holding stock, and not expiring within
+ * `saleBlockDays`. The counter shows what is left and the nearest expiry from the same list (#88).
+ */
+export function sellableLots(
+  candidates: readonly CandidateLot[],
+  today: string,
+  saleBlockDays: number | null = null,
+): CandidateLot[] {
+  const nearExpiry = nearExpiryRule(today, saleBlockDays);
+  return candidates.filter((lot) => lot.quantity > 0 && isSellable(lot, today) && !nearExpiry(lot)).sort(order);
+}
+
 /**
  * FEFO allocation (FR-BAT-2, Phase 1 §7.4): a quantity in base units taken from the sellable lots (at a sellable
  * location, not expired, recalled, blocked or quarantined), the first to expire first, then the oldest, splitting
@@ -68,12 +87,8 @@ export function allocate(
 ): AllocationResult {
   if (!Number.isInteger(quantity) || quantity < 1)
     throw new Error(`Allocate a whole number of base units, not ${quantity}`);
-  // A lot expiring before this date is too close to expiry to sell; null: only expired lots are held back.
-  const blockedBefore = saleBlockDays === null ? null : addDays(today, saleBlockDays);
-  const nearExpiry = (lot: CandidateLot) => blockedBefore !== null && lot.expiryDate < blockedBefore;
-  const sellable = candidates
-    .filter((lot) => lot.quantity > 0 && isSellable(lot, today) && !nearExpiry(lot))
-    .sort(order);
+  const nearExpiry = nearExpiryRule(today, saleBlockDays);
+  const sellable = sellableLots(candidates, today, saleBlockDays);
   const available = sellable.reduce((sum, lot) => sum + lot.quantity, 0);
   if (chosen) {
     const lot = candidates.find((candidate) => sameStock(candidate, chosen) && candidate.quantity > 0);

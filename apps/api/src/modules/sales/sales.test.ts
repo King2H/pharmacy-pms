@@ -512,6 +512,42 @@ describe('idempotency and concurrency', () => {
   });
 });
 
+describe('the counter', () => {
+  it('shows a product as it sells now: priced units, what a sale could take and the nearest FEFO expiry', async () => {
+    await receive(panadol.id, 'OLD', 5, -1);
+    await receive(panadol.id, 'HELD', 5, 300, locations.quarantine);
+    await receive(panadol.id, 'SOON', 4, 20);
+    await receive(panadol.id, 'LATE', 30, 300);
+    const read = async () => (await as(app, almaz, 'get', `/counter/products/${panadol.id}`)).body;
+
+    expect(await read()).toEqual({
+      id: panadol.id,
+      internalCode: expect.any(String),
+      brandName: 'Panadol',
+      productClass: 'otc',
+      sellable: 34,
+      nearestExpiry: addDays(today(), 20),
+      units: [
+        { id: panadol.tablet, nameEn: 'Tablet', nameAm: null, factor: 1, price: '5.00' },
+        { id: panadol.strip, nameEn: 'Strip', nameAm: null, factor: 10, price: '45.00' },
+      ],
+    });
+    // The same rule as the sale: lots expiring within expiry.sale_block_days are not counted.
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'expiry.sale_block_days', value: 30, branchId: null });
+    expect(await read()).toMatchObject({ sellable: 30, nearestExpiry: addDays(today(), 300) });
+
+    await as(app, manager, 'patch', `/products/${panadol.id}`).send({ isActive: false });
+    expect((await as(app, almaz, 'get', `/counter/products/${panadol.id}`)).body.error.code).toBe('NOT_FOUND');
+    expect((await as(app, manager, 'get', `/counter/products/${panadol.id}`)).body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('tells the counter how cash totals round', async () => {
+    expect((await as(app, almaz, 'get', '/counter/settings')).body).toEqual({ cashRounding: null });
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.cash_rounding', value: '0.50', branchId: null });
+    expect((await as(app, almaz, 'get', '/counter/settings')).body).toEqual({ cashRounding: '0.50' });
+  });
+});
+
 describe('migration 0026', () => {
   it('never changes a sale, and refuses one that does not add up', async () => {
     await receive(panadol.id, 'A', 10, 300);

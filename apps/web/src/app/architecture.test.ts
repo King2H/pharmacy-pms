@@ -20,6 +20,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   customers: ['auth'],
   finance: ['auth'],
   shifts: ['auth'],
+  sales: ['auth', 'catalogue', 'finance', 'shifts'],
 };
 
 const featuresDir = resolve(__dirname, '../features');

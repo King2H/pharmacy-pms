@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { productListQuery, useProducts } from './queries.js';
 
@@ -15,7 +15,16 @@ const query = (search: string) => ({ search, status: 'active' as const, pageSize
  * Find a product by name, code or barcode and add it as a line. Enter takes a scanned barcode or a typed code at
  * once (with the unit the barcode is printed on), or the only product found.
  */
-export function ProductPicker({ onPick }: { onPick: (product: PickedProduct, unitId: string | null) => void }) {
+export function ProductPicker({
+  onPick,
+  inputRef,
+  autoFocus = false,
+}: {
+  onPick: (product: PickedProduct, unitId: string | null) => void;
+  /** For a screen that moves the focus here by key (the counter's F2). */
+  inputRef?: Ref<HTMLInputElement>;
+  autoFocus?: boolean;
+}) {
   const { t } = useTranslation();
   const id = useId();
   const client = useQueryClient();
@@ -42,6 +51,8 @@ export function ProductPicker({ onPick }: { onPick: (product: PickedProduct, uni
       <label htmlFor={id}>{t('productPicker.label')}</label>
       <input
         id={id}
+        ref={inputRef}
+        autoFocus={autoFocus}
         type="search"
         autoComplete="off"
         value={search}

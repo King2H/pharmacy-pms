@@ -2,7 +2,7 @@ import type { Queryable } from '../../db/tx.js';
 import { AppError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { readSetting } from '../settings/index.js';
-import { allocate, type Allocation } from './fefo.policy.js';
+import { allocate, sellableLots, type Allocation } from './fefo.policy.js';
 import { lockProductStock } from './fefo.repository.js';
 import { findStockPositions } from './positions.repository.js';
 
@@ -132,4 +132,36 @@ function mayOverride(actor: AllocationActor, reason: string, index: number, fiel
       issues: [{ path: ['body', 'lines', index, field, 'reason'], message, code: 'custom' }],
     });
   }
+}
+
+/** What a sale could take of a product now: base units, and the expiry of the lot FEFO would take first. */
+export interface SaleAvailability {
+  sellable: number;
+  nearestExpiry: string | null;
+}
+
+/**
+ * For the counter (#88): what each product has to sell at the branch, by the same rule a sale allocates by
+ * (`sellableLots`). Read without locks; the sale itself is what holds.
+ */
+export async function saleAvailability(
+  db: Queryable,
+  branchId: string,
+  productIds: readonly string[],
+  today: string,
+): Promise<Map<string, SaleAvailability>> {
+  const candidates = await findStockPositions(db, branchId, productIds);
+  const saleBlockDays = await readSetting(db, 'expiry.sale_block_days', branchId);
+  return new Map(
+    productIds.map((productId) => {
+      const lots = sellableLots(candidates.get(productId) ?? [], today, saleBlockDays);
+      return [
+        productId,
+        {
+          sellable: lots.reduce((sum, lot) => sum + lot.quantity, 0),
+          nearestExpiry: lots[0]?.expiryDate ?? null,
+        },
+      ];
+    }),
+  );
 }

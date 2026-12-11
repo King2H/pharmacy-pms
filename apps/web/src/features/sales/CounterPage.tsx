@@ -1,0 +1,383 @@
+import { Money, type PaymentMethod, type Sale } from '@pms/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { DateText } from '../../components/DateText.js';
+import { QueryState } from '../../components/QueryState.js';
+import { errorMessage } from '../../lib/errors.js';
+import { ProductPicker, unitName, type PickedProduct } from '../catalogue/index.js';
+import { usePaymentMethods } from '../finance/index.js';
+import { useBirr, useCurrentShift } from '../shifts/index.js';
+import {
+  addProduct,
+  amountOf,
+  cartTotals,
+  changeFor,
+  paymentAmounts,
+  paymentIssues,
+  remaining,
+  stockLeft,
+  type CartLine,
+  type PaymentRow,
+} from './cart.js';
+import { counterProductQuery, useCompleteSale, useCounterSettings } from './queries.js';
+
+/**
+ * `/counter`: ring up a sale and take payment (#88, Phase 1 §5.2), keyboard first. F2 finds a product (a scanned
+ * barcode or a typed code adds it at once), F3 and F4 change the last line's quantity and unit, F8 goes to the
+ * payment and Enter completes. Each sale has its own idempotency key, kept until the sale is made, so a double
+ * press or a retry after a timeout cannot sell twice. Selling needs an open shift.
+ */
+export function CounterPage() {
+  const { t } = useTranslation();
+  const current = useCurrentShift();
+  return (
+    <section aria-labelledby="page-title" className="counter">
+      <h1 id="page-title">{t('counter.title')}</h1>
+      <QueryState query={current}>
+        {({ shift }) =>
+          shift ? (
+            <CounterData shiftNumber={shift.number} drawer={shift.drawer.name} />
+          ) : (
+            <p role="alert">
+              {t('counter.noShift')} <Link to="/shift">{t('nav.myShift')}</Link>
+            </p>
+          )
+        }
+      </QueryState>
+    </section>
+  );
+}
+
+function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: string }) {
+  const { t } = useTranslation();
+  const settings = useCounterSettings();
+  const methods = usePaymentMethods({ status: 'active' });
+  return (
+    <>
+      <p className="muted">{t('counter.shift', { number: shiftNumber, drawer })}</p>
+      <QueryState query={settings}>
+        {({ cashRounding }) => (
+          <QueryState query={methods}>
+            {({ paymentMethods: list }) => (
+              <Counter
+                cashRounding={cashRounding}
+                methods={list.filter((method) => method.isActive && method.kind !== 'credit')}
+              />
+            )}
+          </QueryState>
+        )}
+      </QueryState>
+    </>
+  );
+}
+
+const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', reference: '', tendered: '' });
+
+function Counter({ cashRounding, methods }: { cashRounding: string | null; methods: PaymentMethod[] }) {
+  const { t, i18n } = useTranslation();
+  const birr = useBirr();
+  const client = useQueryClient();
+  const complete = useCompleteSale();
+  const cash = methods.find((method) => method.kind === 'cash');
+  const startRows = () => (cash ? [rowFor(cash)] : []);
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [rows, setRows] = useState<PaymentRow[]>(startRows);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [done, setDone] = useState<Sale | null>(null);
+  const [checked, setChecked] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const quantityRef = useRef<HTMLInputElement>(null);
+  const unitRef = useRef<HTMLSelectElement>(null);
+  const payRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const target = { F2: searchRef, F3: quantityRef, F4: unitRef, F8: payRef }[event.key];
+      if (!target) return;
+      event.preventDefault();
+      target.current?.focus();
+      if (target.current instanceof HTMLInputElement) target.current.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const name = (entry: { nameEn: string; nameAm: string | null }) => unitName(entry, i18n.language);
+  const paysCash = rows.some((row) => row.method.kind === 'cash');
+  const totals = cartTotals(lines, paysCash ? cashRounding : null);
+  const amounts = paymentAmounts(rows, totals.total);
+  const issues = paymentIssues(rows, totals.total);
+  const left = remaining(rows, totals.total);
+  const ready = lines.length > 0 && rows.length > 0 && left.isZero() && issues.every((issue) => issue === null);
+
+  const pick = async (picked: PickedProduct, unitId: string | null) => {
+    setNotice(null);
+    try {
+      const product = await client.fetchQuery(counterProductQuery(picked.id));
+      const next = addProduct(lines, product, unitId);
+      if (!next) setNotice(t('counter.noPrice', { name: product.brandName }));
+      else {
+        setLines(next);
+        setDone(null);
+      }
+    } catch (error) {
+      setNotice(errorMessage(t, error));
+    }
+  };
+  const updateLine = (index: number, change: Partial<CartLine>) =>
+    setLines((current) => current.map((line, i) => (i === index ? { ...line, ...change } : line)));
+  const updateRow = (index: number, change: Partial<PaymentRow>) =>
+    setRows((current) => current.map((row, i) => (i === index ? { ...row, ...change } : row)));
+
+  const submit = () => {
+    setChecked(true);
+    if (!ready || complete.isPending) return;
+    complete.mutate(
+      {
+        idempotencyKey: key,
+        lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity })),
+        payments: rows.map((row, index) => ({
+          methodId: row.method.id,
+          amount: (amounts[index] as Money).toFixed(),
+          reference: row.reference.trim() || null,
+          tendered: row.method.kind === 'cash' ? (amountOf(row.tendered)?.toFixed() ?? null) : null,
+        })),
+      },
+      {
+        onSuccess: (sale) => {
+          setDone(sale);
+          setLines([]);
+          setRows(startRows());
+          setChecked(false);
+          setKey(crypto.randomUUID());
+          searchRef.current?.focus();
+        },
+      },
+    );
+  };
+  const backToSearch = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    searchRef.current?.focus();
+  };
+  const last = lines.length - 1;
+
+  return (
+    <>
+      <p className="muted" aria-label={t('counter.keysLabel')}>
+        {t('counter.keys')}
+      </p>
+      {done && (
+        <p role="status" className="notice">
+          {t('counter.done', { number: done.number, total: birr(done.total), change: birr(done.change) })}
+        </p>
+      )}
+      <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
+      {notice && (
+        <p role="alert" className="form-error">
+          {notice}
+        </p>
+      )}
+
+      {lines.length === 0 ? (
+        <p className="muted">{t('counter.empty')}</p>
+      ) : (
+        <table aria-label={t('counter.lines')}>
+          <thead>
+            <tr>
+              <th scope="col">{t('counter.product')}</th>
+              <th scope="col">{t('counter.unit')}</th>
+              <th scope="col">{t('counter.quantity')}</th>
+              <th scope="col">{t('counter.price')}</th>
+              <th scope="col">{t('counter.lineTotal')}</th>
+              <th scope="col">{t('counter.stockLeft')}</th>
+              <th scope="col">{t('counter.nearestExpiry')}</th>
+              <th scope="col">
+                <span className="visually-hidden">{t('counter.remove')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line, index) => {
+              const unit = line.product.units.find((u) => u.id === line.unitId);
+              const leftOver = stockLeft(lines, line);
+              const product = line.product.brandName;
+              return (
+                <tr key={`${line.product.id}-${line.unitId}`}>
+                  <th scope="row">
+                    {product}{' '}
+                    {line.product.productClass !== 'otc' && (
+                      <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
+                    )}
+                  </th>
+                  <td>
+                    <select
+                      aria-label={t('counter.unitOf', { product })}
+                      ref={index === last ? unitRef : undefined}
+                      value={line.unitId}
+                      onChange={(event) => updateLine(index, { unitId: event.target.value })}
+                      onKeyDown={backToSearch}
+                    >
+                      {line.product.units.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {name(option)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      aria-label={t('counter.quantityOf', { product })}
+                      ref={index === last ? quantityRef : undefined}
+                      type="number"
+                      min={1}
+                      step={1}
+                      inputMode="numeric"
+                      value={line.quantity}
+                      onChange={(event) => {
+                        const quantity = Number(event.target.value);
+                        if (Number.isInteger(quantity) && quantity >= 1) updateLine(index, { quantity });
+                      }}
+                      onKeyDown={backToSearch}
+                    />
+                  </td>
+                  <td>{unit ? birr(unit.price) : ''}</td>
+                  <td>{birr(totals.lines[index]?.lineTotal.toFixed() ?? '0')}</td>
+                  <td className={leftOver < 0 ? 'form-error' : undefined}>
+                    {leftOver < 0
+                      ? t('counter.short', { count: -leftOver })
+                      : t('counter.baseUnits', { count: leftOver })}
+                  </td>
+                  <td>{line.product.nearestExpiry ? <DateText value={line.product.nearestExpiry} /> : '—'}</td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                      aria-label={t('counter.removeLine', { product })}
+                    >
+                      ×
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+
+      <dl className="details totals" aria-label={t('counter.totals')}>
+        {!totals.rounding.isZero() && (
+          <>
+            <dt>{t('counter.subtotal')}</dt>
+            <dd>{birr(totals.subtotal.toFixed())}</dd>
+            <dt>{t('counter.rounding')}</dt>
+            <dd>{birr(totals.rounding.toFixed())}</dd>
+          </>
+        )}
+        <dt>{t('counter.total')}</dt>
+        <dd>
+          <strong>{birr(totals.total.toFixed())}</strong>
+        </dd>
+      </dl>
+
+      <form
+        className="product-form"
+        noValidate
+        aria-labelledby="pay-title"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <h2 id="pay-title">{t('counter.payTitle')}</h2>
+        {rows.map((row, index) => {
+          const method = name(row.method as PaymentMethod);
+          const issue = checked ? issues[index] : null;
+          const change = row.method.kind === 'cash' ? changeFor(row, amounts[index] ?? null) : null;
+          return (
+            <fieldset key={row.method.id} className="payment">
+              <legend>{method}</legend>
+              <label>
+                {t('counter.amount')}
+                <input
+                  inputMode="decimal"
+                  ref={index === 0 && row.method.kind !== 'cash' ? payRef : undefined}
+                  value={row.amount}
+                  placeholder={rows.length === 1 ? totals.total.toFixed() : ''}
+                  aria-invalid={issue === 'amount'}
+                  onChange={(event) => updateRow(index, { amount: event.target.value })}
+                />
+              </label>
+              {row.method.requiresReference && (
+                <label>
+                  {t('counter.reference')}
+                  <input
+                    value={row.reference}
+                    aria-invalid={issue === 'reference'}
+                    onChange={(event) => updateRow(index, { reference: event.target.value })}
+                  />
+                </label>
+              )}
+              {row.method.kind === 'cash' && (
+                <>
+                  <label>
+                    {t('counter.tendered')}
+                    <input
+                      inputMode="decimal"
+                      ref={payRef}
+                      value={row.tendered}
+                      aria-invalid={issue === 'tendered'}
+                      onChange={(event) => updateRow(index, { tendered: event.target.value })}
+                    />
+                  </label>
+                  <p role="status">{t('counter.change', { amount: birr(change?.toFixed() ?? '0') })}</p>
+                </>
+              )}
+              {issue && (
+                <p role="alert" className="form-error">
+                  {t(`counter.issues.${issue}`)}
+                </p>
+              )}
+              {rows.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
+                  aria-label={t('counter.removePayment', { method })}
+                >
+                  ×
+                </button>
+              )}
+            </fieldset>
+          );
+        })}
+        <div className="actions">
+          {methods
+            .filter((method) => !rows.some((row) => row.method.id === method.id))
+            .map((method) => (
+              <button type="button" key={method.id} onClick={() => setRows((current) => [...current, rowFor(method)])}>
+                {t('counter.addPayment', { method: name(method) })}
+              </button>
+            ))}
+        </div>
+        {!left.isZero() && lines.length > 0 && (
+          <p role="status">
+            {left.isPositive()
+              ? t('counter.toPay', { amount: birr(left.toFixed()) })
+              : t('counter.overpaid', { amount: birr(left.negate().toFixed()) })}
+          </p>
+        )}
+        {complete.error && (
+          <p role="alert" className="form-error">
+            {errorMessage(t, complete.error)}
+          </p>
+        )}
+        <button type="submit" disabled={complete.isPending || lines.length === 0}>
+          {t('counter.complete')}
+        </button>
+      </form>
+    </>
+  );
+}

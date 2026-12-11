@@ -62,6 +62,7 @@ import {
 } from '../features/purchasing/index.js';
 import { CustomerFormPage, CustomersPage } from '../features/customers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
+import { CounterPage } from '../features/sales/index.js';
 import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
@@ -294,6 +295,14 @@ export const routes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: 'counter',
+        element: (
+          <Guarded path="/counter">
+            <CounterPage />
+          </Guarded>
+        ),
       },
       {
         path: 'shift',

@@ -113,9 +113,7 @@ export interface SaleUnitRef {
   unitSellable: boolean;
 }
 
-/** The units with these ids, for a sale (unknown ids are left out). */
-export async function saleUnitsByIds(db: Queryable, unitIds: readonly string[]): Promise<SaleUnitRef[]> {
-  if (unitIds.length === 0) return [];
+function saleUnitRefs(db: Queryable) {
   return db
     .selectFrom('product_unit as u')
     .innerJoin('product as p', 'p.id', 'u.product_id')
@@ -132,7 +130,23 @@ export async function saleUnitsByIds(db: Queryable, unitIds: readonly string[]):
       'u.factor',
       'u.is_active as unitActive',
       'u.is_sellable as unitSellable',
-    ])
+    ]);
+}
+
+/** The units with these ids, for a sale (unknown ids are left out). */
+export async function saleUnitsByIds(db: Queryable, unitIds: readonly string[]): Promise<SaleUnitRef[]> {
+  if (unitIds.length === 0) return [];
+  return saleUnitRefs(db)
     .where(sql<boolean>`u.id = any(${[...unitIds]}::uuid[])`)
+    .execute();
+}
+
+/** Every unit of these products, smallest first, for the counter. */
+export async function saleUnitsOfProducts(db: Queryable, productIds: readonly string[]): Promise<SaleUnitRef[]> {
+  if (productIds.length === 0) return [];
+  return saleUnitRefs(db)
+    .where(sql<boolean>`p.id = any(${[...productIds]}::uuid[])`)
+    .orderBy('p.id')
+    .orderBy('u.factor')
     .execute();
 }
