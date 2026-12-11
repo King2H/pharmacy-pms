@@ -162,7 +162,27 @@ export const ERROR_CODES = {
     status: 409,
     description:
       'The lot chosen instead of FEFO cannot be sold (`details.restriction`): expired, recalled, blocked, in ' +
-      'Quarantine or not at a sellable location, or it holds nothing there.',
+      'Quarantine, too close to expiry for `expiry.sale_block_days` or not at a sellable location, or it holds ' +
+      'nothing there.',
+  },
+  PRESCRIPTION_REQUIRED: {
+    status: 409,
+    description:
+      'A prescription or controlled medicine (`details.line`, `details.productClass`) is sold only by dispensing a prescription.',
+  },
+  PRICE_MISSING: {
+    status: 409,
+    description: 'The unit has no selling price in force (`details.line`, `details.unitId`): set one first.',
+  },
+  PAYMENT_MISMATCH: {
+    status: 422,
+    description:
+      'The payments do not add up to the sale total (`details.total`, `details.paid`); nothing was recorded.',
+  },
+  IDEMPOTENCY_KEY_REUSED: {
+    status: 409,
+    description:
+      'This idempotency key was already used for a different request (`details.number`): make a new key for a new sale.',
   },
   IMPORT_NOT_VALID: {
     status: 422,

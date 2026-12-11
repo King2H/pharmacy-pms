@@ -200,6 +200,7 @@ export const am: Messages = {
       customer: 'ደንበኛ',
       cash_drawer: 'የገንዘብ መሳቢያ',
       shift: 'ፈረቃ',
+      sale: 'ሽያጭ',
     },
     actions: {
       'installation.set_up': 'ጭነቱ ተዋቅሯል',
@@ -280,6 +281,7 @@ export const am: Messages = {
       'shift.paid_in': 'ጥሬ ገንዘብ ገባ',
       'shift.paid_out': 'ጥሬ ገንዘብ ወጣ',
       'shift.closed': 'ፈረቃ ተዘጋ',
+      'sale.completed': 'ሽያጭ ተጠናቀቀ',
       'disposal.posted': 'ክምችት ተወግዷል',
       'supplier_return.posted': 'ክምችት ለአቅራቢ ተመልሷል',
       'supplier_credit_note.voided': 'የአቅራቢ ክሬዲት ኖት ተሽሯል',

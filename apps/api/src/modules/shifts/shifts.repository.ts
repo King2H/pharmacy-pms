@@ -296,23 +296,36 @@ export async function findMovements(db: Queryable, shiftId: string): Promise<Cas
       iso('m.created_at').as('createdAt'),
     ])
     .where('m.shift_id', '=', shiftId)
+    .where('m.kind', 'in', ['pay_in', 'pay_out'])
     .orderBy('m.created_at')
     .orderBy('m.id')
     .execute();
-  return rows.map(({ userId, userName, kind, ...row }) => ({
+  // A pay-in or pay-out always has its reason (cash_movement_source).
+  return rows.map(({ userId, userName, kind, reason, ...row }) => ({
     ...row,
     kind: kind as CashMovementKind,
+    reason: reason as string,
     createdBy: { id: userId, name: userName },
   }));
 }
 
-/** What was paid into and out of the shift's drawer, summed from its movements. */
-export async function sumMovements(db: Queryable, shiftId: string): Promise<{ payIns: string; payOuts: string }> {
+/** The cash moved through the shift's drawer, by kind, summed from its movements. */
+export interface MovementTotals {
+  payIns: string;
+  payOuts: string;
+  cashSales: string;
+  cashRefunds: string;
+}
+
+export async function sumMovements(db: Queryable, shiftId: string): Promise<MovementTotals> {
+  const total = (kind: string) => sql<string>`coalesce(sum(amount) FILTER (WHERE kind = ${kind}), 0)::text`;
   const row = await db
     .selectFrom('cash_movement')
     .select([
-      sql<string>`coalesce(sum(amount) FILTER (WHERE kind = 'pay_in'), 0)::text`.as('payIns'),
-      sql<string>`coalesce(sum(amount) FILTER (WHERE kind = 'pay_out'), 0)::text`.as('payOuts'),
+      total('pay_in').as('payIns'),
+      total('pay_out').as('payOuts'),
+      total('sale').as('cashSales'),
+      total('refund').as('cashRefunds'),
     ])
     .where('shift_id', '=', shiftId)
     .executeTakeFirstOrThrow();
@@ -329,4 +342,22 @@ export async function insertMovement(
     .returning('id')
     .executeTakeFirstOrThrow();
   return id;
+}
+
+/** Cash a document (a sale, a refund) took into or paid out of the shift's drawer. */
+export async function insertDocumentCash(
+  db: Queryable,
+  row: { shiftId: string; kind: 'sale' | 'refund'; amount: string; docType: string; docId: string; userId: string },
+): Promise<void> {
+  await db
+    .insertInto('cash_movement')
+    .values({
+      shift_id: row.shiftId,
+      kind: row.kind,
+      amount: row.amount,
+      doc_type: row.docType,
+      doc_id: row.docId,
+      created_by: row.userId,
+    })
+    .execute();
 }

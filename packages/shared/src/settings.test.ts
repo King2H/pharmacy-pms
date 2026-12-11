@@ -24,6 +24,7 @@ describe('settings registry', () => {
       'purchasing.cost_change_warn_percent': 20,
       'security.idle_lock_minutes': 5,
       'shift.variance_note_threshold': '0',
+      'tax.vat_rate_percent': '15',
       'ui.default_language': 'am',
     });
   });

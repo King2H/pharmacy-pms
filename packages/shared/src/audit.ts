@@ -149,6 +149,7 @@ export const AUDIT_ACTIONS = {
   'shift.paid_in': { entity: 'shift', description: "Cash was paid into a shift's drawer" },
   'shift.paid_out': { entity: 'shift', description: "Cash was paid out of a shift's drawer" },
   'shift.closed': { entity: 'shift', description: 'A shift was closed with its cash count' },
+  'sale.completed': { entity: 'sale', description: 'A sale was completed and paid' },
   'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },
   'supplier_return.posted': {
     entity: 'supplier_return',

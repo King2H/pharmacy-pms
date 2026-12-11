@@ -83,7 +83,11 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `CASH_INSUFFICIENT` | A pay-out larger than the cash the drawer should hold (`details.available`). |
 | 422 | `VARIANCE_NOTE_REQUIRED` | The count differs from the expected cash by more than `shift.variance_note_threshold`: close again with a note. |
 | 409 | `INSUFFICIENT_STOCK` | Not enough stock: the lot at that location for the movement, or the sellable stock of the product for an allocation (`details.available`); nothing was posted. |
-| 409 | `LOT_NOT_SELLABLE` | The lot chosen instead of FEFO cannot be sold (`details.restriction`): expired, recalled, blocked, in Quarantine or not at a sellable location, or it holds nothing there. |
+| 409 | `LOT_NOT_SELLABLE` | The lot chosen instead of FEFO cannot be sold (`details.restriction`): expired, recalled, blocked, in Quarantine, too close to expiry for `expiry.sale_block_days` or not at a sellable location, or it holds nothing there. |
+| 409 | `PRESCRIPTION_REQUIRED` | A prescription or controlled medicine (`details.line`, `details.productClass`) is sold only by dispensing a prescription. |
+| 409 | `PRICE_MISSING` | The unit has no selling price in force (`details.line`, `details.unitId`): set one first. |
+| 422 | `PAYMENT_MISMATCH` | The payments do not add up to the sale total (`details.total`, `details.paid`); nothing was recorded. |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | This idempotency key was already used for a different request (`details.number`): make a new key for a new sale. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |

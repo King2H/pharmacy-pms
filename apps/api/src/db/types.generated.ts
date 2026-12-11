@@ -175,9 +175,14 @@ export interface CashMovement {
   amount: Numeric;
   created_at: Generated<Timestamp>;
   created_by: string;
+  /**
+   * The sale or refund the cash came with; null for a pay-in or pay-out.
+   */
+  doc_id: string | null;
+  doc_type: string | null;
   id: Generated<string>;
   kind: string;
-  reason: string;
+  reason: string | null;
   shift_id: string;
 }
 
@@ -617,6 +622,75 @@ export interface RolePermission {
   role_id: string;
 }
 
+export interface Sale {
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  idempotency_key: string;
+  number: string;
+  /**
+   * SHA-256 of the request: the same key with another request is refused.
+   */
+  request_hash: string;
+  /**
+   * Cash rounding (pos.cash_rounding): what it added to the subtotal, or took off.
+   */
+  rounding: Numeric;
+  shift_id: string;
+  /**
+   * The lines added up, tax included.
+   */
+  subtotal: Numeric;
+  tax_total: Numeric;
+  total: Numeric;
+}
+
+export interface SaleLine {
+  base_quantity: number;
+  fefo_override_reason: string | null;
+  id: Generated<string>;
+  line_no: number;
+  line_total: Numeric;
+  product_id: string;
+  product_unit_id: string;
+  quantity: number;
+  sale_id: string;
+  /**
+   * The tax included in the line total, at tax_rate percent.
+   */
+  tax_amount: Numeric;
+  tax_category: string;
+  tax_rate: Numeric;
+  /**
+   * Price of one of the unit sold, tax included.
+   */
+  unit_price: Numeric;
+}
+
+export interface SaleLineLot {
+  base_quantity: number;
+  id: Generated<string>;
+  location_id: string;
+  lot_id: string;
+  sale_line_id: string;
+  unit_cost: Numeric;
+}
+
+export interface SalePayment {
+  amount: Numeric;
+  change_given: Numeric | null;
+  id: Generated<string>;
+  payment_method_id: string;
+  reference: string | null;
+  sale_id: string;
+  /**
+   * Cash: what the customer handed over.
+   */
+  tendered: Numeric | null;
+}
+
 export interface Session {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -1041,6 +1115,10 @@ export interface DB {
   purchase_order_line: PurchaseOrderLine;
   role: Role;
   role_permission: RolePermission;
+  sale: Sale;
+  sale_line: SaleLine;
+  sale_line_lot: SaleLineLot;
+  sale_payment: SalePayment;
   session: Session;
   setting: Setting;
   shift: Shift;

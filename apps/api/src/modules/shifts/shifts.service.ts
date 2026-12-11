@@ -35,6 +35,7 @@ import {
   findOpenShiftOnDrawer,
   findShift,
   findShifts,
+  insertDocumentCash,
   insertDrawer,
   insertMovement,
   insertShift,
@@ -113,8 +114,7 @@ export async function updateDrawerEntry(
  * #92: until then a shift has none.
  */
 async function cashFlows(db: Queryable, shift: ShiftRow): Promise<ShiftCashFlows> {
-  const { payIns, payOuts } = await sumMovements(db, shift.id);
-  return { openingFloat: shift.openingFloat, cashSales: '0', cashRefunds: '0', payIns, payOuts };
+  return { openingFloat: shift.openingFloat, ...(await sumMovements(db, shift.id)) };
 }
 
 /** A shift as the viewer may read it: blind while open, unless they read every shift. */
@@ -340,4 +340,16 @@ export async function requireOpenShift(db: Queryable, branchId: string, userId: 
   const shift = await findOpenShiftOf(db, branchId, userId);
   if (!shift) throw new AppError('SHIFT_NOT_OPEN', 'Open a shift before selling');
   return { id: shift.id };
+}
+
+/**
+ * For sales and refunds: the cash a document takes into, or pays out of, the drawer of its open shift, recorded in
+ * the shift's own cash ledger in the document's transaction (ADR-0016 §5). Nothing is recorded for no cash.
+ */
+export async function recordShiftCash(
+  db: Queryable,
+  entry: { shiftId: string; kind: 'sale' | 'refund'; amount: Money; docType: string; docId: string; userId: string },
+): Promise<void> {
+  if (entry.amount.isZero()) return;
+  await insertDocumentCash(db, { ...entry, amount: entry.amount.toFixed() });
 }

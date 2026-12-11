@@ -1,0 +1,303 @@
+import type { PaymentMethodKind, TaxCategory } from '@pms/shared';
+import { sql } from 'kysely';
+import type { Queryable } from '../../db/tx.js';
+
+const iso = (column: string) => sql<string>`to_json(${sql.ref(column)})#>>'{}'`;
+const text = (column: string) => sql<string>`${sql.ref(column)}::text`;
+
+/**
+ * Holds the idempotency key until the transaction ends: two submissions of the same sale wait for each other, and
+ * the second finds what the first made.
+ */
+export async function lockIdempotencyKey(db: Queryable, key: string): Promise<void> {
+  await sql`SELECT pg_advisory_xact_lock(hashtext('pms.sale'), hashtext(${key}))`.execute(db);
+}
+
+/** The sale an idempotency key made, if any, wherever it was made. */
+export async function findSaleByKey(
+  db: Queryable,
+  key: string,
+): Promise<{ id: string; number: string; branchId: string; requestHash: string } | undefined> {
+  return db
+    .selectFrom('sale')
+    .select(['id', 'number', 'branch_id as branchId', 'request_hash as requestHash'])
+    .where('idempotency_key', '=', key)
+    .executeTakeFirst();
+}
+
+export async function newIds(db: Queryable, count: number): Promise<string[]> {
+  const rows = await sql<{ id: string }>`SELECT uuidv7() AS id FROM generate_series(1, ${count}::int)`.execute(db);
+  return rows.rows.map((row) => row.id);
+}
+
+export interface NewSale {
+  id: string;
+  number: string;
+  branchId: string;
+  shiftId: string;
+  businessDate: string;
+  subtotal: string;
+  taxTotal: string;
+  rounding: string;
+  total: string;
+  idempotencyKey: string;
+  requestHash: string;
+  userId: string;
+}
+
+export interface NewSaleLine {
+  id: string;
+  lineNo: number;
+  productId: string;
+  unitId: string;
+  quantity: number;
+  baseQuantity: number;
+  unitPrice: string;
+  taxCategory: TaxCategory;
+  taxRate: string;
+  taxAmount: string;
+  lineTotal: string;
+  fefoOverrideReason: string | null;
+}
+
+export interface NewSaleLineLot {
+  saleLineId: string;
+  lotId: string;
+  locationId: string;
+  baseQuantity: number;
+  unitCost: string;
+}
+
+export interface NewSalePayment {
+  methodId: string;
+  amount: string;
+  reference: string | null;
+  tendered: string | null;
+  change: string | null;
+}
+
+/** The sale with its lines, lots and payments; it must add up by the time the transaction commits. */
+export async function insertSale(
+  db: Queryable,
+  sale: NewSale,
+  lines: readonly NewSaleLine[],
+  lots: readonly NewSaleLineLot[],
+  payments: readonly NewSalePayment[],
+): Promise<void> {
+  await db
+    .insertInto('sale')
+    .values({
+      id: sale.id,
+      number: sale.number,
+      branch_id: sale.branchId,
+      shift_id: sale.shiftId,
+      business_date: sale.businessDate,
+      subtotal: sale.subtotal,
+      tax_total: sale.taxTotal,
+      rounding: sale.rounding,
+      total: sale.total,
+      idempotency_key: sale.idempotencyKey,
+      request_hash: sale.requestHash,
+      created_by: sale.userId,
+    })
+    .execute();
+  await db
+    .insertInto('sale_line')
+    .values(
+      lines.map((line) => ({
+        id: line.id,
+        sale_id: sale.id,
+        line_no: line.lineNo,
+        product_id: line.productId,
+        product_unit_id: line.unitId,
+        quantity: line.quantity,
+        base_quantity: line.baseQuantity,
+        unit_price: line.unitPrice,
+        tax_category: line.taxCategory,
+        tax_rate: line.taxRate,
+        tax_amount: line.taxAmount,
+        line_total: line.lineTotal,
+        fefo_override_reason: line.fefoOverrideReason,
+      })),
+    )
+    .execute();
+  await db
+    .insertInto('sale_line_lot')
+    .values(
+      lots.map((lot) => ({
+        sale_line_id: lot.saleLineId,
+        lot_id: lot.lotId,
+        location_id: lot.locationId,
+        base_quantity: lot.baseQuantity,
+        unit_cost: lot.unitCost,
+      })),
+    )
+    .execute();
+  await db
+    .insertInto('sale_payment')
+    .values(
+      payments.map((payment) => ({
+        sale_id: sale.id,
+        payment_method_id: payment.methodId,
+        amount: payment.amount,
+        reference: payment.reference,
+        tendered: payment.tendered,
+        change_given: payment.change,
+      })),
+    )
+    .execute();
+}
+
+export interface SaleHeaderRow {
+  id: string;
+  number: string;
+  businessDate: string;
+  shiftId: string;
+  soldBy: { id: string; name: string };
+  createdAt: string;
+  subtotal: string;
+  taxTotal: string;
+  rounding: string;
+  total: string;
+}
+
+export async function findSaleHeader(db: Queryable, branchId: string, id: string): Promise<SaleHeaderRow | undefined> {
+  const row = await db
+    .selectFrom('sale as s')
+    .innerJoin('app_user as u', 'u.id', 's.created_by')
+    .select([
+      's.id',
+      's.number',
+      iso('s.business_date').as('businessDate'),
+      's.shift_id as shiftId',
+      'u.id as userId',
+      'u.full_name as userName',
+      iso('s.created_at').as('createdAt'),
+      text('s.subtotal').as('subtotal'),
+      text('s.tax_total').as('taxTotal'),
+      text('s.rounding').as('rounding'),
+      text('s.total').as('total'),
+    ])
+    .where('s.id', '=', id)
+    .where('s.branch_id', '=', branchId)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  const { userId, userName, ...header } = row;
+  return { ...header, soldBy: { id: userId, name: userName } };
+}
+
+export interface SaleLineRow {
+  id: string;
+  lineNo: number;
+  product: { id: string; internalCode: string; brandName: string };
+  unit: { id: string; nameEn: string; nameAm: string | null; factor: number };
+  quantity: number;
+  baseQuantity: number;
+  unitPrice: string;
+  taxCategory: TaxCategory;
+  taxRate: string;
+  taxAmount: string;
+  lineTotal: string;
+  fefoOverrideReason: string | null;
+}
+
+export async function findSaleLines(db: Queryable, saleId: string): Promise<SaleLineRow[]> {
+  const rows = await db
+    .selectFrom('sale_line as l')
+    .innerJoin('product as p', 'p.id', 'l.product_id')
+    .innerJoin('product_unit as u', 'u.id', 'l.product_unit_id')
+    .select([
+      'l.id',
+      'l.line_no as lineNo',
+      'p.id as productId',
+      'p.internal_code as internalCode',
+      'p.brand_name as brandName',
+      'u.id as unitId',
+      'u.name_en as nameEn',
+      'u.name_am as nameAm',
+      'u.factor',
+      'l.quantity',
+      'l.base_quantity as baseQuantity',
+      text('l.unit_price').as('unitPrice'),
+      sql<TaxCategory>`l.tax_category`.as('taxCategory'),
+      text('l.tax_rate').as('taxRate'),
+      text('l.tax_amount').as('taxAmount'),
+      text('l.line_total').as('lineTotal'),
+      'l.fefo_override_reason as fefoOverrideReason',
+    ])
+    .where('l.sale_id', '=', saleId)
+    .orderBy('l.line_no')
+    .execute();
+  return rows.map(({ productId, internalCode, brandName, unitId, nameEn, nameAm, factor, ...line }) => ({
+    ...line,
+    product: { id: productId, internalCode, brandName },
+    unit: { id: unitId, nameEn, nameAm, factor },
+  }));
+}
+
+export interface SaleLineLotRow {
+  saleLineId: string;
+  lotId: string;
+  batchNo: string;
+  expiryDate: string;
+  locationId: string;
+  quantity: number;
+  unitCost: string;
+}
+
+/** The lots of the sale's lines, first to expire first. */
+export async function findSaleLineLots(db: Queryable, saleId: string): Promise<SaleLineLotRow[]> {
+  return db
+    .selectFrom('sale_line_lot as sl')
+    .innerJoin('sale_line as l', 'l.id', 'sl.sale_line_id')
+    .innerJoin('lot', 'lot.id', 'sl.lot_id')
+    .innerJoin('batch as b', 'b.id', 'lot.batch_id')
+    .select([
+      'sl.sale_line_id as saleLineId',
+      'sl.lot_id as lotId',
+      'b.batch_no as batchNo',
+      iso('b.expiry_date').as('expiryDate'),
+      'sl.location_id as locationId',
+      'sl.base_quantity as quantity',
+      text('sl.unit_cost').as('unitCost'),
+    ])
+    .where('l.sale_id', '=', saleId)
+    .orderBy('b.expiry_date')
+    .orderBy('sl.lot_id')
+    .orderBy('sl.location_id')
+    .execute();
+}
+
+export interface SalePaymentRow {
+  method: { id: string; code: string; nameEn: string; nameAm: string | null; kind: PaymentMethodKind };
+  amount: string;
+  reference: string | null;
+  tendered: string | null;
+  change: string | null;
+}
+
+/** The sale's payments in counter order. */
+export async function findSalePayments(db: Queryable, saleId: string): Promise<SalePaymentRow[]> {
+  const rows = await db
+    .selectFrom('sale_payment as sp')
+    .innerJoin('payment_method as m', 'm.id', 'sp.payment_method_id')
+    .select([
+      'm.id',
+      'm.code',
+      'm.name_en as nameEn',
+      'm.name_am as nameAm',
+      sql<PaymentMethodKind>`m.kind`.as('kind'),
+      text('sp.amount').as('amount'),
+      'sp.reference',
+      sql<string | null>`sp.tendered::text`.as('tendered'),
+      sql<string | null>`sp.change_given::text`.as('change'),
+    ])
+    .where('sp.sale_id', '=', saleId)
+    .orderBy('m.sort_order')
+    .orderBy('m.code')
+    .execute();
+  return rows.map(({ id, code, nameEn, nameAm, kind, ...payment }) => ({
+    ...payment,
+    method: { id, code, nameEn, nameAm, kind },
+  }));
+}

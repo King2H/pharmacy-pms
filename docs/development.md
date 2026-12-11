@@ -190,6 +190,20 @@ shift is closed. What it should hold is worked out from the shift's own records,
 If the count differs by more than the setting *shift.variance_note_threshold* (0 by default: any difference), a
 note is needed. A manager can close someone else's shift, and **Shifts** lists every shift's report.
 
+### Sales
+
+A sale is completed in one step (`POST /api/v1/sales`; the counter screen comes with #88), in the seller's open
+shift. Each line is a sellable unit (tablet, strip…) at its current price, which includes any tax. Stock is taken
+first-to-expire first from sellable locations, never from expired, recalled, blocked or quarantined stock, nor from
+lots expiring within the setting *expiry.sale_block_days* (off by default). Someone with the FEFO-override permission
+may take another lot (the opened strip), with a reason. Payment may be split across methods (cash, telebirr, bank…);
+together they pay exactly the total, and methods that need a transaction reference get one. Cash records what the
+customer handed over and the change; with the setting *pos.cash_rounding* the cash total is rounded, shown as a
+rounding amount. The cash goes into the shift's expected cash. For a VAT-registered pharmacy, standard-rated lines
+include VAT at *tax.vat_rate_percent* (15 % by default, to be confirmed by the tax adviser); exempt and zero-rated
+ones carry none. Prescription and controlled medicines are not sold this way (M5), nor on customer credit yet (#93).
+A sale is never changed; voids and returns come with #92.
+
 
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the

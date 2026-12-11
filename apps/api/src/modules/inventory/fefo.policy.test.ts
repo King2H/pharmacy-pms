@@ -93,4 +93,21 @@ describe('FEFO allocation', () => {
   it('allocates whole base units only', () => {
     for (const quantity of [0, -1, 1.5]) expect(() => allocate([], quantity, TODAY)).toThrow('whole number');
   });
+
+  it('does not sell lots expiring within the blocking days (expiry.sale_block_days), chosen or not', () => {
+    const lots = [lot('soon', 10, '2026-12-31'), lot('later', 10, '2027-06-30')];
+    expect(taken(allocate(lots, 15, TODAY, undefined, 30))).toEqual({
+      ok: false,
+      problem: 'insufficient',
+      available: 10,
+    });
+    expect(taken(allocate(lots, 5, TODAY, undefined, 30))).toEqual(['later@shelf:5']);
+    expect(allocate(lots, 1, TODAY, { lotId: 'soon', locationId: 'shelf' }, 30)).toEqual({
+      ok: false,
+      problem: 'chosen_lot_not_sellable',
+      restriction: 'near_expiry',
+    });
+    // 2026-12-31 is 20 days away: blocking 20 days still sells it.
+    expect(taken(allocate(lots, 5, TODAY, undefined, 20))).toEqual(['soon@shelf:5']);
+  });
 });

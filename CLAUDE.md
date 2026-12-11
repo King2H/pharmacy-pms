@@ -179,8 +179,21 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   (`expectedCash`: float + cash sales − cash refunds + pay-ins − pay-outs, ADR-0016) and recorded with the count and
   the variance; beyond `shift.variance_note_threshold` it needs a note. A closed shift never changes (trigger).
   The cashier sees no expected cash while the shift is open; `day.close` and `reports.all` do. `shift.own` works
-  one's own shift; `day.close` closes anyone's and keeps the drawers. Sales (#87) call `requireOpenShift` inside
-  their transaction and add the cash-sales term to `cashFlows`.
+  one's own shift; `day.close` closes anyone's and keeps the drawers. Sales and refunds post the cash they take or
+  pay into the shift's own ledger (`recordShiftCash`: `cash_movement` kinds `sale` and `refund`, referring to the
+  document), so the shifts module never reads the sales tables.
+- Counter sales (#87, `modules/sales`, `SAL`): `POST /sales` completes a sale in one transaction, in the seller's
+  open shift (`requireOpenShift`). Lines are in any sellable unit (base quantity = quantity × factor) at the price
+  in force; shelf prices include tax, and each line keeps its tax category, rate and the tax it includes
+  (`saleTaxRate`, `saleTotals` in shared: VAT at `tax.vat_rate_percent` on standard-rated goods of a VAT-registered
+  organization, none otherwise). Stock comes from `allocateStockLines` (FEFO, never from lots expiring within
+  `expiry.sale_block_days`; a chosen lot other than FEFO's needs `inventory.fefo_override` and a reason, kept on the
+  line). `sale_line_lot` and the `sale` movements are written from the same allocations (a test checks them).
+  Payments add up exactly to the total (`PAYMENT_MISMATCH`); cash keeps tendered and change, and with cash among
+  them the total is rounded to `pos.cash_rounding` as a separate rounding amount. Customer credit is refused until
+  #93; Rx and controlled lines (`PRESCRIPTION_REQUIRED`) until M5. A deferred trigger checks at commit that lines,
+  lots and payments add up; nothing is ever changed. The `idempotencyKey` is locked for the transaction: the same
+  request again returns the sale (200), another request with that key is `IDEMPOTENCY_KEY_REUSED`.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the

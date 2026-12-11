@@ -1,3 +1,4 @@
+import type { ProductClass, TaxCategory } from '@pms/shared';
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
@@ -93,5 +94,45 @@ export async function unitsOfProducts(db: Queryable, productIds: readonly string
     .where(sql<boolean>`p.id = any(${[...productIds]}::uuid[])`)
     .orderBy('p.id')
     .orderBy('u.factor')
+    .execute();
+}
+
+/** A unit as the counter sells it (#87): with what decides whether and how it may be sold. */
+export interface SaleUnitRef {
+  productId: string;
+  internalCode: string;
+  brandName: string;
+  productActive: boolean;
+  productClass: ProductClass;
+  taxCategory: TaxCategory;
+  unitId: string;
+  nameEn: string;
+  nameAm: string | null;
+  factor: number;
+  unitActive: boolean;
+  unitSellable: boolean;
+}
+
+/** The units with these ids, for a sale (unknown ids are left out). */
+export async function saleUnitsByIds(db: Queryable, unitIds: readonly string[]): Promise<SaleUnitRef[]> {
+  if (unitIds.length === 0) return [];
+  return db
+    .selectFrom('product_unit as u')
+    .innerJoin('product as p', 'p.id', 'u.product_id')
+    .select([
+      'p.id as productId',
+      'p.internal_code as internalCode',
+      'p.brand_name as brandName',
+      'p.is_active as productActive',
+      sql<ProductClass>`p.product_class`.as('productClass'),
+      sql<TaxCategory>`p.tax_category`.as('taxCategory'),
+      'u.id as unitId',
+      'u.name_en as nameEn',
+      'u.name_am as nameAm',
+      'u.factor',
+      'u.is_active as unitActive',
+      'u.is_sellable as unitSellable',
+    ])
+    .where(sql<boolean>`u.id = any(${[...unitIds]}::uuid[])`)
     .execute();
 }

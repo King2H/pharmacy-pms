@@ -1,6 +1,7 @@
 import type { Queryable } from '../../db/tx.js';
 import { AppError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { readSetting } from '../settings/index.js';
 import { allocate, type Allocation } from './fefo.policy.js';
 import { lockProductStock } from './fefo.repository.js';
 import { findStockPositions } from './positions.repository.js';
@@ -30,27 +31,47 @@ export interface AllocationRequest {
   docType: string;
   docId: string;
   lines: readonly AllocationLine[];
+  /** The request field naming the chosen lot (`body.lines[i].<field>`), for error paths: `chosen` if left out. */
+  chosenField?: string;
 }
 
 /**
  * Use case for other modules (the POS sale in M4), inside their transaction: which lots each line's quantity comes
- * from, by FEFO or from a chosen lot (FR-BAT-2, G5). Allocations of the same products wait for each other until the
- * caller commits, so two counters selling the last strip cannot both have it. Lines of the same product draw on
- * what the earlier ones left. Choosing the lot FEFO picks anyway is no override: it needs neither the permission nor a reason. The caller posts the movements (`postMovements`) at the allocations' costs. Errors
- * name the line (`details.line`); a missing reason is reported at `body.lines[i].chosen.reason`.
+ * from, by FEFO or from a chosen lot (FR-BAT-2, G5), never from a lot expiring within `expiry.sale_block_days`.
+ * Allocations of the same products wait for each other until the caller commits, so two counters selling the last
+ * strip cannot both have it. Lines of the same product draw on what the earlier ones left. Choosing the lot FEFO
+ * picks anyway is no override: it needs neither the permission nor a reason. The caller posts the movements
+ * (`postMovements`) at the allocations' costs. Errors name the line (`details.line`); a missing reason is reported
+ * at `body.lines[i].chosen.reason` (or the caller's `chosenField`).
  */
 export async function allocateStock(
   tx: Queryable,
   actor: AllocationActor,
   request: AllocationRequest,
 ): Promise<Allocation[][]> {
+  return (await allocateStockLines(tx, actor, request)).map((line) => line.allocations);
+}
+
+/** A line's allocations, and whether its chosen lot overrode FEFO (G5): the document keeps the reason then. */
+export interface AllocatedLine {
+  allocations: Allocation[];
+  overridden: boolean;
+}
+
+/** `allocateStock`, telling for each line whether it overrode FEFO. */
+export async function allocateStockLines(
+  tx: Queryable,
+  actor: AllocationActor,
+  request: AllocationRequest,
+): Promise<AllocatedLine[]> {
   const productIds = request.lines.map((line) => line.productId);
   await lockProductStock(tx, request.branchId, productIds);
   const candidates = await findStockPositions(tx, request.branchId, productIds);
-  const results: Allocation[][] = [];
+  const saleBlockDays = await readSetting(tx, 'expiry.sale_block_days', request.branchId);
+  const results: AllocatedLine[] = [];
   for (const [index, line] of request.lines.entries()) {
     const lots = candidates.get(line.productId) ?? [];
-    const result = allocate(lots, line.quantity, request.today, line.chosen);
+    const result = allocate(lots, line.quantity, request.today, line.chosen, saleBlockDays);
     if (!result.ok) {
       if (result.problem === 'insufficient') {
         throw new AppError('INSUFFICIENT_STOCK', 'Not enough sellable stock of this product', {
@@ -71,7 +92,7 @@ export async function allocateStock(
       if (lot) lot.quantity -= taken.quantity;
     }
     if (result.overridden && line.chosen) {
-      mayOverride(actor, line.chosen.reason, index);
+      mayOverride(actor, line.chosen.reason, index, request.chosenField ?? 'chosen');
       await recordAuditEvent(tx, {
         actor,
         action: 'stock.fefo_override',
@@ -88,13 +109,13 @@ export async function allocateStock(
         },
       });
     }
-    results.push(result.allocations);
+    results.push({ allocations: result.allocations, overridden: result.overridden });
   }
   return results;
 }
 
 /** An override needs the permission and a reason; checked only once the choice is known to differ from FEFO. */
-function mayOverride(actor: AllocationActor, reason: string, index: number): void {
+function mayOverride(actor: AllocationActor, reason: string, index: number, field: string): void {
   if (!actor.permissions.includes(FEFO_OVERRIDE)) {
     throw new AppError(
       'FORBIDDEN',
@@ -108,7 +129,7 @@ function mayOverride(actor: AllocationActor, reason: string, index: number): voi
   if (reason.trim().length < MIN_REASON) {
     const message = 'Say why this lot is taken instead of the one FEFO picks';
     throw new ValidationError(message, {
-      issues: [{ path: ['body', 'lines', index, 'chosen', 'reason'], message, code: 'custom' }],
+      issues: [{ path: ['body', 'lines', index, field, 'reason'], message, code: 'custom' }],
     });
   }
 }
