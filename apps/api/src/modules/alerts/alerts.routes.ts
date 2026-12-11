@@ -11,12 +11,12 @@ import { acknowledgeAlertSchemas, alertsController, listAlertsSchemas } from './
  */
 export function alertsRoutes(db: Queryable, guard: Guard): Router {
   const controller = alertsController(db);
-  const act = authorize('inventory.adjust', 'batches.block');
+  const act = authorize('inventory.adjust', 'batches.block', 'purchasing.manage');
   return Router()
     .get(
       '/alerts',
       guard(),
-      authorize('inventory.adjust', 'batches.block', 'reports.stock', 'reports.all'),
+      authorize('inventory.adjust', 'batches.block', 'purchasing.manage', 'reports.stock', 'reports.all'),
       validate(listAlertsSchemas),
       controller.list,
     )

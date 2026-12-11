@@ -323,6 +323,9 @@ export const am: Messages = {
     nearExpiry_other: '{{count}} ሎቶች ({{quantity}} መለኪያዎች) አሁን በ{{days}} ቀናት ውስጥ ጊዜያቸው ያበቃል።',
     reviewExpired: 'ጊዜው ያለፈበትን ክምችት ይመልከቱ',
     reviewNear: 'ጊዜው እየደረሰ ያለውን ይመልከቱ',
+    lowStock_one: 'ተጨማሪ {{count}} ምርት የማዘዣ ደረጃው ላይ ደርሷል (በአጠቃላይ {{total}} ያነሱ)።',
+    lowStock_other: 'ተጨማሪ {{count}} ምርቶች የማዘዣ ደረጃቸው ላይ ደርሰዋል (በአጠቃላይ {{total}} ያነሱ)።',
+    reorder: 'ያነሰውን ይዘዙ',
     acknowledge: 'አይቻለሁ',
   },
   admin: {

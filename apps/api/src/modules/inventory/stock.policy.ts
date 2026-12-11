@@ -54,3 +54,27 @@ export const mayMoveTo = (lot: LotState, to: LocationKind, today: string): boole
 export function isSellable(lot: LotState & { location: { kind: LocationKind } }, today: string): boolean {
   return lot.location.kind === 'sellable' && stockRestriction(lot, today) === null;
 }
+
+/**
+ * A lot's stock at one location, as the ledger balances hold it. Every question about what a branch holds (what
+ * may be sold, what counts towards the reorder level, what FEFO takes) is asked of these, through this policy.
+ */
+export interface StockPosition {
+  lotId: string;
+  locationId: string;
+  location: { kind: LocationKind };
+  expiryDate: string;
+  batchStatus: StockLot['batchStatus'];
+  /** When the lot came in: among lots expiring the same day, the oldest goes first. */
+  receivedAt: string;
+  quantity: number;
+  unitCost: string;
+}
+
+/** Stock the branch can use, wherever it is (counter or store): nothing holds it back. */
+export const isUsable = (lot: LotState & { location: { kind: LocationKind } }, today: string): boolean =>
+  stockRestriction(lot, today) === null;
+
+/** Base units of the positions that the branch can use (FR-INV-6 counts these against the reorder level). */
+export const usableQuantity = (positions: readonly StockPosition[], today: string): number =>
+  positions.filter((p) => isUsable(p, today)).reduce((total, p) => total + p.quantity, 0);

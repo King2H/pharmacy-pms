@@ -2,7 +2,8 @@ import type { Queryable } from '../../db/tx.js';
 import { AppError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { allocate, type Allocation } from './fefo.policy.js';
-import { findCandidateLots, lockProductStock } from './fefo.repository.js';
+import { lockProductStock } from './fefo.repository.js';
+import { findStockPositions } from './positions.repository.js';
 
 export const FEFO_OVERRIDE = 'inventory.fefo_override';
 const MIN_REASON = 3;
@@ -45,7 +46,7 @@ export async function allocateStock(
 ): Promise<Allocation[][]> {
   const productIds = request.lines.map((line) => line.productId);
   await lockProductStock(tx, request.branchId, productIds);
-  const candidates = await findCandidateLots(tx, request.branchId, productIds);
+  const candidates = await findStockPositions(tx, request.branchId, productIds);
   const results: Allocation[][] = [];
   for (const [index, line] of request.lines.entries()) {
     const lots = candidates.get(line.productId) ?? [];

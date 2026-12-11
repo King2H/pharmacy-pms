@@ -4,7 +4,7 @@ import { createDatabase } from './db/database.js';
 import { assertLeastPrivilege } from './db/privileges.js';
 import { startDailyJobs } from './lib/dailyJobs.js';
 import { createLogger, logDestination } from './lib/log.js';
-import { quarantineExpiredStock } from './modules/inventory/index.js';
+import { checkLowStock, quarantineExpiredStock } from './modules/inventory/index.js';
 
 let config: Config;
 try {
@@ -36,9 +36,12 @@ const server = app.listen(config.PORT, () => {
   log.info({ port: config.PORT }, 'API listening');
 });
 
-// Background work (#67): the daily expiry run, at start-up and then through the day.
+// Background work (#67, #83): the daily expiry run and low-stock check, at start-up and then through the day.
 const stopJobs = startDailyJobs(
-  [{ name: 'expiry-quarantine', run: (now) => quarantineExpiredStock(database.db, now) }],
+  [
+    { name: 'expiry-quarantine', run: (now) => quarantineExpiredStock(database.db, now) },
+    { name: 'low-stock', run: (now) => checkLowStock(database.db, now) },
+  ],
   log,
 );
 

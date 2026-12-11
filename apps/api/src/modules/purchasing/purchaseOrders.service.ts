@@ -12,7 +12,7 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { unitsByIds, unitsOfProducts } from '../catalogue/index.js';
-import { findReorderCandidates } from '../inventory/index.js';
+import { findLowStock } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findLetterhead, type BranchRow } from '../organization/index.js';
 import { findSupplier } from '../suppliers/index.js';
@@ -271,7 +271,7 @@ export async function reorderSuggestions(
 ): Promise<ReorderSuggestion[]> {
   const branch = await branchOf(db, branchId);
   const [candidates, onOrder] = await Promise.all([
-    findReorderCandidates(db, branchId, businessDate(now, branch.timeZone)),
+    findLowStock(db, branchId, businessDate(now, branch.timeZone)),
     findOnOrder(db, branchId),
   ]);
   const units = await unitsOfProducts(

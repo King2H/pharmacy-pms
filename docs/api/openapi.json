@@ -44,7 +44,7 @@
             }
           }
         ],
-        "x-permission": "inventory.adjust or batches.block or reports.stock or reports.all",
+        "x-permission": "inventory.adjust or batches.block or purchasing.manage or reports.stock or reports.all",
         "security": [
           {
             "sessionCookie": []
@@ -133,7 +133,7 @@
             }
           }
         ],
-        "x-permission": "inventory.adjust or batches.block",
+        "x-permission": "inventory.adjust or batches.block or purchasing.manage",
         "security": [
           {
             "sessionCookie": [],
@@ -15438,6 +15438,33 @@
                   "days",
                   "lots",
                   "quantity"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "low_stock"
+                  },
+                  "products": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Products at or below their reorder level."
+                  },
+                  "newlyLow": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Of those, how many fell there since the last check."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "products",
+                  "newlyLow"
                 ],
                 "additionalProperties": false
               }

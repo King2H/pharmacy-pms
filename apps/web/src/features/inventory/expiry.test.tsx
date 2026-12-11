@@ -184,6 +184,32 @@ describe('Alerts on the home page', () => {
     expect(calls.some((call) => call.method === 'POST' && call.path === `/alerts/${uuid(60)}/acknowledge`)).toBe(true);
   });
 
+  it('tells a buyer how many more products are low and where to order them', async () => {
+    const low: Alert = {
+      id: uuid(63),
+      severity: 'warning',
+      businessDate: '2026-12-16',
+      createdAt: '2026-12-16T00:05:00.000Z',
+      data: { kind: 'low_stock', products: 5, newlyLow: 2 },
+      acknowledgedAt: null,
+      acknowledgedBy: null,
+    };
+    fakeApi(signedIn(['purchasing.manage']), on('GET', '/alerts', ok({ alerts: [low], open: 1 })));
+    const { unmount } = renderApp('/');
+    const item = await screen.findByText(/2 more products fell to their reorder level \(5 low in all\)\./);
+    expect(within(item.closest('li') as HTMLElement).getByRole('link', { name: 'Order what is low' })).toHaveAttribute(
+      'href',
+      '/purchase-orders/new',
+    );
+    expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeInTheDocument();
+    unmount();
+
+    fakeApi(signedIn(['reports.all']), on('GET', '/alerts', ok({ alerts: [low], open: 1 })));
+    renderApp('/');
+    expect(await screen.findByText(/2 more products fell/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Order what is low' })).not.toBeInTheDocument();
+  });
+
   it('shows alerts without a button to those who only read reports, and none to a cashier', async () => {
     fakeApi(signedIn(['reports.all']), on('GET', '/alerts', ok({ alerts, open: 2 })));
     const { unmount } = renderApp('/');

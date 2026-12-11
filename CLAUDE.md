@@ -153,6 +153,12 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   (balances) or at the close of a past business date (sum of movements), grouped by lot, location, product or
   category in a pure policy (`valuation.policy.ts`, `Money`, 4 decimals). Nothing is stored. The web page exports
   to Excel with number columns (`writeXlsx` `numberColumns`).
+- One source of truth (#83, ADR-0016): quantities only from the ledger, read through `findStockPositions`
+  (`positions.repository.ts`); what counts only from `stock.policy.ts` (`isSellable`, `isUsable`, `mayLeave`),
+  never re-stated in SQL; value = quantity × lot cost; financial figures on stock (COGS, write-offs) are sums of
+  movements, and any document copy is checked against them. Low stock: `findLowStock` feeds the reorder suggestions
+  and the daily `low_stock` alert (`checkLowStock`, `low_stock_check` keeps each day's low products so only newly
+  low ones alert).
 - FEFO allocation (#70, `modules/inventory`): `allocateStock(tx, actor, request)` is called by other modules inside
   their transaction (POS in M4) and returns which lots each line comes from; the caller posts the movements. The
   pure `fefo.policy.ts` sells only sellable stock, nearest expiry first. Locking is a transaction-scoped advisory lock

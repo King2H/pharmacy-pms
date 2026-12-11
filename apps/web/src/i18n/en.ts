@@ -323,6 +323,9 @@ export const en = {
     nearExpiry_other: '{{count}} lots ({{quantity}} units) now expire within {{days}} days.',
     reviewExpired: 'Review expired stock',
     reviewNear: 'See near expiry',
+    lowStock_one: '{{count}} more product fell to its reorder level ({{total}} low in all).',
+    lowStock_other: '{{count}} more products fell to their reorder level ({{total}} low in all).',
+    reorder: 'Order what is low',
     acknowledge: 'Acknowledge',
   },
   admin: {

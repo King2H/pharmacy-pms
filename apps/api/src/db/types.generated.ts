@@ -347,6 +347,14 @@ export interface Lot {
   unit_cost: Numeric;
 }
 
+export interface LowStockCheck {
+  branch_id: string;
+  business_date: string;
+  id: Generated<string>;
+  product_ids: string[];
+  ran_at: Generated<Timestamp>;
+}
+
 export interface Manufacturer {
   code: string;
   created_at: Generated<Timestamp>;
@@ -932,6 +940,7 @@ export interface DB {
   goods_receipt_line: GoodsReceiptLine;
   location: Location;
   lot: Lot;
+  low_stock_check: LowStockCheck;
   manufacturer: Manufacturer;
   opening_stock: OpeningStock;
   opening_stock_line: OpeningStockLine;
