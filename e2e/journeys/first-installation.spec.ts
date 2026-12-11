@@ -27,7 +27,7 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   // The menu is grouped into collapsible sections; only those with a page the role allows are shown.
   const nav = page.getByRole('navigation', { name: en.nav.main });
-  await expect(nav.getByRole('button')).toHaveText(sections([en.nav.sections.catalogue, en.nav.sections.admin]));
+  await expect(nav.getByRole('button')).toHaveText([en.nav.sections.catalogue, en.nav.sections.admin]);
   await openAllSections(nav);
   await expect(nav.getByRole('link')).toHaveText([
     en.nav.home,
@@ -37,6 +37,11 @@ test('first installation: administrator creates a user, who sees only permitted 
     en.nav.settings,
     en.nav.audit,
   ]);
+
+  // The menu folds to an icon rail and back; names stay as tooltips.
+  await page.getByRole('button', { name: en.nav.collapseMenu }).click();
+  await expect(nav.getByRole('link', { name: en.nav.home })).toHaveAttribute('title', en.nav.home);
+  await page.getByRole('button', { name: en.nav.expandMenu }).click();
 
   // A new auditor (read-only: audit log and reports), created as the administrator's session would.
   const session = await (await page.request.get('/api/v1/auth/session')).json();
@@ -68,9 +73,12 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
   // An auditor reads purchase history (costs.view) and payables (reports.all), and nothing they could change.
-  await expect(userNav.getByRole('button')).toHaveText(
-    sections([am.nav.sections.catalogue, am.nav.sections.purchasing, am.nav.sections.finance, am.nav.sections.admin]),
-  );
+  await expect(userNav.getByRole('button')).toHaveText([
+    am.nav.sections.catalogue,
+    am.nav.sections.purchasing,
+    am.nav.sections.finance,
+    am.nav.sections.admin,
+  ]);
   await openAllSections(userNav);
   await expect(userNav.getByRole('link')).toHaveText([
     am.nav.home,
@@ -94,11 +102,6 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   expect(runInApi(['node', 'api/dist/audit-verify.mjs'])).toMatch(/Audit chain intact/);
 });
-
-/** Section toggles read as their name followed by an open or closed chevron. */
-function sections(names: string[]) {
-  return names.map((name) => new RegExp(`^${name}\\s*[▸▾]$`));
-}
 
 /** Opens every collapsed menu section, so that all the links the role allows are visible. */
 async function openAllSections(nav: Locator) {

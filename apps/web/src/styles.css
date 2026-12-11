@@ -217,7 +217,9 @@ input[aria-invalid='true'] {
 }
 
 .sidebar a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.6rem 0.75rem;
   border-radius: 6px;
   color: inherit;
@@ -596,7 +598,7 @@ tr.warning td:first-child {
   display: flex;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.6rem;
   padding: 0.5rem 0.75rem;
   border: 0;
   border-radius: 6px;
@@ -623,6 +625,59 @@ tr.warning td:first-child {
 
 .sidebar .nav-section a {
   padding: 0.45rem 0.75rem;
+}
+
+/* Menu icons and the icon rail (#77). */
+.sidebar .nav-icon {
+  flex: none;
+}
+
+.sidebar .nav-label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.sidebar .chevron {
+  flex: none;
+  margin-left: auto;
+}
+
+.layout.with-rail {
+  grid-template-columns: 56px 1fr;
+}
+
+.sidebar.rail ul {
+  padding: 0.5rem 0.25rem;
+}
+
+.sidebar.rail a,
+.sidebar.rail .nav-section-toggle {
+  justify-content: center;
+  padding: 0.6rem 0;
+}
+
+.sidebar.rail .nav-section-toggle {
+  color: inherit;
+}
+
+.sidebar.rail .nav-section-toggle.current {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+}
+
+.icon-button:hover {
+  border-color: var(--border);
 }
 
 /* Audit log (#75): one line per date, details as short label/value pairs. */

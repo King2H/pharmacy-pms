@@ -50,6 +50,8 @@ export const en = {
     roles: 'Roles',
     settings: 'Settings',
     audit: 'Audit log',
+    collapseMenu: 'Collapse menu',
+    expandMenu: 'Expand menu',
     switchUser: 'Switch user',
     logout: 'Sign out',
   },

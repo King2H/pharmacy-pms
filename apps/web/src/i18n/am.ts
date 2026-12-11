@@ -52,6 +52,8 @@ export const am: Messages = {
     roles: 'ሚናዎች',
     settings: 'ቅንብሮች',
     audit: 'የኦዲት መዝገብ',
+    collapseMenu: 'ምናሌውን አሳንስ',
+    expandMenu: 'ምናሌውን አስፋ',
     switchUser: 'ተጠቃሚ ቀይር',
     logout: 'ውጣ',
   },
