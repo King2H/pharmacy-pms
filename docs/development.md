@@ -222,6 +222,20 @@ types their own username and PIN or password (`inventory.adjust_approve`; nobody
 limit is set under **Roles** (empty for no limit); a user's limit is the highest of their roles that may adjust.
 Defaults: Owner no limit, Pharmacist 1,000 birr, Inventory manager 5,000 birr; a new role starts at 0.
 
+### Stock counts
+
+**Stock counts → New count** (`inventory.adjust`) starts a count of one location or the whole branch, for every
+product, a category or chosen products; a count of everything everywhere is a full count, anything narrower a cycle
+count. It lists every lot the branch holds in that scope; two unfinished counts never cover the same lot at the same
+location. On the counting sheet, search for a product, code or batch number and enter what you find in any unit of
+the product (0 where there is none), then save; a lot found that the sheet does not list is added as you count it.
+Counting is blind: nobody sees what the system expects until counting is finished. Selling can go on meanwhile.
+
+**Finish counting** sends the count for review once every lot is counted. A reviewer (`inventory.adjust_approve`)
+who neither started nor counted it sees what the ledger held and each difference (at cost with `costs.view`), and
+either sends it back for a recount with a reason, or posts it: the ledger is put right at the cost of each lot. An
+unfinished count can be cancelled with a reason; one under review only by a reviewer.
+
 ## 4. Run
 
 ```bash

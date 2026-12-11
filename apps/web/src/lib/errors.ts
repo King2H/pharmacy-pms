@@ -25,6 +25,10 @@ const TRANSLATED = new Set([
   'INSUFFICIENT_STOCK',
   'APPROVAL_REQUIRED',
   'APPROVAL_FAILED',
+  'STOCK_COUNT_STATUS',
+  'STOCK_COUNT_OVERLAP',
+  'STOCK_COUNT_NOT_VALID',
+  'STOCK_COUNT_REVIEWER',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

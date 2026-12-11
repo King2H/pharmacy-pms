@@ -20,6 +20,15 @@ import {
   listRecallsSchemas,
   recallSchemas,
 } from './batches.controller.js';
+import {
+  createStockCountSchemas,
+  listStockCountsSchemas,
+  recordStockCountSchemas,
+  stockCountLinesSchemas,
+  stockCountReasonSchemas,
+  stockCountSchemas,
+  stockCountsController,
+} from './counts.controller.js';
 import type { DocumentRefLookups } from './documentRefs.js';
 import {
   getStockLevelSchemas,
@@ -46,7 +55,9 @@ import {
  * with batches.block, inventory.adjust or reports.stock; blocking, unblocking and recalling need batches.block.
  * Stock adjustments (#65) are read with inventory.adjust, inventory.adjust_approve or reports.stock and posted
  * with inventory.adjust; above the user's limit the request carries a second user's approval, checked against
- * `limiter` like a sign-in. `lookups` name the documents of other modules in the batch trace.
+ * `limiter` like a sign-in. Stock counts (#66) are read like adjustments; started, counted and submitted with
+ * inventory.adjust, sent back and posted with inventory.adjust_approve, and cancelled with either (a submitted one
+ * only by a reviewer, which the service checks). `lookups` name the documents of other modules in the batch trace.
  */
 export function inventoryRoutes(
   db: Queryable,
@@ -60,6 +71,8 @@ export function inventoryRoutes(
   const readTransfers = authorize('inventory.adjust', 'reports.stock');
   const batches = batchesController(db, options.lookups ?? {});
   const readBatches = authorize('batches.block', 'inventory.adjust', 'reports.stock');
+  const counts = stockCountsController(db);
+  const review = authorize('inventory.adjust_approve');
   const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
   // An import's rows are read only once the session and permission are checked.
@@ -100,6 +113,22 @@ export function inventoryRoutes(
     .get('/stock-adjustments', guard(), readAdjustments, validate(listStockAdjustmentsSchemas), adjustments.list)
     .get('/stock-adjustments/:id', guard(), readAdjustments, validate(stockAdjustmentSchemas), adjustments.get)
     .post('/stock-adjustments', guard(), adjust, validate(createStockAdjustmentSchemas), adjustments.create)
+    .get('/stock-counts', guard(), readAdjustments, validate(listStockCountsSchemas), counts.list)
+    .get('/stock-counts/:id', guard(), readAdjustments, validate(stockCountSchemas), counts.get)
+    .get('/stock-counts/:id/lines', guard(), readAdjustments, validate(stockCountLinesSchemas), counts.lines)
+    .post('/stock-counts', guard(), adjust, validate(createStockCountSchemas), counts.create)
+    .put('/stock-counts/:id/lines', guard(), adjust, validate(recordStockCountSchemas), counts.record)
+    .post('/stock-counts/:id/submit', guard(), adjust, validate(stockCountSchemas), counts.submit)
+    .post('/stock-counts/:id/reopen', guard(), review, validate(stockCountReasonSchemas), counts.reopen)
+    .post('/stock-counts/:id/post', guard(), review, validate(stockCountSchemas), counts.post)
+    .post(
+      '/stock-counts/:id/cancel',
+      guard(),
+      readAdjustments,
+      authorize('inventory.adjust', 'inventory.adjust_approve'),
+      validate(stockCountReasonSchemas),
+      counts.cancel,
+    )
     .get('/batches', guard(), readBatches, validate(listBatchesSchemas), batches.list)
     .get('/batches/:id', guard(), readBatches, validate(batchSchemas), batches.get)
     .post('/batches/:id/block', guard(), decide, validate(changeBatchStatusSchemas), batches.block)

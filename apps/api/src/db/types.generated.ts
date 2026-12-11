@@ -557,6 +557,57 @@ export interface StockBalance {
   updated_at: Generated<Timestamp>;
 }
 
+export interface StockCount {
+  branch_id: string;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  /**
+   * Only this category's products; null: every product (or those chosen).
+   */
+  category_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  /**
+   * The one location counted; null: every location of the branch.
+   */
+  location_id: string | null;
+  note: string | null;
+  number: string;
+  posted_at: Timestamp | null;
+  posted_by: string | null;
+  posted_date: string | null;
+  reopen_reason: string | null;
+  status: Generated<string>;
+  submitted_at: Timestamp | null;
+  submitted_by: string | null;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface StockCountLine {
+  counted_at: Timestamp | null;
+  counted_by: string | null;
+  /**
+   * Base units found, as last counted; null: not counted yet.
+   */
+  counted_qty: number | null;
+  /**
+   * Set when posted: what the ledger held when the line was counted (the balance less the movements since).
+   */
+  expected_qty: number | null;
+  id: Generated<string>;
+  location_id: string;
+  lot_id: string;
+  stock_count_id: string;
+  unit_cost: Numeric | null;
+}
+
+export interface StockCountProduct {
+  product_id: string;
+  stock_count_id: string;
+}
+
 export interface StockLevel {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -794,6 +845,9 @@ export interface DB {
   stock_adjustment: StockAdjustment;
   stock_adjustment_line: StockAdjustmentLine;
   stock_balance: StockBalance;
+  stock_count: StockCount;
+  stock_count_line: StockCountLine;
+  stock_count_product: StockCountProduct;
   stock_level: StockLevel;
   stock_movement: StockMovement;
   stock_transfer: StockTransfer;

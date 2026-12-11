@@ -140,6 +140,15 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   active roles that grant `inventory.adjust`; null is no limit, new roles start at 0) the request carries a second
   user's approval (`inventory.adjust_approve`, verified with the approvals module and stored with the adjustment),
   or answers `APPROVAL_REQUIRED`. Approvals and sign-ins share one per-computer `AttemptLimiter` (`app.ts`).
+- Stock counts (#66, `modules/inventory`, `CNT`): `open` → `submitted` → `posted`, or `cancelled`; `reopen` sends a
+  submitted count back with a reason (`count.policy.ts`). Starting one lists the lots the branch holds in its scope
+  (location or all; every product, a category, or chosen products) as lines; lots found in scope are added as they
+  are counted. A per-branch advisory lock and `STOCK_COUNT_OVERLAP` keep two unfinished counts off the same lot and
+  location. Counting is blind: expected quantities only once submitted, to `inventory.adjust_approve` or
+  `reports.stock`. Posting (`inventory.adjust_approve`, never by whoever started or counted it) reconciles with what
+  moved since each line was counted (expected = balance now − movements after `counted_at`), writes a `count`
+  movement per line that differs at lot cost, and keeps expected quantity and cost on the lines (triggers then freeze
+  the count).
 - ESLint refuses runtime imports of `kysely`/`pg` outside repositories and `src/db` (type imports are fine).
 - Request and response schemas are zod contracts in `packages/shared/src/contracts`. Every endpoint is listed in
   `apps/api/src/openapi/operations.ts`; `npm run openapi` rewrites `docs/api/openapi.json` (served at `/api/v1/openapi.json`).

@@ -116,6 +116,24 @@ export const ERROR_CODES = {
     description:
       'More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted.',
   },
+  STOCK_COUNT_STATUS: {
+    status: 409,
+    description: "The count's status does not allow this (`details.status`, `details.action`).",
+  },
+  STOCK_COUNT_OVERLAP: {
+    status: 409,
+    description:
+      'Another unfinished count already covers some of these lots (`details.number`): finish or cancel it first.',
+  },
+  STOCK_COUNT_NOT_VALID: {
+    status: 422,
+    description:
+      'The count cannot be submitted or posted as it is (`details.issues`): lines not counted, or stock moved since.',
+  },
+  STOCK_COUNT_REVIEWER: {
+    status: 403,
+    description: 'Someone who started or counted this count cannot post it: another reviewer must.',
+  },
   INSUFFICIENT_STOCK: {
     status: 409,
     description: 'The lot does not hold enough stock at that location for the movement; nothing was posted.',

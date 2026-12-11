@@ -56,6 +56,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 403 | `QUALIFICATION_REQUIRED` | A clinical action that needs a professional qualification the user does not have (`details.permission`). |
 | 403 | `APPROVAL_FAILED` | The approval was refused: wrong credentials, the requester approving themselves, or an approver without the permission (`details.reason`). |
 | 403 | `APPROVAL_REQUIRED` | The action is above the user's limit: send it again with a second user's approval (`details.permission`). |
+| 403 | `STOCK_COUNT_REVIEWER` | Someone who started or counted this count cannot post it: another reviewer must. |
 | 404 | `NOT_FOUND` | No such address, or no such record. |
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB; 16 MB for an import). |
@@ -68,12 +69,15 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `BATCH_STATUS` | The batch's status does not allow this (`details.status`): only an ok batch is blocked, only a blocked one unblocked. |
 | 409 | `STOCK_TRANSFER_STATUS` | The stock transfer's status does not allow this (`details.status`): only a draft changes or is posted. |
 | 422 | `STOCK_TRANSFER_NOT_VALID` | The stock transfer is no longer valid (`details.issues`), such as a lot that expired or a source location without enough stock; nothing was posted. |
+| 422 | `STOCK_COUNT_NOT_VALID` | The count cannot be submitted or posted as it is (`details.issues`): lines not counted, or stock moved since. |
 | 409 | `GOODS_RECEIPT_STATUS` | The goods receipt's status does not allow this (`details.status`): only a draft changes or is posted. |
 | 422 | `GOODS_RECEIPT_NOT_VALID` | The goods receipt has errors (`details.issues`), such as an expired line; nothing was posted. |
 | 409 | `GOODS_RECEIPT_WARNINGS` | The goods receipt has warnings (`details.issues`) that were not confirmed; post again with `confirmWarnings`. |
 | 409 | `SUPPLIER_PAYMENT_STATUS` | The supplier payment is already voided (`details.status`). |
 | 409 | `SUPPLIER_CREDIT_NOTE_STATUS` | The supplier credit note is already voided (`details.status`). |
 | 409 | `INVOICE_BALANCE_EXCEEDED` | More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted. |
+| 409 | `STOCK_COUNT_STATUS` | The count's status does not allow this (`details.status`, `details.action`). |
+| 409 | `STOCK_COUNT_OVERLAP` | Another unfinished count already covers some of these lots (`details.number`): finish or cancel it first. |
 | 409 | `INSUFFICIENT_STOCK` | The lot does not hold enough stock at that location for the movement; nothing was posted. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
