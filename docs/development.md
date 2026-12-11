@@ -179,7 +179,18 @@ reference; rename, reorder or switch one off. Cash is always on and there is one
 (0: no credit). Find one by part of the name, code, TIN or phone; the counter can look them up. What a customer owes
 comes from credit sales and payments (#93), never typed in.
 
-### Purchase history and price review
+### Cash drawers and shifts
+
+A manager (who may *close the business day*) adds the branch's **Cash drawers**. Nobody sells without an open
+shift: under **Sales → My shift** a cashier opens one on a drawer with the opening float. One shift at a time per
+drawer and per person. During the shift, cash paid in (change from the bank) or out (a delivery fee) is recorded
+with a reason. **Close the shift**: count the drawer note by note and coin by coin (200, 100, 50, 10, 5 and 1 birr,
+then 50, 25, 10 and 5 santim). The count is blind: the cashier sees what the drawer should hold only once the
+shift is closed. What it should hold is worked out from the shift's own records, never kept as a running total.
+If the count differs by more than the setting *shift.variance_note_threshold* (0 by default: any difference), a
+note is needed. A manager can close someone else's shift, and **Shifts** lists every shift's report.
+
+
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the
 branch, newest first: supplier, product, quantity, invoiced cost and the cost of one base unit (with the bonus spread

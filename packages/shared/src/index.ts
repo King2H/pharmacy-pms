@@ -1,6 +1,7 @@
 export * from './api.js';
 export * from './audit.js';
 export * from './barcode.js';
+export * from './cash.js';
 export * from './csv.js';
 export * from './contracts/access.js';
 export * from './contracts/alerts.js';
@@ -30,6 +31,7 @@ export * from './contracts/supplierReturns.js';
 export * from './contracts/suppliers.js';
 export * from './contracts/customers.js';
 export * from './contracts/paymentMethods.js';
+export * from './contracts/shifts.js';
 export * from './contracts/system.js';
 export * from './contracts/units.js';
 export * from './dates.js';

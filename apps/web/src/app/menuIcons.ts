@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Coins,
+  Clock,
   ContactRound,
   CreditCard,
   Factory,
@@ -26,6 +27,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Store,
   SlidersHorizontal,
   Tags,
   Trash2,
@@ -33,6 +35,7 @@ import {
   Undo2,
   Users,
   Wallet,
+  WalletCards,
   Warehouse,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
@@ -64,6 +67,9 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   supplierPayments: Banknote,
   customers: ContactRound,
   paymentMethods: CreditCard,
+  myShift: Clock,
+  shifts: WalletCards,
+  cashDrawers: Store,
   users: Users,
   roles: KeyRound,
   settings: Settings,
@@ -71,6 +77,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
 };
 
 export const SECTION_ICONS: Record<SectionId, LucideIcon> = {
+  sales: Banknote,
   catalogue: LibraryBig,
   purchasing: ShoppingCart,
   inventory: Warehouse,

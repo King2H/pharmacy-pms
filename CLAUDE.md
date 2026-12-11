@@ -171,6 +171,16 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   series) carry a `credit_limit`; what they owe is never stored (ADR-0016), it will be summed from credit sales and
   payments (#93). Read with `pos.sell`, `finance.manage` or `reports.all`; changed with `finance.manage`. Supplier
   payments keep their own fixed method list (`SUPPLIER_PAYMENT_METHODS`) for now.
+- Cash drawers and shifts (#86, `modules/shifts`, `SHF`): a shift is one user on one drawer of the branch, opened
+  with a float; partial unique indexes allow one open shift per drawer and per user, so two openings at once cannot
+  both win. Pay-ins and pay-outs (`cash_movement`, append-only, only into an open shift) have a reason; a pay-out
+  cannot exceed the cash the drawer should hold. The close is a blind count by denomination (`DENOMINATIONS`,
+  `countedCash` in shared): the expected cash is derived under the shift's lock from its documents
+  (`expectedCash`: float + cash sales − cash refunds + pay-ins − pay-outs, ADR-0016) and recorded with the count and
+  the variance; beyond `shift.variance_note_threshold` it needs a note. A closed shift never changes (trigger).
+  The cashier sees no expected cash while the shift is open; `day.close` and `reports.all` do. `shift.own` works
+  one's own shift; `day.close` closes anyone's and keeps the drawers. Sales (#87) call `requireOpenShift` inside
+  their transaction and add the cash-sales term to `cashFlows`.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the

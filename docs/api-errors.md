@@ -78,6 +78,10 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `INVOICE_BALANCE_EXCEEDED` | More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted. |
 | 409 | `STOCK_COUNT_STATUS` | The count's status does not allow this (`details.status`, `details.action`). |
 | 409 | `STOCK_COUNT_OVERLAP` | Another unfinished count already covers some of these lots (`details.number`): finish or cancel it first. |
+| 409 | `SHIFT_NOT_OPEN` | The user has no open shift at this branch, or the shift named is closed: open one first. |
+| 409 | `SHIFT_ALREADY_OPEN` | A shift is already open on that drawer or for that user (`details.reason`: `drawer` or `user`, `details.number`). |
+| 409 | `CASH_INSUFFICIENT` | A pay-out larger than the cash the drawer should hold (`details.available`). |
+| 422 | `VARIANCE_NOTE_REQUIRED` | The count differs from the expected cash by more than `shift.variance_note_threshold`: close again with a note. |
 | 409 | `INSUFFICIENT_STOCK` | Not enough stock: the lot at that location for the movement, or the sellable stock of the product for an allocation (`details.available`); nothing was posted. |
 | 409 | `LOT_NOT_SELLABLE` | The lot chosen instead of FEFO cannot be sold (`details.restriction`): expired, recalled, blocked, in Quarantine or not at a sellable location, or it holds nothing there. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
