@@ -119,6 +119,7 @@ describe('product import', () => {
       .select(['action', 'user_id', 'entity_id', 'data'])
       .where('seq', '>', mark)
       .where('action', '=', 'product.imported')
+      .orderBy('seq')
       .execute();
     expect(events).toEqual([
       {

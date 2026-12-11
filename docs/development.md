@@ -192,7 +192,7 @@ note is needed. A manager can close someone else's shift, and **Shifts** lists e
 
 ### Sales
 
-A sale is completed in one step (`POST /api/v1/sales`; the counter screen comes with #88), in the seller's open
+A sale is completed in one step (`POST /api/v1/sales`), in the seller's open
 shift. Each line is a sellable unit (tablet, strip…) at its current price, which includes any tax. Stock is taken
 first-to-expire first from sellable locations, never from expired, recalled, blocked or quarantined stock, nor from
 lots expiring within the setting *expiry.sale_block_days* (off by default). Someone with the FEFO-override permission
@@ -203,6 +203,13 @@ rounding amount. The cash goes into the shift's expected cash. For a VAT-registe
 include VAT at *tax.vat_rate_percent* (15 % by default, to be confirmed by the tax adviser); exempt and zero-rated
 ones carry none. Prescription and controlled medicines are not sold this way (M5), nor on customer credit yet (#93).
 A sale is never changed; voids and returns come with #92.
+
+The **Counter** page (Sales menu, permission to sell) is built for the keyboard and a barcode scanner. Scanning a
+barcode adds the product in the unit printed on it; a typed code or name finds the product (Enter takes the only
+match). Each line shows the price, the stock that can still be sold once the cart is taken, the nearest expiry of
+that stock and an Rx or Controlled badge. Keys: **F2** find, **F3** quantity of the last line, **F4** its unit,
+**F8** pay (the cash given), **Enter** completes. One cash payment of the whole total is ready by default; add
+telebirr, a bank transfer or a card with its button to split the payment. Selling needs an open shift (My shift).
 
 
 
@@ -352,7 +359,8 @@ npm run build
 
 The journeys (`e2e/`) drive Chromium against the same images a pharmacy server runs, through Caddy on
 https://localhost (ports 80 and 443; the development database on 5433 is not touched). They need a fresh
-installation, so start from empty volumes.
+installation, so start from empty volumes. They run in file order and build on each other: the first sets up
+the installation and its administrator, the next ones sign in with them.
 
 ```bash
 copy deploy\.env.example deploy\.env        # once; macOS/Linux: cp deploy/.env.example deploy/.env

@@ -96,6 +96,7 @@ const auditOf = (action: string) =>
     .select(['entity_id', 'data', 'user_id'])
     .where('seq', '>', mark)
     .where('action', '=', action)
+    .orderBy('seq')
     .execute();
 
 describe('daily expiry run', () => {

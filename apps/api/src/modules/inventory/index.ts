@@ -23,6 +23,8 @@ export {
   allocateStock,
   allocateStockLines,
   FEFO_OVERRIDE,
+  saleAvailability,
+  type SaleAvailability,
   type AllocatedLine,
   type AllocationActor,
   type AllocationLine,

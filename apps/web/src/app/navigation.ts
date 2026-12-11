@@ -34,6 +34,7 @@ export interface PageRule {
     | 'supplierPayments'
     | 'customers'
     | 'paymentMethods'
+    | 'counter'
     | 'myShift'
     | 'shifts'
     | 'cashDrawers'
@@ -127,6 +128,7 @@ export const PAGES: readonly PageRule[] = [
     permission: ['finance.manage', 'reports.all'],
     inMenu: false,
   },
+  { path: '/counter', label: 'counter', permission: 'pos.sell' },
   { path: '/shift', label: 'myShift', permission: 'shift.own' },
   { path: '/shifts', label: 'shifts', permission: SHIFT_READERS },
   { path: '/shifts/:id', label: 'shifts', permission: SHIFT_READERS, inMenu: false },
@@ -210,7 +212,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  * page listed in the sidebar belongs to exactly one section (a test checks).
  */
 export const SECTIONS = [
-  { id: 'sales', labels: ['myShift', 'shifts', 'cashDrawers'] },
+  { id: 'sales', labels: ['counter', 'myShift', 'shifts', 'cashDrawers'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

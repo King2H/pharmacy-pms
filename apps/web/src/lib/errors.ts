@@ -29,6 +29,12 @@ const TRANSLATED = new Set([
   'STOCK_COUNT_OVERLAP',
   'STOCK_COUNT_NOT_VALID',
   'STOCK_COUNT_REVIEWER',
+  'SHIFT_NOT_OPEN',
+  'LOT_NOT_SELLABLE',
+  'PRESCRIPTION_REQUIRED',
+  'PRICE_MISSING',
+  'PAYMENT_MISMATCH',
+  'IDEMPOTENCY_KEY_REUSED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

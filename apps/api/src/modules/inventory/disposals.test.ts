@@ -177,6 +177,7 @@ describe('disposals', () => {
       .select(['entity_id', 'data'])
       .where('seq', '>', mark)
       .where('action', '=', 'disposal.posted')
+      .orderBy('seq')
       .execute();
     expect(event).toMatchObject({
       entity_id: disposal.id,

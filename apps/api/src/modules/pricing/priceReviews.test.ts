@@ -162,6 +162,7 @@ describe('price review', () => {
       .selectFrom('audit_event')
       .select(['entity_id', 'data'])
       .where('action', '=', 'price.reviewed')
+      .orderBy('seq')
       .execute();
     expect(audit).toEqual([{ entity_id: productId, data: { baseUnitCost: '5.0000', previousBaseUnitCost: '4.5000' } }]);
 

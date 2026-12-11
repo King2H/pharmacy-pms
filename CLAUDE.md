@@ -194,6 +194,11 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   #93; Rx and controlled lines (`PRESCRIPTION_REQUIRED`) until M5. A deferred trigger checks at commit that lines,
   lots and payments add up; nothing is ever changed. The `idempotencyKey` is locked for the transaction: the same
   request again returns the sale (200), another request with that key is `IDEMPOTENCY_KEY_REUSED`.
+- The counter (#88, `features/sales`, `/counter`, `pos.sell`): `GET /counter/products/:id` gives a product's
+  priced sellable units and what may be sold now (`saleAvailability`: the same `sellableLots` rule FEFO allocates
+  from, so the screen never promises stock a sale would refuse); `GET /counter/settings` the cash rounding. The cart
+  and payment arithmetic are pure (`cart.ts`, on `saleTotals` and `changeDue` from shared). Each sale has one
+  `crypto.randomUUID()` idempotency key, kept on a retry and renewed only after success.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the
@@ -291,8 +296,9 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   and Caddy (HTTPS with its own local CA, `TRUST_PROXY=1`). A package needed at run time (including by
   migrations) belongs in `dependencies`, or the image lacks it.
 - E2E journeys (`e2e/journeys`) run against that stack through Caddy, like a counter PC. They start from a fresh
-  installation, use the UI texts from `apps/web/src/i18n`, and run server commands with `runInApi`
-  (`e2e/support/server.ts`). Keep each journey a real user's path; edge cases belong in component or API tests.
+  installation, run in file order (`01-`, `02-`…; later ones reuse the administrator of the first), use the UI
+  texts from `apps/web/src/i18n`, and run server commands with `runInApi` (`e2e/support/server.ts`); sign-in
+  helpers are in `e2e/support/ui.ts`. Keep each journey a real user's path; edge cases belong in component or API tests.
 
 ## Database rules (ADR-0002)
 

@@ -51,6 +51,7 @@ const auditOf = (action: string) =>
     .select(['action', 'user_id', 'entity_id', 'data'])
     .where('seq', '>', mark)
     .where('action', '=', action)
+    .orderBy('seq')
     .execute();
 
 describe('suppliers', () => {

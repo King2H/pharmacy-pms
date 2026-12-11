@@ -152,6 +152,7 @@ describe('opening stock', () => {
       .select(['user_id', 'entity_id', 'data'])
       .where('seq', '>', mark)
       .where('action', '=', 'opening_stock.posted')
+      .orderBy('seq')
       .execute();
     expect(audit).toEqual([
       {
