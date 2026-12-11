@@ -196,6 +196,22 @@ describe('GET /users', () => {
     expect(res.body[0].lockedUntil).not.toBeNull();
     expect(res.body[1].lockedUntil).toBeNull();
   });
+
+  it('finds users by every word typed, in the username or full name', async () => {
+    // Full names are '<username> Bekele'.
+    await addStaff(db, 'abel', { branchIds: [branchId], roles: ['cashier'] });
+    await addStaff(db, 'tigist', { branchIds: [branchId], roles: ['cashier'] });
+    const names = async (search: string) =>
+      (await as(app, admin, 'get', `/users?search=${encodeURIComponent(search)}`)).body.map(
+        (u: { username: string }) => u.username,
+      );
+    expect(await names('bek')).toEqual(['abel', 'admin', 'tigist']);
+    expect(await names('ab')).toEqual(['abel']);
+    expect(await names('bekele ti')).toEqual(['tigist']);
+    expect(await names('TIG')).toEqual(['tigist']);
+    expect(await names('100%')).toEqual([]);
+    expect(await names('  ')).toEqual(['abel', 'admin', 'tigist']);
+  });
 });
 
 describe('POST /users/{id}/reset-password', () => {

@@ -2,7 +2,7 @@ import { HomeRoute } from './HomeRoute.js';
 import { REFERENCE_KIND_CODES } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams, type RouteObject } from 'react-router';
-import { RolesPage, SettingsPage, UsersPage } from '../features/admin/index.js';
+import { RolesPage, SettingsPage, UserFormPage, UsersPage } from '../features/admin/index.js';
 import { AuditLogPage } from './AuditLogPage.js';
 import {
   GenericsPage,
@@ -678,6 +678,8 @@ export const routes: RouteObject[] = [
         ],
       },
       guarded('/users', <UsersPage />),
+      guarded('/users/new', <UserFormPage key="new" />),
+      guarded('/users/:id', <UserFormPage />),
       guarded('/roles', <RolesPage />),
       guarded('/settings', <SettingsPage />),
       guarded('/audit', <AuditLogPage />),

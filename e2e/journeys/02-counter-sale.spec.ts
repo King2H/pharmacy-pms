@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
-import { choosePassword, signIn } from '../support/ui.js';
+import { addUser, choosePassword, signIn } from '../support/ui.js';
 
 /**
  * The counter (#88): an owner sets up a product with a barcode, a price and opening stock, opens a shift, and
@@ -8,23 +9,20 @@ import { choosePassword, signIn } from '../support/ui.js';
  * Follows the first-installation journey, whose administrator is already set up.
  */
 test('counter: a three-item cash sale by keyboard', async ({ page }) => {
-  // The administrator (separation of duties: no selling) creates the owner.
+  // The administrator (separation of duties: no selling) adds the owner on the Users page.
   await page.goto('/');
   await signIn(page, 'admin', 'administrator password 2026');
   await expect(page.getByRole('navigation')).toBeVisible();
-  const admin = await api(page.request);
-  const roles: { id: string; code: string }[] = await admin.get('/roles');
-  const owner = roles.find((role) => role.code === 'owner');
-  const { temporaryPassword } = await admin.post('/users', {
+  const temporaryPassword = await addUser(page, en, {
     username: 'selam',
     fullName: 'Selam Bekele',
-    roleIds: [owner!.id],
-    branchIds: [admin.branchId],
+    role: 'Owner / Manager',
   });
-  await admin.post('/auth/logout', {}, 204);
+  await page.getByRole('button', { name: en.nav.logout }).click();
 
   await page.goto('/');
   await signIn(page, 'selam', temporaryPassword);
+  await expect(page.getByRole('heading', { name: am.auth.changePasswordTitle })).toBeVisible();
   await page.getByRole('button', { name: 'English' }).click();
   await choosePassword(page, en, temporaryPassword, 'owner password 2026');
 

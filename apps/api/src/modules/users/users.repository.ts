@@ -1,3 +1,4 @@
+import { searchTokens } from '@pms/shared';
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
@@ -76,8 +77,19 @@ function userQuery(db: Queryable) {
   ]);
 }
 
-export async function findUsers(db: Queryable): Promise<UserRow[]> {
-  return userQuery(db).orderBy('u.username').execute();
+/** `%`, `_` and `\` typed in a search are matched as themselves. */
+const containing = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+/**
+ * Users by username. Every word of a search must appear in the username or full name, with Ethiopic homophones
+ * alike (`pms_search_key`); an installation has tens of users, so the key is computed as the rows are read.
+ */
+export async function findUsers(db: Queryable, search?: string): Promise<UserRow[]> {
+  let filtered = userQuery(db);
+  for (const token of search ? searchTokens(search) : []) {
+    filtered = filtered.where(sql<boolean>`pms_search_key(u.username || ' ' || u.full_name) LIKE ${containing(token)}`);
+  }
+  return filtered.orderBy('u.username').execute();
 }
 
 export async function findUser(db: Queryable, userId: string): Promise<UserRow | undefined> {

@@ -20,3 +20,21 @@ export async function choosePassword(page: Page, texts: typeof en, current: stri
   await page.getByRole('button', { name: texts.auth.changePassword }).click();
   await expect(page.getByRole('navigation')).toBeVisible();
 }
+
+/** An administrator adds a user on the Users page; returns the one-time password it shows once. */
+export async function addUser(
+  page: Page,
+  texts: typeof en,
+  user: { username: string; fullName: string; role: string },
+): Promise<string> {
+  await page.goto('/users');
+  await page.getByRole('link', { name: texts.users.add }).click();
+  await expect(page.getByRole('heading', { name: texts.users.addTitle })).toBeVisible();
+  await page.getByLabel(texts.auth.username, { exact: true }).fill(user.username);
+  await page.getByLabel(texts.admin.fullName, { exact: true }).fill(user.fullName);
+  await page.getByRole('checkbox', { name: user.role }).check();
+  await page.getByRole('button', { name: texts.users.add }).click();
+  const password = page.getByLabel(texts.users.oneTimePassword);
+  await expect(password).toBeVisible();
+  return (await password.textContent())!.trim();
+}

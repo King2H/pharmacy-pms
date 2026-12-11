@@ -1,10 +1,13 @@
 import type {
   AuditEventListResponse,
   AuditEventQuery,
+  CreateUserRequest,
   PermissionList,
   Role,
   SettingsResponse,
+  TemporaryPasswordResponse,
   UpdateRoleRequest,
+  UpdateUserRequest,
   User,
 } from '@pms/shared';
 import { api } from '../../lib/api.js';
@@ -13,7 +16,11 @@ import { api } from '../../lib/api.js';
 export type AuditFilter = Partial<Pick<AuditEventQuery, 'action' | 'userId' | 'from' | 'to'>>;
 
 export const adminApi = {
-  users: (signal?: AbortSignal) => api.get<User[]>('/users', { signal }),
+  users: (search: string, signal?: AbortSignal) =>
+    api.get<User[]>('/users', { query: { search: search || undefined }, signal }),
+  createUser: (body: CreateUserRequest) => api.post<TemporaryPasswordResponse>('/users', body),
+  updateUser: (id: string, body: UpdateUserRequest) => api.patch<User>(`/users/${id}`, body),
+  resetPassword: (id: string) => api.post<TemporaryPasswordResponse>(`/users/${id}/reset-password`, {}),
   roles: (signal?: AbortSignal) => api.get<Role[]>('/roles', { signal }),
   updateRole: (id: string, body: UpdateRoleRequest) => api.patch<Role>(`/roles/${id}`, body),
   permissions: (signal?: AbortSignal) => api.get<PermissionList>('/permissions', { signal }),

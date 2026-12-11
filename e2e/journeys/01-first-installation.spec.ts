@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
 import { installPharmacy, runInApi } from '../support/server.js';
-import { choosePassword, openAllSections, signIn } from '../support/ui.js';
+import { addUser, choosePassword, openAllSections, signIn } from '../support/ui.js';
 
 /**
  * A new pharmacy, from an empty server to a second user at work: set up the installation, the administrator
@@ -44,22 +44,12 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(nav.getByRole('link', { name: en.nav.home })).toHaveAttribute('title', en.nav.home);
   await page.getByRole('button', { name: en.nav.expandMenu }).click();
 
-  // A new auditor (read-only: audit log and reports), created as the administrator's session would.
-  const session = await (await page.request.get('/api/v1/auth/session')).json();
-  const roles: { id: string; code: string }[] = await (await page.request.get('/api/v1/roles')).json();
-  const auditor = roles.find((role) => role.code === 'auditor');
-  expect(auditor).toBeDefined();
-  const created = await page.request.post('/api/v1/users', {
-    headers: { 'X-CSRF-Token': session.csrfToken },
-    data: {
-      username: 'almaz',
-      fullName: 'Almaz Tesfaye',
-      roleIds: [auditor!.id],
-      branchIds: [session.branch.id],
-    },
+  // A new auditor (read-only: audit log and reports), added on the Users page; the one-time password is shown once.
+  const temporaryPassword = await addUser(page, en, {
+    username: 'almaz',
+    fullName: 'Almaz Tesfaye',
+    role: 'Auditor (read-only)',
   });
-  expect(created.status()).toBe(201);
-  const { temporaryPassword } = await created.json();
 
   await nav.getByRole('link', { name: en.nav.users }).click();
   await expect(page.getByRole('row', { name: /almaz/ })).toContainText('Auditor (read-only)');

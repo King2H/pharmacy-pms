@@ -69,7 +69,7 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
   const [days, setDays] = useState<{ from: string | null; to: string | null }>({ from: null, to: null });
   const events = useAuditEvents(filter);
   // Only those who manage users may list them (to filter by one); the events carry the names anyway.
-  const users = useUsers(canListUsers);
+  const users = useUsers('', canListUsers);
   const set = (next: AuditFilter) => setFilter((current) => ({ ...current, ...next }));
   const filtered = Object.values(filter).some((value) => value !== undefined);
   return (

@@ -44,7 +44,11 @@ project folder, e.g. `npm run setup -- "C:\Users\<you>\Desktop\pharmacy-setup.js
 
 Then create the first administrator. There is no default password: the command prints a one-time password once,
 and it must be changed at the first sign-in. This user gets the Administrator role (users, roles, settings,
-backups, audit log); further users are created by an administrator with `POST /api/v1/users`.
+backups, audit log) and no selling or stock work (separation of duties). The administrator then adds the people who
+work in the pharmacy under **Administration → Users → Add user**: username, full name, language, qualification
+(a pharmacist or druggist needs a licence number) and roles, such as Cashier, Pharmacist, Druggist / Technician or
+Owner / Manager for selling. A one-time password is shown once, to hand over in person; it must be changed at the
+first sign-in. Opening a user changes their roles, deactivates them or resets their password.
 
 ```bash
 npm run create-admin -- admin "Your Full Name"
@@ -387,7 +391,7 @@ end in `_test`), migrates it as the owner, and runs the tests as `pms_api`. Your
 | `audit:verify` says the chain is BROKEN | Someone changed the database directly. Keep the output, do not repair it, and tell whoever is responsible for the server. |
 | `stock_movement rows are never changed or deleted` | Intended: the stock ledger is append-only; post a correcting document. |
 | `ledger:check` lists differences | Someone changed `stock_balance` directly. Keep the output, do not repair it, and tell whoever is responsible for the server. |
-| `FORBIDDEN` with `details.permission` | The signed-in user's roles lack that permission; an administrator changes them (`PATCH /api/v1/users/{id}`). |
+| `FORBIDDEN` with `details.permission` | The signed-in user's roles lack that permission; an administrator changes them (Administration → Users → the user). |
 | The web app shows "The server cannot be reached" | The API is not running: `npm run dev:api` in a second terminal. |
 | Amharic text shows as boxes | The browser is using a cached page from before the font was added: reload with Ctrl+F5. |
 | "Switch user" is greyed out | The signed-in user has no PIN yet; set one with `POST /api/v1/auth/pin`. |
