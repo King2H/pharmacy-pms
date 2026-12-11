@@ -187,6 +187,7 @@ export const en = {
       opening_stock: 'Opening stock',
       disposal: 'Disposal',
       supplier_return: 'Return to supplier',
+      lot: 'Lot',
     },
     actions: {
       'installation.set_up': 'Installation set up',
@@ -256,6 +257,7 @@ export const en = {
       'supplier_payment.posted': 'Supplier payment posted',
       'supplier_payment.voided': 'Supplier payment voided',
       'supplier_credit_note.posted': 'Supplier credit note posted',
+      'stock.fefo_override': 'Another lot sold instead of the first to expire',
       'disposal.posted': 'Stock disposed of',
       'supplier_return.posted': 'Stock returned to a supplier',
       'supplier_credit_note.voided': 'Supplier credit note voided',

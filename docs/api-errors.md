@@ -78,7 +78,8 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `INVOICE_BALANCE_EXCEEDED` | More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted. |
 | 409 | `STOCK_COUNT_STATUS` | The count's status does not allow this (`details.status`, `details.action`). |
 | 409 | `STOCK_COUNT_OVERLAP` | Another unfinished count already covers some of these lots (`details.number`): finish or cancel it first. |
-| 409 | `INSUFFICIENT_STOCK` | The lot does not hold enough stock at that location for the movement; nothing was posted. |
+| 409 | `INSUFFICIENT_STOCK` | Not enough stock: the lot at that location for the movement, or the sellable stock of the product for an allocation (`details.available`); nothing was posted. |
+| 409 | `LOT_NOT_SELLABLE` | The lot chosen instead of FEFO cannot be sold (`details.restriction`): expired, recalled, blocked, in Quarantine or not at a sellable location, or it holds nothing there. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |

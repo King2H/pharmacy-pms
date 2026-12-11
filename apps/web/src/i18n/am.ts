@@ -188,6 +188,7 @@ export const am: Messages = {
       opening_stock: 'የመነሻ ክምችት',
       disposal: 'ማስወገጃ',
       supplier_return: 'ለአቅራቢ መመለሻ',
+      lot: 'ሎት',
     },
     actions: {
       'installation.set_up': 'ጭነቱ ተዋቅሯል',
@@ -257,6 +258,7 @@ export const am: Messages = {
       'supplier_payment.posted': 'የአቅራቢ ክፍያ ተመዝግቧል',
       'supplier_payment.voided': 'የአቅራቢ ክፍያ ተሽሯል',
       'supplier_credit_note.posted': 'የአቅራቢ ክሬዲት ኖት ተመዝግቧል',
+      'stock.fefo_override': 'ቀድሞ ጊዜው ከሚያልፈው ይልቅ ሌላ ሎት ተሸጧል',
       'disposal.posted': 'ክምችት ተወግዷል',
       'supplier_return.posted': 'ክምችት ለአቅራቢ ተመልሷል',
       'supplier_credit_note.voided': 'የአቅራቢ ክሬዲት ኖት ተሽሯል',

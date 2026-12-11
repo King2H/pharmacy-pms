@@ -271,6 +271,15 @@ category if needed. A past day is rebuilt from the stock ledger, so month-end fi
 *Export to Excel* saves the same table, with quantities and values as numbers and a total row. The choices are in
 the page's address, so a valuation can be bookmarked.
 
+### FEFO
+
+Stock sold at the counter comes from the lot that expires first, among lots that may be sold: at a sellable
+location, not expired, blocked, recalled or in Quarantine. A sale of more than one lot holds is split across lots.
+Someone with the permission to *sell from another lot than FEFO picks* may take another sellable lot instead (the
+opened strip, the pack the customer holds), with a reason; the audit log records it. Expired, recalled, blocked or
+quarantined stock is never sold; it leaves only by a return to the supplier or a disposal, from Quarantine. The sale
+screen comes in M4.
+
 ## 4. Run
 
 ```bash
