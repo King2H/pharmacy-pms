@@ -25,6 +25,9 @@ import {
   StockAdjustmentFormPage,
   StockAdjustmentPage,
   StockAdjustmentsPage,
+  StockCountFormPage,
+  StockCountPage,
+  StockCountsPage,
   StockTransferFormPage,
   StockTransferPage,
   StockTransfersPage,
@@ -414,6 +417,35 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/stock-adjustments/:id">
                 <StockAdjustmentPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'stock-counts',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/stock-counts">
+                <StockCountsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/stock-counts/new">
+                <StockCountFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/stock-counts/:id">
+                <StockCountPage />
               </Guarded>
             ),
           },

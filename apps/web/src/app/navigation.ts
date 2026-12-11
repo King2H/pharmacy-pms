@@ -19,6 +19,7 @@ export interface PageRule {
     | 'openingStock'
     | 'stockTransfers'
     | 'stockAdjustments'
+    | 'stockCounts'
     | 'batches'
     | 'recalls'
     | 'purchaseOrders'
@@ -122,6 +123,18 @@ export const PAGES: readonly PageRule[] = [
   {
     path: '/stock-adjustments/:id',
     label: 'stockAdjustments',
+    permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
+    inMenu: false,
+  },
+  {
+    path: '/stock-counts',
+    label: 'stockCounts',
+    permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
+  },
+  { path: '/stock-counts/new', label: 'stockCounts', permission: 'inventory.adjust', inMenu: false },
+  {
+    path: '/stock-counts/:id',
+    label: 'stockCounts',
     permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
     inMenu: false,
   },

@@ -72,6 +72,18 @@ once at different costs.
   into Quarantine. Found stock of a batch the branch has no lot of is a new lot (source `found`) costed at the
   product's last bought cost at the branch, so a find cannot set its own value; 0 if it was never bought.
 
+### Implementation notes (#66)
+
+- A count posts `count` movements at the lot's cost, one per line whose count differs from what the ledger held when
+  that line was counted. That figure is today's balance less the movements on the lot and location since the line was
+  counted, so selling goes on during a count and the variance still holds. A line whose stock went down since by more
+  than the count found cannot be posted (`STOCK_COUNT_NOT_VALID`): the count is sent back for that lot to be counted
+  again. Counts are physical truth, so they correct held-back stock too; the exit rule governs documents that move
+  stock out, not the record of what is there.
+- Timestamps that reconcile a count with the ledger are transaction start times (`now()`), so a sale whose
+  transaction began before a lot was counted but committed after is treated as before it. Counting a lot while it is
+  being sold is rare and gives at most a variance of that sale, which the reviewer sees.
+
 ## Consequences
 
 **Positive**

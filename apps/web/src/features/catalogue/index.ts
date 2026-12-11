@@ -8,5 +8,5 @@ export { ProductsPage } from './ProductsPage.js';
 export { ReferencePage } from './ReferencePage.js';
 export { unitName } from './UnitsSection.js';
 export { localName } from './labels.js';
-export { productListQuery, useProducts, useUnits } from './queries.js';
+export { productListQuery, useProducts, useReferenceEntries, useUnits } from './queries.js';
 export type { ProductSection, ProductSectionContext } from './ProductPage.js';

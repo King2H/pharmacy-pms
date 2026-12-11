@@ -4,6 +4,11 @@ import type {
   CancelStockTransferRequest,
   CreateRecallBody,
   CreateStockAdjustmentBody,
+  CreateStockCountBody,
+  RecordStockCountRequest,
+  StockCount,
+  StockCountLineQuery,
+  StockCountQuery,
   RecallQuery,
   StockAdjustmentQuery,
   OpeningStockRequest,
@@ -13,7 +18,7 @@ import type {
   StockTransferQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adjustmentsApi, batchesApi, inventoryApi, transfersApi } from './api.js';
+import { adjustmentsApi, batchesApi, countsApi, inventoryApi, transfersApi } from './api.js';
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
@@ -190,4 +195,63 @@ export function useCreateStockAdjustment() {
       await client.invalidateQueries({ queryKey: inventoryKeys.all });
     },
   });
+}
+
+export const countKeys = {
+  all: [...inventoryKeys.all, 'counts'] as const,
+  list: (query: Partial<StockCountQuery>) => [...countKeys.all, 'list', query] as const,
+  one: (id: string) => [...countKeys.all, 'one', id] as const,
+  lines: (id: string, query: Partial<StockCountLineQuery>) => [...countKeys.one(id), 'lines', query] as const,
+};
+
+export const useStockCounts = (query: Partial<StockCountQuery>) =>
+  useQuery({
+    queryKey: countKeys.list(query),
+    queryFn: ({ signal }) => countsApi.list(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useStockCount = (id: string) =>
+  useQuery({ queryKey: countKeys.one(id), queryFn: ({ signal }) => countsApi.one(id, signal) });
+
+export const useStockCountLines = (id: string, query: Partial<StockCountLineQuery>) =>
+  useQuery({
+    queryKey: countKeys.lines(id, query),
+    queryFn: ({ signal }) => countsApi.lines(id, query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export function useCreateStockCount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateStockCountBody) => countsApi.create(body),
+    onSuccess: async (count) => {
+      client.setQueryData(countKeys.one(count.id), count);
+      await client.invalidateQueries({ queryKey: [...countKeys.all, 'list'] });
+    },
+  });
+}
+
+/**
+ * Every change to a count answers the count; its lines and the list are read again. Posting moves stock, so every
+ * stock view is refetched then.
+ */
+export function useChangeStockCount(id: string) {
+  const client = useQueryClient();
+  const done = async (count: StockCount) => {
+    client.setQueryData(countKeys.one(id), count);
+    await client.invalidateQueries({ queryKey: count.status === 'posted' ? inventoryKeys.all : countKeys.all });
+  };
+  return {
+    record: useMutation({
+      mutationFn: (body: RecordStockCountRequest) => countsApi.record(id, body),
+      onSuccess: done,
+    }),
+    act: useMutation({ mutationFn: (action: 'submit' | 'post') => countsApi.act(id, action), onSuccess: done }),
+    withReason: useMutation({
+      mutationFn: ({ action, reason }: { action: 'reopen' | 'cancel'; reason: string }) =>
+        countsApi.withReason(id, action, reason),
+      onSuccess: done,
+    }),
+  };
 }

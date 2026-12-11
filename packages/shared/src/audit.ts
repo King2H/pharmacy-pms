@@ -115,6 +115,15 @@ export const AUDIT_ACTIONS = {
     entity: 'stock_adjustment',
     description: 'Stock was adjusted, with a reason code (and an approval above the limit)',
   },
+  'stock_count.created': { entity: 'stock_count', description: 'A stock count was started for a scope' },
+  'stock_count.counted': { entity: 'stock_count', description: 'Lots were counted (the last count of a lot stands)' },
+  'stock_count.submitted': { entity: 'stock_count', description: 'Counting was finished and sent for review' },
+  'stock_count.reopened': { entity: 'stock_count', description: 'A count was sent back for a recount, with a reason' },
+  'stock_count.posted': {
+    entity: 'stock_count',
+    description: 'A reviewed count was posted: its variances moved stock at lot cost',
+  },
+  'stock_count.cancelled': { entity: 'stock_count', description: 'An unfinished count was cancelled, with a reason' },
   'batch.blocked': { entity: 'batch', description: 'A batch was blocked, with a reason: it can no longer be sold' },
   'batch.unblocked': { entity: 'batch', description: 'A blocked batch was released, with a reason' },
   'batch.recalled': {
