@@ -134,6 +134,24 @@ export const ERROR_CODES = {
     status: 403,
     description: 'Someone who started or counted this count cannot post it: another reviewer must.',
   },
+  SHIFT_NOT_OPEN: {
+    status: 409,
+    description: 'The user has no open shift at this branch, or the shift named is closed: open one first.',
+  },
+  SHIFT_ALREADY_OPEN: {
+    status: 409,
+    description:
+      'A shift is already open on that drawer or for that user (`details.reason`: `drawer` or `user`, `details.number`).',
+  },
+  CASH_INSUFFICIENT: {
+    status: 409,
+    description: 'A pay-out larger than the cash the drawer should hold (`details.available`).',
+  },
+  VARIANCE_NOTE_REQUIRED: {
+    status: 422,
+    description:
+      'The count differs from the expected cash by more than `shift.variance_note_threshold`: close again with a note.',
+  },
   INSUFFICIENT_STOCK: {
     status: 409,
     description:

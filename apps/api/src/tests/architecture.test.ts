@@ -23,6 +23,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   suppliers: ['audit'],
   customers: ['audit'],
   finance: ['audit'],
+  shifts: ['audit', 'numbering', 'organization', 'settings'],
   payables: ['audit', 'numbering', 'organization', 'settings', 'suppliers'],
   purchasing: [
     'audit',

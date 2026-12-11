@@ -113,6 +113,13 @@ export const SETTINGS = {
     default: 5,
     branchOverride: true,
   }),
+  'shift.variance_note_threshold': define({
+    description:
+      'A shift closed with cash short or over by more than this many birr needs a note from whoever closes it. 0: any variance.',
+    schema: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'An amount in birr, up to 2 decimals'),
+    default: '0',
+    branchOverride: true,
+  }),
   'ui.default_language': define({
     description: 'The language of a new user and of printed documents.',
     schema: z.enum(['am', 'en']),

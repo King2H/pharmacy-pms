@@ -34,6 +34,9 @@ export interface PageRule {
     | 'supplierPayments'
     | 'customers'
     | 'paymentMethods'
+    | 'myShift'
+    | 'shifts'
+    | 'cashDrawers'
     | 'users'
     | 'roles'
     | 'settings'
@@ -46,6 +49,8 @@ export interface PageRule {
 
 /** Expiry reports: whoever acts on stock or reads its reports. */
 const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'batches.block'] as const;
+/** Shift reports: a cashier their own, whoever closes the day or reads all reports every shift. */
+const SHIFT_READERS = ['shift.own', 'day.close', 'reports.all', 'reports.own_shift'] as const;
 /** Credit customers: finance keeps them, the counter looks them up, report readers read them. */
 const CUSTOMER_READERS = ['finance.manage', 'pos.sell', 'reports.all'] as const;
 /** Disposal documents: who disposes of stock, and who reads stock reports. */
@@ -122,6 +127,10 @@ export const PAGES: readonly PageRule[] = [
     permission: ['finance.manage', 'reports.all'],
     inMenu: false,
   },
+  { path: '/shift', label: 'myShift', permission: 'shift.own' },
+  { path: '/shifts', label: 'shifts', permission: SHIFT_READERS },
+  { path: '/shifts/:id', label: 'shifts', permission: SHIFT_READERS, inMenu: false },
+  { path: '/cash-drawers', label: 'cashDrawers', permission: 'day.close' },
   { path: '/customers', label: 'customers', permission: CUSTOMER_READERS },
   { path: '/customers/new', label: 'customers', permission: 'finance.manage', inMenu: false },
   { path: '/customers/:id/edit', label: 'customers', permission: 'finance.manage', inMenu: false },
@@ -201,6 +210,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  * page listed in the sidebar belongs to exactly one section (a test checks).
  */
 export const SECTIONS = [
+  { id: 'sales', labels: ['myShift', 'shifts', 'cashDrawers'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

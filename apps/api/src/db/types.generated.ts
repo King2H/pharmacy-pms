@@ -160,6 +160,27 @@ export interface Branch {
   updated_at: Generated<Timestamp>;
 }
 
+export interface CashDrawer {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface CashMovement {
+  amount: Numeric;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  kind: string;
+  reason: string;
+  shift_id: string;
+}
+
 export interface CategoryMarkupCap {
   category_id: string;
   created_at: Generated<Timestamp>;
@@ -621,6 +642,28 @@ export interface Setting {
   value: Json;
 }
 
+export interface Shift {
+  branch_id: string;
+  business_date: string;
+  cash_drawer_id: string;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  counted_cash: Numeric | null;
+  denominations: Json | null;
+  /**
+   * Float + cash sales − cash refunds + pay-ins − pay-outs, derived from the shift's documents at the close.
+   */
+  expected_cash: Numeric | null;
+  id: Generated<string>;
+  number: string;
+  opened_at: Generated<Timestamp>;
+  opening_float: Numeric;
+  status: Generated<string>;
+  user_id: string;
+  variance: Numeric | null;
+  variance_note: string | null;
+}
+
 export interface StockAdjustment {
   approval_id: string | null;
   branch_id: string;
@@ -965,6 +1008,8 @@ export interface DB {
   batch_recall: BatchRecall;
   batch_recall_batch: BatchRecallBatch;
   branch: Branch;
+  cash_drawer: CashDrawer;
+  cash_movement: CashMovement;
   category_markup_cap: CategoryMarkupCap;
   country: Country;
   customer: Customer;
@@ -998,6 +1043,7 @@ export interface DB {
   role_permission: RolePermission;
   session: Session;
   setting: Setting;
+  shift: Shift;
   stock_adjustment: StockAdjustment;
   stock_adjustment_line: StockAdjustmentLine;
   stock_balance: StockBalance;

@@ -62,6 +62,7 @@ import {
 } from '../features/purchasing/index.js';
 import { CustomerFormPage, CustomersPage } from '../features/customers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
+import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
 import { productSections } from './productSections.js';
@@ -293,6 +294,43 @@ export const routes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: 'shift',
+        element: (
+          <Guarded path="/shift">
+            <MyShiftPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'shifts',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/shifts">
+                <ShiftsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/shifts/:id">
+                <ShiftPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'cash-drawers',
+        element: (
+          <Guarded path="/cash-drawers">
+            <CashDrawersPage />
+          </Guarded>
+        ),
       },
       {
         path: 'customers',

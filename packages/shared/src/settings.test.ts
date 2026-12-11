@@ -23,6 +23,7 @@ describe('settings registry', () => {
       'purchasing.bonus_dilutes_cost': true,
       'purchasing.cost_change_warn_percent': 20,
       'security.idle_lock_minutes': 5,
+      'shift.variance_note_threshold': '0',
       'ui.default_language': 'am',
     });
   });
