@@ -2,7 +2,9 @@ import { createApp } from './app.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { createDatabase } from './db/database.js';
 import { assertLeastPrivilege } from './db/privileges.js';
+import { startDailyJobs } from './lib/dailyJobs.js';
 import { createLogger, logDestination } from './lib/log.js';
+import { quarantineExpiredStock } from './modules/inventory/index.js';
 
 let config: Config;
 try {
@@ -34,10 +36,17 @@ const server = app.listen(config.PORT, () => {
   log.info({ port: config.PORT }, 'API listening');
 });
 
+// Background work (#67): the daily expiry run, at start-up and then through the day.
+const stopJobs = startDailyJobs(
+  [{ name: 'expiry-quarantine', run: (now) => quarantineExpiredStock(database.db, now) }],
+  log,
+);
+
 // Docker and systemd stop the service with SIGTERM: finish open requests, close the pool, then exit.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(signal, () => {
     log.info({ signal }, 'stopping');
+    stopJobs();
     server.close(() => void database.close().then(() => process.exit(0)));
   });
 }

@@ -1,4 +1,6 @@
 import type {
+  AlertQuery,
+  ExpiryReportQuery,
   BatchQuery,
   BatchStatusChangeBody,
   CancelStockTransferRequest,
@@ -18,7 +20,7 @@ import type {
   StockTransferQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adjustmentsApi, batchesApi, countsApi, inventoryApi, transfersApi } from './api.js';
+import { adjustmentsApi, alertsApi, batchesApi, countsApi, expiryApi, inventoryApi, transfersApi } from './api.js';
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
@@ -254,4 +256,28 @@ export function useChangeStockCount(id: string) {
       onSuccess: done,
     }),
   };
+}
+
+export const expiryKeys = {
+  all: [...inventoryKeys.all, 'expiry'] as const,
+  report: (query: ExpiryReportQuery) => [...expiryKeys.all, 'report', query] as const,
+  calendar: (months: number) => [...expiryKeys.all, 'calendar', months] as const,
+  alerts: (query: Partial<AlertQuery>) => [...inventoryKeys.all, 'alerts', query] as const,
+};
+
+export const useExpiryReport = (query: ExpiryReportQuery) =>
+  useQuery({ queryKey: expiryKeys.report(query), queryFn: ({ signal }) => expiryApi.report(query, signal) });
+
+export const useExpiryCalendar = (months: number) =>
+  useQuery({ queryKey: expiryKeys.calendar(months), queryFn: ({ signal }) => expiryApi.calendar(months, signal) });
+
+export const useAlerts = (query: Partial<AlertQuery>, enabled = true) =>
+  useQuery({ queryKey: expiryKeys.alerts(query), queryFn: ({ signal }) => alertsApi.list(query, signal), enabled });
+
+export function useAcknowledgeAlert() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => alertsApi.acknowledge(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: [...inventoryKeys.all, 'alerts'] }),
+  });
 }

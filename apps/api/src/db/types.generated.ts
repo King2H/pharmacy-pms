@@ -39,6 +39,18 @@ export interface AdministrationRoute {
   updated_by: string | null;
 }
 
+export interface Alert {
+  acknowledged_at: Timestamp | null;
+  acknowledged_by: string | null;
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  data: Generated<Json>;
+  id: Generated<string>;
+  kind: string;
+  severity: string;
+}
+
 export interface Approval {
   approved_by: string;
   branch_id: string;
@@ -187,6 +199,20 @@ export interface DosageForm {
   name_en: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface ExpiryQuarantine {
+  base_units: number;
+  branch_id: string;
+  business_date: string;
+  id: Generated<string>;
+  lots: number;
+  number: string | null;
+  ran_at: Generated<Timestamp>;
+  /**
+   * Cost of the stock moved to Quarantine.
+   */
+  value: Numeric;
 }
 
 export interface Generic {
@@ -806,6 +832,7 @@ export interface UserRole {
 
 export interface DB {
   administration_route: AdministrationRoute;
+  alert: Alert;
   app_user: AppUser;
   approval: Approval;
   audit_event: AuditEvent;
@@ -819,6 +846,7 @@ export interface DB {
   country: Country;
   document_sequence: DocumentSequence;
   dosage_form: DosageForm;
+  expiry_quarantine: ExpiryQuarantine;
   generic: Generic;
   goods_receipt: GoodsReceipt;
   goods_receipt_line: GoodsReceiptLine;

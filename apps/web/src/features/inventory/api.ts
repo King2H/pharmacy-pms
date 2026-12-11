@@ -1,4 +1,10 @@
 import type {
+  Alert,
+  AlertListResponse,
+  AlertQuery,
+  ExpiryCalendarResponse,
+  ExpiryReportQuery,
+  ExpiryReportResponse,
   Batch,
   BatchListResponse,
   BatchQuery,
@@ -86,4 +92,16 @@ export const countsApi = {
   act: (id: string, action: 'submit' | 'post') => api.post<StockCount>(`/stock-counts/${id}/${action}`),
   withReason: (id: string, action: 'reopen' | 'cancel', reason: string) =>
     api.post<StockCount>(`/stock-counts/${id}/${action}`, { reason }),
+};
+
+export const expiryApi = {
+  report: (query: ExpiryReportQuery, signal?: AbortSignal) =>
+    api.get<ExpiryReportResponse>('/expiry', { query, signal }),
+  calendar: (months: number, signal?: AbortSignal) =>
+    api.get<ExpiryCalendarResponse>('/expiry/calendar', { query: { months }, signal }),
+};
+
+export const alertsApi = {
+  list: (query: Partial<AlertQuery>, signal?: AbortSignal) => api.get<AlertListResponse>('/alerts', { query, signal }),
+  acknowledge: (id: string) => api.post<Alert>(`/alerts/${id}/acknowledge`),
 };

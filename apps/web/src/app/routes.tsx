@@ -1,3 +1,4 @@
+import { HomeRoute } from './HomeRoute.js';
 import { REFERENCE_KIND_CODES } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams, type RouteObject } from 'react-router';
@@ -14,7 +15,6 @@ import {
 } from '../features/catalogue/index.js';
 import { MarkupCapsPage, PriceReviewPage } from '../features/pricing/index.js';
 import { LoginPage, useSession } from '../features/auth/index.js';
-import { HomePage } from '../features/home/index.js';
 import {
   BatchesPage,
   BatchPage,
@@ -23,6 +23,8 @@ import {
   RecallFormPage,
   RecallPage,
   RecallsPage,
+  ExpiryCalendarPage,
+  ExpiryPage,
   StockAdjustmentFormPage,
   StockAdjustmentPage,
   StockAdjustmentsPage,
@@ -91,7 +93,28 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <SessionGate />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <HomeRoute /> },
+      {
+        path: 'expiry',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/expiry">
+                <ExpiryPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'calendar',
+            element: (
+              <Guarded path="/expiry/calendar">
+                <ExpiryCalendarPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
       {
         path: 'products',
         children: [

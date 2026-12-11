@@ -22,6 +22,8 @@ export interface PageRule {
     | 'stockCounts'
     | 'batches'
     | 'recalls'
+    | 'nearExpiry'
+    | 'expiryCalendar'
     | 'purchaseOrders'
     | 'goodsReceipts'
     | 'purchaseHistory'
@@ -36,6 +38,9 @@ export interface PageRule {
   /** false: a page reached from another (a form), not listed in the sidebar. */
   inMenu?: false;
 }
+
+/** Expiry reports: whoever acts on stock or reads its reports. */
+const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'batches.block'] as const;
 
 export const PAGES: readonly PageRule[] = [
   { path: '/', label: 'home' },
@@ -153,6 +158,8 @@ export const PAGES: readonly PageRule[] = [
     permission: ['batches.block', 'inventory.adjust', 'reports.stock'],
     inMenu: false,
   },
+  { path: '/expiry', label: 'nearExpiry', permission: EXPIRY_READERS },
+  { path: '/expiry/calendar', label: 'expiryCalendar', permission: EXPIRY_READERS },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
@@ -176,7 +183,16 @@ export const SECTIONS = [
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'purchaseHistory'] },
   {
     id: 'inventory',
-    labels: ['openingStock', 'stockTransfers', 'stockAdjustments', 'stockCounts', 'batches', 'recalls'],
+    labels: [
+      'openingStock',
+      'stockTransfers',
+      'stockAdjustments',
+      'stockCounts',
+      'batches',
+      'recalls',
+      'nearExpiry',
+      'expiryCalendar',
+    ],
   },
   { id: 'finance', labels: ['payables', 'supplierPayments'] },
   { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },

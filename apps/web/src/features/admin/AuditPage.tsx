@@ -32,6 +32,8 @@ const AREAS: Record<string, string> = {
   stock_adjustment: 'inventory',
   stock_count: 'inventory',
   batch: 'inventory',
+  expiry: 'inventory',
+  alert: 'inventory',
   opening_stock: 'inventory',
   supplier_invoice: 'finance',
   supplier_payment: 'finance',

@@ -1,6 +1,8 @@
 import {
   ArrowLeftRight,
   Banknote,
+  CalendarClock,
+  CalendarRange,
   ClipboardCheck,
   ClipboardList,
   Factory,
@@ -48,6 +50,8 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   stockCounts: ClipboardCheck,
   batches: Layers,
   recalls: TriangleAlert,
+  nearExpiry: CalendarClock,
+  expiryCalendar: CalendarRange,
   payables: Receipt,
   supplierPayments: Banknote,
   users: Users,

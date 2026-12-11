@@ -132,6 +132,16 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   leaves only by a supplier return or a disposal, and moves only into Quarantine. The batch page is the recall
   trace (`GET /batches/:id`); documents of modules that depend on inventory are named through a
   `DocumentRefLookup` plugged in by `app.ts` (purchasing's `goodsReceiptRefs` for `GRN`).
+- Expiry (#67, `modules/inventory`, `EXQ`): expired stock is unsellable by rule (`stock.policy.ts`), whatever any
+  job did. The daily expiry run (`quarantineExpiredStock`, started by `server.ts` through `lib/dailyJobs.ts`: at
+  start-up, then every 15 minutes) works branch by branch, once per business date (`expiry_quarantine`, a
+  per-branch advisory lock): expired stock outside Quarantine moves to the default Quarantine with `EXQ` movements
+  (numbered only when something moved), with an `expired_quarantined` alert; lots that came within the shortest
+  `expiry.near_expiry_days` threshold since the last run raise a `near_expiry` alert. Background work uses the
+  system actor (`userId` null). `GET /expiry` (near-expiry list by threshold with suggested actions from
+  `expiry.policy.ts`, expired stock still held, or one month) and `GET /expiry/calendar`; worth at cost only with
+  `costs.view`. Alerts (`modules/alerts`, `raiseAlert` inside the caller's transaction; one per kind, branch and
+  business date) are never removed, only acknowledged once (trigger); the home page lists the open ones.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the

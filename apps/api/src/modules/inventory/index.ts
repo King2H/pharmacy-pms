@@ -1,4 +1,5 @@
 export { inventoryRoutes } from './inventory.routes.js';
+export { quarantineExpiredStock, type ExpiryRunResult } from './expiry.service.js';
 export { findLastLotCosts, findLatestCosts, type LatestCost } from './ledger.repository.js';
 export { findReorderCandidates, type ReorderCandidate } from './stockLevels.repository.js';
 export {

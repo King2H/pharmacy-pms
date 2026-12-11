@@ -30,6 +30,7 @@ import {
   stockCountsController,
 } from './counts.controller.js';
 import type { DocumentRefLookups } from './documentRefs.js';
+import { expiryCalendarSchemas, expiryController, expiryReportSchemas } from './expiry.controller.js';
 import {
   getStockLevelSchemas,
   inventoryController,
@@ -57,7 +58,8 @@ import {
  * with inventory.adjust; above the user's limit the request carries a second user's approval, checked against
  * `limiter` like a sign-in. Stock counts (#66) are read like adjustments; started, counted and submitted with
  * inventory.adjust, sent back and posted with inventory.adjust_approve, and cancelled with either (a submitted one
- * only by a reviewer, which the service checks). `lookups` name the documents of other modules in the batch trace.
+ * only by a reviewer, which the service checks). The near-expiry list and the expiry calendar (#67) are read with
+ * reports.stock, reports.all, inventory.adjust or batches.block, worth at cost only with costs.view. `lookups` name the documents of other modules in the batch trace.
  */
 export function inventoryRoutes(
   db: Queryable,
@@ -72,6 +74,8 @@ export function inventoryRoutes(
   const batches = batchesController(db, options.lookups ?? {});
   const readBatches = authorize('batches.block', 'inventory.adjust', 'reports.stock');
   const counts = stockCountsController(db);
+  const expiry = expiryController(db);
+  const readExpiry = authorize('reports.stock', 'reports.all', 'inventory.adjust', 'batches.block');
   const review = authorize('inventory.adjust_approve');
   const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
@@ -135,5 +139,7 @@ export function inventoryRoutes(
     .post('/batches/:id/unblock', guard(), decide, validate(changeBatchStatusSchemas), batches.unblock)
     .get('/recalls', guard(), readBatches, validate(listRecallsSchemas), batches.listRecalls)
     .get('/recalls/:id', guard(), readBatches, validate(recallSchemas), batches.getRecall)
-    .post('/recalls', guard(), decide, validate(createRecallSchemas), batches.createRecall);
+    .post('/recalls', guard(), decide, validate(createRecallSchemas), batches.createRecall)
+    .get('/expiry', guard(), readExpiry, validate(expiryReportSchemas), expiry.report)
+    .get('/expiry/calendar', guard(), readExpiry, validate(expiryCalendarSchemas), expiry.calendar);
 }
