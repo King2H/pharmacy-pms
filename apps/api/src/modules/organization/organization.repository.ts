@@ -161,3 +161,9 @@ export async function findLetterhead(db: Queryable, branchId: string): Promise<L
     buyer: { nameEn: row.nameEn, nameAm: row.nameAm, tin: row.tin, licenceNo: row.licenceNo },
   };
 }
+
+/** Whether the organization is VAT-registered (ADR-0013): its sales then carry VAT on standard-rated goods. */
+export async function isVatRegistered(db: Queryable): Promise<boolean> {
+  const row = await db.selectFrom('organization').select('vat_registered').executeTakeFirst();
+  return row?.vat_registered ?? false;
+}

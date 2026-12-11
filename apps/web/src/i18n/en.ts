@@ -199,6 +199,7 @@ export const en = {
       customer: 'Customer',
       cash_drawer: 'Cash drawer',
       shift: 'Shift',
+      sale: 'Sale',
     },
     actions: {
       'installation.set_up': 'Installation set up',
@@ -279,6 +280,7 @@ export const en = {
       'shift.paid_in': 'Cash paid in',
       'shift.paid_out': 'Cash paid out',
       'shift.closed': 'Shift closed',
+      'sale.completed': 'Sale completed',
       'disposal.posted': 'Stock disposed of',
       'supplier_return.posted': 'Stock returned to a supplier',
       'supplier_credit_note.voided': 'Supplier credit note voided',

@@ -88,6 +88,15 @@ Addis Ababa first. What is known today (to be confirmed by the tax adviser, #23)
   lot costs stay before VAT. For a pharmacy that is not VAT-registered that VAT is part of its cost; costing it into
   lots is left to tax configuration (M6).
 
+### Implementation notes (#87)
+
+- Sales read the regime from setup for now: `organization.vat_registered` (VAT on standard-rated goods) or not (no
+  tax lines). The VAT rate is the organization setting `tax.vat_rate_percent` (15, to be confirmed, #23). Shelf
+  prices include VAT; each sale line keeps its tax category, the rate and the tax included in it (`sale_line`), so a
+  later change of rate leaves issued sales as they were. Turnover tax and presumptive tax add no lines.
+- Dated rates, the regime from an effective date and the second-person approval of rule 7 come with tax
+  configuration (M6), as for withholding.
+
 ## Consequences
 
 **Positive**

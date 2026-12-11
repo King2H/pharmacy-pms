@@ -21,7 +21,9 @@ export {
 } from './quarantine.service.js';
 export {
   allocateStock,
+  allocateStockLines,
   FEFO_OVERRIDE,
+  type AllocatedLine,
   type AllocationActor,
   type AllocationLine,
   type AllocationRequest,

@@ -3,6 +3,7 @@ export {
   findBranch,
   findBranchLocations,
   findLetterhead,
+  isVatRegistered,
   type BranchLocation,
   type BranchRow,
   type Letterhead,

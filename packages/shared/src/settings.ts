@@ -120,6 +120,16 @@ export const SETTINGS = {
     default: '0',
     branchOverride: true,
   }),
+  'tax.vat_rate_percent': define({
+    description:
+      'The VAT rate on standard-rated goods, in percent, for a VAT-registered organization (ADR-0013; to be confirmed by the tax adviser, #23). Shelf prices include it.',
+    schema: z
+      .string()
+      .regex(/^\d{1,2}(\.\d{1,2})?$/, 'A percentage below 100, up to 2 decimals')
+      .refine((value) => Money.of(value).isPositive(), 'More than zero'),
+    default: '15',
+    branchOverride: false,
+  }),
   'ui.default_language': define({
     description: 'The language of a new user and of printed documents.',
     schema: z.enum(['am', 'en']),
