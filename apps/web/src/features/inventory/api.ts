@@ -1,4 +1,6 @@
 import type {
+  StockValuationQuery,
+  StockValuationResponse,
   CreateDisposalBody,
   Disposal,
   DisposalListResponse,
@@ -117,4 +119,9 @@ export const expiryApi = {
 export const alertsApi = {
   list: (query: Partial<AlertQuery>, signal?: AbortSignal) => api.get<AlertListResponse>('/alerts', { query, signal }),
   acknowledge: (id: string) => api.post<Alert>(`/alerts/${id}/acknowledge`),
+};
+
+export const valuationApi = {
+  get: (query: Partial<StockValuationQuery>, signal?: AbortSignal) =>
+    api.get<StockValuationResponse>('/stock-valuation', { query, signal }),
 };

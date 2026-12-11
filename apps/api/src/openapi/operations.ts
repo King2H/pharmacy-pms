@@ -5,6 +5,8 @@ import {
   DisposalQuerySchema,
   DisposalSchema,
   QuarantineStockResponseSchema,
+  StockValuationQuerySchema,
+  StockValuationResponseSchema,
   SupplierReturnableQuerySchema,
   SupplierReturnListResponseSchema,
   SupplierReturnQuerySchema,
@@ -1428,6 +1430,20 @@ export const operations: ApiOperation[] = [
     request: { body: CreateStockAdjustmentRequestSchema },
     responses: { 201: { description: 'The posted adjustment', schema: StockAdjustmentSchema } },
     errors: [400, 401, 403, 409, 423],
+  },
+  {
+    operationId: 'stockValuation',
+    method: 'get',
+    path: '/stock-valuation',
+    summary:
+      "What the signed-in branch's stock is worth at the lots' cost (FR-INV-7), now or at the close of a past " +
+      'business date rebuilt from the ledger, by lot, location, product or category',
+    tag: 'Inventory',
+    auth: true,
+    permission: 'costs.view',
+    request: { query: StockValuationQuerySchema },
+    responses: { 200: { description: 'The valuation', schema: StockValuationResponseSchema } },
+    errors: [400, 401, 403, 423],
   },
   {
     operationId: 'quarantineStock',

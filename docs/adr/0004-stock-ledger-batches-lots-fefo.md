@@ -98,6 +98,14 @@ once at different costs.
   share of the receipt invoice's VAT, capped at what is still unpaid on that invoice. What the cap leaves out is shown
   on the return as still owed by the supplier.
 
+### Implementation notes (#69)
+
+- Stock is valued at the lots' cost: a lot keeps one cost for life, so its value is its quantity times that cost,
+  exactly, and every total is a sum of lots. Nothing is stored: now comes from the balances, a past date from the
+  sum of the movements up to and including that business date. Both give the same figures for today (tested by
+  grouping, with the reconciliation). Valuation is by business date, so a movement belongs to the day it was posted
+  for, whenever its transaction ran.
+
 ## Consequences
 
 **Positive**

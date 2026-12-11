@@ -149,6 +149,10 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   note through payables' `creditSupplierReturn` in the same transaction (cost plus the invoice's share of VAT, capped
   at what is unpaid); `credit_due` keeps what was owed, so the rest shows as still owed. `GET /quarantine-stock`
   lists what can leave; purchasing plugs `supplierReturnRefs` (`SUR`) into the document lookup.
+- Stock valuation (#69, `modules/inventory`, `costs.view`): `GET /stock-valuation` values stock at lot cost now
+  (balances) or at the close of a past business date (sum of movements), grouped by lot, location, product or
+  category in a pure policy (`valuation.policy.ts`, `Money`, 4 decimals). Nothing is stored. The web page exports
+  to Excel with number columns (`writeXlsx` `numberColumns`).
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the

@@ -16,6 +16,7 @@ export * from './contracts/productImport.js';
 export * from './contracts/products.js';
 export * from './contracts/settings.js';
 export * from './contracts/stock.js';
+export * from './contracts/stockValuation.js';
 export * from './contracts/stockTransfers.js';
 export * from './contracts/stockAdjustments.js';
 export * from './contracts/stockCounts.js';

@@ -6,6 +6,7 @@ import {
   openingStockRowsFromTable,
   StockOnHandSchema,
 } from './stock.js';
+import { StockValuationQuerySchema } from './stockValuation.js';
 
 describe('opening stock contract', () => {
   it('reads a sheet by its headers, and says which required columns are missing', () => {
@@ -45,5 +46,17 @@ describe('opening stock contract', () => {
     };
     const stock = { productId: '01900000-0000-7000-8000-000000000003', onHand: 300, sellable: 300, lots: [lot] };
     expect(StockOnHandSchema.parse(stock)).toEqual(stock);
+  });
+});
+
+describe('stock valuation contract', () => {
+  it('values by product now unless told otherwise, and takes only known groupings', () => {
+    expect(StockValuationQuerySchema.parse({})).toEqual({ groupBy: 'product' });
+    expect(StockValuationQuerySchema.parse({ asOf: '2026-12-01', groupBy: 'lot' })).toEqual({
+      asOf: '2026-12-01',
+      groupBy: 'lot',
+    });
+    expect(StockValuationQuerySchema.safeParse({ groupBy: 'supplier' }).success).toBe(false);
+    expect(StockValuationQuerySchema.safeParse({ asOf: '1/12/2026' }).success).toBe(false);
   });
 });

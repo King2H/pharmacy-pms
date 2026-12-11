@@ -45,4 +45,20 @@ describe('Excel workbooks', () => {
     expect(sheet).toContain('r="AD1"');
     expect(sheet).toContain('<col min="1" max="1" width="10" style="1" customWidth="1"/>');
   });
+
+  it('writes number columns as numbers below the header, and anything else in them as text', () => {
+    const rows = [
+      ['Product', 'Value'],
+      ['Amoxil', '175.0000'],
+      ['Total', '-2'],
+      ['Note', 'n/a'],
+    ];
+    const workbook = writeXlsx([{ name: 'Valuation', rows, numberColumns: [1] }]);
+    expect(readXlsx(workbook)).toEqual(rows);
+    const sheet = new TextDecoder().decode(unzipSync(workbook)['xl/worksheets/sheet1.xml']);
+    expect(sheet).toContain('<c r="B2" s="0"><v>175.0000</v></c>');
+    expect(sheet).toContain('<c r="B3" s="0"><v>-2</v></c>');
+    expect(sheet).toContain('<c r="B1" s="2" t="inlineStr">');
+    expect(sheet).toContain('<c r="B4" s="1" t="inlineStr">');
+  });
 });

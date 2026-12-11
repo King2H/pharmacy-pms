@@ -1,4 +1,5 @@
 import type {
+  StockValuationQuery,
   AlertQuery,
   CreateDisposalBody,
   DisposalQuery,
@@ -23,6 +24,7 @@ import type {
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  valuationApi,
   adjustmentsApi,
   alertsApi,
   batchesApi,
@@ -326,3 +328,16 @@ export function useAcknowledgeAlert() {
     onSuccess: () => client.invalidateQueries({ queryKey: [...inventoryKeys.all, 'alerts'] }),
   });
 }
+
+export const valuationKeys = {
+  all: [...inventoryKeys.all, 'valuation'] as const,
+  of: (query: Partial<StockValuationQuery>) => [...valuationKeys.all, query] as const,
+};
+
+/** What the branch's stock is worth at cost (#69), now or at the close of a past date. */
+export const useStockValuation = (query: Partial<StockValuationQuery>) =>
+  useQuery({
+    queryKey: valuationKeys.of(query),
+    queryFn: ({ signal }) => valuationApi.get(query, signal),
+    placeholderData: keepPreviousData,
+  });

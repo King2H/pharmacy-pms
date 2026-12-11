@@ -29,6 +29,7 @@ export interface PageRule {
     | 'purchaseHistory'
     | 'supplierReturns'
     | 'disposals'
+    | 'stockValuation'
     | 'payables'
     | 'supplierPayments'
     | 'users'
@@ -172,6 +173,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/disposals', label: 'disposals', permission: DISPOSAL_READERS },
   { path: '/disposals/new', label: 'disposals', permission: 'inventory.dispose', inMenu: false },
   { path: '/disposals/:id', label: 'disposals', permission: DISPOSAL_READERS, inMenu: false },
+  { path: '/stock-valuation', label: 'stockValuation', permission: 'costs.view' },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
@@ -205,6 +207,7 @@ export const SECTIONS = [
       'nearExpiry',
       'expiryCalendar',
       'disposals',
+      'stockValuation',
     ],
   },
   { id: 'finance', labels: ['payables', 'supplierPayments'] },

@@ -78,10 +78,14 @@ export interface SheetData {
   rows: readonly (readonly string[])[];
   /** Column widths in characters. */
   widths?: readonly number[];
+  /** Columns (0-based) whose cells below the header are numbers, written so a spreadsheet can sum them. */
+  numberColumns?: readonly number[];
 }
 
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+
+const NUMBER = /^-?\d+(\.\d+)?$/;
 
 /** "A".."Z", "AA".. for a 0-based column. */
 function columnName(index: number): string {
@@ -92,7 +96,7 @@ function columnName(index: number): string {
 
 /**
  * A workbook of text cells. Every cell is formatted as text, so a code or barcode typed in later keeps its
- * leading zeros; the first row is bold and stays in view.
+ * leading zeros; the first row is bold and stays in view. Number columns (reports) hold numbers instead.
  */
 export function writeXlsx(sheets: readonly SheetData[]): Uint8Array {
   const sheetXml = (sheet: SheetData) => {
@@ -105,9 +109,10 @@ export function writeXlsx(sheets: readonly SheetData[]): Uint8Array {
       .map(
         (row, r) =>
           `<row r="${r + 1}">${row
-            .map(
-              (text, c) =>
-                `<c r="${columnName(c)}${r + 1}" s="${r === 0 ? 2 : 1}" t="inlineStr"><is><t xml:space="preserve">${escape(text)}</t></is></c>`,
+            .map((text, c) =>
+              r > 0 && NUMBER.test(text) && sheet.numberColumns?.includes(c)
+                ? `<c r="${columnName(c)}${r + 1}" s="0"><v>${text}</v></c>`
+                : `<c r="${columnName(c)}${r + 1}" s="${r === 0 ? 2 : 1}" t="inlineStr"><is><t xml:space="preserve">${escape(text)}</t></is></c>`,
             )
             .join('')}</row>`,
       )
