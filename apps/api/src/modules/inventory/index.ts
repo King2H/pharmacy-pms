@@ -19,3 +19,11 @@ export {
   takeFromQuarantine,
   type CheckedQuarantineLine,
 } from './quarantine.service.js';
+export {
+  allocateStock,
+  FEFO_OVERRIDE,
+  type AllocationActor,
+  type AllocationLine,
+  type AllocationRequest,
+} from './fefo.service.js';
+export { type Allocation } from './fefo.policy.js';

@@ -153,6 +153,12 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   (balances) or at the close of a past business date (sum of movements), grouped by lot, location, product or
   category in a pure policy (`valuation.policy.ts`, `Money`, 4 decimals). Nothing is stored. The web page exports
   to Excel with number columns (`writeXlsx` `numberColumns`).
+- FEFO allocation (#70, `modules/inventory`): `allocateStock(tx, actor, request)` is called by other modules inside
+  their transaction (POS in M4) and returns which lots each line comes from; the caller posts the movements. The
+  pure `fefo.policy.ts` sells only sellable stock, nearest expiry first. Locking is a transaction-scoped advisory lock
+  per branch and product (pms_app cannot `SELECT … FOR UPDATE` ledger tables). A chosen other lot needs
+  `inventory.fefo_override` and a reason and is audited (`stock.fefo_override`); a held-back lot is never chosen
+  (`LOT_NOT_SELLABLE`). `stockOut.test.ts` is the matrix of held-back stock against every exit document.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the

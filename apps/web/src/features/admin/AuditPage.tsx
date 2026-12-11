@@ -36,6 +36,7 @@ const AREAS: Record<string, string> = {
   alert: 'inventory',
   opening_stock: 'inventory',
   disposal: 'inventory',
+  stock: 'inventory',
   supplier_return: 'purchasing',
   supplier_invoice: 'finance',
   supplier_payment: 'finance',

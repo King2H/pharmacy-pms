@@ -106,6 +106,27 @@ once at different costs.
   grouping, with the reconciliation). Valuation is by business date, so a movement belongs to the day it was posted
   for, whenever its transaction ran.
 
+### Implementation notes (#70)
+
+- FEFO is `allocate` in `fefo.policy.ts`, pure: sellable stock only (`isSellable`), nearest expiry first, then the
+  earliest received, then by lot and location so the pick is always the same. Whole base units; a line may take
+  several lots, each at its own cost. A chosen lot is taken first and FEFO fills the rest.
+- Decision 5 named `SELECT … FOR UPDATE`; the API's database role has no UPDATE on the ledger tables (decision 4),
+  so it cannot take row locks there. `allocateStock` takes a transaction-scoped advisory lock per branch and product
+  instead, in a fixed order (no deadlocks between two sales), before it reads the candidates. Two counters selling
+  the last unit: the second waits for the first to commit, then sees nothing left (tested). Every writer that takes
+  stock out of a sellable location must keep posting through `postMovements`; the balance's `CHECK` stays the last
+  guard.
+- `allocateStock(tx, actor, request)` is the service other modules call inside their own transaction (the POS sale
+  in M4); it returns the allocations and the caller posts the movements. An override (decision 7) is a chosen lot
+  other than the one FEFO picks first: it needs `inventory.fefo_override` and a reason, and is logged as
+  `stock.fefo_override` (the document, the lot FEFO would have taken, the quantity). Choosing the FEFO lot anyway is
+  no override. A chosen lot that is expired, recalled, blocked, quarantined or not at a sellable location is refused
+  (`LOT_NOT_SELLABLE`) whatever the permission; not enough sellable stock is `INSUFFICIENT_STOCK` with what is there.
+- `stockOut.test.ts` is the epic's matrix: expired, recalled, blocked and quarantined stock against a sale (FEFO and
+  override), an adjustment, a move back onto the shelf, a return to the supplier and a disposal. Only the last two
+  take it out, and only from Quarantine.
+
 ## Consequences
 
 **Positive**

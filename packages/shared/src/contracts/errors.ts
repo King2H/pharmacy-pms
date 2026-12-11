@@ -136,7 +136,15 @@ export const ERROR_CODES = {
   },
   INSUFFICIENT_STOCK: {
     status: 409,
-    description: 'The lot does not hold enough stock at that location for the movement; nothing was posted.',
+    description:
+      'Not enough stock: the lot at that location for the movement, or the sellable stock of the product for an ' +
+      'allocation (`details.available`); nothing was posted.',
+  },
+  LOT_NOT_SELLABLE: {
+    status: 409,
+    description:
+      'The lot chosen instead of FEFO cannot be sold (`details.restriction`): expired, recalled, blocked, in ' +
+      'Quarantine or not at a sellable location, or it holds nothing there.',
   },
   IMPORT_NOT_VALID: {
     status: 422,

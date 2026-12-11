@@ -135,6 +135,10 @@ export const AUDIT_ACTIONS = {
     description: "The daily expiry run moved the branch's expired stock to Quarantine",
   },
   'alert.acknowledged': { entity: 'alert', description: 'An alert was acknowledged' },
+  'stock.fefo_override': {
+    entity: 'lot',
+    description: 'Stock was taken from another sellable lot than FEFO picks, with a reason (G5)',
+  },
   'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },
   'supplier_return.posted': {
     entity: 'supplier_return',
