@@ -6,8 +6,8 @@ import { AMOUNT_PATTERN, Money } from '../money.js';
  * credit notes that settle them, and what is owed by age. Amounts are decimal strings in birr, to 2 places.
  */
 
-export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'mobile_money'] as const;
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const SUPPLIER_PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'mobile_money'] as const;
+export type SupplierPaymentMethod = (typeof SUPPLIER_PAYMENT_METHODS)[number];
 
 export const PAYABLE_DOCUMENT_STATUSES = ['posted', 'voided'] as const;
 export type PayableDocumentStatus = (typeof PAYABLE_DOCUMENT_STATUSES)[number];
@@ -131,7 +131,7 @@ export const CreateSupplierPaymentRequestSchema = z
   .object({
     supplierId: z.uuid(),
     paymentDate: z.iso.date().nullable().default(null).meta({ description: 'Null: today. Never in the future.' }),
-    method: z.enum(PAYMENT_METHODS),
+    method: z.enum(SUPPLIER_PAYMENT_METHODS),
     reference: optionalText(60).meta({ description: 'Cheque, transfer or mobile money reference.' }),
     notes: optionalText(2000),
     withhold: z
@@ -177,7 +177,7 @@ export const SupplierPaymentSummarySchema = z
     status: z.enum(PAYABLE_DOCUMENT_STATUSES),
     supplier: supplierRef,
     paymentDate: z.iso.date(),
-    method: z.enum(PAYMENT_METHODS),
+    method: z.enum(SUPPLIER_PAYMENT_METHODS),
     reference: z.string().nullable(),
     amount: z.string().meta({ description: 'Settled: paid to the supplier plus withheld.' }),
     withholdingAmount: z.string(),
@@ -221,7 +221,7 @@ export const SupplierInvoiceSchema = SupplierInvoiceSummarySchema.extend({
       number: z.string(),
       status: z.enum(PAYABLE_DOCUMENT_STATUSES),
       paymentDate: z.iso.date(),
-      method: z.enum(PAYMENT_METHODS),
+      method: z.enum(SUPPLIER_PAYMENT_METHODS),
       amount: z.string(),
       withholdingAmount: z.string(),
     }),

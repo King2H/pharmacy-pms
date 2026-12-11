@@ -180,6 +180,27 @@ export interface Country {
   updated_by: string | null;
 }
 
+export interface Customer {
+  address: string | null;
+  code: string;
+  contact_name: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  /**
+   * Most the customer may owe; what it owes is derived from its documents.
+   */
+  credit_limit: Generated<Numeric>;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name: string;
+  notes: string | null;
+  phone: string | null;
+  search_text: Generated<string | null>;
+  tin: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface Disposal {
   authority_reference: string | null;
   branch_id: string;
@@ -409,6 +430,22 @@ export interface Organization {
   tin: string | null;
   updated_at: Generated<Timestamp>;
   vat_registered: Generated<boolean>;
+}
+
+export interface PaymentMethod {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  kind: string;
+  name_am: string | null;
+  name_en: string;
+  requires_reference: Generated<boolean>;
+  search_text: Generated<string | null>;
+  sort_order: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface Permission {
@@ -930,6 +967,7 @@ export interface DB {
   branch: Branch;
   category_markup_cap: CategoryMarkupCap;
   country: Country;
+  customer: Customer;
   disposal: Disposal;
   disposal_line: DisposalLine;
   document_sequence: DocumentSequence;
@@ -945,6 +983,7 @@ export interface DB {
   opening_stock: OpeningStock;
   opening_stock_line: OpeningStockLine;
   organization: Organization;
+  payment_method: PaymentMethod;
   permission: Permission;
   price_review: PriceReview;
   product: Product;

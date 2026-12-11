@@ -32,22 +32,47 @@ type ReferenceSeed = Record<string, { code: string; seed: [code: string, nameEn:
 export const referenceSeed = createRequire(import.meta.url)('../db/migrations/0006_catalogue_reference.cjs')
   .seed as ReferenceSeed;
 
+/** What migration 0024 seeds: the payment methods every installation starts with. */
+export const paymentMethodSeed = createRequire(import.meta.url)('../db/migrations/0024_payment_methods_customers.cjs')
+  .seed as {
+  code: string;
+  nameEn: string;
+  nameAm: string;
+  kind: 'cash' | 'mobile_money' | 'bank_transfer' | 'card' | 'credit';
+  requiresReference: boolean;
+  sortOrder: number;
+}[];
+
 /**
  * Empties every business table, as the owner: the API's user may not delete organizations, branches or
  * number series, by design. The default roles go back to what the migration seeded; roles added by tests are
- * removed, and the reference lists go back to their seed. Add each new business table here. The audit trail is append-only and is not emptied: tests read
+ * removed, and the reference lists and payment methods go back to their seed. Add each new business table here. The audit trail is append-only and is not emptied: tests read
  * the events written after the head's `seq` at their start.
  */
 export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
     await sql`TRUNCATE alert, expiry_quarantine, low_stock_check, organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission, product_price, price_review, stock_level, category_markup_cap, product_search, product_barcode, product_unit, product,
-      generic, supplier, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
+      generic, supplier, customer, payment_method, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
       stock_count_line, stock_count_product, stock_count, stock_adjustment_line, stock_adjustment, batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
       tx,
     );
     await sql`ALTER SEQUENCE product_code_seq RESTART`.execute(tx);
     await sql`ALTER SEQUENCE supplier_code_seq RESTART`.execute(tx);
+    await sql`ALTER SEQUENCE customer_code_seq RESTART`.execute(tx);
+    for (const method of paymentMethodSeed) {
+      await tx
+        .insertInto('payment_method')
+        .values({
+          code: method.code,
+          name_en: method.nameEn,
+          name_am: method.nameAm,
+          kind: method.kind,
+          requires_reference: method.requiresReference,
+          sort_order: method.sortOrder,
+        })
+        .execute();
+    }
     await sql`ALTER SEQUENCE internal_barcode_seq RESTART`.execute(tx);
     for (const [table, { seed }] of Object.entries(referenceSeed)) {
       // CASCADE: products refer to the lists (and were emptied above).

@@ -139,6 +139,10 @@ export const AUDIT_ACTIONS = {
     entity: 'lot',
     description: 'Stock was taken from another sellable lot than FEFO picks, with a reason (G5)',
   },
+  'payment_method.created': { entity: 'payment_method', description: 'A payment method was added' },
+  'payment_method.updated': { entity: 'payment_method', description: 'A payment method was changed or switched off' },
+  'customer.created': { entity: 'customer', description: 'A credit customer was added' },
+  'customer.updated': { entity: 'customer', description: 'A credit customer was changed or deactivated' },
   'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },
   'supplier_return.posted': {
     entity: 'supplier_return',

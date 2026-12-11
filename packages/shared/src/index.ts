@@ -28,6 +28,8 @@ export * from './contracts/goodsReceipts.js';
 export * from './contracts/payables.js';
 export * from './contracts/supplierReturns.js';
 export * from './contracts/suppliers.js';
+export * from './contracts/customers.js';
+export * from './contracts/paymentMethods.js';
 export * from './contracts/system.js';
 export * from './contracts/units.js';
 export * from './dates.js';

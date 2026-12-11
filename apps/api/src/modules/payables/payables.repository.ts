@@ -1,6 +1,6 @@
 import type {
   PayableDocumentStatus,
-  PaymentMethod,
+  SupplierPaymentMethod,
   SupplierCreditNote,
   SupplierCreditNoteQuery,
   SupplierInvoiceQuery,
@@ -176,7 +176,7 @@ export interface PaymentRow {
   status: PayableDocumentStatus;
   supplier: SupplierRef;
   paymentDate: string;
-  method: PaymentMethod;
+  method: SupplierPaymentMethod;
   reference: string | null;
   amount: string;
   withholdingAmount: string;
@@ -196,7 +196,7 @@ export async function insertPayment(
     branchId: string;
     supplierId: string;
     paymentDate: string;
-    method: PaymentMethod;
+    method: SupplierPaymentMethod;
     reference: string | null;
     notes: string | null;
     amount: string;
@@ -249,7 +249,7 @@ function paymentQuery(db: Queryable, branchId: string) {
       sql<PayableDocumentStatus>`p.status`.as('status'),
       sql<SupplierRef>`jsonb_build_object('id', s.id, 'code', s.code, 'name', s.name)`.as('supplier'),
       'p.payment_date as paymentDate',
-      sql<PaymentMethod>`p.method`.as('method'),
+      sql<SupplierPaymentMethod>`p.method`.as('method'),
       'p.reference',
       'p.amount',
       'p.withholding_amount as withholdingAmount',
@@ -327,7 +327,7 @@ export async function findInvoicePayments(db: Queryable, invoiceId: string) {
       'p.number',
       sql<PayableDocumentStatus>`p.status`.as('status'),
       'p.payment_date as paymentDate',
-      sql<PaymentMethod>`p.method`.as('method'),
+      sql<SupplierPaymentMethod>`p.method`.as('method'),
       'a.amount',
       'a.withholding_amount as withholdingAmount',
     ])

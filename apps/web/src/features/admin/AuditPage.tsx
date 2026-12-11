@@ -41,6 +41,8 @@ const AREAS: Record<string, string> = {
   supplier_invoice: 'finance',
   supplier_payment: 'finance',
   supplier_credit_note: 'finance',
+  payment_method: 'finance',
+  customer: 'finance',
 };
 const AREA_ORDER = ['access', 'catalogue', 'purchasing', 'inventory', 'finance', 'other'] as const;
 

@@ -165,6 +165,12 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   per branch and product (pms_app cannot `SELECT … FOR UPDATE` ledger tables). A chosen other lot needs
   `inventory.fefo_override` and a reason and is audited (`stock.fefo_override`); a held-back lot is never chosen
   (`LOT_NOT_SELLABLE`). `stockOut.test.ts` is the matrix of held-back stock against every exit document.
+- Payment methods and credit customers (#85, `modules/finance`, `modules/customers`): payment methods are data
+  (`payment_method`, seeded CASH, TELEBIRR, CBE-BIRR, BANK, CREDIT); code and kind never change (trigger), one cash
+  method (always active) and at most one credit method; cash and credit take no reference. Customers (`C00001`
+  series) carry a `credit_limit`; what they owe is never stored (ADR-0016), it will be summed from credit sales and
+  payments (#93). Read with `pos.sell`, `finance.manage` or `reports.all`; changed with `finance.manage`. Supplier
+  payments keep their own fixed method list (`SUPPLIER_PAYMENT_METHODS`) for now.
 - Stock adjustments (#65, `modules/inventory`, `ADJ`): posted when sent, never changed (triggers); a reason code
   (`damage`, `breakage`, `loss` take out, `found` adds, `correction` either way) and a note. Lines name a lot at a
   location, or for found stock a batch the branch has no lot of, which becomes a new lot (source `found`) at the
@@ -243,6 +249,11 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   matching screen. Screens behind it read the session with `useSignedIn()`, never from the query cache.
 - Every text goes through i18next (`t('group.key')`): add it to both `i18n/en.ts` and `i18n/am.ts` (a test checks
   that the keys and placeholders match). Amharic is the default. Never hard-code text in a component.
+- Records are picked by keyword search, never from a dropdown of a table: lists grow past one page and a dropdown
+  hides the rest. A list page has a debounced search box (kept in the address as `q`) backed by the API's `search`
+  parameter; a form that needs a supplier, customer, product, generic, category or user uses a search picker
+  (`ProductPicker` pattern). A `<select>` is only for a short fixed set: an enum, a status, a product's units, a
+  branch's locations.
 - Dates: show them with `<DateText>`, enter them with `<DateField>` (both follow the user's calendar). The API takes
   and gives Gregorian ISO dates; never convert in a page.
 - Tests: `renderApp(path)` (`src/tests/renderApp.tsx`) renders the whole app in memory; `fakeApi(on(...))` replaces

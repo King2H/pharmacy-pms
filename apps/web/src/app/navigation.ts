@@ -32,6 +32,8 @@ export interface PageRule {
     | 'stockValuation'
     | 'payables'
     | 'supplierPayments'
+    | 'customers'
+    | 'paymentMethods'
     | 'users'
     | 'roles'
     | 'settings'
@@ -44,6 +46,8 @@ export interface PageRule {
 
 /** Expiry reports: whoever acts on stock or reads its reports. */
 const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'batches.block'] as const;
+/** Credit customers: finance keeps them, the counter looks them up, report readers read them. */
+const CUSTOMER_READERS = ['finance.manage', 'pos.sell', 'reports.all'] as const;
 /** Disposal documents: who disposes of stock, and who reads stock reports. */
 const DISPOSAL_READERS = ['inventory.dispose', 'reports.stock', 'reports.all'] as const;
 /** Returns to suppliers: buyers, finance (they raise credit notes), and who reads stock reports. */
@@ -118,6 +122,10 @@ export const PAGES: readonly PageRule[] = [
     permission: ['finance.manage', 'reports.all'],
     inMenu: false,
   },
+  { path: '/customers', label: 'customers', permission: CUSTOMER_READERS },
+  { path: '/customers/new', label: 'customers', permission: 'finance.manage', inMenu: false },
+  { path: '/customers/:id/edit', label: 'customers', permission: 'finance.manage', inMenu: false },
+  { path: '/payment-methods', label: 'paymentMethods', permission: ['finance.manage', 'reports.all'] },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },
   { path: '/stock-transfers', label: 'stockTransfers', permission: ['inventory.adjust', 'reports.stock'] },
@@ -210,7 +218,7 @@ export const SECTIONS = [
       'stockValuation',
     ],
   },
-  { id: 'finance', labels: ['payables', 'supplierPayments'] },
+  { id: 'finance', labels: ['payables', 'supplierPayments', 'customers', 'paymentMethods'] },
   { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },
 ] as const satisfies readonly { id: string; labels: readonly MenuLabel[] }[];
 
