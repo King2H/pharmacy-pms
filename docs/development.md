@@ -169,6 +169,16 @@ withheld and what is left to pay; what is withheld settles the invoice too. On a
 lowers it by up to what is open (a damaged or short delivery, a price correction). A payment or credit note entered
 by mistake is **voided** with a reason, never changed or deleted.
 
+### Payment methods and credit customers
+
+**Payment methods** (`finance.manage`; report readers read) are how the counter takes money, in the order it
+offers them: Cash, telebirr, CBE Birr, Bank transfer and Credit come with every install. Add one (a card terminal,
+another wallet) with a code that never changes, its kind and whether the cashier must enter the transaction
+reference; rename, reorder or switch one off. Cash is always on and there is one cash and one credit method.
+**Customers** are the institutions that buy on credit (a clinic, an NGO, a company), each with a credit limit
+(0: no credit). Find one by part of the name, code, TIN or phone; the counter can look them up. What a customer owes
+comes from credit sales and payments (#93), never typed in.
+
 ### Purchase history and price review
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the

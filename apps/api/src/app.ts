@@ -24,6 +24,8 @@ import { settingsRoutes } from './modules/settings/index.js';
 import { payablesRoutes } from './modules/payables/index.js';
 import { goodsReceiptRefs, purchasingRoutes, supplierReturnRefs } from './modules/purchasing/index.js';
 import { suppliersRoutes } from './modules/suppliers/index.js';
+import { customersRoutes } from './modules/customers/index.js';
+import { financeRoutes } from './modules/finance/index.js';
 import { systemRoutes } from './modules/system/index.js';
 import { usersRoutes } from './modules/users/index.js';
 import { buildOpenApiDocument } from './openapi/document.js';
@@ -99,6 +101,8 @@ export function createApp({
   // Inventory's batch trace names receipts through purchasing, which depends on inventory, not the reverse.
   api.use(inventoryRoutes(db, guard, { limiter, lookups: { GRN: goodsReceiptRefs, SUR: supplierReturnRefs } }));
   api.use(suppliersRoutes(db, guard));
+  api.use(customersRoutes(db, guard));
+  api.use(financeRoutes(db, guard));
   api.use(purchasingRoutes(db, guard));
   api.use(payablesRoutes(db, guard));
   api.use(alertsRoutes(db, guard));

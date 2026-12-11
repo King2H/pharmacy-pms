@@ -60,6 +60,8 @@ import {
   PurchaseHistoryPage,
   PurchaseOrdersPage,
 } from '../features/purchasing/index.js';
+import { CustomerFormPage, CustomersPage } from '../features/customers/index.js';
+import { PaymentMethodsPage } from '../features/finance/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
 import { productSections } from './productSections.js';
@@ -291,6 +293,43 @@ export const routes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: 'customers',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/customers">
+                <CustomersPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/customers/new">
+                <CustomerFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/customers/:id/edit">
+                <CustomerFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'payment-methods',
+        element: (
+          <Guarded path="/payment-methods">
+            <PaymentMethodsPage />
+          </Guarded>
+        ),
       },
       {
         path: 'payables',

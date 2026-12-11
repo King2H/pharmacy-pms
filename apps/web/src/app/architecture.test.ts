@@ -17,6 +17,8 @@ const ALLOWED: Record<string, readonly string[]> = {
   suppliers: ['auth'],
   purchasing: ['auth', 'catalogue', 'inventory', 'suppliers'],
   payables: ['auth', 'suppliers'],
+  customers: ['auth'],
+  finance: ['auth'],
 };
 
 const featuresDir = resolve(__dirname, '../features');

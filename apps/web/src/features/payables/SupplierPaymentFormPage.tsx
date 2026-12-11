@@ -1,8 +1,8 @@
 import {
   AMOUNT_PATTERN,
   Money,
-  PAYMENT_METHODS,
-  type PaymentMethod,
+  SUPPLIER_PAYMENT_METHODS,
+  type SupplierPaymentMethod,
   type SupplierInvoiceSummary,
   withholdingOn,
   type WithholdingRule,
@@ -93,7 +93,7 @@ function PaymentForm({
     Object.fromEntries(invoices.map((invoice) => [invoice.id, { selected: false, amount: invoice.open }])),
   );
   const [withhold, setWithhold] = useState(true);
-  const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
+  const [method, setMethod] = useState<SupplierPaymentMethod>('bank_transfer');
   const [reference, setReference] = useState('');
   const [paymentDate, setPaymentDate] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
@@ -211,9 +211,9 @@ function PaymentForm({
       <SelectField
         label={t('payables.method')}
         value={method}
-        onChange={(event) => setMethod(event.target.value as PaymentMethod)}
+        onChange={(event) => setMethod(event.target.value as SupplierPaymentMethod)}
       >
-        {PAYMENT_METHODS.map((value) => (
+        {SUPPLIER_PAYMENT_METHODS.map((value) => (
           <option key={value} value={value}>
             {t(`payables.methods.${value}`)}
           </option>
