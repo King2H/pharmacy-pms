@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
 import { LanguageSwitch } from '../components/LanguageSwitch.js';
 import { useLogout, useSetPreferences, useSignedIn } from '../features/auth/index.js';
-import { visiblePages } from './navigation.js';
+import { Sidebar } from './Sidebar.js';
 import { SwitchUserDialog } from './SwitchUserDialog.js';
 
 /** The signed-in frame: the sidebar shows only the pages this user may open (the same rule as the guards). */
@@ -34,17 +34,7 @@ export function AppLayout() {
           {t('nav.logout')}
         </button>
       </header>
-      <nav className="sidebar" aria-label={t('nav.main')}>
-        <ul>
-          {visiblePages(session.permissions).map((page) => (
-            <li key={page.path}>
-              <NavLink to={page.path} end={page.path === '/'}>
-                {t(`nav.${page.label}`)}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <Sidebar permissions={session.permissions} />
       <main id="content" className="content" tabIndex={-1}>
         <Outlet />
       </main>

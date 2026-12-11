@@ -180,9 +180,10 @@ input[aria-invalid='true'] {
 /* Signed-in layout */
 .layout {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  grid-template-rows: auto 1fr;
-  min-height: 100vh;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* An app shell: the menu and the page scroll each on their own, the top bar stays. */
+  height: 100vh;
 }
 
 .topbar {
@@ -206,6 +207,7 @@ input[aria-invalid='true'] {
 .sidebar {
   background: var(--surface);
   border-right: 1px solid var(--border);
+  overflow-y: auto;
 }
 
 .sidebar ul {
@@ -436,6 +438,11 @@ td.wrap {
 
 /* Only the labels go to the printer. */
 @media print {
+  .layout {
+    display: block;
+    height: auto;
+  }
+
   .topbar,
   .sidebar,
   .skip-link,
@@ -578,4 +585,78 @@ tr.warning td:first-child {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+/* Sidebar sections (#75): a toggle per area; the area of the current page is marked. */
+.sidebar .nav-section {
+  margin-top: 0.25rem;
+}
+
+.sidebar .nav-section-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sidebar .nav-section-toggle:hover {
+  background: var(--border);
+}
+
+.sidebar .nav-section-toggle.current {
+  color: var(--primary);
+}
+
+.sidebar .nav-section ul {
+  padding: 0 0 0 0.5rem;
+}
+
+.sidebar .nav-section a {
+  padding: 0.45rem 0.75rem;
+}
+
+/* Audit log (#75): one line per date, details as short label/value pairs. */
+td.nowrap {
+  white-space: nowrap;
+}
+
+.audit-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin: 0;
+}
+
+.audit-details div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.audit-details dt {
+  color: var(--muted);
+}
+
+.audit-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.audit-filters select {
+  max-width: 18rem;
+}
+
+.audit-filters .date-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
 }

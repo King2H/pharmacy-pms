@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MarkupCapListResponse, PriceEntry, Product, ProductUnit } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { menuLink } from '../../tests/menu.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -195,9 +196,7 @@ describe('Markup caps', () => {
     );
     renderApp('/');
     const user = userEvent.setup();
-    await user.click(
-      within(await screen.findByRole('navigation', { name: 'Main menu' })).getByRole('link', { name: 'Markup caps' }),
-    );
+    await user.click(await menuLink(user, 'Catalogue', 'Markup caps'));
     expect(await screen.findByText(/A price above the cap is refused/)).toBeInTheDocument();
     const medicine = screen.getByLabelText('Maximum markup for Medicine, in percent');
     expect(medicine).toHaveValue('25');

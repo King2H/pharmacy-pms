@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { OpeningStock, OpeningStockReport, Product, ProductUnit, StockLot, StockOnHand } from '@pms/shared';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { menuLink } from '../../tests/menu.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -149,7 +150,7 @@ describe('Opening stock', () => {
     );
     const { router } = renderApp('/');
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('link', { name: 'Opening stock' }));
+    await user.click(await menuLink(user, 'Inventory', 'Opening stock'));
     expect(await screen.findByText('No opening stock has been loaded at this branch.')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Load opening stock' }));
     expect(router.state.location.pathname).toBe('/opening-stock/import');

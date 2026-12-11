@@ -13890,6 +13890,13 @@
             ],
             "description": "Who did it; null for the system or before sign-in."
           },
+          "userName": {
+            "description": "Their full name as it is now; null when there is no user.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "branchId": {
             "anyOf": [
               {
@@ -13941,6 +13948,7 @@
           "seq",
           "occurredAt",
           "userId",
+          "userName",
           "branchId",
           "action",
           "entityType",

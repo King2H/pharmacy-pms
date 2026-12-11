@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReferenceEntry } from '@pms/shared';
 import { fail, fakeApi, ok, on, session } from '../../tests/fakeApi.js';
+import { menuLink } from '../../tests/menu.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const tablet: ReferenceEntry = {
@@ -27,11 +28,7 @@ describe('Reference lists', () => {
     );
     const { router } = renderApp('/');
     const user = userEvent.setup();
-    await user.click(
-      within(await screen.findByRole('navigation', { name: 'Main menu' })).getByRole('link', {
-        name: 'Reference lists',
-      }),
-    );
+    await user.click(await menuLink(user, 'Catalogue', 'Reference lists'));
     expect(await screen.findByRole('cell', { name: 'Tablet' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/reference/dosage-forms');
 

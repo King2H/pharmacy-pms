@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeApi, ok, on, session } from '../tests/fakeApi.js';
+import { menuLink } from '../tests/menu.js';
 import { renderApp } from '../tests/renderApp.js';
 import { PAGES, visiblePages } from './navigation.js';
 
@@ -31,6 +32,13 @@ describe('Route guards and sidebar', () => {
     signedInWith(['roles.manage']);
     renderApp('/');
     const nav = await screen.findByRole('navigation', { name: 'Main menu' });
+    // Sections a user may open a page of, and nothing else; closed until opened.
+    expect(within(nav).getAllByRole('button')).toHaveLength(2);
+    expect(within(nav).getByRole('button', { name: 'Catalogue' })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).getByRole('button', { name: 'Administration' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await menuLink(user, 'Catalogue', 'Products');
+    await menuLink(user, 'Administration', 'Roles');
     expect(
       within(nav)
         .getAllByRole('link')
@@ -72,7 +80,7 @@ describe('Route guards and sidebar', () => {
     );
     const { router } = renderApp('/');
     const user = userEvent.setup();
-    const link = within(await screen.findByRole('navigation')).getByRole('link', { name: 'Users' });
+    const link = await menuLink(user, 'Administration', 'Users');
     link.focus();
     await user.keyboard('{Enter}');
     expect(await screen.findByRole('cell', { name: 'Almaz Tesfaye' })).toBeInTheDocument();

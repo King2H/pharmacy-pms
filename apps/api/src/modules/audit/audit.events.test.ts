@@ -190,8 +190,17 @@ describe('GET /audit-events', () => {
     const res = await as(app, admin, 'get', '/audit-events?limit=2');
     expect(res.status).toBe(200);
     const [newest, older] = res.body.events;
-    expect(newest).toMatchObject({ action: 'auth.login_failed', userId: null, data: { username: 'ghost' } });
-    expect(older).toMatchObject({ action: 'auth.login', userId: adminId, branchId });
+    expect(newest).toMatchObject({
+      action: 'auth.login_failed',
+      userId: null,
+      userName: null,
+      data: { username: 'ghost' },
+    });
+    // Who, by name: the log is read by people, not only by the chain check.
+    const name = (
+      await db.selectFrom('app_user').select('full_name').where('id', '=', adminId).executeTakeFirstOrThrow()
+    ).full_name;
+    expect(older).toMatchObject({ action: 'auth.login', userId: adminId, userName: name, branchId });
     expect(newest.prevHash).toBe(older.hash);
     expect(newest.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(BigInt(newest.seq)).toBeGreaterThan(BigInt(older.seq));
