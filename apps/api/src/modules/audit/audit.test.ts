@@ -108,6 +108,7 @@ describe('writing events', () => {
       .selectFrom('audit_event')
       .select('seq')
       .where('seq', '>', before as string)
+      .orderBy('seq')
       .execute();
     expect(written).toHaveLength(30);
   });

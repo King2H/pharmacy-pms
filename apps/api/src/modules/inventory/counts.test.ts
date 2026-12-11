@@ -144,6 +144,7 @@ const auditOf = (action: string) =>
     .select(['user_id', 'entity_id', 'data'])
     .where('seq', '>', mark)
     .where('action', '=', action)
+    .orderBy('seq')
     .execute();
 
 describe('stock counts', () => {

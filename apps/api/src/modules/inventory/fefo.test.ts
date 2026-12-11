@@ -103,6 +103,7 @@ const overrides = () =>
     .select(['user_id', 'entity_id', 'data'])
     .where('seq', '>', mark)
     .where('action', '=', 'stock.fefo_override')
+    .orderBy('seq')
     .execute();
 
 const actorOf = (userId: string, permissions: string[]): AllocationActor => ({

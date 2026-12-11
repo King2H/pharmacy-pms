@@ -67,6 +67,7 @@ describe('payment methods', () => {
       .select('entity_id')
       .where('seq', '>', mark)
       .where('action', '=', 'payment_method.created')
+      .orderBy('seq')
       .execute();
     expect(audit).toEqual([{ entity_id: card.body.id }]);
 

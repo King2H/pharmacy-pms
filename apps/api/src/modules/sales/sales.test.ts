@@ -237,6 +237,7 @@ describe('completing a sale', () => {
       .select(['entity_id', 'data'])
       .where('seq', '>', mark)
       .where('action', '=', 'sale.completed')
+      .orderBy('seq')
       .execute();
     expect(events).toEqual([
       {
