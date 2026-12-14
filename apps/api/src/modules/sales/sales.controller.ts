@@ -1,15 +1,18 @@
-import { CompleteSaleRequestSchema, IdParamsSchema } from '@pms/shared';
+import { CompleteSaleRequestSchema, IdParamsSchema, ReceiptPrintRequestSchema } from '@pms/shared';
 import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { auditActor, signedIn } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import { counterProduct, counterSettings } from './counter.service.js';
+import { getReceipt, printReceipt } from './receipts.service.js';
 import { completeSale, getSale, type SaleActor } from './sales.service.js';
 
 export const completeSaleSchemas = { body: CompleteSaleRequestSchema };
 export const getSaleSchemas = { params: IdParamsSchema };
 export const counterProductSchemas = { params: IdParamsSchema };
+export const getReceiptSchemas = { params: IdParamsSchema };
+export const printReceiptSchemas = { params: IdParamsSchema, body: ReceiptPrintRequestSchema };
 
 export function salesController(db: Queryable, limiter: AttemptLimiter) {
   const branchOf = (req: Request) => signedIn(req).branch.id;
@@ -29,6 +32,16 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
       const { params } = valid(req, getSaleSchemas);
       const withCost = signedIn(req).permissions.includes('costs.view');
       res.json(await getSale(db, branchOf(req), params.id, withCost));
+    },
+
+    async receipt(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, getReceiptSchemas);
+      res.json(await getReceipt(db, branchOf(req), params.id));
+    },
+
+    async printReceipt(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, printReceiptSchemas);
+      res.status(201).json(await printReceipt(db, actorOf(req), branchOf(req), params.id, body));
     },
 
     async counterSettings(req: Request, res: Response): Promise<void> {

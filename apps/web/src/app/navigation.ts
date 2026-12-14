@@ -129,6 +129,7 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
+  { path: '/sales/:id/receipt', label: 'counter', permission: ['pos.sell', 'reports.all'], inMenu: false },
   { path: '/shift', label: 'myShift', permission: 'shift.own' },
   { path: '/shifts', label: 'shifts', permission: SHIFT_READERS },
   { path: '/shifts/:id', label: 'shifts', permission: SHIFT_READERS, inMenu: false },

@@ -602,6 +602,19 @@ export interface PurchaseOrderLine {
   received_base_qty: Generated<number>;
 }
 
+export interface ReceiptPrint {
+  id: Generated<string>;
+  language: string;
+  /**
+   * Counted from 1 per receipt: 1 is the original, any later print a COPY.
+   */
+  print_no: number;
+  printed_at: Generated<Timestamp>;
+  printed_by: string;
+  sale_id: string;
+  width: string;
+}
+
 export interface Role {
   /**
    * Value at cost of a stock adjustment this role may post without approval; null is no limit.
@@ -709,6 +722,17 @@ export interface SalePayment {
    * Cash: what the customer handed over.
    */
   tendered: Numeric | null;
+}
+
+export interface SaleReceipt {
+  /**
+   * The registration number a fiscal issuer returned; null for internal.
+   */
+  fiscal_number: string | null;
+  fiscal_qr: string | null;
+  issued_at: Generated<Timestamp>;
+  issuer: string;
+  sale_id: string;
 }
 
 export interface Session {
@@ -1133,12 +1157,14 @@ export interface DB {
   product_unit: ProductUnit;
   purchase_order: PurchaseOrder;
   purchase_order_line: PurchaseOrderLine;
+  receipt_print: ReceiptPrint;
   role: Role;
   role_permission: RolePermission;
   sale: Sale;
   sale_line: SaleLine;
   sale_line_lot: SaleLineLot;
   sale_payment: SalePayment;
+  sale_receipt: SaleReceipt;
   session: Session;
   setting: Setting;
   shift: Shift;

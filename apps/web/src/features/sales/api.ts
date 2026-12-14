@@ -3,6 +3,9 @@ import type {
   CounterProduct,
   CounterSettings,
   Discount,
+  Receipt,
+  ReceiptPrint,
+  ReceiptPrintRequest,
   Sale,
   SalePaymentRequest,
 } from '@pms/shared';
@@ -18,4 +21,6 @@ export const salesApi = {
   settings: (signal?: AbortSignal) => api.get<CounterSettings>('/counter/settings', { signal }),
   product: (id: string, signal?: AbortSignal) => api.get<CounterProduct>(`/counter/products/${id}`, { signal }),
   complete: (body: SaleRequest) => api.post<Sale>('/sales', body),
+  receipt: (id: string, signal?: AbortSignal) => api.get<Receipt>(`/sales/${id}/receipt`, { signal }),
+  printReceipt: (id: string, body: ReceiptPrintRequest) => api.post<ReceiptPrint>(`/sales/${id}/receipt/prints`, body),
 };

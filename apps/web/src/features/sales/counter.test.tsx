@@ -201,6 +201,13 @@ describe('the counter', () => {
     });
     expect(screen.queryByLabelText('Quantity of Panadol')).not.toBeInTheDocument();
     expect(find).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Print the receipt (F9)' })).toHaveAttribute(
+      'href',
+      `/sales/${uuid(61)}/receipt?print=1`,
+    );
+    // F9: the receipt of the sale just made.
+    await user.keyboard('{F9}');
+    await waitFor(() => expect(calls.some((call) => call.path === `/sales/${uuid(61)}/receipt`)).toBe(true));
   });
 
   it('splits cash and mobile money, keeps the key on a retry, and refuses a product with no price', async () => {

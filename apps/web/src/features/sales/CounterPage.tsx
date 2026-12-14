@@ -2,7 +2,7 @@ import { discountPercent, Money, type ApprovalInput, type PaymentMethod, type Sa
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ApiError } from '../../lib/api.js';
@@ -30,7 +30,8 @@ import { counterProductQuery, useCompleteSale, useCounterSettings } from './quer
 /**
  * `/counter`: ring up a sale and take payment (#88, Phase 1 §5.2), keyboard first. F2 finds a product (a scanned
  * barcode or a typed code adds it at once), F3 and F4 change the last line's quantity and unit, F6 its discount, F7
- * the sale's discount ("5%" or an amount in birr), F8 goes to the payment and Enter completes. A discount above the
+ * the sale's discount ("5%" or an amount in birr), F8 goes to the payment and Enter completes; F9 prints the receipt
+ * of the sale just made (#90). A discount above the
  * seller's limit (#89) shows the approval prompt: another user types their username, PIN or password and why. Each sale has its own idempotency key, kept until the sale is made, so a double
  * press or a retry after a timeout cannot sell twice. Selling needs an open shift.
  */
@@ -96,6 +97,7 @@ function Counter({
   const birr = useBirr();
   const client = useQueryClient();
   const complete = useCompleteSale();
+  const navigate = useNavigate();
   const cash = methods.find((method) => method.kind === 'cash');
   const startRows = () => (cash ? [rowFor(cash)] : []);
   const [key, setKey] = useState(() => crypto.randomUUID());
@@ -112,6 +114,18 @@ function Counter({
   const payRef = useRef<HTMLInputElement>(null);
   const discountRef = useRef<HTMLInputElement>(null);
   const saleDiscountRef = useRef<HTMLInputElement>(null);
+
+  const receiptOf = done ? `/sales/${done.id}/receipt` : null;
+  useEffect(() => {
+    if (!receiptOf) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'F9') return;
+      event.preventDefault();
+      void navigate(`${receiptOf}?print=1`);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [receiptOf, navigate]);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -232,7 +246,8 @@ function Counter({
       </p>
       {done && (
         <p role="status" className="notice">
-          {t('counter.done', { number: done.number, total: birr(done.total), change: birr(done.change) })}
+          {t('counter.done', { number: done.number, total: birr(done.total), change: birr(done.change) })}{' '}
+          <Link to={`/sales/${done.id}/receipt?print=1`}>{t('counter.printReceipt')}</Link>
         </p>
       )}
       <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />

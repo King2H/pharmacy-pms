@@ -202,6 +202,14 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   carries an approval by someone whose own limit covers it (ADR-0010 amendment); the approval is left out of the
   request hash. A discounted line below the cost of its lots is `BELOW_COST` unless `pos.allow_below_cost`
   (`lineBelowCost`). `GET /counter/settings` also gives the seller's limit, so the counter asks before sending.
+- Receipts (#90, FR-POS-7): `completeSale` issues the receipt in its transaction through a `ReceiptIssuer`
+  (`receiptIssuer.ts`; V1 `internal`, labelled "not a tax receipt"; a fiscal issuer fills `fiscal_number` and
+  `fiscal_qr` later, ADR-0006, ADR-0013). `GET /sales/:id/receipt` is the sale without costs plus the letterhead, the
+  issuer, prints so far, `pos.receipt_width` and `ui.default_language`. `POST /sales/:id/receipt/prints` records a
+  print before the browser prints (`receipt_print`, numbered under an advisory lock): print 1 is the original, later
+  ones are COPY and audited (`sale.receipt_reprinted`). The page (`/sales/:id/receipt`, `?print=1` prints at once,
+  F9 at the counter) draws 48 mm or 72 mm wide on CSS named pages `receipt-58`/`receipt-80`, in its own language
+  (`i18n.getFixedT`), with a Code 128 barcode of the sale number for returns.
 - Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
   name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
   and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch

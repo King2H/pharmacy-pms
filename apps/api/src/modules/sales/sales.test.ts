@@ -790,6 +790,81 @@ describe('discounts', () => {
   });
 });
 
+const print = (who: Signed, saleId: string, width = '80', language = 'en') =>
+  as(app, who, 'post', `/sales/${saleId}/receipt/prints`).send({ width, language });
+
+describe('receipts', () => {
+  it('gives what the receipt prints: letterhead, the sale without costs, and an internal issuer', async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    await openShift(pharmacist, 'Till 1');
+    const sale = (await sell(pharmacist, [{ unitId: panadol.strip, quantity: 1 }], [cash('45', '50')])).body as Sale;
+    const res = await as(app, pharmacist, 'get', `/sales/${sale.id}/receipt`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({
+      pharmacy: { nameEn: expect.any(String), nameAm: expect.any(String), vatRegistered: false },
+      branch: { nameEn: expect.any(String) },
+      issuer: 'internal',
+      fiscalNumber: null,
+      fiscalQr: null,
+      prints: 0,
+      width: '80',
+      language: 'am',
+      sale: { id: sale.id, number: sale.number, total: '45.00', change: '5.00', soldBy: { name: 'pharmacist Bekele' } },
+    });
+    // The pharmacist may see costs, but a receipt never shows them.
+    expect(res.body.sale.lines[0].lots[0].unitCost).toBeNull();
+
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.receipt_width', value: '58', branchId });
+    expect((await as(app, manager, 'get', `/sales/${sale.id}/receipt`)).body.width).toBe('58');
+    expect((await as(app, almaz, 'get', `/sales/${randomUUID()}/receipt`)).body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('prints the original once, marks every later print COPY, and audits the copies', async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    await openShift(almaz, 'Till 1');
+    const sale = (await sell(almaz, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    const first = await print(almaz, sale.id);
+    expect([first.status, first.body]).toEqual([201, { printNo: 1, copy: false }]);
+    // Two copies at the same moment are numbered one after the other.
+    const copies = await Promise.all([print(kebede, sale.id, '58', 'am'), print(almaz, sale.id)]);
+    expect(copies.map((c) => c.body.printNo).sort()).toEqual([2, 3]);
+    expect(copies.every((c) => c.body.copy)).toBe(true);
+    expect((await as(app, almaz, 'get', `/sales/${sale.id}/receipt`)).body.prints).toBe(3);
+
+    const events = await db
+      .selectFrom('audit_event')
+      .select(['entity_id', 'data'])
+      .where('seq', '>', mark)
+      .where('action', '=', 'sale.receipt_reprinted')
+      .orderBy('seq')
+      .execute();
+    expect(events).toHaveLength(2);
+    expect(events[0]).toMatchObject({ entity_id: sale.id, data: { number: sale.number } });
+
+    // Those who only read sales do not print them; a print names a known width and language.
+    expect((await print(manager, sale.id)).status).toBe(403);
+    expect((await print(almaz, sale.id, '76')).status).toBe(400);
+    expect((await print(almaz, randomUUID())).body.error.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('migration 0028', () => {
+  it('never changes an issued receipt or a print', async () => {
+    await receive(panadol.id, 'A', 10, 300);
+    await openShift(almaz, 'Till 1');
+    const sale = (await sell(almaz, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    await print(almaz, sale.id);
+    expect(
+      await pgErrorCode(
+        db.updateTable('sale_receipt').set({ fiscal_number: 'X' }).where('sale_id', '=', sale.id).execute(),
+      ),
+    ).toBe('42501');
+    expect(await pgErrorCode(owner.db.deleteFrom('receipt_print').where('sale_id', '=', sale.id).execute())).toBe(
+      '23001',
+    );
+  });
+});
+
 describe('migration 0027', () => {
   it('keeps a line total equal to its price less its discounts', async () => {
     await receive(panadol.id, 'A', 10, 300);

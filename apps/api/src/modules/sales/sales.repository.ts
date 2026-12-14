@@ -315,3 +315,67 @@ export async function findSalePayments(db: Queryable, saleId: string): Promise<S
     method: { id, code, nameEn, nameAm, kind },
   }));
 }
+
+export async function insertSaleReceipt(
+  db: Queryable,
+  receipt: { saleId: string; issuer: 'internal'; fiscalNumber: string | null; fiscalQr: string | null },
+): Promise<void> {
+  await db
+    .insertInto('sale_receipt')
+    .values({
+      sale_id: receipt.saleId,
+      issuer: receipt.issuer,
+      fiscal_number: receipt.fiscalNumber,
+      fiscal_qr: receipt.fiscalQr,
+    })
+    .execute();
+}
+
+export interface SaleReceiptRow {
+  issuer: 'internal';
+  fiscalNumber: string | null;
+  fiscalQr: string | null;
+  issuedAt: string;
+  prints: number;
+}
+
+/** How a sale's receipt was issued, and how many times it was printed. */
+export async function findSaleReceipt(db: Queryable, saleId: string): Promise<SaleReceiptRow | undefined> {
+  return db
+    .selectFrom('sale_receipt as r')
+    .select([
+      sql<'internal'>`r.issuer`.as('issuer'),
+      'r.fiscal_number as fiscalNumber',
+      'r.fiscal_qr as fiscalQr',
+      iso('r.issued_at').as('issuedAt'),
+      sql<number>`(SELECT count(*)::int FROM receipt_print p WHERE p.sale_id = r.sale_id)`.as('prints'),
+    ])
+    .where('r.sale_id', '=', saleId)
+    .executeTakeFirst();
+}
+
+/**
+ * Records the next print of a receipt, numbered from 1. Prints of the same receipt wait for each other until commit,
+ * so two at once cannot both be the original.
+ */
+export async function insertReceiptPrint(
+  db: Queryable,
+  print: { saleId: string; width: '58' | '80'; language: 'am' | 'en'; userId: string },
+): Promise<number> {
+  await sql`SELECT pg_advisory_xact_lock(hashtext('pms.receipt'), hashtext(${print.saleId}))`.execute(db);
+  const row = await db
+    .insertInto('receipt_print')
+    .values((eb) => ({
+      sale_id: print.saleId,
+      print_no: eb
+        .selectFrom('receipt_print')
+        .select(sql<number>`coalesce(max(print_no), 0) + 1`.as('next'))
+        .where('sale_id', '=', print.saleId),
+      width: print.width,
+      language: print.language,
+      printed_by: print.userId,
+    }))
+    .returning('print_no')
+    .executeTakeFirstOrThrow();
+  return row.print_no;
+}

@@ -32,6 +32,7 @@ import { findBranch, isVatRegistered, type BranchRow } from '../organization/ind
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
+import { internalReceiptIssuer, type ReceiptIssuer } from './receiptIssuer.js';
 import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
 import {
   findSaleByKey,
@@ -116,6 +117,8 @@ const hasDiscount = (input: CompleteSaleRequest) =>
 export interface SaleContext {
   limiter: AttemptLimiter;
   client: ApprovalClient;
+  /** Issues the sale's receipt in its transaction (#90); the internal receipt unless a fiscal issuer is given. */
+  issuer?: ReceiptIssuer;
 }
 
 /**
@@ -400,6 +403,7 @@ export async function completeSale(
       lots,
       payments,
     );
+    await (context.issuer ?? internalReceiptIssuer).issue(tx, { id: saleId, number, total: totals.total.toFixed() });
     await postMovements(
       tx,
       lots.map((lot) => ({

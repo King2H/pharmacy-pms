@@ -11481,6 +11481,235 @@
         }
       }
     },
+    "/sales/{id}/receipt": {
+      "get": {
+        "operationId": "getReceipt",
+        "summary": "A sale's receipt as it prints: letterhead, lines, tax, payments, change, issuer and prints so far",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "pos.sell or reports.all",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales/{id}/receipt/prints": {
+      "post": {
+        "operationId": "printReceipt",
+        "summary": "Records a print of a sale's receipt before the browser prints it; every print after the first is a COPY",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "string",
+                    "enum": [
+                      "58",
+                      "80"
+                    ]
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "am",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "width",
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The print, and whether it is a COPY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptPrint"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings": {
       "get": {
         "operationId": "getSettings",
@@ -11574,6 +11803,7 @@
                 "pos.counter_mode",
                 "pos.allow_below_cost",
                 "pos.cash_rounding",
+                "pos.receipt_width",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
                 "security.idle_lock_minutes",
@@ -11700,6 +11930,7 @@
                 "pos.counter_mode",
                 "pos.allow_below_cost",
                 "pos.cash_rounding",
+                "pos.receipt_width",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
                 "security.idle_lock_minutes",
@@ -23297,6 +23528,157 @@
           "reference",
           "createdAt",
           "batches"
+        ],
+        "additionalProperties": false
+      },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "sale": {
+            "$ref": "#/components/schemas/Sale"
+          },
+          "pharmacy": {
+            "type": "object",
+            "properties": {
+              "nameEn": {
+                "type": "string"
+              },
+              "nameAm": {
+                "type": "string"
+              },
+              "tin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "licenceNo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "vatRegistered": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "nameEn",
+              "nameAm",
+              "tin",
+              "licenceNo",
+              "vatRegistered"
+            ],
+            "additionalProperties": false
+          },
+          "branch": {
+            "type": "object",
+            "properties": {
+              "nameEn": {
+                "type": "string"
+              },
+              "nameAm": {
+                "type": "string"
+              },
+              "address": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "nameEn",
+              "nameAm",
+              "address",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "issuer": {
+            "type": "string",
+            "enum": [
+              "internal"
+            ],
+            "description": "internal: printed by the pharmacy, not a tax receipt."
+          },
+          "fiscalNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fiscalQr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "prints": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Times printed so far; the next print is a COPY if it is not 0."
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "58",
+              "80"
+            ],
+            "description": "The branch's receipt printer width (pos.receipt_width)."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "am",
+              "en"
+            ],
+            "description": "The language of printed documents (ui.default_language)."
+          }
+        },
+        "required": [
+          "sale",
+          "pharmacy",
+          "branch",
+          "issuer",
+          "fiscalNumber",
+          "fiscalQr",
+          "issuedAt",
+          "prints",
+          "width",
+          "language"
+        ],
+        "additionalProperties": false
+      },
+      "ReceiptPrint": {
+        "type": "object",
+        "properties": {
+          "printNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Counted from 1: the first print is the original."
+          },
+          "copy": {
+            "type": "boolean",
+            "description": "Whether this print is a COPY: every print after the first."
+          }
+        },
+        "required": [
+          "printNo",
+          "copy"
         ],
         "additionalProperties": false
       },

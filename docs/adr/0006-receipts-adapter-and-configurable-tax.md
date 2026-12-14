@@ -22,6 +22,14 @@ validated. Tax regimes differ between pharmacies (VAT, turnover tax, presumptive
    *Amended by ADR-0013: every pharmacy set up as VAT-registered needs the fiscal adapter before go-live;
    the adapter targets the Ministry of Revenues' electronic invoicing system.*
 
+### Implementation notes (#90)
+
+- `ReceiptIssuer` (`apps/api/src/modules/sales/receiptIssuer.ts`) issues a sale's receipt in the sale's own
+  transaction; `sale_receipt` keeps the issuer and, for a fiscal one, the registration number and QR code. V1 has the
+  `internal` issuer only.
+- Receipts are HTML printed by the browser (G29), 58 mm or 80 mm. Each print is recorded first; every print after
+  the first is marked COPY and audited.
+
 ## Consequences
 
 **Positive**
