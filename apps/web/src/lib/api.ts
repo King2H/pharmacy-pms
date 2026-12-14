@@ -34,6 +34,8 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface RequestOptions {
   body?: unknown;
+  /** A file sent as the body itself, with its own media type (attachments), instead of JSON. */
+  file?: Blob;
   query?: Record<string, string | number | undefined>;
   signal?: AbortSignal;
 }
@@ -44,7 +46,8 @@ export async function apiRequest<T>(method: Method, path: string, options: Reque
   });
   const search = query.length > 0 ? `?${new URLSearchParams(query.map(([k, v]) => [k, String(v)]))}` : '';
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.file) headers['Content-Type'] = options.file.type;
+  else if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
   let response: Response;
@@ -53,7 +56,7 @@ export async function apiRequest<T>(method: Method, path: string, options: Reque
       method,
       headers,
       credentials: 'same-origin',
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       signal: options.signal,
     });
   } catch (error) {
@@ -80,4 +83,9 @@ export const api = {
   put: <T>(path: string, body?: unknown) => apiRequest<T>('PUT', path, { body }),
   patch: <T>(path: string, body?: unknown) => apiRequest<T>('PATCH', path, { body }),
   delete: <T>(path: string, options?: RequestOptions) => apiRequest<T>('DELETE', path, options),
+  upload: <T>(path: string, file: Blob, query?: RequestOptions['query']) =>
+    apiRequest<T>('POST', path, { file, query }),
 };
+
+/** The address of an API resource the browser loads itself (an attachment shown in an <img> or a new tab). */
+export const apiUrl = (path: string) => `${API_BASE_PATH}${path}`;

@@ -34,6 +34,7 @@ export interface PageRule {
     | 'supplierPayments'
     | 'customers'
     | 'patients'
+    | 'prescriptions'
     | 'prescribers'
     | 'facilities'
     | 'paymentMethods'
@@ -160,6 +161,10 @@ export const PAGES: readonly PageRule[] = [
   { path: '/patients', label: 'patients', permission: PATIENT_READERS },
   { path: '/patients/new', label: 'patients', permission: 'patients.manage', inMenu: false },
   { path: '/patients/:id/edit', label: 'patients', permission: 'patients.manage', inMenu: false },
+  { path: '/prescriptions', label: 'prescriptions', permission: PATIENT_READERS },
+  { path: '/prescriptions/new', label: 'prescriptions', permission: 'patients.manage', inMenu: false },
+  { path: '/prescriptions/:id', label: 'prescriptions', permission: PATIENT_READERS, inMenu: false },
+  { path: '/prescriptions/:id/edit', label: 'prescriptions', permission: 'patients.manage', inMenu: false },
   { path: '/prescribers', label: 'prescribers', permission: PATIENT_READERS },
   { path: '/prescribers/new', label: 'prescribers', permission: 'patients.manage', inMenu: false },
   { path: '/prescribers/:id/edit', label: 'prescribers', permission: 'patients.manage', inMenu: false },
@@ -245,7 +250,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  */
 export const SECTIONS = [
   { id: 'sales', labels: ['counter', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'] },
-  { id: 'clinical', labels: ['patients', 'prescribers', 'facilities'] },
+  { id: 'clinical', labels: ['prescriptions', 'patients', 'prescribers', 'facilities'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

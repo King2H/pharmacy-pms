@@ -20,6 +20,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   customers: ['auth'],
   patients: ['auth'],
   prescribers: ['auth'],
+  prescriptions: ['auth', 'catalogue', 'patients', 'prescribers'],
   finance: ['auth'],
   shifts: ['auth'],
   sales: ['auth', 'catalogue', 'customers', 'finance', 'shifts'],

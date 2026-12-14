@@ -68,6 +68,7 @@ import {
   PrescriberFormPage,
   PrescribersPage,
 } from '../features/prescribers/index.js';
+import { PrescriptionFormPage, PrescriptionPage, PrescriptionsPage } from '../features/prescriptions/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
 import { CounterPage, DayClosePage, ReceiptPage, SaleReturnsPage } from '../features/sales/index.js';
 import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
@@ -433,6 +434,43 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/patients/:id/edit">
                 <PatientFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'prescriptions',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/prescriptions">
+                <PrescriptionsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/prescriptions/new">
+                <PrescriptionFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/prescriptions/:id">
+                <PrescriptionPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/prescriptions/:id/edit">
+                <PrescriptionFormPage />
               </Guarded>
             ),
           },

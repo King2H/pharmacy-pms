@@ -47,6 +47,7 @@ const AREAS: Record<string, string> = {
   patient: 'clinical',
   facility: 'clinical',
   prescriber: 'clinical',
+  prescription: 'clinical',
   cash_drawer: 'sales',
   shift: 'sales',
   sale: 'sales',

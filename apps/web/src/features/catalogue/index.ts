@@ -1,8 +1,10 @@
+export { GenericPicker, type PickedGeneric } from './GenericPicker.js';
 export { GenericsPage } from './GenericsPage.js';
 export { LabelsPage } from './LabelsPage.js';
 export { ProductFormPage } from './ProductFormPage.js';
 export { ProductImportPage } from './ProductImportPage.js';
 export { ProductPage } from './ProductPage.js';
+export { ProductChoicePicker, type ChosenProduct } from './ProductChoicePicker.js';
 export { ProductPicker, type PickedProduct } from './ProductPicker.js';
 export { ProductsPage } from './ProductsPage.js';
 export { ReferencePage } from './ReferencePage.js';

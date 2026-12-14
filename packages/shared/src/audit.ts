@@ -149,6 +149,19 @@ export const AUDIT_ACTIONS = {
   'facility.updated': { entity: 'health_facility', description: 'A health facility was changed or deactivated' },
   'prescriber.created': { entity: 'prescriber', description: 'A prescriber was added' },
   'prescriber.updated': { entity: 'prescriber', description: 'A prescriber was changed or deactivated' },
+  'prescription.created': { entity: 'prescription', description: 'A prescription was entered' },
+  'prescription.updated': {
+    entity: 'prescription',
+    description: 'A prescription was corrected before anything was dispensed',
+  },
+  'prescription.cancelled': {
+    entity: 'prescription',
+    description: 'A prescription, or what was left of it, was cancelled',
+  },
+  'prescription.attachment_added': {
+    entity: 'prescription',
+    description: 'A photo or scan was attached to a prescription',
+  },
   'cash_drawer.created': { entity: 'cash_drawer', description: 'A cash drawer was added' },
   'cash_drawer.updated': { entity: 'cash_drawer', description: 'A cash drawer was renamed or switched off' },
   'shift.opened': { entity: 'shift', description: 'A shift was opened with its float' },

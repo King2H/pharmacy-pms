@@ -41,6 +41,9 @@ const TRANSLATED = new Set([
   'QUALIFICATION_REQUIRED',
   'CREDIT_LIMIT_EXCEEDED',
   'DAY_CLOSED',
+  'PRESCRIPTION_STATUS',
+  'ATTACHMENT_LIMIT',
+  'PAYLOAD_TOO_LARGE',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

@@ -50,10 +50,14 @@ function errorDescription(status: number): string {
 
 function operationObject(op: ApiOperation) {
   const responses: Record<string, unknown> = {};
-  for (const [status, { description, schema }] of Object.entries(op.responses)) {
-    responses[status] = schema
-      ? { description, content: { 'application/json': { schema: toSchema(schema, 'output') } } }
-      : { description };
+  const binary = (mediaTypes: readonly string[]) =>
+    Object.fromEntries(mediaTypes.map((type) => [type, { schema: { type: 'string', format: 'binary' } }]));
+  for (const [status, { description, schema, files }] of Object.entries(op.responses)) {
+    responses[status] = files
+      ? { description, content: binary(files) }
+      : schema
+        ? { description, content: { 'application/json': { schema: toSchema(schema, 'output') } } }
+        : { description };
   }
   for (const status of [...(op.errors ?? []), 500]) {
     responses[String(status)] = {
@@ -71,6 +75,15 @@ function operationObject(op: ApiOperation) {
           requestBody: {
             required: true,
             content: { 'application/json': { schema: toSchema(op.request.body, 'input') } },
+          },
+        }
+      : {}),
+    ...(op.fileBody
+      ? {
+          requestBody: {
+            required: true,
+            description: op.fileBody.description,
+            content: binary(op.fileBody.mediaTypes),
           },
         }
       : {}),
