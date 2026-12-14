@@ -42,6 +42,7 @@ export interface NewSale {
   total: string;
   discountTotal: string;
   discountApprovalId: string | null;
+  customerId: string | null;
   idempotencyKey: string;
   requestHash: string;
   userId: string;
@@ -102,6 +103,7 @@ export async function insertSale(
       total: sale.total,
       discount_total: sale.discountTotal,
       discount_approval_id: sale.discountApprovalId,
+      customer_id: sale.customerId,
       idempotency_key: sale.idempotencyKey,
       request_hash: sale.requestHash,
       created_by: sale.userId,
@@ -168,15 +170,20 @@ export interface SaleHeaderRow {
   taxTotal: string;
   rounding: string;
   total: string;
+  customer: { id: string; code: string; name: string } | null;
 }
 
 export async function findSaleHeader(db: Queryable, branchId: string, id: string): Promise<SaleHeaderRow | undefined> {
   const row = await db
     .selectFrom('sale as s')
     .innerJoin('app_user as u', 'u.id', 's.created_by')
+    .leftJoin('customer as c', 'c.id', 's.customer_id')
     .select([
       's.id',
       's.number',
+      'c.id as customerId',
+      'c.code as customerCode',
+      'c.name as customerName',
       iso('s.business_date').as('businessDate'),
       's.shift_id as shiftId',
       'u.id as userId',
@@ -192,8 +199,10 @@ export async function findSaleHeader(db: Queryable, branchId: string, id: string
     .where('s.branch_id', '=', branchId)
     .executeTakeFirst();
   if (!row) return undefined;
-  const { userId, userName, ...header } = row;
-  return { ...header, soldBy: { id: userId, name: userName } };
+  const { userId, userName, customerId, customerCode, customerName, ...header } = row;
+  const customer =
+    customerId && customerCode && customerName ? { id: customerId, code: customerCode, name: customerName } : null;
+  return { ...header, soldBy: { id: userId, name: userName }, customer };
 }
 
 export interface SaleLineRow {

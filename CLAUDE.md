@@ -225,8 +225,18 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   refunds its share (`returnShare`, cumulative so returns add up to the line), rounding only when the return completes
   the sale (`returnRounding`). Stock goes to the branch's Quarantine at the original lots' cost (`sale_return`
   movements, so COGS and returns net out); `restock` needs `rx.dispense` (a pharmacist) and a lot with no
-  `lotRestriction`, and goes back where it was sold from. Credit refunds wait for credit sales (#93). Both lock the sale
+  `lotRestriction`, and goes back where it was sold from. A credit refund needs the sale's customer and is at most what
+  is still owed on it (`giveCreditBack`). Both lock the sale
   (`lockSaleReversals`). `GET /sales/by-number/:number` finds a sale as typed or scanned; `/sale-returns` is the page.
+- Credit sales (#93, FR-POS-9, ADR-0007 §3, `credit.service.ts`): a sale paid partly or wholly with the `credit` method
+  names an active customer (`sale.customer_id`; a deferred trigger refuses credit without one). What a customer owes is
+  never stored (ADR-0016): the `customer_credit_entry` view derives it from credit sales, their voids and credit-refunded
+  returns. `takeCredit` locks the customer (`pms.customer_credit`) and checks the limit inside the sale's transaction,
+  so two counters cannot together pass it (`CREDIT_LIMIT_EXCEEDED`, 409). `GET /customers/:id/credit` (counter,
+  finance, reports) gives limit, balance and what is left; `GET /customers/:id/statement?from&to` (finance, reports;
+  last 30 days by default) gives opening, entries with the running balance and closing. The counter finds the customer
+  with `CustomerPicker` (keyword search); `/customers/:id/statement` is the page. Payments received come with
+  receivables (M6, FR-FIN-4).
 - Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
   name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
   and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch

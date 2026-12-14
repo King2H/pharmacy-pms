@@ -227,6 +227,18 @@ export interface Customer {
   updated_by: string | null;
 }
 
+export interface CustomerCreditEntry {
+  amount: Numeric | null;
+  branch_id: string | null;
+  business_date: string | null;
+  created_at: Timestamp | null;
+  customer_id: string | null;
+  doc_id: string | null;
+  entry_type: string | null;
+  number: string | null;
+  sale_number: string | null;
+}
+
 export interface Disposal {
   authority_reference: string | null;
   branch_id: string;
@@ -667,6 +679,10 @@ export interface Sale {
   business_date: string;
   created_at: Generated<Timestamp>;
   created_by: string;
+  /**
+   * The credit customer the sale was made to; required with a credit payment.
+   */
+  customer_id: string | null;
   /**
    * The approval of a discount above the seller's limit.
    */
@@ -1217,6 +1233,7 @@ export interface DB {
   category_markup_cap: CategoryMarkupCap;
   country: Country;
   customer: Customer;
+  customer_credit_entry: CustomerCreditEntry;
   disposal: Disposal;
   disposal_line: DisposalLine;
   document_sequence: DocumentSequence;

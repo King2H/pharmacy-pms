@@ -48,6 +48,8 @@ Before #83, the reorder suggestions repeated the rule for held-back stock in the
 - Corrections are movements too. A void (#92) puts each sold lot back at the cost it left at, and a customer return
   brings lots back at the original lots' cost, so a sale and its reversals net to zero COGS in the ledger. Refunded
   cash is a `refund` movement of the shift that paid it out, so the shift's expected cash follows from its records.
+- Money owed works the same way. A credit customer's balance (#93) is read from the credit sales, voids and credit
+  refunds (`customer_credit_entry`), never kept as a column, so the limit check, the counter and the statement agree.
 - Reading positions and filtering in TypeScript costs more than one aggregate SQL query. At one pharmacy's volumes
   (thousands of products, a few lots each) this is milliseconds. If it ever is not, a policy-shaped SQL function can
   be generated from the same rules and tested against them.

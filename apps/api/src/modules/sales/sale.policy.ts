@@ -30,12 +30,11 @@ export interface PayingMethod {
   isActive: boolean;
 }
 
-export type PaymentProblem =
-  'method_inactive' | 'credit_not_offered' | 'reference_required' | 'tendered_not_cash' | 'tendered_too_little';
+export type PaymentProblem = 'method_inactive' | 'reference_required' | 'tendered_not_cash' | 'tendered_too_little';
 
 /**
- * Why a payment cannot be taken, if it cannot. Customer credit waits for credit sales (#93). Only cash is tendered,
- * and never less than it pays; a method that requires a reference gets one.
+ * Why a payment cannot be taken, if it cannot. Only cash is tendered, and never less than it pays; a method that
+ * requires a reference gets one. Customer credit (#93) is checked against the customer's limit by `creditLeft`.
  */
 export function paymentProblem(
   method: PayingMethod,
@@ -43,7 +42,6 @@ export function paymentProblem(
   tenderedEnough: boolean,
 ): PaymentProblem | null {
   if (!method.isActive) return 'method_inactive';
-  if (method.kind === 'credit') return 'credit_not_offered';
   if (method.requiresReference && payment.reference === null) return 'reference_required';
   if (payment.tendered !== null && method.kind !== 'cash') return 'tendered_not_cash';
   if (payment.tendered !== null && !tenderedEnough) return 'tendered_too_little';
@@ -63,4 +61,12 @@ export function lineBelowCost(
       line.lineTotal.lessThan(Money.sum(line.lots.map((lot) => Money.of(lot.unitCost).times(lot.quantity)))),
   );
   return index === -1 ? null : index;
+}
+
+/**
+ * What a credit customer may still take on credit (#93, ADR-0007 §3): their limit less what they owe, never below
+ * zero. A credit sale is taken only if its credit fits in it.
+ */
+export function creditLeft(limit: string, balance: string): Money {
+  return Money.max(Money.of(limit).minus(Money.of(balance)), Money.zero);
 }

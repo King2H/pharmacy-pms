@@ -134,6 +134,12 @@ export function PrintedReceipt({
         {formatDateTime(sale.createdAt, calendar, language)}
         <br />
         {t('receipts.servedBy', { name: sale.soldBy.name })}
+        {sale.customer && (
+          <>
+            <br />
+            {t('receipts.customer', { name: sale.customer.name, code: sale.customer.code })}
+          </>
+        )}
       </p>
       <table>
         <tbody>

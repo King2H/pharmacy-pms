@@ -28,6 +28,7 @@ const ALLOWED: Record<string, readonly string[]> = {
     'approvals',
     'audit',
     'catalogue',
+    'customers',
     'finance',
     'inventory',
     'numbering',

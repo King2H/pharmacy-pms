@@ -1,4 +1,12 @@
-import { discountPercent, Money, type CounterProduct, type HeldSale, type PaymentMethod, type Sale } from '@pms/shared';
+import {
+  discountPercent,
+  Money,
+  type CounterProduct,
+  type Customer,
+  type HeldSale,
+  type PaymentMethod,
+  type Sale,
+} from '@pms/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +16,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { ProductPicker, unitName, type PickedProduct } from '../catalogue/index.js';
+import { CustomerPicker, useCustomerCredit } from '../customers/index.js';
 import { usePaymentMethods } from '../finance/index.js';
 import { useBirr, useCurrentShift } from '../shifts/index.js';
 import {
@@ -39,7 +48,8 @@ import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, 
  * one (#91): a held sale reserves nothing, so a recalled one is priced and checked again. A discount above the
  * seller's limit (#89) shows the approval prompt: another user types their username, PIN or password and why. Each
  * sale has its own idempotency key, kept until the sale is made, so a double press or a retry after a timeout cannot
- * sell twice. Selling needs an open shift.
+ * sell twice. Selling needs an open shift. Paying part or all on credit (#93) asks for the credit customer, found by a
+ * search box, and shows what they may still take; the server checks the limit again inside the sale.
  */
 export function CounterPage() {
   const { t } = useTranslation();
@@ -76,7 +86,7 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
               <Counter
                 cashRounding={cashRounding}
                 discountLimit={discountLimitPercent}
-                methods={list.filter((method) => method.isActive && method.kind !== 'credit')}
+                methods={list.filter((method) => method.isActive)}
               />
             )}
           </QueryState>
@@ -118,6 +128,7 @@ function Counter({
   const [note, setNote] = useState('');
   const [showHeld, setShowHeld] = useState(false);
   const [heldNotice, setHeldNotice] = useState<string | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const quantityRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLSelectElement>(null);
@@ -184,6 +195,18 @@ function Counter({
   const issues = paymentIssues(rows, totals.total);
   const discounts = discountIssues(lines, saleDiscount, totals);
   const left = remaining(rows, totals.total);
+  const paysCredit = rows.some((row) => row.method.kind === 'credit');
+  const credit = useCustomerCredit(paysCredit && customer ? customer.id : null);
+  const onCredit = Money.sum(
+    rows.flatMap((row, index) => (row.method.kind === 'credit' && amounts[index] ? [amounts[index]] : [])),
+  );
+  const creditIssue = !paysCredit
+    ? null
+    : !customer
+      ? 'customer'
+      : credit.data && onCredit.greaterThan(Money.of(credit.data.available))
+        ? 'creditLimit'
+        : null;
   // The server asks too when the seller's limit changed since the counter read it.
   const asked = complete.error instanceof ApiError && complete.error.code === 'APPROVAL_REQUIRED';
   const approving = needsApproval(totals, discountLimit) || (asked && totals.discountTotal.isPositive());
@@ -193,6 +216,7 @@ function Counter({
     left.isZero() &&
     issues.every((issue) => issue === null) &&
     !discounts.sale &&
+    creditIssue === null &&
     !discounts.lines.some(Boolean) &&
     (!approving || !Object.values(approvalIssues(approval)).some(Boolean));
   const refusal =
@@ -231,6 +255,7 @@ function Counter({
         idempotencyKey: key,
         ...discountOf(saleDiscount),
         ...(approving ? { approval: approvalInput(approval) } : {}),
+        ...(paysCredit && customer ? { customerId: customer.id } : {}),
         lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity, ...discountOf(line.discount) })),
         payments: rows.map((row, index) => ({
           methodId: row.method.id,
@@ -252,6 +277,7 @@ function Counter({
     setLines([]);
     setRows(startRows());
     setSaleDiscount('');
+    setCustomer(null);
     setApproval(noApproval);
     setChecked(false);
     setKey(crypto.randomUUID());
@@ -594,9 +620,38 @@ function Counter({
                   <p role="status">{t('counter.change', { amount: birr(change?.toFixed() ?? '0') })}</p>
                 </>
               )}
+              {row.method.kind === 'credit' &&
+                (customer ? (
+                  <div className="credit-customer">
+                    <p>
+                      {t('counter.creditCustomer', { name: customer.name, code: customer.code })}{' '}
+                      <button type="button" onClick={() => setCustomer(null)}>
+                        {t('counter.changeCustomer')}
+                      </button>
+                    </p>
+                    {credit.data && (
+                      <p role="status">
+                        {t('counter.creditState', {
+                          balance: birr(credit.data.balance),
+                          limit: birr(credit.data.creditLimit),
+                          available: birr(credit.data.available),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <CustomerPicker label={t('counter.findCustomer')} onPick={setCustomer} />
+                ))}
               {issue && (
                 <p role="alert" className="form-error">
                   {t(`counter.issues.${issue}`)}
+                </p>
+              )}
+              {row.method.kind === 'credit' && checked && creditIssue && (
+                <p role="alert" className="form-error">
+                  {t(`counter.issues.${creditIssue}`, {
+                    available: birr(credit.data?.available ?? '0'),
+                  })}
                 </p>
               )}
               {rows.length > 1 && (

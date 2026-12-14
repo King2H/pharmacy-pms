@@ -96,6 +96,15 @@ export const CompleteSaleRequestSchema = z.object({
       "A second user's approval of a discount above the seller's limit (APPROVAL_REQUIRED without it). Not part " +
       'of the request the idempotency key stands for.',
   }),
+  customerId: z
+    .uuid()
+    .nullish()
+    .transform((value) => value ?? null)
+    .meta({
+      description:
+        'The active credit customer the sale is made to (#93): required with the credit method, whose amount must ' +
+        'stay within what the customer may still owe (CREDIT_LIMIT_EXCEEDED).',
+    }),
 });
 
 const unitCost = z.string().nullable().meta({ description: 'Cost of one base unit; null without costs.view.' });
@@ -157,6 +166,10 @@ export const SaleSchema = z
     change: z.string().meta({ description: 'Cash handed back.' }),
     lines: z.array(SaleLineSchema),
     payments: z.array(SalePaymentSchema),
+    customer: z
+      .object({ id: z.uuid(), code: z.string(), name: z.string() })
+      .nullable()
+      .meta({ description: 'The credit customer the sale was made to (#93), if any.' }),
     voided: z
       .object({
         number: z.string().meta({ description: 'B01-VOD-2026-000001' }),
@@ -460,3 +473,57 @@ export type StaleHeldSalesRemoved = z.infer<typeof StaleHeldSalesRemovedSchema>;
 export type VoidSaleRequest = z.infer<typeof VoidSaleRequestSchema>;
 export type SaleReturnRequest = z.output<typeof SaleReturnRequestSchema>;
 export type SaleReturn = z.infer<typeof SaleReturnSchema>;
+
+/** `GET /customers/:id/credit` (#93): what a credit customer owes now and may still take on credit. */
+export const CustomerCreditSchema = z
+  .object({
+    customerId: z.uuid(),
+    creditLimit: z.string(),
+    balance: z.string().meta({ description: 'What the customer owes: credit sales less voids and credited returns.' }),
+    available: z.string().meta({ description: 'The limit less the balance; never below zero.' }),
+  })
+  .meta({ id: 'CustomerCredit' });
+
+/** `GET /customers/:id/statement`: a period, the last 30 days by default. */
+export const CustomerStatementQuerySchema = z
+  .object({
+    from: z.iso.date().optional().meta({ description: 'First business date; 30 days before `to` by default.' }),
+    to: z.iso.date().optional().meta({ description: 'Last business date; today by default.' }),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    path: ['from'],
+    message: 'The period starts before it ends',
+  });
+
+export const CUSTOMER_ENTRY_TYPES = ['sale', 'void', 'return'] as const;
+
+/**
+ * A customer's statement (#93, FR-POS-9): what moved their balance in the period, oldest first, each with the balance
+ * after it, between the balance before the period and the balance at its end. Payments received join with
+ * receivables (M6).
+ */
+export const CustomerStatementSchema = z
+  .object({
+    customer: z.object({ id: z.uuid(), code: z.string(), name: z.string(), creditLimit: z.string() }),
+    from: z.iso.date(),
+    to: z.iso.date(),
+    opening: z.string().meta({ description: 'What the customer owed before `from`.' }),
+    closing: z.string().meta({ description: 'What the customer owed at the end of `to`.' }),
+    entries: z.array(
+      z.object({
+        type: z.enum(CUSTOMER_ENTRY_TYPES),
+        documentId: z.uuid(),
+        number: z.string().meta({ description: 'The sale, void or return number.' }),
+        saleNumber: z.string().meta({ description: 'The sale it is or reverses.' }),
+        businessDate: z.iso.date(),
+        createdAt: z.iso.datetime({ offset: true }),
+        amount: z.string().meta({ description: 'What it added to the balance; negative when it took off.' }),
+        balance: z.string(),
+      }),
+    ),
+  })
+  .meta({ id: 'CustomerStatement' });
+
+export type CustomerCredit = z.output<typeof CustomerCreditSchema>;
+export type CustomerStatementQuery = z.output<typeof CustomerStatementQuerySchema>;
+export type CustomerStatement = z.output<typeof CustomerStatementSchema>;

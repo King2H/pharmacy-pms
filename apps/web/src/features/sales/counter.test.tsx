@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Money, type CounterProduct, type HeldSale, type PaymentMethod, type Shift } from '@pms/shared';
+import { Money, type CounterProduct, type Customer, type HeldSale, type PaymentMethod, type Shift } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { renderApp } from '../../tests/renderApp.js';
 import {
@@ -178,7 +178,7 @@ describe('the counter', () => {
     const quantity = await screen.findByLabelText('Quantity of Panadol');
     expect(screen.getByLabelText('Unit of Panadol')).toHaveValue(strip.id);
     expect(screen.getByText('24 base units')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add Customer credit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Customer credit' })).toBeInTheDocument();
 
     await user.keyboard('{F3}');
     expect(quantity).toHaveFocus();
@@ -313,6 +313,71 @@ describe('the counter', () => {
     await user.type(find, 'vita{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('Vitamin C has no priced unit to sell.');
     expect(screen.queryByLabelText('Unit of Vitamin C')).not.toBeInTheDocument();
+  });
+
+  it('sells part on credit to a customer found by search, within what they may still take', async () => {
+    let tries = 0;
+    const clinic: Customer = {
+      id: uuid(71),
+      code: 'C00001',
+      name: 'Bole Clinic',
+      tin: null,
+      contactName: null,
+      phone: null,
+      address: null,
+      creditLimit: '200.00',
+      notes: null,
+      isActive: true,
+    };
+    const calls = counter(
+      search(panadol, null),
+      on('GET', '/customers', ok({ customers: [clinic], total: 1, page: 1, pageSize: 10 })),
+      on(
+        'GET',
+        `/customers/${clinic.id}/credit`,
+        ok({ customerId: clinic.id, creditLimit: '200.00', balance: '199.00', available: '1.00' }),
+      ),
+      on('POST', '/sales', () => (++tries === 1 ? fail(409, 'CREDIT_LIMIT_EXCEEDED') : sale('2.50', '0.00'))),
+    );
+    renderApp('/counter');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Add a product (name, code or barcode)'), 'pana{Enter}');
+    await screen.findByLabelText('Unit of Panadol');
+
+    await user.click(screen.getByRole('button', { name: 'Add Customer credit' }));
+    const onCredit = screen.getByRole('group', { name: 'Customer credit' });
+    await user.type(within(screen.getByRole('group', { name: 'Cash' })).getByLabelText('Amount'), '1');
+    await user.type(within(onCredit).getByLabelText('Amount'), '1.50');
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(within(onCredit).getByRole('alert')).toHaveTextContent('Choose the customer who buys on credit.');
+
+    await user.type(within(onCredit).getByLabelText('Credit customer'), 'bole');
+    await user.click(await within(onCredit).findByRole('button', { name: /Bole Clinic/ }));
+    expect(within(onCredit).getByText('On the account of Bole Clinic (C00001)')).toBeInTheDocument();
+    expect(
+      await within(onCredit).findByText('Owes ETB 199.00 of a ETB 200.00 limit: ETB 1.00 left.'),
+    ).toBeInTheDocument();
+    expect(within(onCredit).getByRole('alert')).toHaveTextContent(
+      "Only ETB 1.00 is left of this customer's credit limit.",
+    );
+    expect(body(calls, '/sales')).toEqual([]);
+
+    await user.clear(within(onCredit).getByLabelText('Amount'));
+    await user.type(within(onCredit).getByLabelText('Amount'), '1');
+    await user.clear(within(screen.getByRole('group', { name: 'Cash' })).getByLabelText('Amount'));
+    await user.type(within(screen.getByRole('group', { name: 'Cash' })).getByLabelText('Amount'), '1.50');
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    // Another counter took the credit first: the server says so.
+    expect(await screen.findByText('This is more than the customer may still take on credit.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(await screen.findByText(/Sale B01-SAL-2026-000001 completed/)).toBeInTheDocument();
+    const sent = body(calls, '/sales') as { customerId?: string; payments: unknown }[];
+    expect(sent[1]?.customerId).toBe(clinic.id);
+    expect(sent[1]?.payments).toEqual([
+      { methodId: cash.id, amount: '1.50', reference: null, tendered: null },
+      { methodId: credit.id, amount: '1.00', reference: null, tendered: null },
+    ]);
+    expect(screen.queryByText('On the account of Bole Clinic (C00001)')).not.toBeInTheDocument();
   });
 
   it('asks for a shift first, and is closed to those who do not sell', async () => {

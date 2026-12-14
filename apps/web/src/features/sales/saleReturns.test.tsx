@@ -50,6 +50,7 @@ const sale = (overrides: Partial<Sale> = {}): Sale => ({
   rounding: '0.00',
   total: '135.00',
   change: '0.00',
+  customer: null,
   voided: null,
   returns: [],
   lines: [line(1, 'Panadol', 2, '90.00'), line(2, 'Amoxil', 1, '45.00')],
