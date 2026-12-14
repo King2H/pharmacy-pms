@@ -174,6 +174,7 @@ The defaults below are seeded:
 | Supplier payments, expenses | ✔ | — | — | — | — | — | — |
 | View costs & profit | ✔ | — | — | — | — | ✔ | ✔ |
 | View patient data | ✔ | — | ✔ | ✔ | — | — | ✔ |
+| Register and correct patients | ✔ | — | ✔ | ✔ | — | — | — |
 | Users, roles, settings, backups | ✔ | ✔ | — | — | — | — | — |
 | Reports | ✔ | — | some | some | own shift | stock | ✔ |
 | Audit log | ✔ | ✔ | — | — | — | — | ✔ |

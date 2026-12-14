@@ -15,9 +15,25 @@ interface AuthorizationSeed {
   ROLES: { code: string; nameEn: string; nameAm: string; permissions: string[] }[];
 }
 
-/** What migration 0004 seeds: the permissions and the default roles. */
-export const authorizationSeed = createRequire(import.meta.url)('../db/migrations/0004_authorization.cjs')
-  .seed as AuthorizationSeed;
+const load = createRequire(import.meta.url);
+
+/** Permissions added after 0004, and the default roles they were granted to. */
+const laterPermissions = [load('../db/migrations/0033_patients.cjs').seed] as {
+  PERMISSIONS: [code: string, description: string][];
+  GRANTS: Record<string, string[]>;
+}[];
+
+/** What the migrations seed: the permissions and the default roles (0004, with the permissions added since). */
+export const authorizationSeed: AuthorizationSeed = (() => {
+  const base = load('../db/migrations/0004_authorization.cjs').seed as AuthorizationSeed;
+  return {
+    PERMISSIONS: [...base.PERMISSIONS, ...laterPermissions.flatMap((later) => later.PERMISSIONS)],
+    ROLES: base.ROLES.map((role) => ({
+      ...role,
+      permissions: [...role.permissions, ...laterPermissions.flatMap((later) => later.GRANTS[role.code] ?? [])],
+    })),
+  };
+})();
 
 /** What migration 0019 seeds: the default roles' adjustment limits (others have 0). */
 const adjustmentLimits = (
@@ -60,13 +76,14 @@ export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
     await sql`TRUNCATE alert, expiry_quarantine, low_stock_check, organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission, product_price, price_review, stock_level, category_markup_cap, product_search, product_barcode, product_unit, product,
-      generic, supplier, customer, payment_method, day_close, sale_return_line_lot, sale_return_line, sale_return, sale_void, held_sale_line, held_sale, receipt_print, sale_receipt, sale_payment, sale_line_lot, sale_line, sale, cash_movement, shift, cash_drawer, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
+      generic, supplier, customer, patient, payment_method, day_close, sale_return_line_lot, sale_return_line, sale_return, sale_void, held_sale_line, held_sale, receipt_print, sale_receipt, sale_payment, sale_line_lot, sale_line, sale, cash_movement, shift, cash_drawer, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
       stock_count_line, stock_count_product, stock_count, stock_adjustment_line, stock_adjustment, batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
       tx,
     );
     await sql`ALTER SEQUENCE product_code_seq RESTART`.execute(tx);
     await sql`ALTER SEQUENCE supplier_code_seq RESTART`.execute(tx);
     await sql`ALTER SEQUENCE customer_code_seq RESTART`.execute(tx);
+    await sql`ALTER SEQUENCE patient_code_seq RESTART`.execute(tx);
     for (const method of paymentMethodSeed) {
       await tx
         .insertInto('payment_method')

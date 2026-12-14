@@ -33,6 +33,7 @@ export interface PageRule {
     | 'payables'
     | 'supplierPayments'
     | 'customers'
+    | 'patients'
     | 'paymentMethods'
     | 'counter'
     | 'myShift'
@@ -56,6 +57,8 @@ const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'bat
 const SHIFT_READERS = ['shift.own', 'day.close', 'reports.all', 'reports.own_shift'] as const;
 /** Credit customers: finance keeps them, the counter looks them up, report readers read them. */
 const CUSTOMER_READERS = ['finance.manage', 'pos.sell', 'reports.all'] as const;
+/** Patient records: an auditor reads them, the counter's clinical staff also keep them. */
+const PATIENT_READERS = ['patients.view', 'patients.manage'] as const;
 /** Disposal documents: who disposes of stock, and who reads stock reports. */
 const DISPOSAL_READERS = ['inventory.dispose', 'reports.stock', 'reports.all'] as const;
 /** Returns to suppliers: buyers, finance (they raise credit notes), and who reads stock reports. */
@@ -152,6 +155,9 @@ export const PAGES: readonly PageRule[] = [
     permission: ['finance.manage', 'reports.all'],
     inMenu: false,
   },
+  { path: '/patients', label: 'patients', permission: PATIENT_READERS },
+  { path: '/patients/new', label: 'patients', permission: 'patients.manage', inMenu: false },
+  { path: '/patients/:id/edit', label: 'patients', permission: 'patients.manage', inMenu: false },
   { path: '/payment-methods', label: 'paymentMethods', permission: ['finance.manage', 'reports.all'] },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },
@@ -231,6 +237,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  */
 export const SECTIONS = [
   { id: 'sales', labels: ['counter', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'] },
+  { id: 'clinical', labels: ['patients'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

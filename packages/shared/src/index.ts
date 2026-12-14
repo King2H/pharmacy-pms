@@ -30,6 +30,7 @@ export * from './contracts/payables.js';
 export * from './contracts/supplierReturns.js';
 export * from './contracts/suppliers.js';
 export * from './contracts/customers.js';
+export * from './contracts/patients.js';
 export * from './contracts/paymentMethods.js';
 export * from './contracts/shifts.js';
 export * from './contracts/sales.js';

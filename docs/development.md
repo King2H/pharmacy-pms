@@ -183,6 +183,20 @@ reference; rename, reorder or switch one off. Cash is always on and there is one
 (0: no credit). Find one by part of the name, code, TIN or phone; the counter can look them up. What a customer owes
 comes from credit sales and payments (#93), never typed in.
 
+### Patients
+
+**Patients** (Patients and prescriptions → Patients) are who prescriptions will be for (#109, FR-RX-1). Many have no
+ID or phone, so only the full name, sex and date of birth are required; when only the age is known, type it and the
+date of birth is estimated from it (shown with ≈), so the age stays right in later years. The ID document (Kebele ID,
+national ID, passport, …) is optional, typed and numbered together, and one ID document belongs to one patient;
+controlled medicines will require it. Each patient gets the next number of the P000001 series. Find one by part of the
+name, number, phone or ID number, a page at a time; other screens pick one with `PatientPicker`.
+
+Pharmacists, druggists and the owner register and correct patients (`patients.manage`, added by migration 0033); an
+auditor reads them (`patients.view`); a cashier does not see them. Patients are deactivated, never deleted. The audit
+trail records who registered or changed which patient and which fields, not the values: patient details are health
+information, and the audit log has readers who may not see patient records.
+
 ### Cash drawers and shifts
 
 A manager (who may *close the business day*) adds the branch's **Cash drawers**. Nobody sells without an open

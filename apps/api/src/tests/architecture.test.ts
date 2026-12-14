@@ -22,6 +22,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   inventory: ['alerts', 'approvals', 'audit', 'catalogue', 'numbering', 'organization', 'settings'],
   suppliers: ['audit'],
   customers: ['audit'],
+  patients: ['audit', 'organization'],
   finance: ['audit'],
   shifts: ['audit', 'numbering', 'organization', 'settings'],
   sales: [

@@ -143,6 +143,8 @@ export const AUDIT_ACTIONS = {
   'payment_method.updated': { entity: 'payment_method', description: 'A payment method was changed or switched off' },
   'customer.created': { entity: 'customer', description: 'A credit customer was added' },
   'customer.updated': { entity: 'customer', description: 'A credit customer was changed or deactivated' },
+  'patient.created': { entity: 'patient', description: 'A patient was registered' },
+  'patient.updated': { entity: 'patient', description: 'A patient record was changed or deactivated' },
   'cash_drawer.created': { entity: 'cash_drawer', description: 'A cash drawer was added' },
   'cash_drawer.updated': { entity: 'cash_drawer', description: 'A cash drawer was renamed or switched off' },
   'shift.opened': { entity: 'shift', description: 'A shift was opened with its float' },
