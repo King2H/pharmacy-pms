@@ -210,6 +210,12 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   ones are COPY and audited (`sale.receipt_reprinted`). The page (`/sales/:id/receipt`, `?print=1` prints at once,
   F9 at the counter) draws 48 mm or 72 mm wide on CSS named pages `receipt-58`/`receipt-80`, in its own language
   (`i18n.getFixedT`), with a Code 128 barcode of the sale number for returns.
+- Held sales (#91, FR-POS-5, `heldSales.service.ts`): `held_sale`/`held_sale_line` are drafts, not documents: no
+  number, no stock reserved, no price fixed (ADR-0016: stock is only what the ledger says). Anyone with `pos.sell` at
+  the branch holds (`POST /held-sales`, units must exist), finds (`GET /held-sales`, keyword search over the note, the
+  holder and the products), recalls (`POST /held-sales/:id/recall`: deleted as it is returned, so only one counter
+  gets it) and removes them (`DELETE`, `POST /held-sales/remove-stale`; audited as `sale.held_discarded`). Older than
+  `pos.held_sale_days` is `stale`. The counter re-reads every recalled product, so prices and stock are today's.
 - Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
   name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
   and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch

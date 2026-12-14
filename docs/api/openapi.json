@@ -4508,6 +4508,531 @@
         }
       }
     },
+    "/held-sales": {
+      "get": {
+        "operationId": "listHeldSales",
+        "summary": "The branch's held sales, newest first, found by search; stale ones are listed for removal",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the note, the name of who held it or a product.",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "stale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "true: only the stale ones; false: only the others.",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of held sales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldSaleList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "holdSale",
+        "summary": "Holds the sale being rung up, to be recalled at the branch: no number, no stock reserved",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "default": "",
+                    "description": "Whatever tells it apart at the counter (\"the man in the blue cap\"); may be empty.",
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "lines": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "unitId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        "discount": {
+                          "$ref": "#/components/schemas/Discount"
+                        }
+                      },
+                      "required": [
+                        "unitId",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "discount": {
+                    "description": "The sale's own discount.",
+                    "$ref": "#/components/schemas/Discount"
+                  }
+                },
+                "required": [
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The held sale",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldSale"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/held-sales/{id}": {
+      "delete": {
+        "operationId": "discardHeldSale",
+        "summary": "Removes a held sale without recalling it (audited)",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/held-sales/{id}/recall": {
+      "post": {
+        "operationId": "recallHeldSale",
+        "summary": "Recalls a held sale: it is removed and its lines returned, to be priced and checked again",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The held sale, now removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldSale"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/held-sales/remove-stale": {
+      "post": {
+        "operationId": "removeStaleHeldSales",
+        "summary": "Removes the branch's held sales older than pos.held_sale_days (each audited)",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [],
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many were removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleHeldSalesRemoved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/imports/opening-stock": {
       "post": {
         "operationId": "postOpeningStock",
@@ -11803,6 +12328,7 @@
                 "pos.counter_mode",
                 "pos.allow_below_cost",
                 "pos.cash_rounding",
+                "pos.held_sale_days",
                 "pos.receipt_width",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
@@ -11930,6 +12456,7 @@
                 "pos.counter_mode",
                 "pos.allow_below_cost",
                 "pos.cash_rounding",
+                "pos.held_sale_days",
                 "pos.receipt_width",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
@@ -20838,6 +21365,185 @@
         ],
         "additionalProperties": false
       },
+      "HeldSale": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "note": {
+            "type": "string"
+          },
+          "heldBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "heldAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "Held longer than pos.held_sale_days: listed for removal."
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lineNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "internalCode": {
+                      "type": "string"
+                    },
+                    "brandName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "internalCode",
+                    "brandName"
+                  ],
+                  "additionalProperties": false
+                },
+                "unit": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "nameEn": {
+                      "type": "string"
+                    },
+                    "nameAm": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "nameEn",
+                    "nameAm"
+                  ],
+                  "additionalProperties": false
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "discount": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Discount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "lineNo",
+                "product",
+                "unit",
+                "quantity",
+                "discount"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "note",
+          "heldBy",
+          "heldAt",
+          "stale",
+          "discount",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "HeldSaleList": {
+        "type": "object",
+        "properties": {
+          "heldSales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeldSale"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Held sales found, on every page."
+          },
+          "stale": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The branch's stale held sales, whatever the search."
+          },
+          "staleAfterDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "pos.held_sale_days."
+          }
+        },
+        "required": [
+          "heldSales",
+          "total",
+          "stale",
+          "staleAfterDays"
+        ],
+        "additionalProperties": false
+      },
       "ImportIssue": {
         "type": "object",
         "properties": {
@@ -24848,6 +25554,20 @@
           "closedAt",
           "countedCash",
           "variance"
+        ],
+        "additionalProperties": false
+      },
+      "StaleHeldSalesRemoved": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "removed"
         ],
         "additionalProperties": false
       },

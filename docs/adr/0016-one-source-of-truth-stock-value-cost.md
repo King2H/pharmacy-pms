@@ -43,6 +43,8 @@ Before #83, the reorder suggestions repeated the rule for held-back stock in the
 - Figures agree everywhere by construction. Tests check the seams: the reorder list and the alert against the same
   positions, the valuation total against the sum of movements, and later the P&L against the movements.
 - A new rule about what may be sold or counted changes one function, and every feature follows it.
+- Drafts reserve nothing. A held sale (#91) keeps only units and quantities; stock and prices are read again when it
+  is recalled and checked in the sale's transaction, so no second "reserved" figure exists to drift from the ledger.
 - Reading positions and filtering in TypeScript costs more than one aggregate SQL query. At one pharmacy's volumes
   (thousands of products, a few lots each) this is milliseconds. If it ever is not, a policy-shaped SQL function can
   be generated from the same rules and tested against them.

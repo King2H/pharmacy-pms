@@ -848,6 +848,130 @@ describe('receipts', () => {
   });
 });
 
+const hold = (who: Signed, body: Record<string, unknown>) => as(app, who, 'post', '/held-sales').send(body);
+const heldList = (who: Signed, query = '') => as(app, who, 'get', `/held-sales${query}`);
+const heldAudit = () =>
+  db
+    .selectFrom('audit_event')
+    .select(['entity_id', 'data'])
+    .where('seq', '>', mark)
+    .where('action', '=', 'sale.held_discarded')
+    .orderBy('seq')
+    .execute();
+
+describe('held sales', () => {
+  it('holds a sale without a number or stock, and another seller recalls it once, priced again', async () => {
+    await receive(panadol.id, 'A', 30, 300);
+    const amoxil = await product('Amoxil');
+    const held = await hold(almaz, {
+      note: '  the man in the blue cap ',
+      discount: { percent: '5' },
+      lines: [
+        { unitId: panadol.strip, quantity: 2, discount: { amount: '3' } },
+        { unitId: amoxil.tablet, quantity: 4 },
+      ],
+    });
+    expect(held.status, JSON.stringify(held.body)).toBe(201);
+    expect(held.body).toMatchObject({
+      note: 'the man in the blue cap',
+      heldBy: { name: 'almaz Bekele' },
+      stale: false,
+      discount: { percent: '5.00' },
+      lines: [
+        {
+          lineNo: 1,
+          product: { id: panadol.id, brandName: 'Panadol' },
+          unit: { id: panadol.strip, nameEn: 'Strip' },
+          quantity: 2,
+          discount: { amount: '3.00' },
+        },
+        { lineNo: 2, product: { id: amoxil.id }, quantity: 4, discount: null },
+      ],
+    });
+    expect(held.body).not.toHaveProperty('number');
+    // Nothing is reserved: the counter can still sell all 30 tablets.
+    expect((await as(app, kebede, 'get', `/counter/products/${panadol.id}`)).body.sellable).toBe(30);
+
+    // Found by the note, the holder or a product, at the branch; Amoxil alone is not held.
+    for (const search of ['blue cap', 'ALMAZ', 'panadol amox']) {
+      const list = await heldList(kebede, `?search=${encodeURIComponent(search)}`);
+      expect([list.body.total, list.body.heldSales[0]?.id], search).toEqual([1, held.body.id]);
+    }
+    expect((await heldList(kebede, '?search=aspirin')).body).toMatchObject({ heldSales: [], total: 0 });
+    expect((await heldList(kebede)).body).toMatchObject({ total: 1, stale: 0, staleAfterDays: 1 });
+
+    // The price changes while it waits: the sale completed after the recall takes the new one.
+    await as(app, manager, 'post', `/products/${panadol.id}/units/${panadol.strip}/prices`).send({ price: '50' });
+    const recalled = await as(app, kebede, 'post', `/held-sales/${held.body.id}/recall`);
+    expect([recalled.status, recalled.body]).toEqual([200, held.body]);
+    expect((await as(app, almaz, 'post', `/held-sales/${held.body.id}/recall`)).body.error.code).toBe('NOT_FOUND');
+    expect((await heldList(kebede)).body.total).toBe(0);
+    await openShift(kebede, 'Till 1');
+    const sale = await sell(kebede, [{ unitId: panadol.strip, quantity: 2 }], [cash('100')]);
+    expect([sale.status, sale.body.lines[0].unitPrice]).toEqual([201, '50.00']);
+    // Holding and recalling record nothing in the audit trail.
+    expect(await heldAudit()).toEqual([]);
+  });
+
+  it('lets only one of two counters recall the same held sale', async () => {
+    const held = (await hold(almaz, { lines: [{ unitId: panadol.tablet, quantity: 1 }] })).body;
+    const results = await Promise.all([
+      as(app, almaz, 'post', `/held-sales/${held.id}/recall`),
+      as(app, kebede, 'post', `/held-sales/${held.id}/recall`),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 404]);
+  });
+
+  it('lists held sales older than the setting as stale, and removes them, audited', async () => {
+    const old = (await hold(almaz, { note: 'old', lines: [{ unitId: panadol.tablet, quantity: 1 }] })).body;
+    const recent = (await hold(kebede, { note: 'recent', lines: [{ unitId: panadol.strip, quantity: 1 }] })).body;
+    const other = (await hold(kebede, { note: 'other', lines: [{ unitId: panadol.strip, quantity: 1 }] })).body;
+    await owner.db
+      .updateTable('held_sale')
+      .set({ held_at: sql`now() - interval '3 days'` })
+      .where('id', '=', old.id)
+      .execute();
+
+    const all = (await heldList(almaz)).body;
+    expect(all.heldSales.map((h: { note: string; stale: boolean }) => [h.note, h.stale])).toEqual([
+      ['other', false],
+      ['recent', false],
+      ['old', true],
+    ]);
+    expect(all.stale).toBe(1);
+    expect((await heldList(almaz, '?stale=true')).body.heldSales.map((h: { id: string }) => h.id)).toEqual([old.id]);
+    expect((await heldList(almaz, '?stale=false&pageSize=1&page=2')).body).toMatchObject({
+      total: 2,
+      stale: 1,
+      heldSales: [{ id: recent.id }],
+    });
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.held_sale_days', value: 5, branchId });
+    expect((await heldList(almaz)).body).toMatchObject({ stale: 0, staleAfterDays: 5 });
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.held_sale_days', value: 2, branchId });
+
+    const removed = await as(app, kebede, 'post', '/held-sales/remove-stale');
+    expect([removed.status, removed.body]).toEqual([200, { removed: 1 }]);
+    const discarded = await as(app, almaz, 'delete', `/held-sales/${other.id}`);
+    expect(discarded.status).toBe(204);
+    expect((await as(app, almaz, 'delete', `/held-sales/${other.id}`)).body.error.code).toBe('NOT_FOUND');
+    expect((await heldList(almaz)).body.heldSales.map((h: { id: string }) => h.id)).toEqual([recent.id]);
+
+    const events = await heldAudit();
+    expect(events.map((e) => [e.entity_id, e.data])).toEqual([
+      [old.id, { note: 'old', heldAt: all.heldSales[2].heldAt, stale: true }],
+      [other.id, { note: 'other', heldAt: other.heldAt, stale: false, heldBy: 'kebede Bekele', lines: 1 }],
+    ]);
+  });
+
+  it('holds known units only, and only for those who sell', async () => {
+    expect((await hold(almaz, { lines: [{ unitId: randomUUID(), quantity: 1 }] })).body.error.code).toBe('NOT_FOUND');
+    expect((await hold(almaz, { lines: [] })).status).toBe(400);
+    expect((await hold(manager, { lines: [{ unitId: panadol.tablet, quantity: 1 }] })).status).toBe(403);
+    expect((await heldList(manager)).status).toBe(403);
+    expect((await heldList(almaz)).body.total).toBe(0);
+  });
+});
+
 describe('migration 0028', () => {
   it('never changes an issued receipt or a print', async () => {
     await receive(panadol.id, 'A', 10, 300);

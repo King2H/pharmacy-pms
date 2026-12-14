@@ -6,6 +6,8 @@ import {
   withinDiscountLimit,
   type CounterProduct,
   type Discount,
+  type HeldSale,
+  type HoldSaleRequest,
   type PaymentMethod,
   type SaleTotals,
 } from '@pms/shared';
@@ -107,6 +109,51 @@ export function discountIssues(
 /** Whether the sale's discounts need a second user's approval: above the seller's limit (null: no limit). */
 export const needsApproval = (totals: SaleTotals, limitPercent: string | null) =>
   totals.discountTotal.isPositive() && !withinDiscountLimit(totals, limitPercent);
+
+const plain = (value: string) => (value.includes('.') ? value.replace(/\.?0+$/, '') : value);
+
+/** A discount as the counter types it: "5%" or "3", whatever trailing zeros it was stored with. */
+export function discountText(discount: Discount | null): string {
+  if (!discount) return '';
+  return 'percent' in discount ? `${plain(discount.percent)}%` : plain(discount.amount);
+}
+
+/**
+ * The sale on the counter as it is held (#91): its lines and discounts, and a note. Null while a discount as typed
+ * is not one: it is corrected first, so nothing typed is lost.
+ */
+export function holdRequest(lines: readonly CartLine[], saleDiscount: string, note: string): HoldSaleRequest | null {
+  const parsed = [saleDiscount, ...lines.map((line) => line.discount)].map(parseDiscount);
+  if (parsed.includes('invalid')) return null;
+  const [sale, ...own] = parsed as (Discount | null)[];
+  return {
+    note: note.trim(),
+    ...(sale ? { discount: sale } : {}),
+    lines: lines.map((line, index) => {
+      const discount = own[index];
+      return { unitId: line.unitId, quantity: line.quantity, ...(discount ? { discount } : {}) };
+    }),
+  };
+}
+
+/**
+ * A recalled sale back on the counter, with its products as the counter reads them now: a unit that no longer sells
+ * or has no price is left out, by product name.
+ */
+export function recalledCart(
+  held: HeldSale,
+  products: ReadonlyMap<string, CounterProduct | null>,
+): { lines: CartLine[]; saleDiscount: string; dropped: string[] } {
+  const lines: CartLine[] = [];
+  const dropped: string[] = [];
+  for (const line of held.lines) {
+    const product = products.get(line.product.id);
+    if (product?.units.some((unit) => unit.id === line.unit.id)) {
+      lines.push({ product, unitId: line.unit.id, quantity: line.quantity, discount: discountText(line.discount) });
+    } else dropped.push(line.product.brandName);
+  }
+  return { lines, saleDiscount: discountText(held.discount), dropped };
+}
 
 /** A payment being taken: amounts as typed. */
 export interface PaymentRow {

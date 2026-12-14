@@ -1,15 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Money, type CounterProduct, type PaymentMethod, type Shift } from '@pms/shared';
+import { Money, type CounterProduct, type HeldSale, type PaymentMethod, type Shift } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { renderApp } from '../../tests/renderApp.js';
 import {
   addProduct,
   cartTotals,
   discountIssues,
+  discountText,
+  holdRequest,
   needsApproval,
   parseDiscount,
   paymentIssues,
+  recalledCart,
   remaining,
   stockLeft,
   type CartLine,
@@ -326,5 +329,149 @@ describe('the counter', () => {
     fakeApi(on('GET', '/auth/session', ok(session({ permissions: ['reports.all'] }))));
     renderApp('/counter');
     expect(await screen.findByText('You do not have permission to open this page.')).toBeInTheDocument();
+  });
+});
+
+const heldSale = (overrides: Partial<HeldSale> = {}): HeldSale => ({
+  id: uuid(71),
+  note: 'blue cap',
+  heldBy: { id: uuid(81), name: 'Almaz Bekele' },
+  heldAt: '2026-12-14T07:00:00+00:00',
+  stale: false,
+  discount: { percent: '5.00' },
+  lines: [
+    {
+      lineNo: 1,
+      product: { id: panadol.id, internalCode: panadol.internalCode, brandName: 'Panadol' },
+      unit: { id: strip.id, nameEn: 'Strip', nameAm: null },
+      quantity: 2,
+      discount: { amount: '3.00' },
+    },
+    {
+      lineNo: 2,
+      product: { id: unpriced.id, internalCode: unpriced.internalCode, brandName: 'Vitamin C' },
+      unit: { id: uuid(54), nameEn: 'Tablet', nameAm: null },
+      quantity: 1,
+      discount: null,
+    },
+  ],
+  ...overrides,
+});
+
+describe('held sales', () => {
+  it('turns the cart into a hold request, and a recalled sale back into a cart', () => {
+    expect(discountText(null)).toBe('');
+    expect(discountText({ percent: '12.50' })).toBe('12.5%');
+    expect(discountText({ amount: '10' })).toBe('10');
+    const lines: CartLine[] = [
+      { product: panadol, unitId: strip.id, quantity: 2, discount: '3' },
+      { product: panadol, unitId: tablet.id, quantity: 1, discount: '' },
+    ];
+    expect(holdRequest(lines, '5%', '  blue cap ')).toEqual({
+      note: 'blue cap',
+      discount: { percent: '5' },
+      lines: [
+        { unitId: strip.id, quantity: 2, discount: { amount: '3' } },
+        { unitId: tablet.id, quantity: 1 },
+      ],
+    });
+    expect(holdRequest(lines, 'lots', '')).toBeNull();
+
+    const cart = recalledCart(heldSale(), new Map([[panadol.id, panadol]]));
+    expect(cart).toEqual({
+      lines: [{ product: panadol, unitId: strip.id, quantity: 2, discount: '3' }],
+      saleDiscount: '5%',
+      dropped: ['Vitamin C'],
+    });
+  });
+
+  it('holds the sale with F10 and a note, and recalls it with F1 onto an empty counter, priced again', async () => {
+    let held = false;
+    const calls = counter(
+      search(panadol, strip.id),
+      on('POST', '/held-sales', () => {
+        held = true;
+        return { status: 201, body: heldSale() };
+      }),
+      on('GET', '/held-sales', () =>
+        ok({
+          heldSales: held ? [heldSale()] : [],
+          total: held ? 1 : 0,
+          stale: 0,
+          staleAfterDays: 1,
+        }),
+      ),
+      on('POST', `/held-sales/${uuid(71)}/recall`, ok(heldSale())),
+    );
+    renderApp('/counter');
+    const user = userEvent.setup();
+    const find = await screen.findByLabelText('Add a product (name, code or barcode)');
+    expect(screen.getByRole('button', { name: 'Hold (F10)' })).toBeDisabled();
+    await user.type(find, '6221234567890{Enter}');
+    await screen.findByLabelText('Discount on Panadol');
+    await user.keyboard('{F3}2{F6}3{Enter}{F7}5%{Enter}');
+
+    await user.keyboard('{F10}');
+    const noteBox = screen.getByLabelText('Note (optional)');
+    expect(noteBox).toHaveFocus();
+    await user.keyboard('blue cap{Enter}');
+    expect(await screen.findByText(/Sale held: blue cap/)).toBeInTheDocument();
+    expect(body(calls, '/held-sales')).toEqual([
+      {
+        note: 'blue cap',
+        discount: { percent: '5' },
+        lines: [{ unitId: strip.id, quantity: 2, discount: { amount: '3' } }],
+      },
+    ]);
+    expect(screen.queryByLabelText('Quantity of Panadol')).not.toBeInTheDocument();
+    expect(find).toHaveFocus();
+
+    await user.keyboard('{F1}');
+    const list = await screen.findByRole('table', { name: 'Held sales' });
+    expect(screen.getByLabelText('Find a held sale')).toHaveFocus();
+    expect(within(list).getByText('Panadol × 2 Strip, Vitamin C × 1 Tablet')).toBeInTheDocument();
+    await user.click(within(list).getByRole('button', { name: 'Recall blue cap' }));
+
+    expect(await screen.findByText(/Recalled: blue cap/)).toBeInTheDocument();
+    expect(screen.getByText('No longer sold here, so left out: Vitamin C.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Quantity of Panadol')).toHaveValue(2);
+    expect(screen.getByLabelText('Discount on Panadol')).toHaveValue('3');
+    expect(screen.getByLabelText('Discount on the sale')).toHaveValue('5%');
+    expect(screen.queryByRole('table', { name: 'Held sales' })).not.toBeInTheDocument();
+    // The products were read again for today's prices and stock.
+    expect(calls.filter((call) => call.path === `/counter/products/${panadol.id}`)).toHaveLength(2);
+  });
+
+  it('recalls nothing over a sale being rung up, and removes held sales, the stale ones together', async () => {
+    const calls = counter(
+      search(panadol, strip.id),
+      on(
+        'GET',
+        '/held-sales',
+        ok({ heldSales: [heldSale({ stale: true, note: '' })], total: 3, stale: 2, staleAfterDays: 1 }),
+      ),
+      on('DELETE', `/held-sales/${uuid(71)}`, { status: 204, body: undefined }),
+      on('POST', '/held-sales/remove-stale', ok({ removed: 2 })),
+    );
+    renderApp('/counter');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Add a product (name, code or barcode)'), '6221234567890{Enter}');
+    await screen.findByLabelText('Quantity of Panadol');
+    await user.click(screen.getByRole('button', { name: 'Held sales (F1)' }));
+    const list = await screen.findByRole('table', { name: 'Held sales' });
+    expect(screen.getByText('Hold or complete the sale on the counter before recalling another.')).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: 'Recall (no note)' })).toBeDisabled();
+    expect(within(list).getByText('Old')).toBeInTheDocument();
+    expect(screen.getByText('2 more: narrow the search.')).toBeInTheDocument();
+
+    await user.click(within(list).getByRole('button', { name: 'Remove (no note)' }));
+    await user.click(screen.getByRole('button', { name: 'Remove them' }));
+    await waitFor(() => expect(body(calls, '/held-sales/remove-stale')).toHaveLength(1));
+    expect(calls.some((call) => call.method === 'DELETE' && call.path === `/held-sales/${uuid(71)}`)).toBe(true);
+
+    await user.type(screen.getByLabelText('Find a held sale'), 'cap');
+    await waitFor(() => expect(calls.some((call) => call.path === '/held-sales?search=cap')).toBe(true));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('table', { name: 'Held sales' })).not.toBeInTheDocument();
   });
 });

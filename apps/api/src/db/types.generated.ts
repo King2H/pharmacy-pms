@@ -367,6 +367,29 @@ export interface GoodsReceiptLine {
   unit_cost: Numeric;
 }
 
+export interface HeldSale {
+  branch_id: string;
+  discount_amount: Numeric | null;
+  discount_percent: Numeric | null;
+  held_at: Generated<Timestamp>;
+  held_by: string;
+  id: Generated<string>;
+  /**
+   * Whatever tells it apart at the counter; may be empty.
+   */
+  note: Generated<string>;
+  search_text: Generated<string>;
+}
+
+export interface HeldSaleLine {
+  held_sale_id: string;
+  line_discount_amount: Numeric | null;
+  line_discount_percent: Numeric | null;
+  line_no: number;
+  product_unit_id: string;
+  quantity: number;
+}
+
 export interface Location {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -1139,6 +1162,8 @@ export interface DB {
   generic: Generic;
   goods_receipt: GoodsReceipt;
   goods_receipt_line: GoodsReceiptLine;
+  held_sale: HeldSale;
+  held_sale_line: HeldSaleLine;
   location: Location;
   lot: Lot;
   low_stock_check: LowStockCheck;

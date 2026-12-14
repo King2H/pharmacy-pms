@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CompleteSaleRequestSchema } from './sales.js';
+import { CompleteSaleRequestSchema, HeldSaleQuerySchema, HoldSaleRequestSchema } from './sales.js';
 
 const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const request = (overrides: Record<string, unknown> = {}) => ({
@@ -67,5 +67,25 @@ describe('CompleteSaleRequestSchema', () => {
       false,
     );
     expect(CompleteSaleRequestSchema.safeParse(line({ percent: '100' })).success).toBe(true);
+  });
+});
+
+describe('held sales', () => {
+  it('holds lines with an empty note by default, and refuses an empty sale', () => {
+    expect(HoldSaleRequestSchema.parse({ lines: [{ unitId: id(2), quantity: 1 }] })).toEqual({
+      note: '',
+      lines: [{ unitId: id(2), quantity: 1 }],
+    });
+    expect(HoldSaleRequestSchema.safeParse({ note: 'x', lines: [] }).success).toBe(false);
+    expect(
+      HoldSaleRequestSchema.safeParse({ note: 'x'.repeat(81), lines: [{ unitId: id(2), quantity: 1 }] }).success,
+    ).toBe(false);
+  });
+
+  it('reads the stale filter as a boolean, and none when left out', () => {
+    expect(HeldSaleQuerySchema.parse({ stale: 'true' })).toEqual({ stale: true, page: 1, pageSize: 20 });
+    expect(HeldSaleQuerySchema.parse({ stale: 'false' }).stale).toBe(false);
+    expect(HeldSaleQuerySchema.parse({}).stale).toBeUndefined();
+    expect(HeldSaleQuerySchema.safeParse({ stale: 'yes' }).success).toBe(false);
   });
 });
