@@ -535,6 +535,60 @@ table.signatures td {
   margin: 0.25rem 0;
 }
 
+/* A record picked by typing (#96): the results open under the box, over what follows. */
+.search-picker {
+  position: relative;
+}
+
+.search-picker-box {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.search-picker-box input {
+  flex: 1;
+}
+
+.search-picker-clear {
+  padding: 0.2rem 0.5rem;
+}
+
+.search-picker-results {
+  position: absolute;
+  z-index: 10;
+  min-width: 100%;
+  max-height: 20rem;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+
+.search-picker-results [role='option'] {
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+.search-picker-results [role='option'][aria-selected='true'] {
+  background: var(--focus);
+  color: #fff;
+}
+
+.search-picker-results [role='option'][aria-selected='true'] .muted {
+  color: inherit;
+}
+
+.search-picker-status {
+  margin: 0;
+  padding: 0 0.6rem;
+}
+
+.search-picker-status:empty {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4;

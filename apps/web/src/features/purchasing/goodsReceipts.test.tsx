@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BranchLocationEntry, GoodsReceipt, ProductUnit, PurchaseOrder } from '@pms/shared';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -207,6 +208,9 @@ describe('Goods receipts', () => {
     );
     renderApp('/goods-receipts/new');
     const user = userEvent.setup();
+    // Without an order, the supplier is found by search (#96).
+    await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
+    expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveValue('Ethio Pharma Import (S00001)');
     await user.type(await screen.findByLabelText('Add a product (name, code or barcode)'), '6291234567890{Enter}');
     const unitSelect = await screen.findByLabelText('Unit of Amoxil (P000001)');
     await within(unitSelect).findByRole('option', { name: 'Capsule (1)' });

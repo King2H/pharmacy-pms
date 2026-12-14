@@ -7,7 +7,8 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName, strengthOf } from './labels.js';
-import { productListQuery, useProducts, useReferenceEntries } from './queries.js';
+import { productListQuery, useProducts } from './queries.js';
+import { ReferencePicker, type PickedReference } from './ReferencePicker.js';
 
 const PAGE_SIZE = 50;
 /** Results follow the typing after this pause; Enter searches at once. */
@@ -23,7 +24,7 @@ export function ProductsPage() {
   const { t, i18n } = useTranslation();
   const { permissions } = useSignedIn();
   const navigate = useNavigate();
-  const categories = useReferenceEntries('categories');
+  const [category, setCategory] = useState<PickedReference | null>(null);
   const [params, setParams] = useSearchParams();
   const search = params.get('q') ?? '';
   const [searchText, setSearchText] = useState(search);
@@ -123,18 +124,16 @@ export function ProductsPage() {
           </div>
           <button type="submit">{t('products.searchButton')}</button>
         </form>
-        <SelectField
+        <ReferencePicker
+          kind="categories"
+          status="all"
           label={t('products.category')}
-          value={query.categoryId ?? ''}
-          onChange={(event) => filter({ categoryId: event.target.value || undefined })}
-        >
-          <option value="">{t('products.all')}</option>
-          {(categories.data ?? []).map((category) => (
-            <option key={category.id} value={category.id}>
-              {localName(category, i18n.language)}
-            </option>
-          ))}
-        </SelectField>
+          value={category}
+          onChange={(entry) => {
+            setCategory(entry);
+            filter({ categoryId: entry?.id });
+          }}
+        />
         <SelectField
           label={t('products.productClass')}
           value={query.productClass ?? ''}

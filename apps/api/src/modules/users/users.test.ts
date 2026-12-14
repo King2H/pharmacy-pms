@@ -211,6 +211,8 @@ describe('GET /users', () => {
     expect(await names('TIG')).toEqual(['tigist']);
     expect(await names('100%')).toEqual([]);
     expect(await names('  ')).toEqual(['abel', 'admin', 'tigist']);
+    const first = await as(app, admin, 'get', '/users?search=bek&limit=2');
+    expect(first.body.map((u: { username: string }) => u.username)).toEqual(['abel', 'admin']);
   });
 });
 

@@ -10,17 +10,16 @@ import {
   type PurchaseOrder,
 } from '@pms/shared';
 import { useEffect } from 'react';
-import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { DateField } from '../../components/DateField.js';
 import { QueryState } from '../../components/QueryState.js';
-import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { localName, ProductPicker, unitName, useUnits } from '../catalogue/index.js';
-import { useSuppliers } from '../suppliers/index.js';
+import { SupplierPicker, type PickedSupplier } from '../suppliers/index.js';
 import { useLocations } from '../inventory/index.js';
 import { useGoodsReceipt, usePurchaseOrder, useSaveGoodsReceipt } from './queries.js';
 
@@ -41,7 +40,7 @@ interface LineForm {
 }
 
 interface ReceiptForm {
-  supplierId: string;
+  supplier: PickedSupplier | null;
   supplierInvoiceNo: string;
   invoiceDate: string | null;
   invoiceTaxAmount: string;
@@ -55,7 +54,7 @@ const amount = (value: string) => AMOUNT_PATTERN.test(value.trim()) && !value.in
 
 function fromReceipt(receipt: GoodsReceipt): ReceiptForm {
   return {
-    supplierId: receipt.supplier.id,
+    supplier: receipt.supplier,
     supplierInvoiceNo: receipt.supplierInvoiceNo ?? '',
     invoiceDate: receipt.invoiceDate,
     invoiceTaxAmount: receipt.invoiceTaxAmount,
@@ -80,7 +79,7 @@ function fromReceipt(receipt: GoodsReceipt): ReceiptForm {
 /** What is still to come on the order, line by line, in its own unit and at its expected cost. */
 function fromOrder(order: PurchaseOrder, locationId: string): ReceiptForm {
   return {
-    supplierId: order.supplier.id,
+    supplier: order.supplier,
     supplierInvoiceNo: '',
     invoiceDate: null,
     invoiceTaxAmount: '0',
@@ -143,14 +142,13 @@ function ReceiptEditor({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const save = useSaveGoodsReceipt(receipt?.id);
-  const suppliers = useSuppliers({ status: 'active', pageSize: 200 });
   const place = defaultLocation(locations);
   const form = useForm<ReceiptForm>({
     defaultValues: receipt
       ? fromReceipt(receipt)
       : order
         ? fromOrder(order, place)
-        : { supplierId: '', supplierInvoiceNo: '', invoiceDate: null, invoiceTaxAmount: '0', notes: '', lines: [] },
+        : { supplier: null, supplierInvoiceNo: '', invoiceDate: null, invoiceTaxAmount: '0', notes: '', lines: [] },
   });
   const { register, handleSubmit, formState, control, setValue } = form;
   const invoiceDate = useWatch({ control, name: 'invoiceDate' });
@@ -163,7 +161,7 @@ function ReceiptEditor({
 
   const submit = handleSubmit(async (values) => {
     const body: CreateGoodsReceiptBody = {
-      supplierId: lockedSupplier?.id ?? values.supplierId,
+      supplierId: lockedSupplier?.id ?? (values.supplier as PickedSupplier).id,
       purchaseOrderId: purchaseOrder?.id ?? null,
       supplierInvoiceNo: values.supplierInvoiceNo.trim() || null,
       invoiceDate: values.invoiceDate,
@@ -210,18 +208,21 @@ function ReceiptEditor({
             </div>
           </dl>
         ) : (
-          <SelectField
-            label={t('goodsReceipts.supplier')}
-            error={formState.errors.supplierId ? t('errors.required') : fieldIssue(save.error, 'supplierId')?.message}
-            {...register('supplierId', { required: true })}
-          >
-            <option value="">{t('purchaseOrders.chooseSupplier')}</option>
-            {(suppliers.data?.suppliers ?? []).map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name} ({supplier.code})
-              </option>
-            ))}
-          </SelectField>
+          <Controller
+            control={control}
+            name="supplier"
+            rules={{ required: true }}
+            render={({ field }) => (
+              <SupplierPicker
+                label={t('goodsReceipts.supplier')}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputRef={field.ref}
+                error={formState.errors.supplier ? t('errors.required') : fieldIssue(save.error, 'supplierId')?.message}
+              />
+            )}
+          />
         )}
         <div className="field">
           <label htmlFor="grn-invoice">{t('goodsReceipts.invoiceNo')}</label>

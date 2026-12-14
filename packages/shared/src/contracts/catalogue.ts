@@ -39,6 +39,27 @@ export const ReferenceEntrySchema = z
   .object({ id: z.uuid(), code: z.string(), nameEn: z.string(), nameAm: z.string(), isActive: z.boolean() })
   .meta({ id: 'ReferenceEntry' });
 
+/**
+ * `GET /reference/:kind` and `GET /generics` (#96): every entry for the list screens, or, with a search and a limit,
+ * the few a picker offers as the user types. A list of records is never offered whole in a dropdown.
+ */
+export const PickListQuerySchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .meta({ description: 'Words, each found in part of the name or code, with Ethiopic homophones alike.' }),
+  status: z.enum(['active', 'inactive', 'all']).default('all'),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(50)
+    .optional()
+    .meta({ description: 'At most this many, best match first. Without it, every match.' }),
+});
+
 export const ReferenceEntryListResponseSchema = z.array(ReferenceEntrySchema).meta({ id: 'ReferenceEntryList' });
 
 /** The code's rule depends on the kind; the API also checks it against REFERENCE_KINDS[kind].code. */
@@ -54,6 +75,7 @@ export const UpdateReferenceEntryRequestSchema = z
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Change at least one field');
 
+export type PickListQuery = z.output<typeof PickListQuerySchema>;
 export type ReferenceEntry = z.infer<typeof ReferenceEntrySchema>;
 export type CreateReferenceEntryRequest = z.infer<typeof CreateReferenceEntryRequestSchema>;
 export type UpdateReferenceEntryRequest = z.infer<typeof UpdateReferenceEntryRequestSchema>;

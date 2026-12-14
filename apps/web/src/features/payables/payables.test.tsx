@@ -128,6 +128,7 @@ describe('Payables', () => {
     const calls = fakeApi(
       signedIn(['finance.manage']),
       suppliers,
+      on('GET', `/suppliers/${supplier.id}`, ok(supplier)),
       on('GET', '/payables', ok(payables(true))),
       unpaid,
       on('POST', '/supplier-payments', { status: 201, body: payment }),
@@ -135,6 +136,10 @@ describe('Payables', () => {
     );
     const { router } = renderApp(`/payables/payments/new?supplier=${supplier.id}`);
     const user = userEvent.setup();
+    // The supplier comes from the address (the payables list links here); its name is read back by id.
+    await vi.waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveValue('Ethio Pharma Import (S00001)'),
+    );
     await user.click(await screen.findByRole('button', { name: 'Record the payment' }));
     expect(await screen.findByText('Choose at least one invoice to settle.')).toBeInTheDocument();
 

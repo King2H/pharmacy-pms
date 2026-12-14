@@ -6,6 +6,7 @@ export { ProductPage } from './ProductPage.js';
 export { ProductPicker, type PickedProduct } from './ProductPicker.js';
 export { ProductsPage } from './ProductsPage.js';
 export { ReferencePage } from './ReferencePage.js';
+export { ReferencePicker, useReferenceEntry, type PickedReference } from './ReferencePicker.js';
 export { unitName } from './UnitsSection.js';
 export { localName } from './labels.js';
 export { productListQuery, useProducts, useReferenceEntries, useUnits } from './queries.js';

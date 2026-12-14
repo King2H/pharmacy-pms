@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { AUDIT_ACTION_CODES, type AuditEvent } from '@pms/shared';
 import { en } from '../../i18n/en.js';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 import { areaOf } from './AuditPage.js';
 
@@ -86,11 +87,16 @@ describe('audit log', () => {
     const user = userEvent.setup();
     await screen.findByRole('row', { name: /Signed in/ });
     await user.selectOptions(screen.getByLabelText('Action'), 'stock_count.posted');
-    await user.selectOptions(await screen.findByLabelText('User'), uuid(1));
+    await pick(user, 'User', 'neg', 'Negassi Hafte (negassi)');
+    // The users are searched by what was typed, a page at a time, never listed whole.
+    expect(calls.some((call) => call.path.startsWith('/users?search=neg&limit='))).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'User' })).toHaveValue('Negassi Hafte (negassi)');
     const last = query(calls).at(-1);
     expect(last?.get('action')).toBe('stock_count.posted');
     expect(last?.get('userId')).toBe(uuid(1));
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(query(calls).at(-1)?.get('action')).toBeNull();
+    expect(query(calls).at(-1)?.get('userId')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'User' })).toHaveValue('');
   });
 });

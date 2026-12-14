@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { Generic, Product, ReferenceEntry } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { menuLink } from '../../tests/menu.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -52,16 +53,27 @@ const LISTS = {
   'storage-conditions': [],
 };
 
+const query = (call: Call) => new URLSearchParams(call.path.split('?')[1] ?? '');
+
+/** As the server answers a picker: the active ones when asked, matching every word typed in the name or code. */
+function matching<T extends { isActive: boolean }>(items: T[], call: Call, text: (item: T) => string): T[] {
+  const params = query(call);
+  const words = (params.get('search') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return items
+    .filter((item) => params.get('status') !== 'active' || item.isActive)
+    .filter((item) => words.every((word) => text(item).toLowerCase().includes(word)));
+}
+
 function api(permissions: string[], ...extra: Parameters<typeof fakeApi>) {
   return fakeApi(
     ...extra,
     on('GET', '/auth/session', ok(session({ permissions: permissions as never }))),
-    on('GET', '/generics', ok([amoxicillin])),
-    ...Object.entries(LISTS).map(([kind, list]) => on('GET', `/reference/${kind}`, ok(list))),
+    on('GET', '/generics', (call) => ok(matching([amoxicillin], call, (g) => `${g.innName} ${g.atcCode ?? ''}`))),
+    ...Object.entries(LISTS).map(([kind, list]) =>
+      on('GET', `/reference/${kind}`, (call) => ok(matching(list, call, (e) => `${e.code} ${e.nameEn} ${e.nameAm}`))),
+    ),
   );
 }
-
-const query = (call: Call) => new URLSearchParams(call.path.split('?')[1] ?? '');
 
 describe('Product list', () => {
   it('is open to every signed-in user, without the add button', async () => {
@@ -92,7 +104,9 @@ describe('Product list', () => {
 
     await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'amox');
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    await user.selectOptions(screen.getByLabelText('Category'), 'Medicine');
+    await pick(user, 'Category', 'medi', /^Medicine/);
+    // Every category can be filtered by, active or not, found by what was typed.
+    expect(calls.some((c) => c.path === '/reference/categories?search=medi&status=all&limit=9')).toBe(true);
     await user.selectOptions(screen.getByLabelText('Class'), 'Controlled');
     await user.selectOptions(screen.getByLabelText('Status'), 'All');
     await vi.waitFor(() =>
@@ -196,10 +210,27 @@ describe('Product form', () => {
     const { router } = renderApp('/products/new');
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Brand name'), 'Morphine');
-    await user.selectOptions(screen.getByLabelText('Category'), 'Medicine');
-    expect(
-      within(screen.getByLabelText('Dosage form')).queryByRole('option', { name: /Tablet/ }),
-    ).not.toBeInTheDocument();
+    // A new product takes active entries only: the deactivated Tablet is not offered.
+    await user.type(screen.getByRole('combobox', { name: 'Dosage form' }), 'tab');
+    expect(await screen.findByText('Nothing matches.')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('combobox', { name: 'Dosage form' })).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Add product' }));
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeInvalid();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    // Picked by keyboard: type, ↓, Enter.
+    await user.type(screen.getByRole('combobox', { name: 'Category' }), 'supp');
+    await screen.findByRole('option', { name: /^Medical supply/ });
+    await user.clear(screen.getByRole('combobox', { name: 'Category' }));
+    await user.type(screen.getByRole('combobox', { name: 'Category' }), 'med');
+    await screen.findByRole('option', { name: /^Medical supply/ });
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option', { name: /^Medical supply/ })).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('Medicine');
+    await pick(user, 'Generic (INN)', 'j01', /^Amoxicillin/);
+    await user.click(screen.getByRole('button', { name: 'Clear Generic (INN)' }));
+    expect(screen.getByRole('combobox', { name: 'Generic (INN)' })).toHaveValue('');
     expect(screen.queryByLabelText('Schedule')).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Class'), 'Controlled');
     await user.click(screen.getByRole('button', { name: 'Add product' }));
@@ -249,7 +280,7 @@ describe('Product form', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Internal code'), 'AMX-1');
     await user.type(screen.getByLabelText('Brand name'), 'Amoxil');
-    await user.selectOptions(screen.getByLabelText('Category'), 'Medicine');
+    await pick(user, 'Category', 'medicine', /^Medicine/);
     await user.click(screen.getByRole('button', { name: 'Add product' }));
     expect(await screen.findByLabelText('Combination strengths')).toHaveAccessibleDescription(
       /Give a single strength or a combination, not both/,
@@ -270,8 +301,8 @@ describe('Product form', () => {
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Edit Amoxil' });
     expect(within(form).queryByLabelText('Internal code')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Dosage form')).toHaveDisplayValue('Tablet (inactive)');
-    expect(screen.getByLabelText('Generic (INN)')).toHaveDisplayValue('Amoxicillin');
+    expect(screen.getByRole('combobox', { name: 'Dosage form' })).toHaveValue('Tablet');
+    expect(screen.getByRole('combobox', { name: 'Generic (INN)' })).toHaveValue('Amoxicillin');
     await user.selectOptions(screen.getByLabelText('Tax category'), 'Standard rate');
     await user.click(screen.getByLabelText(/Active/));
     await user.click(screen.getByRole('button', { name: 'Save' }));

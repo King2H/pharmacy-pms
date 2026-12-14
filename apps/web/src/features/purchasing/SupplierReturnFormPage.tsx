@@ -5,7 +5,7 @@ import {
   type SupplierReturnReason,
 } from '@pms/shared';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { FormField } from '../../components/FormField.js';
@@ -13,11 +13,11 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { lineIssues, linesOf, QuarantinePicker, validQuantity, type Picks } from '../inventory/index.js';
-import { useSuppliers } from '../suppliers/index.js';
+import { SupplierPicker, type PickedSupplier } from '../suppliers/index.js';
 import { useCreateSupplierReturn, useReturnableStock } from './queries.js';
 
 interface ReturnForm {
-  supplierId: string;
+  supplier: PickedSupplier | null;
   reason: SupplierReturnReason | '';
   supplierReference: string;
   note: string;
@@ -28,15 +28,14 @@ interface ReturnForm {
 export function SupplierReturnFormPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const suppliers = useSuppliers({ status: 'active', pageSize: 200 });
   const create = useCreateSupplierReturn();
   const [picks, setPicks] = useState<Picks>({});
   const [sent, setSent] = useState<CreateSupplierReturnBody['lines']>([]);
   const form = useForm<ReturnForm>({
-    defaultValues: { supplierId: '', reason: '', supplierReference: '', note: '', requestCredit: true },
+    defaultValues: { supplier: null, reason: '', supplierReference: '', note: '', requestCredit: true },
   });
   const { register, handleSubmit, formState, control } = form;
-  const supplierId = useWatch({ control, name: 'supplierId' });
+  const supplierId = useWatch({ control, name: 'supplier' })?.id ?? '';
   const returnable = useReturnableStock(supplierId);
   const lots: QuarantineLot[] = returnable.data?.lots ?? [];
   const lines = linesOf(lots, picks);
@@ -49,7 +48,7 @@ export function SupplierReturnFormPage() {
     if (lines.length === 0 || !picksValid) return;
     setSent(lines);
     const saved = await create.mutateAsync({
-      supplierId: values.supplierId,
+      supplierId: (values.supplier as PickedSupplier).id,
       reason: values.reason as SupplierReturnReason,
       supplierReference: values.supplierReference,
       note: values.note,
@@ -72,18 +71,24 @@ export function SupplierReturnFormPage() {
             {errorMessage(t, create.error)}
           </p>
         )}
-        <SelectField
-          label={t('supplierReturns.supplier')}
-          error={formState.errors.supplierId ? t('errors.required') : fieldIssue(create.error, 'supplierId')?.message}
-          {...register('supplierId', { required: true, onChange: () => setPicks({}) })}
-        >
-          <option value="">{t('supplierReturns.chooseSupplier')}</option>
-          {(suppliers.data?.suppliers ?? []).map((supplier) => (
-            <option key={supplier.id} value={supplier.id}>
-              {supplier.name} ({supplier.code})
-            </option>
-          ))}
-        </SelectField>
+        <Controller
+          control={control}
+          name="supplier"
+          rules={{ required: true }}
+          render={({ field }) => (
+            <SupplierPicker
+              label={t('supplierReturns.supplier')}
+              value={field.value}
+              onChange={(supplier) => {
+                field.onChange(supplier);
+                setPicks({});
+              }}
+              onBlur={field.onBlur}
+              inputRef={field.ref}
+              error={formState.errors.supplier ? t('errors.required') : fieldIssue(create.error, 'supplierId')?.message}
+            />
+          )}
+        />
         <SelectField
           label={t('supplierReturns.reason')}
           error={formState.errors.reason ? t('errors.required') : undefined}

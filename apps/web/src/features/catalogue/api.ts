@@ -7,6 +7,7 @@ import type {
   CreateProductRequest,
   CreateReferenceEntryRequest,
   Generic,
+  PickListQuery,
   Product,
   ProductImportReport,
   ProductImportRequest,
@@ -24,6 +25,11 @@ import { api } from '../../lib/api.js';
 export const catalogueApi = {
   referenceEntries: (kind: ReferenceKind, signal?: AbortSignal) =>
     api.get<ReferenceEntry[]>(`/reference/${kind}`, { signal }),
+  /** The entries a picker offers for the words typed (#96). */
+  findReferenceEntries: (kind: ReferenceKind, query: Partial<PickListQuery>, signal?: AbortSignal) =>
+    api.get<ReferenceEntry[]>(`/reference/${kind}`, { query: { ...query, search: query.search || undefined }, signal }),
+  referenceEntry: (kind: ReferenceKind, id: string, signal?: AbortSignal) =>
+    api.get<ReferenceEntry>(`/reference/${kind}/${id}`, { signal }),
   createReferenceEntry: (kind: ReferenceKind, body: CreateReferenceEntryRequest) =>
     api.post<ReferenceEntry>(`/reference/${kind}`, body),
   updateReferenceEntry: (kind: ReferenceKind, id: string, body: UpdateReferenceEntryRequest) =>
@@ -33,6 +39,8 @@ export const catalogueApi = {
   importProducts: (body: ProductImportRequest) => api.post<ProductImportResult>('/imports/products', body),
 
   generics: (signal?: AbortSignal) => api.get<Generic[]>('/generics', { signal }),
+  findGenerics: (query: Partial<PickListQuery>, signal?: AbortSignal) =>
+    api.get<Generic[]>('/generics', { query: { ...query, search: query.search || undefined }, signal }),
   createGeneric: (body: Partial<CreateGenericRequest> & { innName: string }) => api.post<Generic>('/generics', body),
   updateGeneric: (id: string, body: UpdateGenericRequest) => api.patch<Generic>(`/generics/${id}`, body),
 

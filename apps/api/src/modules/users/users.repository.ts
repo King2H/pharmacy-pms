@@ -84,12 +84,13 @@ const containing = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
  * Users by username. Every word of a search must appear in the username or full name, with Ethiopic homophones
  * alike (`pms_search_key`); an installation has tens of users, so the key is computed as the rows are read.
  */
-export async function findUsers(db: Queryable, search?: string): Promise<UserRow[]> {
+export async function findUsers(db: Queryable, search?: string, limit?: number): Promise<UserRow[]> {
   let filtered = userQuery(db);
   for (const token of search ? searchTokens(search) : []) {
     filtered = filtered.where(sql<boolean>`pms_search_key(u.username || ' ' || u.full_name) LIKE ${containing(token)}`);
   }
-  return filtered.orderBy('u.username').execute();
+  const ordered = filtered.orderBy('u.username');
+  return (limit === undefined ? ordered : ordered.limit(limit)).execute();
 }
 
 export async function findUser(db: Queryable, userId: string): Promise<UserRow | undefined> {

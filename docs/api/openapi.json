@@ -3569,11 +3569,47 @@
     "/generics": {
       "get": {
         "operationId": "listGenerics",
-        "summary": "Every generic (INN), active or not, by name",
+        "summary": "Generics (INN), active or not: all, or those matching a search",
         "tags": [
           "Catalogue"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the name or code, with Ethiopic homophones alike.",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "At most this many, best match first. Without it, every match.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
         "x-permission": "any signed-in user",
         "security": [
           {
@@ -3582,11 +3618,21 @@
         ],
         "responses": {
           "200": {
-            "description": "The generics",
+            "description": "The generics, best match first, then by name",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11247,7 +11293,7 @@
     "/reference/{kind}": {
       "get": {
         "operationId": "listReferenceEntries",
-        "summary": "Every entry of a catalogue reference list (dosage forms, routes, …), active or not",
+        "summary": "The entries of a catalogue reference list (dosage forms, routes, …): all, or those matching a search",
         "tags": [
           "Catalogue"
         ],
@@ -11268,6 +11314,41 @@
                 "storage-conditions"
               ]
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the name or code, with Ethiopic homophones alike.",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "At most this many, best match first. Without it, every match.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
           }
         ],
         "x-permission": "any signed-in user",
@@ -11278,7 +11359,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The entries, by English name",
+            "description": "The entries, best match first, then by English name",
             "content": {
               "application/json": {
                 "schema": {
@@ -11478,6 +11559,120 @@
       }
     },
     "/reference/{kind}/{id}": {
+      "get": {
+        "operationId": "getReferenceEntry",
+        "summary": "One entry of a catalogue reference list",
+        "tags": [
+          "Catalogue"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dosage-forms",
+                "routes",
+                "categories",
+                "therapeutic-classes",
+                "manufacturers",
+                "countries",
+                "storage-conditions"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "any signed-in user",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "operationId": "updateReferenceEntry",
         "summary": "Rename a reference entry or (de)activate it; the code is fixed and entries are never deleted",
@@ -19173,6 +19368,17 @@
               "description": "Words, each found in part of the username or full name.",
               "type": "string",
               "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "At most this many (a picker, #96). Without it, every match.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
             }
           }
         ],

@@ -17,7 +17,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
-import { useSuppliers } from '../suppliers/index.js';
+import { SupplierPicker, useSupplier, type PickedSupplier } from '../suppliers/index.js';
 import { birr } from './labels.js';
 import { usePayables, usePaySupplier, useSupplierInvoices } from './queries.js';
 
@@ -31,7 +31,9 @@ export function SupplierPaymentFormPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const supplierId = params.get('supplier') ?? '';
-  const suppliers = useSuppliers({ status: 'all', pageSize: 200 });
+  // The supplier is kept in the address (the payables list links here); its name comes from the server.
+  const [picked, setPicked] = useState<PickedSupplier | null>(null);
+  const supplier = useSupplier(supplierId !== '' && picked?.id !== supplierId ? supplierId : undefined);
   const payables = usePayables({});
   const invoices = useSupplierInvoices({ supplierId, status: 'unpaid', pageSize: 200 }, supplierId !== '');
   return (
@@ -40,18 +42,15 @@ export function SupplierPaymentFormPage() {
         <Link to="/payables">{t('payables.backToPayables')}</Link>
       </p>
       <h1 id="page-title">{t('payables.payTitle')}</h1>
-      <SelectField
+      <SupplierPicker
         label={t('payables.supplier')}
-        value={supplierId}
-        onChange={(event) => setParams(event.target.value ? { supplier: event.target.value } : {})}
-      >
-        <option value="">{t('payables.chooseSupplier')}</option>
-        {(suppliers.data?.suppliers ?? []).map((supplier) => (
-          <option key={supplier.id} value={supplier.id}>
-            {supplier.name} ({supplier.code})
-          </option>
-        ))}
-      </SelectField>
+        status="all"
+        value={[picked, supplier.data].find((s) => s && s.id === supplierId) ?? null}
+        onChange={(chosen) => {
+          setPicked(chosen);
+          setParams(chosen ? { supplier: chosen.id } : {});
+        }}
+      />
       {supplierId !== '' && (
         <QueryState query={invoices}>
           {({ invoices: list }) =>

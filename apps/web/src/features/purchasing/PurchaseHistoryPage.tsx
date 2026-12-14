@@ -1,12 +1,12 @@
 import type { PurchaseHistoryQuery } from '@pms/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
-import { SelectField } from '../../components/SelectField.js';
 import { useSignedIn } from '../auth/index.js';
-import { useSuppliers } from '../suppliers/index.js';
+import { SupplierPicker, useSupplier, type PickedSupplier } from '../suppliers/index.js';
 import { birr } from './labels.js';
 import { usePurchaseHistory } from './queries.js';
 
@@ -30,7 +30,10 @@ export function PurchaseHistoryPage() {
   const history = usePurchaseHistory(query);
   // Suppliers are listed for those who manage them; anyone can still filter by clicking a supplier below.
   const canListSuppliers = permissions.includes('purchasing.manage') || permissions.includes('finance.manage');
-  const suppliers = useSuppliers({ status: 'all', pageSize: 200 }, canListSuppliers);
+  const supplierId = params.get('supplier') ?? undefined;
+  // The supplier kept in the address is read back by id; one just picked is shown at once.
+  const [picked, setPicked] = useState<PickedSupplier | null>(null);
+  const supplier = useSupplier(canListSuppliers && picked?.id !== supplierId ? supplierId : undefined);
 
   const update = (changes: Partial<Record<(typeof FILTERS)[number] | 'page', string | null>>) =>
     setParams((current) => {
@@ -50,18 +53,16 @@ export function PurchaseHistoryPage() {
       </div>
       <div className="filters" role="search" aria-label={t('purchaseHistory.filters')}>
         {canListSuppliers && (
-          <SelectField
+          <SupplierPicker
             label={t('purchaseHistory.supplier')}
-            value={params.get('supplier') ?? ''}
-            onChange={(event) => update({ supplier: event.target.value })}
-          >
-            <option value="">{t('purchaseHistory.allSuppliers')}</option>
-            {suppliers.data?.suppliers.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </SelectField>
+            status="all"
+            clearable
+            value={[picked, supplier.data].find((s) => s && s.id === supplierId) ?? null}
+            onChange={(chosen) => {
+              setPicked(chosen);
+              update({ supplier: chosen?.id ?? null });
+            }}
+          />
         )}
         <DateField label={t('purchaseHistory.from')} value={params.get('from')} onChange={(from) => update({ from })} />
         <DateField label={t('purchaseHistory.to')} value={params.get('to')} onChange={(to) => update({ to })} />

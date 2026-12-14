@@ -1,13 +1,14 @@
-import { AUDIT_ACTION_CODES, type AuditEvent } from '@pms/shared';
+import { AUDIT_ACTION_CODES, type AuditEvent, type User } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { SearchPicker } from '../../components/SearchPicker.js';
 import { SelectField } from '../../components/SelectField.js';
-import type { AuditFilter } from './api.js';
-import { useAuditEvents, useUsers } from './queries.js';
+import { adminApi, type AuditFilter } from './api.js';
+import { adminKeys, useAuditEvents } from './queries.js';
 
 /** The area of an action, by its first part: how the action filter is grouped. */
 const AREAS: Record<string, string> = {
@@ -69,8 +70,8 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
   const [filter, setFilter] = useState<AuditFilter>({});
   const [days, setDays] = useState<{ from: string | null; to: string | null }>({ from: null, to: null });
   const events = useAuditEvents(filter);
-  // Only those who manage users may list them (to filter by one); the events carry the names anyway.
-  const users = useUsers('', canListUsers);
+  // Only those who manage users may search them (to filter by one); the events carry the names anyway.
+  const [user, setUser] = useState<User | null>(null);
   const set = (next: AuditFilter) => setFilter((current) => ({ ...current, ...next }));
   const filtered = Object.values(filter).some((value) => value !== undefined);
   return (
@@ -97,19 +98,20 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
             );
           })}
         </SelectField>
-        {users.data && (
-          <SelectField
+        {canListUsers && (
+          <SearchPicker
             label={t('audit.user')}
-            value={filter.userId ?? ''}
-            onChange={(event) => set({ userId: event.target.value || undefined })}
-          >
-            <option value="">{t('audit.allUsers')}</option>
-            {users.data.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.fullName} ({user.username})
-              </option>
-            ))}
-          </SelectField>
+            value={user}
+            onChange={(picked) => {
+              setUser(picked);
+              set({ userId: picked?.id });
+            }}
+            queryKey={[...adminKeys.all, 'users', 'pick']}
+            search={(search, limit, signal) => adminApi.users(search, signal, limit)}
+            itemKey={(u) => u.id}
+            itemLabel={(u) => `${u.fullName} (${u.username})`}
+            clearable
+          />
         )}
         <div className="date-range">
           <DateField
@@ -134,6 +136,7 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
             type="button"
             onClick={() => {
               setFilter({});
+              setUser(null);
               setDays({ from: null, to: null });
             }}
           >

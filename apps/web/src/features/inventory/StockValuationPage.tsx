@@ -8,6 +8,7 @@ import {
   type ValuationRow,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
@@ -16,7 +17,7 @@ import { download } from '../../components/imports/importFile.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { writeXlsx } from '../../lib/xlsx.js';
-import { localName, useReferenceEntries } from '../catalogue/index.js';
+import { localName, ReferencePicker, useReferenceEntry, type PickedReference } from '../catalogue/index.js';
 import { useLocations, useStockValuation } from './queries.js';
 
 type Language = 'am' | 'en';
@@ -133,7 +134,9 @@ export function StockValuationPage() {
   };
   const valuation = useStockValuation(query);
   const locations = useLocations();
-  const categories = useReferenceEntries('categories');
+  // The category kept in the address is read back by id; one just picked is shown at once.
+  const [picked, setPicked] = useState<PickedReference | null>(null);
+  const category = useReferenceEntry('categories', picked?.id === query.categoryId ? undefined : query.categoryId);
   const choose = (key: string, value: string | null) =>
     setParams(
       (current) => {
@@ -171,18 +174,16 @@ export function StockValuationPage() {
             </option>
           ))}
         </SelectField>
-        <SelectField
+        <ReferencePicker
+          kind="categories"
+          status="all"
           label={t('valuation.category')}
-          value={query.categoryId ?? ''}
-          onChange={(e) => choose('categoryId', e.target.value)}
-        >
-          <option value="">{t('valuation.allCategories')}</option>
-          {(categories.data ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {localName(c, language)}
-            </option>
-          ))}
-        </SelectField>
+          value={[picked, category.data].find((entry) => entry && entry.id === query.categoryId) ?? null}
+          onChange={(entry) => {
+            setPicked(entry);
+            choose('categoryId', entry?.id ?? null);
+          }}
+        />
       </div>
       <QueryState query={valuation}>
         {(data) => (
