@@ -12,7 +12,7 @@ import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { unitsByIds } from '../catalogue/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
 import { postMovements } from './ledger.service.js';
 import { assertCanTransfer, releasesFromQuarantine, transferLineProblem } from './transfer.policy.js';
 import {
@@ -183,7 +183,7 @@ export async function postStockTransfer(
     const transfer = await transferOrFail(tx, branchId, transferId, true);
     assertCanTransfer('post', transfer.status);
     const branch = await branchOf(tx, branchId);
-    const date = businessDate(now, branch.timeZone);
+    const date = await postingDate(tx, branch, now);
     const lines = await findTransferLines(tx, transferId, transfer.from.id);
     if (lines.length === 0) {
       throw new AppError('STOCK_TRANSFER_NOT_VALID', 'A transfer needs at least one line', { issues: [] });

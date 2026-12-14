@@ -13,7 +13,13 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import { raiseAlert } from '../alerts/index.js';
 import { recordAuditEvent, SYSTEM_ACTOR } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findActiveBranches, findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import {
+  findActiveBranches,
+  findBranch,
+  findBranchLocations,
+  type BranchRow,
+  postingDate,
+} from '../organization/index.js';
 import { readSetting } from '../settings/index.js';
 import { enteredWindow, monthsFrom, suggestedActions, thresholdFor, total } from './expiry.policy.js';
 import {
@@ -142,7 +148,8 @@ export interface ExpiryRunResult {
  */
 export async function runExpiry(db: Queryable, branch: BranchRow, now: Date): Promise<ExpiryRunResult | null> {
   return withTransaction(db, async (tx) => {
-    const today = businessDate(now, branch.timeZone);
+    // After a day close, the run belongs to the next open day, like any other document.
+    const today = await postingDate(tx, branch, now);
     const { ranToday, lastRun } = await lockExpiryRun(tx, branch.id, today);
     if (ranToday) return null;
     const actor = { ...SYSTEM_ACTOR, branchId: branch.id };

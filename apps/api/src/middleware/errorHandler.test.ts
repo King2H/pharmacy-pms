@@ -47,6 +47,19 @@ describe('errorHandler', () => {
     expect(lines[0]).toMatchObject({ msg: 'unexpected error', err: { message: expect.stringContaining('10.0.0.5') } });
   });
 
+  it("answers the database's refusal of a document dated into a closed business day as DAY_CLOSED", async () => {
+    const refusal = Object.assign(new Error('sale: business day 2026-12-14 of the branch is closed'), {
+      code: '23514',
+      constraint: 'day_closed',
+    });
+    const res = await request(appThrowing(refusal).app).get('/boom');
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({ code: 'DAY_CLOSED', message: 'That business day is closed' });
+    // Another check violation stays unexpected.
+    const other = Object.assign(new Error('no'), { code: '23514', constraint: 'stock_balance_not_negative' });
+    expect((await request(appThrowing(other).app).get('/boom')).status).toBe(500);
+  });
+
   it('treats a thrown non-Error value as unexpected', async () => {
     const { app } = appThrowing('a string');
     const res = await request(app).get('/boom');

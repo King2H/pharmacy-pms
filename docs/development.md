@@ -194,6 +194,14 @@ shift is closed. What it should hold is worked out from the shift's own records,
 If the count differs by more than the setting *shift.variance_note_threshold* (0 by default: any difference), a
 note is needed. A manager can close someone else's shift, and **Shifts** lists every shift's report.
 
+**Day close** (Sales menu, for whoever may close the business day; finance and report readers can read it): the day's
+report shows the sales, voids and returns, what each payment method took and gave back, every telebirr, bank and card
+reference to check against the statements, and each shift's expected and counted cash. Choose another day to read an
+earlier report, and print it on A4. Once every shift of the day is closed, **Close the business day** locks it, after a
+confirmation. From then on nothing (sale, return, goods receipt, adjustment, supplier payment…) can be dated on that
+day or an earlier one: whatever happens after the close, even the same evening, is dated the next day. A supplier
+payment typed with a date in a closed day is refused. A close cannot be undone.
+
 ### Sales
 
 A sale is completed in one step (`POST /api/v1/sales`), in the seller's open

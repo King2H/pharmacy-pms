@@ -16,7 +16,7 @@ import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { unitsByIds } from '../catalogue/index.js';
 import { findLastLotCosts, receiveStock, type ReceiptLine } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
 import { recordSupplierInvoice } from '../payables/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSettings } from '../settings/index.js';
@@ -332,7 +332,7 @@ export async function postGoodsReceipt(
       if (hasWarnings(issues) && !input.confirmWarnings) {
         throw new AppError('GOODS_RECEIPT_WARNINGS', 'Confirm the warnings to post the receipt', { issues });
       }
-      const date = businessDate(now, branch.timeZone);
+      const date = await postingDate(tx, branch, now);
 
       const lineLots = lines.map((line) => ({ line, lots: plannedLots({ ...line, bonusDilutes }) }));
       const stock: ReceiptLine[] = lineLots.flatMap(({ line, lots }) =>

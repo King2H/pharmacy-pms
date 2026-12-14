@@ -1,7 +1,9 @@
 import type {
+  CloseDayRequest,
   CompleteSaleRequest,
   CounterProduct,
   CounterSettings,
+  DayReport,
   Discount,
   HeldSale,
   HeldSaleList,
@@ -41,4 +43,7 @@ export const salesApi = {
     api.get<Sale>(`/sales/by-number/${encodeURIComponent(number)}`, { signal }),
   void: (id: string, body: VoidSaleRequest) => api.post<Sale>(`/sales/${id}/void`, body),
   return: (body: SaleReturnRequest) => api.post<SaleReturn>('/sale-returns', body),
+  day: (date: string | null, signal?: AbortSignal) =>
+    api.get<DayReport>('/day-close', { query: { date: date ?? undefined }, signal }),
+  closeDay: (body: CloseDayRequest) => api.post<DayReport>('/day-close', body),
 };

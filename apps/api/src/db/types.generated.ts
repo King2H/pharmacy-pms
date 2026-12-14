@@ -239,6 +239,15 @@ export interface CustomerCreditEntry {
   sale_number: string | null;
 }
 
+export interface DayClose {
+  branch_id: string;
+  business_date: string;
+  closed_at: Generated<Timestamp>;
+  closed_by: string;
+  id: Generated<string>;
+  note: string | null;
+}
+
 export interface Disposal {
   authority_reference: string | null;
   branch_id: string;
@@ -1234,6 +1243,7 @@ export interface DB {
   country: Country;
   customer: Customer;
   customer_credit_entry: CustomerCreditEntry;
+  day_close: DayClose;
   disposal: Disposal;
   disposal_line: DisposalLine;
   document_sequence: DocumentSequence;

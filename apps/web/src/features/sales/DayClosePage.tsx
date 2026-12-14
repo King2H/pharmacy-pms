@@ -1,0 +1,250 @@
+import type { DayReport } from '@pms/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
+import { DateField } from '../../components/DateField.js';
+import { DateText } from '../../components/DateText.js';
+import { QueryState } from '../../components/QueryState.js';
+import { ApiError } from '../../lib/api.js';
+import { errorMessage } from '../../lib/errors.js';
+import { useSignedIn } from '../auth/index.js';
+import { unitName } from '../catalogue/index.js';
+import { useBirr } from '../shifts/index.js';
+import { useCloseDay, useDayReport } from './queries.js';
+
+/**
+ * `/day-close`: a business day's report and, for a manager, its close (#94, FR-FIN-2). The report is read from the
+ * day's documents: sales, voids and returns, what each payment method took and gave back, every mobile money, bank
+ * and card reference to match against statements, and each shift's cash. Closing locks the day: what comes later is
+ * dated the next day. The report prints on A4. The day is in the address, so a report can be bookmarked.
+ */
+export function DayClosePage() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const date = params.get('date');
+  const report = useDayReport(date);
+  const pick = (value: string | null) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set('date', value);
+        else next.delete('date');
+        return next;
+      },
+      { replace: true },
+    );
+  return (
+    <article className="printed-document" aria-labelledby="page-title">
+      <div className="filters no-print" role="search" aria-label={t('dayClose.pickDay')}>
+        <DateField label={t('dayClose.day')} value={date} onChange={pick} />
+      </div>
+      <QueryState query={report}>{(day) => <DayView day={day} />}</QueryState>
+    </article>
+  );
+}
+
+function DayView({ day }: { day: DayReport }) {
+  const { t, i18n } = useTranslation();
+  const birr = useBirr();
+  const { permissions } = useSignedIn();
+  const name = (method: DayReport['methods'][number]['method']) => unitName(method, i18n.language);
+  return (
+    <>
+      <div className="page-head">
+        <h1 id="page-title">
+          {t('dayClose.title')} <DateText value={day.businessDate} />
+        </h1>
+        <button type="button" className="no-print" onClick={() => window.print()}>
+          {t('dayClose.print')}
+        </button>
+      </div>
+      <p role="status">
+        {day.status === 'open'
+          ? t('dayClose.open')
+          : day.close
+            ? t('dayClose.closedBy', { name: day.close.closedBy.name })
+            : t('dayClose.lockedWith')}
+        {day.close?.note && ` · ${day.close.note}`}
+      </p>
+
+      <dl className="details">
+        {(['sales', 'voids', 'returns'] as const).map((kind) => (
+          <div key={kind}>
+            <dt>{t(`dayClose.${kind}`)}</dt>
+            <dd>{t('dayClose.counted', { count: day[kind].count, total: birr(day[kind].total) })}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2>{t('dayClose.methods')}</h2>
+      {day.methods.length === 0 ? (
+        <p className="muted">{t('dayClose.nothing')}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t('dayClose.method')}</th>
+              <th scope="col" className="number">
+                {t('dayClose.taken')}
+              </th>
+              <th scope="col" className="number">
+                {t('dayClose.refunded')}
+              </th>
+              <th scope="col" className="number">
+                {t('dayClose.net')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {day.methods.map((row) => (
+              <tr key={row.method.id}>
+                <th scope="row">{name(row.method)}</th>
+                <td className="number">{birr(row.taken)}</td>
+                <td className="number">{birr(row.refunded)}</td>
+                <td className="number">{birr(row.net)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>{t('dayClose.references')}</h2>
+      {day.references.length === 0 ? (
+        <p className="muted">{t('dayClose.noReferences')}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t('dayClose.method')}</th>
+              <th scope="col">{t('dayClose.document')}</th>
+              <th scope="col">{t('dayClose.reference')}</th>
+              <th scope="col" className="number">
+                {t('dayClose.amount')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {day.references.map((row) => (
+              <tr key={`${row.kind}-${row.number}-${row.reference}`}>
+                <td>{name(row.method)}</td>
+                <td>
+                  {t(`dayClose.kinds.${row.kind}`)} <code>{row.number}</code>
+                </td>
+                <td>
+                  <code>{row.reference}</code>
+                </td>
+                <td className="number">{birr(row.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>{t('dayClose.shifts')}</h2>
+      {day.shifts.length === 0 ? (
+        <p className="muted">{t('dayClose.noShifts')}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t('dayClose.shift')}</th>
+              <th scope="col">{t('dayClose.cashier')}</th>
+              <th scope="col">{t('dayClose.drawer')}</th>
+              <th scope="col" className="number">
+                {t('dayClose.expected')}
+              </th>
+              <th scope="col" className="number">
+                {t('dayClose.countedCash')}
+              </th>
+              <th scope="col" className="number">
+                {t('dayClose.variance')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {day.shifts.map((shift) => (
+              <tr key={shift.id}>
+                <th scope="row">
+                  <code>{shift.number}</code>
+                  {shift.status === 'open' && ` · ${t('dayClose.stillOpen')}`}
+                </th>
+                <td>{shift.cashier.name}</td>
+                <td>{shift.drawer}</td>
+                <td className="number">{shift.expectedCash === null ? '—' : birr(shift.expectedCash)}</td>
+                <td className="number">{shift.countedCash === null ? '—' : birr(shift.countedCash)}</td>
+                <td className="number">{shift.variance === null ? '—' : birr(shift.variance)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colSpan={3}>
+                {t('dayClose.cashTotal')}
+              </th>
+              <td className="number">{birr(day.cash.expected)}</td>
+              <td className="number">{birr(day.cash.counted)}</td>
+              <td className="number">{birr(day.cash.variance)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      )}
+
+      {day.status === 'open' && permissions.includes('day.close') && <CloseDayForm day={day} />}
+    </>
+  );
+}
+
+function CloseDayForm({ day }: { day: DayReport }) {
+  const { t } = useTranslation();
+  const close = useCloseDay();
+  const [note, setNote] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const open = day.shifts.filter((shift) => shift.status === 'open');
+  const refusal =
+    close.error instanceof ApiError && close.error.code === 'DAY_NOT_CLOSABLE'
+      ? t(`dayClose.refused.${String(close.error.details.reason)}`, {
+          shifts: ((close.error.details.shifts as string[] | undefined) ?? []).join(', '),
+        })
+      : null;
+  return (
+    <section className="no-print" aria-labelledby="close-title">
+      <h2 id="close-title">{t('dayClose.closeTitle')}</h2>
+      {open.length > 0 ? (
+        <p role="alert">
+          {t('dayClose.refused.open_shifts', { shifts: open.map((shift) => shift.number).join(', ') })}
+        </p>
+      ) : (
+        <form
+          className="product-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!confirming) {
+              setConfirming(true);
+              return;
+            }
+            close.mutate({ businessDate: day.businessDate, note: note.trim() || null });
+          }}
+        >
+          <label>
+            {t('dayClose.note')}
+            <textarea value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
+          </label>
+          {confirming && <p role="alert">{t('dayClose.confirm')}</p>}
+          {close.error && (
+            <p role="alert" className="form-error">
+              {refusal ?? errorMessage(t, close.error)}
+            </p>
+          )}
+          <button type="submit" className="primary" disabled={close.isPending}>
+            {t(confirming ? 'dayClose.closeConfirmed' : 'dayClose.close')}
+          </button>
+          {confirming && (
+            <button type="button" onClick={() => setConfirming(false)}>
+              {t('dayClose.cancel')}
+            </button>
+          )}
+        </form>
+      )}
+    </section>
+  );
+}

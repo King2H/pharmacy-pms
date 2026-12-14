@@ -267,6 +267,25 @@ describe('supplier payments', () => {
     });
     expect(future.status).toBe(400);
     expect(future.body.error.details.issues[0]).toMatchObject({ path: ['body', 'paymentDate'] });
+    // A closed business day (#94) takes no payment dated into it.
+    const closer = await db
+      .selectFrom('app_user')
+      .select('id')
+      .where('username', '=', 'finance')
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto('day_close')
+      .values({ branch_id: branchId, business_date: addDays(today(), -1), closed_by: closer.id })
+      .execute();
+    const closedDay = await pay({
+      paymentDate: addDays(today(), -2),
+      allocations: [{ invoiceId: own.invoiceId, amount: '1' }],
+    });
+    expect(closedDay.status).toBe(400);
+    expect(closedDay.body.error.details.issues[0]).toMatchObject({
+      path: ['body', 'paymentDate'],
+      message: expect.stringContaining('is closed'),
+    });
     expect((await pay({ allocations: [] })).status).toBe(400);
     expect((await pay({ allocations: [{ invoiceId: own.invoiceId, amount: '0' }] })).status).toBe(400);
     expect(await db.selectFrom('supplier_payment').select('id').execute()).toEqual([]);

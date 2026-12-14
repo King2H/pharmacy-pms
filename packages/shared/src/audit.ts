@@ -152,6 +152,7 @@ export const AUDIT_ACTIONS = {
   'sale.completed': { entity: 'sale', description: 'A sale was completed and paid' },
   'sale.voided': { entity: 'sale', description: 'A sale was voided in its shift: stock and payments reversed' },
   'sale.returned': { entity: 'sale_return', description: 'Part or all of a sale was returned and refunded' },
+  'day.closed': { entity: 'day_close', description: 'A business day was closed and locked' },
   'sale.held_discarded': { entity: 'held_sale', description: 'A held sale was removed without being recalled' },
   'sale.receipt_reprinted': { entity: 'sale', description: "A sale's receipt was printed again, marked COPY" },
   'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },

@@ -1,4 +1,4 @@
-import type { LocationKind } from '@pms/shared';
+import { addDays, type LocationKind } from '@pms/shared';
 
 export interface NewLocation {
   nameEn: string;
@@ -17,4 +17,12 @@ export function defaultLocations(): NewLocation[] {
     { nameEn: 'Store', nameAm: 'መጋዘን', kind: 'store', isDefault: true },
     { nameEn: 'Quarantine', nameAm: 'ማቆያ', kind: 'quarantine', isDefault: true },
   ];
+}
+
+/**
+ * Pure: the business date a document posted now is dated (#94). The branch's calendar date, unless that day is
+ * already closed: then the day after the latest closed one, so what comes after a close goes to the next day.
+ */
+export function openBusinessDate(today: string, closedThrough: string | null): string {
+  return closedThrough !== null && closedThrough >= today ? addDays(closedThrough, 1) : today;
 }

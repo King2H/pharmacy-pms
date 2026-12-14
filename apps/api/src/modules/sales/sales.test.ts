@@ -1613,3 +1613,184 @@ describe('migration 0030', () => {
     expect(code).toBe('23514');
   });
 });
+
+describe('business day close', () => {
+  let cashier: Signed;
+  const closeDay = (who: Signed, businessDate: string, note?: string) =>
+    as(app, who, 'post', '/day-close').send({ businessDate, ...(note ? { note } : {}) });
+  const closeShift = (who: Signed, shiftId: string, denominations: Record<string, number>) =>
+    as(app, who, 'post', `/shifts/${shiftId}/close`).send({ denominations });
+
+  beforeEach(async () => {
+    await addStaff(db, 'cashier', {
+      branchIds: [branchId],
+      permissions: ['pos.sell', 'pos.void', 'pos.return', 'shift.own'],
+    });
+    cashier = await signIn(app, 'cashier');
+  });
+
+  it('closes the day once its shifts are closed, with takings by method and references, and locks it', async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    const shiftId = await openShift(cashier, 'Till 1');
+    expect((await sell(cashier, [{ unitId: panadol.strip, quantity: 1 }], [cash('45', '50')])).status).toBe(201);
+    const mobile = await sell(
+      cashier,
+      [{ unitId: panadol.tablet, quantity: 2 }],
+      [{ methodId: methods.TELEBIRR!, amount: '10', reference: 'TX-9' }],
+    );
+    const voided = await sell(cashier, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')]);
+    expect(
+      (await as(app, cashier, 'post', `/sales/${voided.body.id}/void`).send({ reason: 'Rang twice' })).status,
+    ).toBe(200);
+    const returned = await as(app, cashier, 'post', '/sale-returns').send({
+      idempotencyKey: randomUUID(),
+      saleId: mobile.body.id,
+      reason: 'One too many',
+      refund: { methodId: methods.TELEBIRR!, reference: 'TX-R1' },
+      lines: [{ lineNo: 1, quantity: 1 }],
+    });
+    expect(returned.status, JSON.stringify(returned.body)).toBe(201);
+
+    // An open shift keeps the day open.
+    const early = await closeDay(manager, today());
+    expect(early.status).toBe(409);
+    expect(early.body.error).toMatchObject({
+      code: 'DAY_NOT_CLOSABLE',
+      details: { reason: 'open_shifts', shifts: [expect.stringMatching(/-SHF-/)] },
+    });
+    // 100 float + 45 cash kept (the 5 voided went back out of the drawer).
+    expect((await closeShift(cashier, shiftId, { '100': 1, '10': 4, '5': 1 })).status).toBe(200);
+
+    const report = await as(app, manager, 'get', '/day-close');
+    expect(report.status, JSON.stringify(report.body)).toBe(200);
+    expect(report.body).toMatchObject({
+      businessDate: today(),
+      status: 'open',
+      closedThrough: null,
+      close: null,
+      sales: { count: 3, total: '60.00' },
+      voids: { count: 1, total: '5.00' },
+      returns: { count: 1, total: '5.00' },
+      methods: [
+        { method: { code: 'CASH' }, taken: '50.00', refunded: '5.00', net: '45.00' },
+        { method: { code: 'TELEBIRR' }, taken: '10.00', refunded: '5.00', net: '5.00' },
+      ],
+      references: [
+        { kind: 'sale', number: mobile.body.number, reference: 'TX-9', amount: '10.00', method: { code: 'TELEBIRR' } },
+        { kind: 'return', number: returned.body.number, reference: 'TX-R1', amount: '-5.00' },
+      ],
+      shifts: [{ id: shiftId, status: 'closed', expectedCash: '145.00', countedCash: '145.00', variance: '0.00' }],
+      cash: { expected: '145.00', counted: '145.00', variance: '0.00' },
+    });
+
+    expect((await closeDay(manager, addDays(today(), 1))).body.error).toMatchObject({ details: { reason: 'future' } });
+    const closed = await closeDay(manager, today(), 'Counted with the owner');
+    expect(closed.status, JSON.stringify(closed.body)).toBe(201);
+    expect(closed.body).toMatchObject({
+      status: 'closed',
+      closedThrough: today(),
+      close: { closedBy: { id: managerId }, note: 'Counted with the owner' },
+      sales: { count: 3, total: '60.00' },
+    });
+    expect((await closeDay(manager, today())).body.error).toMatchObject({
+      code: 'DAY_NOT_CLOSABLE',
+      details: { reason: 'closed', closedThrough: today() },
+    });
+    const audited = await db
+      .selectFrom('audit_event')
+      .select('data')
+      .where('action', '=', 'day.closed')
+      .executeTakeFirstOrThrow();
+    expect(audited.data).toMatchObject({ businessDate: today(), sales: { count: 3, total: '60.00' } });
+
+    // What comes after the close goes to the next day; the closed day's report stays as it was.
+    const tomorrow = addDays(today(), 1);
+    const next = await as(app, cashier, 'post', '/shifts').send({
+      drawerId: await drawer('Till 2'),
+      openingFloat: '0',
+    });
+    expect(next.body.businessDate).toBe(tomorrow);
+    const later = await sell(cashier, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')]);
+    expect(later.body.businessDate).toBe(tomorrow);
+    expect((await as(app, manager, 'get', `/day-close?date=${today()}`)).body).toMatchObject({
+      sales: { count: 3 },
+    });
+    expect((await as(app, manager, 'get', `/day-close?date=${tomorrow}`)).body).toMatchObject({
+      status: 'open',
+      sales: { count: 1, total: '5.00' },
+    });
+    // A day before the last close is locked with it, though nobody closed it.
+    expect((await as(app, manager, 'get', `/day-close?date=${addDays(today(), -3)}`)).body).toMatchObject({
+      status: 'closed',
+      close: null,
+      sales: { count: 0, total: '0.00' },
+    });
+  });
+
+  it('lets only managers close, and managers, finance and report readers read the day', async () => {
+    expect((await closeDay(almaz, today())).status).toBe(403);
+    expect((await as(app, almaz, 'get', '/day-close')).status).toBe(403);
+    await addStaff(db, 'finance', { branchIds: [branchId], permissions: ['finance.manage'] });
+    const finance = await signIn(app, 'finance');
+    expect((await as(app, finance, 'get', '/day-close')).status).toBe(200);
+    expect((await closeDay(finance, today())).status).toBe(403);
+  });
+
+  it('closes a day with nothing in it, and a shift opened at the same moment lands on one side of the close', async () => {
+    const drawerId = await drawer('Till 1');
+    const [opened, closed] = await Promise.all([
+      as(app, cashier, 'post', '/shifts').send({ drawerId, openingFloat: '0' }),
+      closeDay(manager, today()),
+    ]);
+    expect(opened.status, JSON.stringify(opened.body)).toBe(201);
+    if (closed.status === 201) {
+      expect(opened.body.businessDate).toBe(addDays(today(), 1));
+    } else {
+      expect(closed.body.error).toMatchObject({ code: 'DAY_NOT_CLOSABLE', details: { reason: 'open_shifts' } });
+      expect(opened.body.businessDate).toBe(today());
+    }
+  });
+});
+
+describe('migration 0032', () => {
+  it('refuses a document dated into a closed day, and a close out of order, written past the API', async () => {
+    expect((await as(app, manager, 'post', '/day-close').send({ businessDate: today() })).status).toBe(201);
+    const managerRow = { closed_by: managerId, branch_id: branchId };
+    const drawerId = await drawer('Till 1');
+    const almazId = (
+      await db.selectFrom('app_user').select('id').where('username', '=', 'almaz').executeTakeFirstOrThrow()
+    ).id;
+    const shiftOn = (date: string) =>
+      withTransaction(owner.db, (tx) =>
+        tx
+          .insertInto('shift')
+          .values({
+            number: `B01-SHF-2026-9${date.slice(-2)}`,
+            branch_id: branchId,
+            cash_drawer_id: drawerId,
+            user_id: almazId,
+            business_date: date,
+            opening_float: '0',
+          })
+          .execute(),
+      );
+    expect(await pgErrorCode(shiftOn(today()))).toBe('23514');
+    expect(await pgErrorCode(shiftOn(addDays(today(), -10)))).toBe('23514');
+    await shiftOn(addDays(today(), 1));
+    expect(
+      await pgErrorCode(
+        withTransaction(owner.db, (tx) =>
+          tx
+            .insertInto('day_close')
+            .values({ ...managerRow, business_date: addDays(today(), -1) })
+            .execute(),
+        ),
+      ),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(
+        db.updateTable('day_close').set({ note: 'changed' }).where('branch_id', '=', branchId).execute(),
+      ),
+    ).toBe('42501');
+  });
+});

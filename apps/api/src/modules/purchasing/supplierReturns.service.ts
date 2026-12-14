@@ -1,5 +1,4 @@
 import {
-  businessDate,
   Money,
   type CreateSupplierReturnRequest,
   type QuarantineLot,
@@ -12,7 +11,7 @@ import { NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { checkQuarantineLines, quarantineStock, quarantineValue, takeFromQuarantine } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, type BranchRow } from '../organization/index.js';
+import { findBranch, type BranchRow, postingDate } from '../organization/index.js';
 import { creditSupplierReturn, findReturnCreditNotes } from '../payables/index.js';
 import { findSupplier } from '../suppliers/index.js';
 import { findReceiptRefs } from './goodsReceipts.repository.js';
@@ -128,9 +127,9 @@ export async function createSupplierReturn(
   now = new Date(),
 ): Promise<SupplierReturn> {
   const branch = await branchOf(db, branchId);
-  const today = businessDate(now, branch.timeZone);
   if (!(await findSupplier(db, input.supplierId))) throw fieldError('No such supplier', ['supplierId']);
   const id = await withTransaction(db, async (tx) => {
+    const today = await postingDate(tx, branch, now);
     const lines = await checkQuarantineLines(tx, branchId, input.lines);
     const receipts = await findLotReceipts(
       tx,

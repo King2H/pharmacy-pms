@@ -33,6 +33,7 @@ export * from './contracts/customers.js';
 export * from './contracts/paymentMethods.js';
 export * from './contracts/shifts.js';
 export * from './contracts/sales.js';
+export * from './contracts/dayClose.js';
 export * from './contracts/system.js';
 export * from './contracts/units.js';
 export * from './dates.js';

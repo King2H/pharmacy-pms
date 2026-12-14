@@ -4,7 +4,7 @@ import { AppError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { lookupUnits } from '../catalogue/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
 import { newIds, productsWithStock } from './ledger.repository.js';
 import { receiveStock } from './ledger.service.js';
 import { planOpeningStock, type OpeningStockPlan } from './openingStock.policy.js';
@@ -66,7 +66,7 @@ export async function postOpeningStock(
     if (report.rowsWithErrors > 0) {
       throw new AppError('IMPORT_NOT_VALID', 'Some rows have errors, so nothing was posted', { report });
     }
-    const date = businessDate(now, branch.timeZone);
+    const date = await postingDate(tx, branch, now);
     const { number } = await nextDocumentNumber(tx, { branch, docType: 'OPN', businessDate: date });
     const [id] = (await newIds(tx, 1)) as [string];
     const document = {

@@ -16,7 +16,7 @@ import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { unitsByIds } from '../catalogue/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations } from '../organization/index.js';
+import { findBranch, findBranchLocations, postingDate } from '../organization/index.js';
 import {
   assertCanCount,
   assertMayCancel,
@@ -339,10 +339,10 @@ export async function postStockCount(
 ): Promise<StockCount> {
   const branch = await findBranch(db, branchId);
   if (!branch) throw new Error(`The signed-in branch ${branchId} does not exist`);
-  const date = businessDate(now, branch.timeZone);
   await withTransaction(db, async (tx) => {
     const header = await headerOf(tx, branchId, countId, true);
     assertCanCount('post', header.status);
+    const date = await postingDate(tx, branch, now);
     const counters = await findCounters(tx, countId);
     assertMayReview(
       actor.userId,

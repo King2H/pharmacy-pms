@@ -198,6 +198,16 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The sale was voided (`details.number`): nothing of it can be returned.',
   },
+  DAY_CLOSED: {
+    status: 409,
+    description:
+      "The business day of the document is closed (#94): nothing more is dated on or before the branch's last closed day.",
+  },
+  DAY_NOT_CLOSABLE: {
+    status: 409,
+    description:
+      'The business day cannot be closed (`details.reason`): `open_shifts` (`details.shifts` lists the shifts of that day or before still open), `closed` (that day or a later one is closed already) or `future` (the day has not begun).',
+  },
   CREDIT_LIMIT_EXCEEDED: {
     status: 409,
     description:

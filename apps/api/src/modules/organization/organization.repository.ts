@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { BranchInput, LocationKind, OrganizationInput } from '@pms/shared';
 import type { Queryable } from '../../db/tx.js';
 import type { NewLocation } from './organization.policy.js';
@@ -166,4 +167,26 @@ export async function findLetterhead(db: Queryable, branchId: string): Promise<L
 export async function isVatRegistered(db: Queryable): Promise<boolean> {
   const row = await db.selectFrom('organization').select('vat_registered').executeTakeFirst();
   return row?.vat_registered ?? false;
+}
+
+/**
+ * Posting and closing a branch's business day exclude each other until the transaction ends (#94): posting holds
+ * the lock shared, a day close alone, so nothing is dated into a day while it is being closed.
+ */
+export async function holdBusinessDay(db: Queryable, branchId: string, mode: 'post' | 'close'): Promise<void> {
+  await (
+    mode === 'close'
+      ? sql`SELECT pg_advisory_xact_lock(hashtext('pms.business_day'), hashtext(${branchId}))`
+      : sql`SELECT pg_advisory_xact_lock_shared(hashtext('pms.business_day'), hashtext(${branchId}))`
+  ).execute(db);
+}
+
+/** The branch's latest closed business day: it and every day before it are locked. */
+export async function findClosedThrough(db: Queryable, branchId: string): Promise<string | null> {
+  const row = await db
+    .selectFrom('day_close')
+    .select(sql<string | null>`to_json(max(business_date))#>>'{}'`.as('closedThrough'))
+    .where('branch_id', '=', branchId)
+    .executeTakeFirstOrThrow();
+  return row.closedThrough;
 }

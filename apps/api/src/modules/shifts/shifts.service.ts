@@ -1,5 +1,4 @@
 import {
-  businessDate,
   countedCash,
   expectedCash,
   Money,
@@ -21,7 +20,7 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, type BranchRow } from '../organization/index.js';
+import { findBranch, type BranchRow, postingDate } from '../organization/index.js';
 import { readSetting } from '../settings/index.js';
 import { maySee, mayWork, showsExpected, type ShiftViewer } from './shift.policy.js';
 import {
@@ -216,7 +215,7 @@ export async function openShift(
       if (mine) throw alreadyOpen('user', mine);
       const taken = await findOpenShiftOnDrawer(tx, drawer.id);
       if (taken) throw alreadyOpen('drawer', taken);
-      const date = businessDate(now, branch.timeZone);
+      const date = await postingDate(tx, branch, now);
       const { number } = await nextDocumentNumber(tx, { branch, docType: 'SHF', businessDate: date });
       const openingFloat = Money.of(input.openingFloat).toFixed();
       const shiftId = await insertShift(tx, {

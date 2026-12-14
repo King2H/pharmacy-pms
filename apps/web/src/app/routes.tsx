@@ -62,7 +62,7 @@ import {
 } from '../features/purchasing/index.js';
 import { CustomerFormPage, CustomerStatementPage, CustomersPage } from '../features/customers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
-import { CounterPage, ReceiptPage, SaleReturnsPage } from '../features/sales/index.js';
+import { CounterPage, DayClosePage, ReceiptPage, SaleReturnsPage } from '../features/sales/index.js';
 import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
 import { SupplierFormPage, SupplierImportPage, SupplierPage, SuppliersPage } from '../features/suppliers/index.js';
 import { Guarded } from './Guarded.js';
@@ -309,6 +309,14 @@ export const routes: RouteObject[] = [
         element: (
           <Guarded path="/sale-returns">
             <SaleReturnsPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'day-close',
+        element: (
+          <Guarded path="/day-close">
+            <DayClosePage />
           </Guarded>
         ),
       },

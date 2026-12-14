@@ -1,6 +1,8 @@
 import {
+  CloseDayRequestSchema,
   CompleteSaleRequestSchema,
   CustomerStatementQuerySchema,
+  DayReportQuerySchema,
   HeldSaleQuerySchema,
   HoldSaleRequestSchema,
   IdParamsSchema,
@@ -18,6 +20,7 @@ import { counterProduct, counterSettings } from './counter.service.js';
 import { getCustomerCredit, getCustomerStatement } from './credit.service.js';
 import { discardHeldSale, holdSale, listHeldSales, recallHeldSale, removeStaleHeldSales } from './heldSales.service.js';
 import { getReceipt, printReceipt } from './receipts.service.js';
+import { closeDay, getDayReport } from './dayClose.service.js';
 import { findSaleByNumber, getSaleReturn, returnSale, voidSale } from './returns.service.js';
 import { completeSale, getSale, type SaleActor } from './sales.service.js';
 
@@ -34,6 +37,8 @@ export const voidSaleSchemas = { params: IdParamsSchema, body: VoidSaleRequestSc
 export const returnSaleSchemas = { body: SaleReturnRequestSchema };
 export const getSaleReturnSchemas = { params: IdParamsSchema };
 export const customerCreditSchemas = { params: IdParamsSchema };
+export const dayReportSchemas = { query: DayReportQuerySchema };
+export const closeDaySchemas = { body: CloseDayRequestSchema };
 export const customerStatementSchemas = { params: IdParamsSchema, query: CustomerStatementQuerySchema };
 
 export function salesController(db: Queryable, limiter: AttemptLimiter) {
@@ -122,6 +127,16 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
     async customerStatement(req: Request, res: Response): Promise<void> {
       const { params, query } = valid(req, customerStatementSchemas);
       res.json(await getCustomerStatement(db, branchOf(req), params.id, query));
+    },
+
+    async dayReport(req: Request, res: Response): Promise<void> {
+      const { query } = valid(req, dayReportSchemas);
+      res.json(await getDayReport(db, branchOf(req), query));
+    },
+
+    async closeDay(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, closeDaySchemas);
+      res.status(201).json(await closeDay(db, actorOf(req), branchOf(req), body));
     },
 
     async counterSettings(req: Request, res: Response): Promise<void> {

@@ -18,7 +18,7 @@ import {
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { unitsByIds } from '../catalogue/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
 import { adjustmentLineProblem, adjustmentValue, needsApproval } from './adjustment.policy.js';
 import {
   findAdjustmentHeader,
@@ -200,10 +200,10 @@ export async function createStockAdjustment(
   now = new Date(),
 ): Promise<StockAdjustment> {
   const branch = await branchOf(db, branchId);
-  const date = businessDate(now, branch.timeZone);
+  const today = businessDate(now, branch.timeZone);
   const limit = await adjustmentLimit(db, actor.userId);
   let approval: VerifiedApproval | null = null;
-  if (needsApproval(adjustmentValue(await checkLines(db, branch, input.lines, date)), limit)) {
+  if (needsApproval(adjustmentValue(await checkLines(db, branch, input.lines, today)), limit)) {
     if (!input.approval) throw approvalRequired();
     approval = await verifyApproval(db, context.limiter, context.client, {
       requesterId: actor.userId,
@@ -213,6 +213,7 @@ export async function createStockAdjustment(
     });
   }
   const id = await withTransaction(db, async (tx) => {
+    const date = await postingDate(tx, branch, now);
     const lines = await checkLines(tx, branch, input.lines, date);
     const value = adjustmentValue(lines);
     if (needsApproval(value, limit) && !approval) throw approvalRequired();

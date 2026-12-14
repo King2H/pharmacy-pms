@@ -5,10 +5,12 @@ import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
 import {
+  closeDaySchemas,
   completeSaleSchemas,
   counterProductSchemas,
   customerCreditSchemas,
   customerStatementSchemas,
+  dayReportSchemas,
   getReceiptSchemas,
   getSaleReturnSchemas,
   getSaleSchemas,
@@ -30,7 +32,8 @@ import {
  * recalls and removes the branch's held sales (#91). A sale is voided in its own open shift with `pos.void`, and
  * taken back, in part or whole, with `pos.return` (#92); both read the branch's sales to find the one they correct.
  * A credit customer's balance and what they may still take (#93) are read by the counter and by finance; their
- * statement by finance and report readers.
+ * statement by finance and report readers. A manager closes the business day with `day.close` (#94), once its shifts
+ * are closed; its report is read by managers, finance and report readers.
  */
 export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter): Router {
   const sales = salesController(db, limiter);
@@ -61,6 +64,14 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
       validate(customerStatementSchemas),
       sales.customerStatement,
     )
+    .get(
+      '/day-close',
+      guard(),
+      authorize('day.close', 'finance.manage', 'reports.all'),
+      validate(dayReportSchemas),
+      sales.dayReport,
+    )
+    .post('/day-close', guard(), authorize('day.close'), validate(closeDaySchemas), sales.closeDay)
     .post('/held-sales', guard(), sell, validate(holdSaleSchemas), sales.hold)
     .get('/held-sales', guard(), sell, validate(listHeldSalesSchemas), sales.listHeld)
     .post('/held-sales/remove-stale', guard(), sell, sales.removeStaleHeld)
