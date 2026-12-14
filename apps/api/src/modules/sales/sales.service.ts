@@ -34,6 +34,7 @@ import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
 import { internalReceiptIssuer, type ReceiptIssuer } from './receiptIssuer.js';
 import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
+import { findReturnedQuantities, findSaleReturns, findSaleVoid } from './returns.repository.js';
 import {
   findSaleByKey,
   findSaleHeader,
@@ -156,17 +157,23 @@ async function approveDiscount(
 export async function getSale(db: Queryable, branchId: string, saleId: string, withCost: boolean): Promise<Sale> {
   const header = await findSaleHeader(db, branchId, saleId);
   if (!header) throw new NotFoundError('No such sale', { id: saleId });
-  const [lines, lots, payments] = await Promise.all([
+  const [lines, lots, payments, voided, returns, returned] = await Promise.all([
     findSaleLines(db, saleId),
     findSaleLineLots(db, saleId),
     findSalePayments(db, saleId),
+    findSaleVoid(db, saleId),
+    findSaleReturns(db, saleId),
+    findReturnedQuantities(db, saleId),
   ]);
   const change = Money.sum(payments.map((payment) => Money.of(payment.change ?? '0')));
   return {
     ...header,
     change: change.toFixed(),
+    voided,
+    returns,
     lines: lines.map(({ id, ...line }) => ({
       ...line,
+      returned: returned.get(id) ?? 0,
       lots: lots
         .filter((lot) => lot.saleLineId === id)
         .map(({ saleLineId: _line, ...lot }) => ({ ...lot, unitCost: withCost ? lot.unitCost : null })),

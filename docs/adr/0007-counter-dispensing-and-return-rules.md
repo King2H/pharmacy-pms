@@ -25,6 +25,15 @@ Counter practice varies between pharmacies, and prescription and controlled medi
    approves their own request.
 8. Every sale submission carries an idempotency key.
 
+### Implementation note (#92)
+
+A void and a customer return are documents of their own (`sale_void`, `sale_return`); the sale is never changed.
+A void reverses all of a sale while its shift is open, and only if nothing was returned; past that, corrections are
+returns. Returned stock goes to the branch's Quarantine location, and `restock` (sealed and in date) is allowed only to
+a user whose qualification grants `rx.dispense`, and only for a lot that could still be sold. Both reverse stock at the
+original lots' cost (ADR-0016). A void above `pos.void_approval_above` needs a second user with `pos.void`, as in
+point 7.
+
 ## Consequences
 
 **Positive**

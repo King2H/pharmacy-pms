@@ -758,6 +758,69 @@ export interface SaleReceipt {
   sale_id: string;
 }
 
+export interface SaleReturn {
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  idempotency_key: string;
+  number: string;
+  reason: string;
+  refund_method_id: string;
+  refund_reference: string | null;
+  request_hash: string;
+  rounding: Numeric;
+  sale_id: string;
+  shift_id: string;
+  subtotal: Numeric;
+  tax_total: Numeric;
+  /**
+   * What the customer was given back, by refund_method_id.
+   */
+  total: Numeric;
+}
+
+export interface SaleReturnLine {
+  /**
+   * The line's share of what it was sold for, tax included.
+   */
+  amount: Numeric;
+  base_quantity: number;
+  disposition: string;
+  id: Generated<string>;
+  quantity: number;
+  sale_line_id: string;
+  sale_return_id: string;
+  tax_amount: Numeric;
+}
+
+export interface SaleReturnLineLot {
+  base_quantity: number;
+  id: Generated<string>;
+  /**
+   * Where the stock went back: Quarantine, or where it was sold from.
+   */
+  location_id: string;
+  sale_line_lot_id: string;
+  sale_return_line_id: string;
+}
+
+export interface SaleVoid {
+  approval_id: string | null;
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  number: string;
+  reason: string;
+  sale_id: string;
+  /**
+   * The sale's own shift: a void is made only while it is open.
+   */
+  shift_id: string;
+}
+
 export interface Session {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -1190,6 +1253,10 @@ export interface DB {
   sale_line_lot: SaleLineLot;
   sale_payment: SalePayment;
   sale_receipt: SaleReceipt;
+  sale_return: SaleReturn;
+  sale_return_line: SaleReturnLine;
+  sale_return_line_lot: SaleReturnLineLot;
+  sale_void: SaleVoid;
   session: Session;
   setting: Setting;
   shift: Shift;

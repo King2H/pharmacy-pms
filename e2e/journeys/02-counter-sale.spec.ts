@@ -7,7 +7,8 @@ import { addUser, choosePassword, signIn } from '../support/ui.js';
  * The counter (#88): an owner sets up a product with a barcode, a price and opening stock, opens a shift, and
  * sells three items for cash from the keyboard alone: scan, change the quantity, pay, get the change. Then a
  * discounted sale (#89): a percent off the line and an amount off the sale, within the owner's limit (none). The
- * first sale's receipt (#90) prints with F9, labelled internal; printing it again makes a COPY.
+ * first sale's receipt (#90) prints with F9, labelled internal; printing it again makes a COPY. A sale is held and
+ * recalled (#91); then the second sale is voided and part of the first taken back to Quarantine (#92).
  * Follows the first-installation journey, whose administrator is already set up.
  */
 test('counter: a three-item cash sale by keyboard', async ({ page }) => {
@@ -136,6 +137,28 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
 
   // The stock went down by 22 tablets: two strips of 10, and 2.
   expect(await shop.get(`/products/${productId}/stock`)).toMatchObject({ onHand: 78, sellable: 78 });
+  const numberOf = async (status: typeof second) => /B01-SAL-\d{4}-\d{6}/.exec(await status.innerText())![0];
+  const secondNumber = await numberOf(second);
+
+  // Returns and voids (#92): the second sale is voided in its open shift; its strip goes back on the shelf.
+  await nav.getByRole('link', { name: en.nav.saleReturns }).click();
+  await page.getByLabel(en.saleReturns.number).fill(secondNumber.toLowerCase());
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: `Sale ${secondNumber}` })).toBeVisible();
+  await page.getByLabel(en.saleReturns.voidReason).fill('Rang up by mistake');
+  await page.getByRole('button', { name: `Void ${secondNumber}` }).click();
+  await expect(page.getByText(/Voided as B01-VOD-\d{4}-000001 by Selam Bekele/)).toBeVisible();
+  expect(await shop.get(`/products/${productId}/stock`)).toMatchObject({ onHand: 88, sellable: 88 });
+
+  // The first sale's two tablets come back from the customer: to Quarantine, refunded in cash.
+  const firstNumber = secondNumber.replace(/000002$/, '000001');
+  await page.getByLabel(en.saleReturns.number).fill(firstNumber);
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Quantity of Panadol (Tablet) to take back').fill('2');
+  await page.getByLabel(en.saleReturns.reason).fill('Customer brought them back sealed');
+  await page.getByRole('button', { name: en.saleReturns.return }).click();
+  await expect(page.getByText(/Return B01-SRT-\d{4}-000001: refund ETB 5\.00 by Cash\./)).toBeVisible();
+  expect(await shop.get(`/products/${productId}/stock`)).toMatchObject({ onHand: 90, sellable: 88 });
 });
 
 /** JSON calls as the signed-in user, with the CSRF token their session gives. */

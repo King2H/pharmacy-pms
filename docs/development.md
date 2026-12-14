@@ -238,6 +238,16 @@ no price: when it is recalled, the counter reads each product again, leaves out 
 today's prices. Held sales older than *pos.held_sale_days* (1 by default, per branch) are marked *Old* and can be
 removed together; removing a held sale is recorded in the audit trail.
 
+Returns and voids (*Sales → Returns and voids*, with *pos.void* or *pos.return*): find the sale by the number on its
+receipt, typed or scanned from its barcode. **Void** a sale while the shift it was made in is still open, with a
+reason: all of its stock goes back where it came from and its cash comes out of that drawer. Above
+*pos.void_approval_above* (off by default, per branch) a second person who may void sales approves with their PIN or
+password. Once the shift is closed, or after a return, take it back as a **return** instead: choose how many of each
+line come back (at most what is left of it), why, and how the money goes back (cash comes out of your own open shift;
+a method with a reference needs one). Returned stock goes to Quarantine; a pharmacist may tick sealed, in-date packs
+to put them back on the shelf. Each line refunds its share of what it was sold for, discounts included. A voided
+sale's receipt prints *VOIDED*.
+
 
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the

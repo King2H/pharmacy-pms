@@ -1,12 +1,4 @@
-import {
-  discountPercent,
-  Money,
-  type ApprovalInput,
-  type CounterProduct,
-  type HeldSale,
-  type PaymentMethod,
-  type Sale,
-} from '@pms/shared';
+import { discountPercent, Money, type CounterProduct, type HeldSale, type PaymentMethod, type Sale } from '@pms/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +27,7 @@ import {
   type CartLine,
   type PaymentRow,
 } from './cart.js';
+import { ApprovalFields, approvalInput, approvalIssues, noApproval } from './ApprovalFields.js';
 import { HeldSales } from './HeldSales.js';
 import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, useRecallSale } from './queries.js';
 
@@ -94,8 +87,6 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
 }
 
 const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', reference: '', tendered: '' });
-
-const noApproval = { username: '', secretKind: 'pin' as 'pin' | 'password', secret: '', reason: '' };
 
 function Counter({
   cashRounding,
@@ -196,11 +187,6 @@ function Counter({
   // The server asks too when the seller's limit changed since the counter read it.
   const asked = complete.error instanceof ApiError && complete.error.code === 'APPROVAL_REQUIRED';
   const approving = needsApproval(totals, discountLimit) || (asked && totals.discountTotal.isPositive());
-  const approvalIssues = {
-    username: approval.username.trim() === '',
-    secret: approval.secret === '',
-    reason: approval.reason.trim().length < 3,
-  };
   const ready =
     lines.length > 0 &&
     rows.length > 0 &&
@@ -208,7 +194,7 @@ function Counter({
     issues.every((issue) => issue === null) &&
     !discounts.sale &&
     !discounts.lines.some(Boolean) &&
-    (!approving || !Object.values(approvalIssues).some(Boolean));
+    (!approving || !Object.values(approvalIssues(approval)).some(Boolean));
   const refusal =
     complete.error instanceof ApiError && complete.error.code === 'APPROVAL_FAILED'
       ? String(complete.error.details.reason ?? '')
@@ -240,16 +226,11 @@ function Counter({
       const discount = parseDiscount(text);
       return discount && discount !== 'invalid' ? { discount } : {};
     };
-    const approvalInput: ApprovalInput = {
-      username: approval.username.trim(),
-      [approval.secretKind]: approval.secret,
-      reason: approval.reason.trim(),
-    };
     complete.mutate(
       {
         idempotencyKey: key,
         ...discountOf(saleDiscount),
-        ...(approving ? { approval: approvalInput } : {}),
+        ...(approving ? { approval: approvalInput(approval) } : {}),
         lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity, ...discountOf(line.discount) })),
         payments: rows.map((row, index) => ({
           methodId: row.method.id,
@@ -640,52 +621,13 @@ function Counter({
             ))}
         </div>
         {approving && (
-          <fieldset className="approval">
-            <legend>{t('counter.approvalTitle')}</legend>
-            <p className="muted">
-              {t('counter.approvalExplain', { percent: discountPercent(totals), limit: discountLimit ?? '—' })}
-            </p>
-            <label>
-              {t('adjustments.approver')}
-              <input
-                autoComplete="off"
-                value={approval.username}
-                aria-invalid={checked && approvalIssues.username}
-                onChange={(event) => setApproval({ ...approval, username: event.target.value })}
-              />
-            </label>
-            <label>
-              {t('adjustments.secretKind')}
-              <select
-                value={approval.secretKind}
-                onChange={(event) =>
-                  setApproval({ ...approval, secretKind: event.target.value as 'pin' | 'password', secret: '' })
-                }
-              >
-                <option value="pin">{t('adjustments.pin')}</option>
-                <option value="password">{t('adjustments.password')}</option>
-              </select>
-            </label>
-            <label>
-              {t(approval.secretKind === 'pin' ? 'adjustments.approverPin' : 'adjustments.approverPassword')}
-              <input
-                type="password"
-                autoComplete="off"
-                inputMode={approval.secretKind === 'pin' ? 'numeric' : undefined}
-                value={approval.secret}
-                aria-invalid={checked && approvalIssues.secret}
-                onChange={(event) => setApproval({ ...approval, secret: event.target.value })}
-              />
-            </label>
-            <label>
-              {t('adjustments.approvalReason')}
-              <input
-                value={approval.reason}
-                aria-invalid={checked && approvalIssues.reason}
-                onChange={(event) => setApproval({ ...approval, reason: event.target.value })}
-              />
-            </label>
-          </fieldset>
+          <ApprovalFields
+            title={t('counter.approvalTitle')}
+            explain={t('counter.approvalExplain', { percent: discountPercent(totals), limit: discountLimit ?? '—' })}
+            approval={approval}
+            onChange={setApproval}
+            checked={checked}
+          />
         )}
         {!left.isZero() && lines.length > 0 && (
           <p role="status">

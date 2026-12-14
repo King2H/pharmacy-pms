@@ -36,6 +36,7 @@ export interface PageRule {
     | 'paymentMethods'
     | 'counter'
     | 'myShift'
+    | 'saleReturns'
     | 'shifts'
     | 'cashDrawers'
     | 'users'
@@ -129,7 +130,13 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
-  { path: '/sales/:id/receipt', label: 'counter', permission: ['pos.sell', 'reports.all'], inMenu: false },
+  {
+    path: '/sales/:id/receipt',
+    label: 'counter',
+    permission: ['pos.sell', 'pos.void', 'pos.return', 'reports.all'],
+    inMenu: false,
+  },
+  { path: '/sale-returns', label: 'saleReturns', permission: ['pos.void', 'pos.return'] },
   { path: '/shift', label: 'myShift', permission: 'shift.own' },
   { path: '/shifts', label: 'shifts', permission: SHIFT_READERS },
   { path: '/shifts/:id', label: 'shifts', permission: SHIFT_READERS, inMenu: false },
@@ -215,7 +222,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  * page listed in the sidebar belongs to exactly one section (a test checks).
  */
 export const SECTIONS = [
-  { id: 'sales', labels: ['counter', 'myShift', 'shifts', 'cashDrawers'] },
+  { id: 'sales', labels: ['counter', 'saleReturns', 'myShift', 'shifts', 'cashDrawers'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

@@ -25,6 +25,7 @@ export const DOCUMENT_TYPES = {
   SPY: 'Supplier payment',
   SCN: 'Supplier credit note',
   SHF: 'Cash shift',
+  VOD: 'Sale void',
 } as const satisfies Record<string, string>;
 
 export type DocumentType = keyof typeof DOCUMENT_TYPES;

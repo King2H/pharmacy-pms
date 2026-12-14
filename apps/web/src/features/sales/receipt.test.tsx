@@ -20,6 +20,8 @@ const receipt = (overrides: Partial<Receipt> = {}): Receipt => ({
     rounding: '-0.10',
     total: '45.50',
     change: '4.50',
+    voided: null,
+    returns: [],
     lines: [
       {
         lineNo: 1,
@@ -35,6 +37,7 @@ const receipt = (overrides: Partial<Receipt> = {}): Receipt => ({
         saleDiscount: '0.00',
         lineTotal: '45.60',
         fefoOverrideReason: null,
+        returned: 0,
         lots: [],
       },
     ],
@@ -117,6 +120,20 @@ describe('the receipt', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Print a copy' }));
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     expect(within(screen.getByRole('region', { name: 'Receipt' })).getByText('COPY')).toBeInTheDocument();
+  });
+
+  it('marks a voided sale on every print', async () => {
+    const voided = receipt();
+    voided.sale.voided = {
+      number: 'B01-VOD-2026-000001',
+      reason: 'Wrong product',
+      voidedAt: '2026-12-14T08:00:00Z',
+      voidedBy: { id: uuid(6), name: 'Abebe Kebede' },
+    };
+    serve(() => voided, false);
+    renderApp(path);
+    const printed = await screen.findByRole('region', { name: 'Receipt' });
+    expect(within(printed).getByText('VOIDED B01-VOD-2026-000001')).toBeInTheDocument();
   });
 
   it('prints at once when opened to print, as F9 at the counter does', async () => {

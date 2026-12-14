@@ -189,6 +189,15 @@ export const ERROR_CODES = {
     description:
       'This idempotency key was already used for a different request (`details.number`): make a new key for a new sale.',
   },
+  SALE_NOT_VOIDABLE: {
+    status: 409,
+    description:
+      'The sale cannot be voided (`details.reason`): `voided` already, `returned` (it has returns), or `shift_closed` (a void is made only in the open shift the sale was made in; take a return instead).',
+  },
+  SALE_VOIDED: {
+    status: 409,
+    description: 'The sale was voided (`details.number`): nothing of it can be returned.',
+  },
   IMPORT_NOT_VALID: {
     status: 422,
     description:

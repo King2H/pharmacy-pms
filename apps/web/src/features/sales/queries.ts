@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ReceiptPrintRequest } from '@pms/shared';
+import type { ReceiptPrintRequest, SaleReturnRequest, VoidSaleRequest } from '@pms/shared';
 import { salesApi, type SaleRequest } from './api.js';
 
 export const salesKeys = {
@@ -9,6 +9,7 @@ export const salesKeys = {
   receipt: (id: string) => [...salesKeys.all, 'receipt', id] as const,
   held: () => [...salesKeys.all, 'held'] as const,
   heldFound: (search: string) => [...salesKeys.held(), search.trim()] as const,
+  byNumber: (number: string) => [...salesKeys.all, 'by-number', number.trim().toUpperCase()] as const,
 };
 
 export const useCounterSettings = () =>
@@ -64,3 +65,24 @@ export const useHoldSale = () => useHeldChange(salesApi.hold);
 export const useRecallSale = () => useHeldChange(salesApi.recall);
 export const useDiscardHeldSale = () => useHeldChange(salesApi.discard);
 export const useRemoveStaleHeldSales = () => useHeldChange((_: void) => salesApi.removeStale());
+
+/** A sale found by its number, as typed or scanned from its receipt (#92); read fresh, others correct it too. */
+export const useSaleByNumber = (number: string) =>
+  useQuery({
+    queryKey: salesKeys.byNumber(number),
+    queryFn: ({ signal }) => salesApi.byNumber(number.trim(), signal),
+    enabled: number.trim() !== '',
+    staleTime: 0,
+    retry: false,
+  });
+
+/** A void or a return changes the sale, stock and the shift's cash: everything sales shows is read again. */
+function useSaleCorrection<T, R>(mutationFn: (input: T) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => client.invalidateQueries({ queryKey: salesKeys.all }) });
+}
+
+export const useVoidSale = () =>
+  useSaleCorrection(({ id, body }: { id: string; body: VoidSaleRequest }) => salesApi.void(id, body));
+
+export const useReturnSale = () => useSaleCorrection((body: SaleReturnRequest) => salesApi.return(body));

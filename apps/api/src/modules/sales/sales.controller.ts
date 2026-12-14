@@ -4,6 +4,9 @@ import {
   HoldSaleRequestSchema,
   IdParamsSchema,
   ReceiptPrintRequestSchema,
+  SaleNumberParamsSchema,
+  SaleReturnRequestSchema,
+  VoidSaleRequestSchema,
 } from '@pms/shared';
 import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
@@ -13,6 +16,7 @@ import { valid } from '../../middleware/validate.js';
 import { counterProduct, counterSettings } from './counter.service.js';
 import { discardHeldSale, holdSale, listHeldSales, recallHeldSale, removeStaleHeldSales } from './heldSales.service.js';
 import { getReceipt, printReceipt } from './receipts.service.js';
+import { findSaleByNumber, getSaleReturn, returnSale, voidSale } from './returns.service.js';
 import { completeSale, getSale, type SaleActor } from './sales.service.js';
 
 export const completeSaleSchemas = { body: CompleteSaleRequestSchema };
@@ -23,6 +27,10 @@ export const printReceiptSchemas = { params: IdParamsSchema, body: ReceiptPrintR
 export const holdSaleSchemas = { body: HoldSaleRequestSchema };
 export const listHeldSalesSchemas = { query: HeldSaleQuerySchema };
 export const heldSaleSchemas = { params: IdParamsSchema };
+export const saleByNumberSchemas = { params: SaleNumberParamsSchema };
+export const voidSaleSchemas = { params: IdParamsSchema, body: VoidSaleRequestSchema };
+export const returnSaleSchemas = { body: SaleReturnRequestSchema };
+export const getSaleReturnSchemas = { params: IdParamsSchema };
 
 export function salesController(db: Queryable, limiter: AttemptLimiter) {
   const branchOf = (req: Request) => signedIn(req).branch.id;
@@ -30,18 +38,41 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
     const { permissions, user } = signedIn(req);
     return { ...auditActor(req), userId: user.id, permissions };
   };
+  const withCost = (req: Request) => signedIn(req).permissions.includes('costs.view');
+  const clientOf = (req: Request) => ({ ip: req.ip, userAgent: req.get('user-agent') });
   return {
     async complete(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, completeSaleSchemas);
-      const client = { ip: req.ip, userAgent: req.get('user-agent') };
-      const { sale, replayed } = await completeSale(db, { limiter, client }, actorOf(req), branchOf(req), body);
+      const context = { limiter, client: clientOf(req) };
+      const { sale, replayed } = await completeSale(db, context, actorOf(req), branchOf(req), body);
       res.status(replayed ? 200 : 201).json(sale);
     },
 
     async get(req: Request, res: Response): Promise<void> {
       const { params } = valid(req, getSaleSchemas);
-      const withCost = signedIn(req).permissions.includes('costs.view');
-      res.json(await getSale(db, branchOf(req), params.id, withCost));
+      res.json(await getSale(db, branchOf(req), params.id, withCost(req)));
+    },
+
+    async byNumber(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, saleByNumberSchemas);
+      res.json(await findSaleByNumber(db, branchOf(req), params.number, withCost(req)));
+    },
+
+    async void(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, voidSaleSchemas);
+      const context = { limiter, client: clientOf(req) };
+      res.json(await voidSale(db, context, actorOf(req), branchOf(req), params.id, body));
+    },
+
+    async return(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, returnSaleSchemas);
+      const { saleReturn, replayed } = await returnSale(db, actorOf(req), branchOf(req), body);
+      res.status(replayed ? 200 : 201).json(saleReturn);
+    },
+
+    async getReturn(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, getSaleReturnSchemas);
+      res.json(await getSaleReturn(db, branchOf(req), params.id, withCost(req)));
     },
 
     async receipt(req: Request, res: Response): Promise<void> {

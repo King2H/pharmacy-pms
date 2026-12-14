@@ -353,3 +353,12 @@ export async function recordShiftCash(
   if (entry.amount.isZero()) return;
   await insertDocumentCash(db, { ...entry, amount: entry.amount.toFixed() });
 }
+
+/**
+ * For voids (#92): whether a shift of the branch is open. It is locked until the transaction ends, so a close waits
+ * for the void, and the void's refund lands in an open drawer.
+ */
+export async function shiftStaysOpen(db: Queryable, branchId: string, shiftId: string): Promise<boolean> {
+  await lockShift(db, shiftId);
+  return (await findShift(db, branchId, shiftId))?.status === 'open';
+}
