@@ -271,6 +271,7 @@ describe('role adjustment limits', () => {
     isActive: true,
     permissions: ['inventory.adjust'],
     adjustmentLimit: '1000.00',
+    discountLimitPercent: '10.00',
   };
 
   it('sets a limit, or none', async () => {
@@ -292,15 +293,39 @@ describe('role adjustment limits', () => {
     await user.type(input, '-5');
     expect(screen.getByText('An amount such as 1000 or 1000.50.')).toBeInTheDocument();
     await user.clear(input);
-    await user.type(input, '2500');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.type(input, '2500{Enter}');
     expect(await screen.findByLabelText('Adjustment limit of Pharmacist')).toHaveValue('2500.00');
     await user.clear(screen.getByLabelText('Adjustment limit of Pharmacist'));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.type(screen.getByLabelText('Adjustment limit of Pharmacist'), '{Enter}');
     await vi.waitFor(() => expect(screen.getByLabelText('Adjustment limit of Pharmacist')).toHaveValue(''));
     expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
       { adjustmentLimit: '2500' },
       { adjustmentLimit: null },
+    ]);
+  });
+
+  it('sets a discount limit in percent, at most 100', async () => {
+    let current = role;
+    const calls = fakeApi(
+      signedIn(['roles.manage']),
+      on('GET', '/roles', () => ok([current])),
+      on('PATCH', `/roles/${role.id}`, () => {
+        current = { ...role, discountLimitPercent: '12.50' };
+        return ok(current);
+      }),
+    );
+    renderApp('/roles');
+    const user = userEvent.setup();
+    const input = await screen.findByLabelText('Discount limit of Pharmacist');
+    expect(input).toHaveValue('10.00');
+    await user.clear(input);
+    await user.type(input, '101{Enter}');
+    expect(screen.getByText('A percentage from 0 to 100, such as 5 or 12.5.')).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, '12.5{Enter}');
+    await vi.waitFor(() => expect(screen.getByLabelText('Discount limit of Pharmacist')).toHaveValue('12.50'));
+    expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+      { discountLimitPercent: '12.5' },
     ]);
   });
 });

@@ -86,6 +86,13 @@ export const SETTINGS = {
     default: 'single_step',
     branchOverride: true,
   }),
+  'pos.allow_below_cost': define({
+    description:
+      'Whether a discount may take a line below what its stock cost. Off: such a discount is refused at the counter.',
+    schema: z.boolean(),
+    default: false,
+    branchOverride: false,
+  }),
   'pos.cash_rounding': define({
     description: 'Cash totals are rounded to this increment in ETB, as a separate rounding line. Null: no rounding.',
     schema: z.enum(['0.50', '1.00']).nullable(),

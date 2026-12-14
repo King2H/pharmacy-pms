@@ -27,6 +27,7 @@ export interface RoleRow {
   isActive: boolean;
   permissions: string[];
   adjustmentLimit: string | null;
+  discountLimitPercent: string | null;
 }
 
 function roleQuery(db: Queryable) {
@@ -37,6 +38,7 @@ function roleQuery(db: Queryable) {
     'role.name_am as nameAm',
     'role.is_active as isActive',
     'role.adjustment_limit as adjustmentLimit',
+    'role.discount_limit_percent as discountLimitPercent',
     sql<string[]>`coalesce((SELECT array_agg(rp.permission_code ORDER BY rp.permission_code)
         FROM role_permission rp WHERE rp.role_id = role.id), '{}')`.as('permissions'),
   ]);
@@ -56,7 +58,14 @@ export async function roleCodeExists(db: Queryable, code: string): Promise<boole
 
 export async function insertRole(
   db: Queryable,
-  role: { code: string; nameEn: string; nameAm: string; adjustmentLimit: string | null; createdBy: string },
+  role: {
+    code: string;
+    nameEn: string;
+    nameAm: string;
+    adjustmentLimit: string | null;
+    discountLimitPercent: string | null;
+    createdBy: string;
+  },
 ): Promise<string> {
   const row = await db
     .insertInto('role')
@@ -65,6 +74,7 @@ export async function insertRole(
       name_en: role.nameEn,
       name_am: role.nameAm,
       adjustment_limit: role.adjustmentLimit,
+      discount_limit_percent: role.discountLimitPercent,
       created_by: role.createdBy,
     })
     .returning('id')
@@ -75,10 +85,17 @@ export async function insertRole(
 export async function updateRole(
   db: Queryable,
   roleId: string,
-  changes: { nameEn?: string; nameAm?: string; isActive?: boolean; adjustmentLimit?: string | null },
+  changes: {
+    nameEn?: string;
+    nameAm?: string;
+    isActive?: boolean;
+    adjustmentLimit?: string | null;
+    discountLimitPercent?: string | null;
+  },
 ): Promise<void> {
   const set = {
     ...(changes.adjustmentLimit !== undefined ? { adjustment_limit: changes.adjustmentLimit } : {}),
+    ...(changes.discountLimitPercent !== undefined ? { discount_limit_percent: changes.discountLimitPercent } : {}),
     ...(changes.nameEn !== undefined ? { name_en: changes.nameEn } : {}),
     ...(changes.nameAm !== undefined ? { name_am: changes.nameAm } : {}),
     ...(changes.isActive !== undefined ? { is_active: changes.isActive } : {}),
@@ -154,6 +171,28 @@ export async function findAdjustmentLimit(db: Queryable, userId: string): Promis
     .where('user_role.user_id', '=', userId)
     .where('role.is_active', '=', true)
     .where('role_permission.permission_code', '=', 'inventory.adjust')
+    .executeTakeFirstOrThrow();
+  if (row.roles === 0) return undefined;
+  return row.unlimited ? null : row.limit;
+}
+
+/**
+ * The share of a line's price the user may take off at the counter alone (#89): the highest limit of their active
+ * roles that grant `pos.discount`; null when one of them has no limit, undefined when none grants it.
+ */
+export async function findDiscountLimit(db: Queryable, userId: string): Promise<string | null | undefined> {
+  const row = await db
+    .selectFrom('user_role')
+    .innerJoin('role', 'role.id', 'user_role.role_id')
+    .innerJoin('role_permission', 'role_permission.role_id', 'role.id')
+    .select([
+      sql<number>`count(*)::int`.as('roles'),
+      sql<boolean>`bool_or(role.discount_limit_percent IS NULL)`.as('unlimited'),
+      sql<string | null>`max(role.discount_limit_percent)::text`.as('limit'),
+    ])
+    .where('user_role.user_id', '=', userId)
+    .where('role.is_active', '=', true)
+    .where('role_permission.permission_code', '=', 'pos.discount')
     .executeTakeFirstOrThrow();
   if (row.roles === 0) return undefined;
   return row.unlimited ? null : row.limit;

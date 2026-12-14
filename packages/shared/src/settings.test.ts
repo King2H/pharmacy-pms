@@ -16,6 +16,7 @@ describe('settings registry', () => {
       'payables.withholding_enabled': false,
       'payables.withholding_rate_percent': '3',
       'payables.withholding_threshold': '20000',
+      'pos.allow_below_cost': false,
       'pos.counter_mode': 'single_step',
       'pos.cash_rounding': null,
       'pricing.markup_cap_mode': 'warn',

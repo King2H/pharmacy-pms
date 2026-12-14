@@ -215,6 +215,14 @@ that stock and an Rx or Controlled badge. Keys: **F2** find, **F3** quantity of 
 **F8** pay (the cash given), **Enter** completes. One cash payment of the whole total is ready by default; add
 telebirr, a bank transfer or a card with its button to split the payment. Selling needs an open shift (My shift).
 
+Discounts: **F6** goes to the last line's discount and **F7** to the discount on the whole sale. Type `5%` for a
+percentage or `10` for an amount in birr. A sale discount is spread over the lines in proportion to their amounts,
+so each line keeps its own tax. Each role has a discount limit in percent (Roles page; owner: none, pharmacist 10 %,
+technician and cashier 5 %, new roles 0). A discount above the seller's limit on any line shows **Approval of the
+discount**: someone whose own limit covers it types their username and PIN or password and why; nobody approves
+their own. A discount that takes a line below what its stock cost is refused unless the setting
+*pos.allow_below_cost* is on. The sale and the audit trail keep the discount and who approved it.
+
 
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the

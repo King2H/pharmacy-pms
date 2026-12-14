@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AMOUNT_PATTERN } from '../money.js';
+import { AMOUNT_PATTERN, Money } from '../money.js';
 import { PERMISSION_CODES } from '../permissions.js';
 import { PIN_PATTERN, QualificationSchema, UsernameSchema } from './auth.js';
 
@@ -33,6 +33,10 @@ export const RoleSchema = z
     adjustmentLimit: z.string().nullable().meta({
       description: 'Value at cost of a stock adjustment the role may post without approval (ETB); null is no limit.',
     }),
+    discountLimitPercent: z.string().nullable().meta({
+      description:
+        "Share of a line's price the role may take off at the counter without approval, in percent; null is no limit.",
+    }),
   })
   .meta({ id: 'Role' });
 
@@ -50,6 +54,16 @@ const limit = z
   .refine((value) => !value.startsWith('-'), 'Not below zero')
   .nullable();
 
+const PERCENT_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
+
+/** A percentage from 0 to 100, up to 2 decimal places; null is no limit. */
+const percentLimit = z
+  .string()
+  .trim()
+  .regex(PERCENT_PATTERN, 'A percentage such as 5 or 12.5')
+  .refine((value) => !PERCENT_PATTERN.test(value) || !Money.of(value).greaterThan(Money.of('100')), 'At most 100')
+  .nullable();
+
 export const CreateRoleRequestSchema = z.object({
   code: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/, 'Lower-case letters, digits and _, starting with a letter'),
   nameEn: name,
@@ -58,10 +72,21 @@ export const CreateRoleRequestSchema = z.object({
   adjustmentLimit: limit.default('0').meta({
     description: 'Value at cost of a stock adjustment the role may post without approval; null is no limit.',
   }),
+  discountLimitPercent: percentLimit.default('0').meta({
+    description:
+      "Share of a line's price the role may take off at the counter without approval, in percent; null is no limit.",
+  }),
 });
 
 export const UpdateRoleRequestSchema = z
-  .object({ nameEn: name, nameAm: name, isActive: z.boolean(), permissions: permissionList, adjustmentLimit: limit })
+  .object({
+    nameEn: name,
+    nameAm: name,
+    isActive: z.boolean(),
+    permissions: permissionList,
+    adjustmentLimit: limit,
+    discountLimitPercent: percentLimit,
+  })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Change at least one field');
 

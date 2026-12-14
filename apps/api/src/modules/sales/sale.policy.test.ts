@@ -1,5 +1,6 @@
+import { Money } from '@pms/shared';
 import { describe, expect, it } from 'vitest';
-import { lineProblem, paymentProblem, type PayingMethod, type SellableUnit } from './sale.policy.js';
+import { lineBelowCost, lineProblem, paymentProblem, type PayingMethod, type SellableUnit } from './sale.policy.js';
 
 const unit: SellableUnit = { productActive: true, productClass: 'otc', unitActive: true, unitSellable: true };
 
@@ -48,5 +49,27 @@ describe('paymentProblem', () => {
     expect(paymentProblem({ kind: 'credit', requiresReference: false, isActive: true }, none, true)).toBe(
       'credit_not_offered',
     );
+  });
+});
+
+describe('lineBelowCost', () => {
+  const line = (gross: string, lineTotal: string, lots: [quantity: number, unitCost: string][]) => ({
+    gross: Money.of(gross),
+    lineTotal: Money.of(lineTotal),
+    lots: lots.map(([quantity, unitCost]) => ({ quantity, unitCost })),
+  });
+
+  it('finds the first discounted line whose total is less than its lots at cost', () => {
+    // 10 tablets from two lots: 6 × 2.0000 + 4 × 2.5000 = 22.
+    const lots: [number, string][] = [
+      [6, '2.0000'],
+      [4, '2.5000'],
+    ];
+    expect(lineBelowCost([line('50', '22', lots)])).toBeNull();
+    expect(lineBelowCost([line('50', '50', lots), line('50', '21.99', lots)])).toBe(1);
+  });
+
+  it('never refuses a line without a discount, even priced below cost', () => {
+    expect(lineBelowCost([line('5', '5', [[1, '6.0000']])])).toBeNull();
   });
 });

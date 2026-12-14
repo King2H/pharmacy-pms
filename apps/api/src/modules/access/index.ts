@@ -1,5 +1,6 @@
 export {
   findAdjustmentLimit,
+  findDiscountLimit,
   findExistingRoleIds,
   findGrantedPermissions,
   lockAccessChanges,

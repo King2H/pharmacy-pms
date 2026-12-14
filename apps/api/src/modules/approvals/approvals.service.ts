@@ -3,7 +3,7 @@ import type { Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError } from '../../lib/errors.js';
 import { withTransaction } from '../../db/tx.js';
-import { findAdjustmentLimit, findGrantedPermissions } from '../access/index.js';
+import { findAdjustmentLimit, findDiscountLimit, findGrantedPermissions } from '../access/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { checkSecret, type ClientInfo, findUserForSignIn, recordSignInSuccess } from '../auth/index.js';
 import { findQualification, insertApproval, worksInBranch } from './approvals.repository.js';
@@ -28,7 +28,8 @@ export interface VerifiedApproval {
  * alone. The approver types their username and PIN or password at the same terminal. Refused
  * (APPROVAL_FAILED, `details.reason`) when the approver is the requester (`same_user`), the credentials are
  * wrong or the account inactive (`invalid_credentials`; counted toward the lockout like a sign-in), or the
- * approver may not use `permission` at `branchId` (`not_permitted`).
+ * approver may not use `permission` at `branchId`, or `covers` says the approver's own limit does not cover the
+ * action (`not_permitted`).
  *
  * Runs on the database, not in the caller's transaction, so failed attempts are counted even when the caller
  * rolls back. The caller then stores the approval with `recordApproval` in its own transaction, with the
@@ -38,7 +39,14 @@ export async function verifyApproval(
   db: Queryable,
   limiter: AttemptLimiter,
   client: ClientInfo,
-  request: { requesterId: string; branchId: string; permission: PermissionCode; input: ApprovalInput },
+  request: {
+    requesterId: string;
+    branchId: string;
+    permission: PermissionCode;
+    input: ApprovalInput;
+    /** Whether the approver's own limit covers the action; without it, the permission is enough. */
+    covers?: (approverId: string) => Promise<boolean>;
+  },
 ): Promise<VerifiedApproval> {
   const { input } = request;
   const actor: AuditActor = { userId: request.requesterId, branchId: request.branchId, ip: client.ip ?? null };
@@ -75,7 +83,11 @@ export async function verifyApproval(
     await findGrantedPermissions(db, approverId),
     (await findQualification(db, approverId)) as Qualification,
   );
-  if (!permissions.includes(request.permission) || !(await worksInBranch(db, approverId, request.branchId))) {
+  if (
+    !permissions.includes(request.permission) ||
+    !(await worksInBranch(db, approverId, request.branchId)) ||
+    (request.covers && !(await request.covers(approverId)))
+  ) {
     await refuse('not_permitted', approverId, 'The approver may not approve this here');
   }
   return { approverId, permission: request.permission, reason: input.reason };
@@ -127,5 +139,14 @@ export async function recordApproval(
  */
 export async function adjustmentLimit(db: Queryable, userId: string): Promise<string | null> {
   const limit = await findAdjustmentLimit(db, userId);
+  return limit === undefined ? '0' : limit;
+}
+
+/**
+ * The share of a line's price the user may take off at the counter without approval, in percent (#89): the highest
+ * limit of their active roles that grant pos.discount; null is no limit. A user none of whose roles grants it has 0.
+ */
+export async function discountLimit(db: Queryable, userId: string): Promise<string | null> {
+  const limit = await findDiscountLimit(db, userId);
   return limit === undefined ? '0' : limit;
 }

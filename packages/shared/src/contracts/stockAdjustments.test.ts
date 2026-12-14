@@ -97,5 +97,11 @@ describe('stock adjustment contracts', () => {
     expect(UpdateRoleRequestSchema.parse({ adjustmentLimit: ' 1500.50 ' })).toEqual({ adjustmentLimit: '1500.50' });
     expect(UpdateRoleRequestSchema.safeParse({ adjustmentLimit: '-1' }).success).toBe(false);
     expect(UpdateRoleRequestSchema.safeParse({ adjustmentLimit: '1.234' }).success).toBe(false);
+    expect(CreateRoleRequestSchema.parse(role).discountLimitPercent).toBe('0');
+    expect(UpdateRoleRequestSchema.parse({ discountLimitPercent: ' 12.5 ' })).toEqual({ discountLimitPercent: '12.5' });
+    expect(UpdateRoleRequestSchema.parse({ discountLimitPercent: null })).toEqual({ discountLimitPercent: null });
+    for (const discountLimitPercent of ['100.01', '-1', '1.234', 'ten']) {
+      expect(UpdateRoleRequestSchema.safeParse({ discountLimitPercent }).success).toBe(false);
+    }
   });
 });

@@ -11,7 +11,7 @@ import {
   resetBusinessData,
   setupRequest,
 } from '../../tests/fixtures.js';
-import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
+import { addStaff, as, signIn, STAFF_PIN, type Signed } from '../../tests/staff.js';
 import { SYSTEM_ACTOR } from '../audit/index.js';
 import { receiveStock, reconcileLedger } from '../inventory/index.js';
 import { setupInstallation } from '../organization/organization.service.js';
@@ -542,10 +542,273 @@ describe('the counter', () => {
     expect((await as(app, manager, 'get', `/counter/products/${panadol.id}`)).body.error.code).toBe('FORBIDDEN');
   });
 
-  it('tells the counter how cash totals round', async () => {
-    expect((await as(app, almaz, 'get', '/counter/settings')).body).toEqual({ cashRounding: null });
+  it("tells the counter how cash totals round, and the seller's discount limit", async () => {
+    expect((await as(app, almaz, 'get', '/counter/settings')).body).toEqual({
+      cashRounding: null,
+      discountLimitPercent: '0',
+    });
     await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.cash_rounding', value: '0.50', branchId: null });
-    expect((await as(app, almaz, 'get', '/counter/settings')).body).toEqual({ cashRounding: '0.50' });
+    await addStaff(db, 'cashier', { branchIds: [branchId], roles: ['cashier'] });
+    expect((await as(app, await signIn(app, 'cashier'), 'get', '/counter/settings')).body).toEqual({
+      cashRounding: '0.50',
+      discountLimitPercent: '5.00',
+    });
+  });
+});
+
+describe('discounts', () => {
+  type Discount = { percent: string } | { amount: string };
+  type Approval = { username: string; pin: string; reason: string };
+  const discounted = (
+    who: Signed,
+    lines: (Line & { discount?: Discount })[],
+    payments: Payment[],
+    extra: { discount?: Discount; approval?: Approval; idempotencyKey?: string } = {},
+  ) => as(app, who, 'post', '/sales').send({ idempotencyKey: randomUUID(), lines, payments, ...extra });
+  const approval = (username: string, pin = STAFF_PIN): Approval => ({ username, pin, reason: 'Loyal customer' });
+  let seller: Signed;
+  let sellerId: string;
+
+  beforeEach(async () => {
+    sellerId = await addStaff(db, 'seller', {
+      branchIds: [branchId],
+      permissions: ['pos.sell', 'pos.discount', 'shift.own'],
+      discountLimitPercent: '10',
+      pin: true,
+    });
+    seller = await signIn(app, 'seller');
+    await addStaff(db, 'senior', {
+      branchIds: [branchId],
+      permissions: ['pos.discount'],
+      discountLimitPercent: '20',
+      pin: true,
+    });
+    await addStaff(db, 'junior', {
+      branchIds: [branchId],
+      permissions: ['pos.discount'],
+      discountLimitPercent: '12',
+      pin: true,
+    });
+    await addStaff(db, 'clerk', { branchIds: [branchId], permissions: ['pos.sell'], pin: true });
+    await receive(panadol.id, 'A', 500, 300);
+  });
+
+  it("takes line and sale discounts off within the seller's limit, each line keeping its share", async () => {
+    await openShift(seller, 'Till 1');
+    // 2 strips: 90 less 5% = 85.50; 4 tablets: 20 less 1 = 19. Sale: 4% of 104.50 = 4.18, by 85.50 : 19.
+    const res = await discounted(
+      seller,
+      [
+        { unitId: panadol.strip, quantity: 2, discount: { percent: '5' } },
+        { unitId: panadol.tablet, quantity: 4, discount: { amount: '1' } },
+      ],
+      [cash('100.32')],
+      { discount: { percent: '4' } },
+    );
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const sale = res.body as Sale;
+    expect(sale).toMatchObject({ discountTotal: '9.68', subtotal: '100.32', total: '100.32' });
+    expect(sale.lines.map((l) => [l.discount, l.saleDiscount, l.lineTotal])).toEqual([
+      ['4.50', '3.42', '82.08'],
+      ['1.00', '0.76', '18.24'],
+    ]);
+    const stored = await db
+      .selectFrom('sale')
+      .select(['discount_total', 'discount_approval_id'])
+      .where('id', '=', sale.id)
+      .executeTakeFirstOrThrow();
+    expect(stored).toEqual({ discount_total: '9.68', discount_approval_id: null });
+    const [event] = await db
+      .selectFrom('audit_event')
+      .select('data')
+      .where('seq', '>', mark)
+      .where('action', '=', 'sale.completed')
+      .orderBy('seq')
+      .execute();
+    expect(event?.data).toMatchObject({
+      discountTotal: '9.68',
+      discountPercent: '8.80',
+      saleDiscount: { percent: '4' },
+      approvalId: null,
+    });
+    expect(await reconcileLedger(db)).toEqual([]);
+  });
+
+  it("asks for a second user whose own limit covers a discount above the seller's, and records who approved it", async () => {
+    await openShift(seller, 'Till 1');
+    const key = randomUUID();
+    const send = (extra: { approval?: Approval } = {}) =>
+      discounted(seller, [{ unitId: panadol.strip, quantity: 1, discount: { percent: '15' } }], [cash('38.25')], {
+        idempotencyKey: key,
+        ...extra,
+      });
+    const refused = await send();
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toMatchObject({
+      code: 'APPROVAL_REQUIRED',
+      details: { permission: 'pos.discount', percent: '15.00', limit: '10.00' },
+    });
+    const reasonOf = async (approver: Approval) => (await send({ approval: approver })).body.error?.details?.reason;
+    expect(await reasonOf(approval('seller'))).toBe('same_user');
+    expect(await reasonOf(approval('clerk'))).toBe('not_permitted'); // may not give discounts
+    expect(await reasonOf(approval('junior'))).toBe('not_permitted'); // 12% does not cover 15%
+    expect(await reasonOf(approval('senior', '0000'))).toBe('invalid_credentials');
+    expect(await saleCount()).toBe(0);
+
+    const approved = await send({ approval: approval('senior') });
+    expect(approved.status, JSON.stringify(approved.body)).toBe(201);
+    expect(approved.body).toMatchObject({ discountTotal: '6.75', total: '38.25' });
+    const stored = await db
+      .selectFrom('approval')
+      .innerJoin('sale', 'sale.discount_approval_id', 'approval.id')
+      .select(['permission_code', 'requested_by', 'subject_type', 'subject_id', 'details', 'reason'])
+      .executeTakeFirstOrThrow();
+    expect(stored).toMatchObject({
+      permission_code: 'pos.discount',
+      requested_by: sellerId,
+      subject_type: 'sale',
+      subject_id: approved.body.id,
+      reason: 'Loyal customer',
+      details: { number: approved.body.number, discountTotal: '6.75', discountPercent: '15.00' },
+    });
+    const actions = await db
+      .selectFrom('audit_event')
+      .select(['action', 'data'])
+      .where('seq', '>', mark)
+      .where('action', 'in', ['approval.failed', 'approval.granted', 'sale.completed'])
+      .orderBy('seq')
+      .execute();
+    expect(actions.map((a) => a.action)).toEqual([
+      'approval.failed',
+      'approval.failed',
+      'approval.failed',
+      'approval.failed',
+      'approval.granted',
+      'sale.completed',
+    ]);
+    expect(actions.at(-1)?.data).toMatchObject({ discountPercent: '15.00', approvalId: expect.any(String) });
+
+    // The same sale sent again is the same sale, with or without the approval: no second approval is asked.
+    const again = await send();
+    expect([again.status, again.body.id]).toEqual([200, approved.body.id]);
+    expect(await saleCount()).toBe(1);
+  });
+
+  it('needs approval for any discount from a seller without pos.discount, and none for a role without a limit', async () => {
+    await openShift(almaz, 'Till 1');
+    const small = await discounted(
+      almaz,
+      [{ unitId: panadol.tablet, quantity: 2, discount: { amount: '0.10' } }],
+      [cash('9.90')],
+    );
+    expect(small.body.error).toMatchObject({ code: 'APPROVAL_REQUIRED', details: { limit: '0' } });
+    await addStaff(db, 'boss', { branchIds: [branchId], roles: ['owner'] });
+    const boss = await signIn(app, 'boss');
+    await openShift(boss, 'Till 2');
+    const large = await discounted(
+      boss,
+      [{ unitId: panadol.tablet, quantity: 2, discount: { percent: '50' } }],
+      [cash('5')],
+    );
+    expect(large.status, JSON.stringify(large.body)).toBe(201);
+  });
+
+  it('never discounts a line below its cost unless the pharmacy allows it', async () => {
+    await addStaff(db, 'boss', { branchIds: [branchId], roles: ['owner'] });
+    const boss = await signIn(app, 'boss');
+    await openShift(boss, 'Till 1');
+    // A tablet costs 2 and sells at 5: 60% off leaves 2, the cost; 70% leaves 1.50.
+    const atCost = await discounted(
+      boss,
+      [{ unitId: panadol.tablet, quantity: 2, discount: { percent: '60' } }],
+      [cash('4')],
+    );
+    expect(atCost.status, JSON.stringify(atCost.body)).toBe(201);
+    const below = () =>
+      discounted(
+        boss,
+        [
+          { unitId: panadol.strip, quantity: 1 },
+          { unitId: panadol.tablet, quantity: 2, discount: { percent: '70' } },
+        ],
+        [cash('48')],
+      );
+    const refused = await below();
+    expect(refused.status).toBe(422);
+    expect(refused.body.error).toMatchObject({ code: 'BELOW_COST', details: { line: 1 } });
+    expect(await saleCount()).toBe(1);
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.allow_below_cost', value: true, branchId: null });
+    expect((await below()).status).toBe(201);
+  });
+
+  it('refuses a discount larger than what it comes off, or one that leaves nothing to pay', async () => {
+    await addStaff(db, 'boss', { branchIds: [branchId], roles: ['owner'] });
+    const boss = await signIn(app, 'boss');
+    await openShift(boss, 'Till 1');
+    const fieldOf = (res: { body: { error: { details: { issues: { path: unknown[] }[] } } } }) =>
+      res.body.error.details.issues[0]?.path;
+    const line = await discounted(
+      boss,
+      [{ unitId: panadol.tablet, quantity: 1, discount: { amount: '5.01' } }],
+      [cash('5')],
+    );
+    expect([line.status, fieldOf(line)]).toEqual([400, ['body', 'lines', 0, 'discount']]);
+    const sale = await discounted(boss, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')], {
+      discount: { amount: '6' },
+    });
+    expect(fieldOf(sale)).toEqual(['body', 'discount']);
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.allow_below_cost', value: true, branchId: null });
+    const free = await discounted(boss, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')], {
+      discount: { percent: '100' },
+    });
+    expect([free.status, fieldOf(free)]).toEqual([400, ['body', 'discount']]);
+    const freeLine = await discounted(
+      boss,
+      [{ unitId: panadol.tablet, quantity: 1, discount: { percent: '100' } }],
+      [cash('5')],
+    );
+    expect(fieldOf(freeLine)).toEqual(['body', 'lines', 0, 'discount']);
+    expect(await saleCount()).toBe(0);
+  });
+
+  it("takes the seller's limit from their roles, as the role editor sets it", async () => {
+    await addStaff(db, 'admin', { branchIds: [branchId], roles: ['owner'] });
+    const admin = await signIn(app, 'admin');
+    await addStaff(db, 'cashier', { branchIds: [branchId], roles: ['cashier'] });
+    const cashier = await signIn(app, 'cashier');
+    await openShift(cashier, 'Till 1');
+    const tenPercent = () =>
+      discounted(cashier, [{ unitId: panadol.tablet, quantity: 2, discount: { percent: '10' } }], [cash('9')]);
+    expect((await tenPercent()).body.error.code).toBe('APPROVAL_REQUIRED');
+    const role = await db.selectFrom('role').select('id').where('code', '=', 'cashier').executeTakeFirstOrThrow();
+    const changed = await as(app, admin, 'patch', `/roles/${role.id}`).send({ discountLimitPercent: '10' });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    expect(changed.body.discountLimitPercent).toBe('10.00');
+    expect((await tenPercent()).status).toBe(201);
+    const tooHigh = await as(app, admin, 'patch', `/roles/${role.id}`).send({ discountLimitPercent: '100.5' });
+    expect(tooHigh.status).toBe(400);
+  });
+});
+
+describe('migration 0027', () => {
+  it('keeps a line total equal to its price less its discounts', async () => {
+    await receive(panadol.id, 'A', 10, 300);
+    await openShift(almaz, 'Till 1');
+    const sale = (await sell(almaz, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    const line = await owner.db
+      .selectFrom('sale_line')
+      .selectAll()
+      .where('sale_id', '=', sale.id)
+      .executeTakeFirstOrThrow();
+    const insertLine = (changes: Record<string, unknown>) =>
+      pgErrorCode(
+        owner.db
+          .insertInto('sale_line')
+          .values({ ...line, id: randomUUID(), line_no: 2, ...changes })
+          .execute(),
+      );
+    expect(await insertLine({ discount: '1', line_total: '5' })).toBe('23514');
+    expect(await insertLine({ discount: '3', sale_discount: '3', line_total: '-1' })).toBe('23514');
   });
 });
 

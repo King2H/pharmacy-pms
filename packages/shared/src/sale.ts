@@ -30,48 +30,131 @@ export function includedTax(amount: Money, ratePercent: string): Money {
   return amount.times(ratePercent).dividedBy(Money.of(100).plus(rate).toString()).round();
 }
 
+/** A discount as the counter enters it: a percent of the amount, or an amount of birr. */
+export type Discount = { percent: string } | { amount: string };
+
 export interface SaleLineInput {
   /** Price of one of the unit sold, tax included. */
   unitPrice: string;
   /** How many of the unit. */
   quantity: number;
   taxRate: string;
+  /** The line's own discount, if any. */
+  discount?: Discount | null;
 }
 
 export interface SaleLineTotals {
+  /** quantity × unit price, before any discount. */
+  gross: Money;
+  /** The line's own discount. */
+  discount: Money;
+  /** The line's share of the sale discount. */
+  saleDiscount: Money;
+  /** gross − discount − saleDiscount: what the line is sold for, tax included. */
   lineTotal: Money;
   taxAmount: Money;
 }
 
 export interface SaleTotals {
   lines: SaleLineTotals[];
-  /** The lines added up, tax included. */
+  /** The lines before discounts. */
+  gross: Money;
+  /** Every discount, line and sale. */
+  discountTotal: Money;
+  /** The lines added up after discounts, tax included. */
   subtotal: Money;
   taxTotal: Money;
   /** What cash rounding added (or, if negative, took off). */
   rounding: Money;
   /** What the customer pays: subtotal + rounding. */
   total: Money;
+  /** Lines whose own discount is more than the line: those lines are taken at no discount. */
+  excessiveLines: number[];
+  /** The sale discount is more than the lines after their discounts: it is taken as none. */
+  excessiveSaleDiscount: boolean;
+}
+
+/** What a discount takes off `amount`: a percent of it to the santim, or the amount given. */
+export function discountOf(amount: Money, discount: Discount | null | undefined): Money {
+  if (!discount) return Money.zero;
+  return 'percent' in discount ? amount.percent(discount.percent).round() : Money.of(discount.amount);
 }
 
 /**
- * A sale's figures. `cashRounding` is the increment cash totals round to ("0.50", "1.00"); pass it only when cash
- * is among the payments, and null otherwise.
+ * A sale's figures. Each line's own discount comes off the line; the sale discount comes off what is left, spread
+ * over the lines in proportion to it so each line keeps its own tax (ADR-0006). `cashRounding` is the increment
+ * cash totals round to ("0.50", "1.00"); pass it only when cash is among the payments, and null otherwise.
  */
-export function saleTotals(lines: readonly SaleLineInput[], cashRounding: string | null): SaleTotals {
-  const priced = lines.map((line) => {
-    const lineTotal = Money.of(line.unitPrice).times(line.quantity).round();
-    return { lineTotal, taxAmount: includedTax(lineTotal, line.taxRate) };
+export function saleTotals(
+  lines: readonly SaleLineInput[],
+  cashRounding: string | null,
+  saleDiscount: Discount | null = null,
+): SaleTotals {
+  const excessiveLines: number[] = [];
+  const own = lines.map((line, index) => {
+    const gross = Money.of(line.unitPrice).times(line.quantity).round();
+    let discount = discountOf(gross, line.discount);
+    if (discount.greaterThan(gross)) {
+      excessiveLines.push(index);
+      discount = Money.zero;
+    }
+    return { gross, discount, net: gross.minus(discount) };
   });
-  const subtotal = Money.sum(priced.map((line) => line.lineTotal));
+  const net = Money.sum(own.map((line) => line.net));
+  let saleOff = discountOf(net, saleDiscount);
+  const excessiveSaleDiscount = saleOff.greaterThan(net);
+  if (excessiveSaleDiscount || net.isZero()) saleOff = Money.zero;
+  const shares = saleOff.isZero()
+    ? own.map(() => Money.zero)
+    : saleOff.allocate(own.map((line) => Number(line.net.toFixed().replace('.', ''))));
+  const totals = own.map((line, index) => {
+    const share = shares[index] as Money;
+    const lineTotal = line.net.minus(share);
+    return {
+      gross: line.gross,
+      discount: line.discount,
+      saleDiscount: share,
+      lineTotal,
+      taxAmount: includedTax(lineTotal, lines[index]!.taxRate),
+    };
+  });
+  const subtotal = Money.sum(totals.map((line) => line.lineTotal));
   const total = cashRounding === null ? subtotal : subtotal.roundToIncrement(Money.of(cashRounding));
+  const gross = Money.sum(totals.map((line) => line.gross));
   return {
-    lines: priced,
+    lines: totals,
+    gross,
+    discountTotal: gross.minus(subtotal),
     subtotal,
-    taxTotal: Money.sum(priced.map((line) => line.taxAmount)),
+    taxTotal: Money.sum(totals.map((line) => line.taxAmount)),
     rounding: total.minus(subtotal),
     total,
+    excessiveLines,
+    excessiveSaleDiscount,
   };
+}
+
+/**
+ * The largest share of a line's price taken off by discounts, in percent to 2 places ("12.50"): what a role's
+ * discount limit is held against (G17), so a sale discount cannot pass a limit a line discount could not.
+ */
+export function discountPercent(totals: SaleTotals): string {
+  const percents = totals.lines.map((line) =>
+    line.gross.isZero()
+      ? Money.zero
+      : line.discount.plus(line.saleDiscount).times(100).dividedBy(line.gross.toString()),
+  );
+  return Money.max(Money.zero, ...percents)
+    .round()
+    .toFixed();
+}
+
+/** Whether every line's discount is within `limitPercent` of its price; a null limit is no limit. */
+export function withinDiscountLimit(totals: SaleTotals, limitPercent: string | null): boolean {
+  if (limitPercent === null) return true;
+  return totals.lines.every(
+    (line) => !line.discount.plus(line.saleDiscount).greaterThan(line.gross.percent(limitPercent)),
+  );
 }
 
 /** The change given for a cash payment: what was handed over beyond the amount paid. Null if it is not enough. */

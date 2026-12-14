@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { Queryable } from '../../db/tx.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
@@ -7,10 +8,11 @@ import { completeSaleSchemas, counterProductSchemas, getSaleSchemas, salesContro
 
 /**
  * Counter sales (#87). `pos.sell` completes a sale in the seller's open shift and reads the branch's sales (receipts,
- * returns); `reports.all` reads them too. The counter screen (#88) reads what it sells with `pos.sell`.
+ * returns); `reports.all` reads them too. The counter screen (#88) reads what it sells with `pos.sell`. A discount
+ * above the seller's limit (#89) is approved at the terminal, its failed attempts counted by `limiter` like a sign-in.
  */
-export function salesRoutes(db: Queryable, guard: Guard): Router {
-  const sales = salesController(db);
+export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter): Router {
+  const sales = salesController(db, limiter);
   const sell = authorize('pos.sell');
   return Router()
     .get('/counter/settings', guard(), sell, sales.counterSettings)

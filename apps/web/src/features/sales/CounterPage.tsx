@@ -1,10 +1,11 @@
-import { Money, type PaymentMethod, type Sale } from '@pms/shared';
+import { discountPercent, Money, type ApprovalInput, type PaymentMethod, type Sale } from '@pms/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { ProductPicker, unitName, type PickedProduct } from '../catalogue/index.js';
 import { usePaymentMethods } from '../finance/index.js';
@@ -14,6 +15,9 @@ import {
   amountOf,
   cartTotals,
   changeFor,
+  discountIssues,
+  needsApproval,
+  parseDiscount,
   paymentAmounts,
   paymentIssues,
   remaining,
@@ -25,8 +29,9 @@ import { counterProductQuery, useCompleteSale, useCounterSettings } from './quer
 
 /**
  * `/counter`: ring up a sale and take payment (#88, Phase 1 §5.2), keyboard first. F2 finds a product (a scanned
- * barcode or a typed code adds it at once), F3 and F4 change the last line's quantity and unit, F8 goes to the
- * payment and Enter completes. Each sale has its own idempotency key, kept until the sale is made, so a double
+ * barcode or a typed code adds it at once), F3 and F4 change the last line's quantity and unit, F6 its discount, F7
+ * the sale's discount ("5%" or an amount in birr), F8 goes to the payment and Enter completes. A discount above the
+ * seller's limit (#89) shows the approval prompt: another user types their username, PIN or password and why. Each sale has its own idempotency key, kept until the sale is made, so a double
  * press or a retry after a timeout cannot sell twice. Selling needs an open shift.
  */
 export function CounterPage() {
@@ -58,11 +63,12 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
     <>
       <p className="muted">{t('counter.shift', { number: shiftNumber, drawer })}</p>
       <QueryState query={settings}>
-        {({ cashRounding }) => (
+        {({ cashRounding, discountLimitPercent }) => (
           <QueryState query={methods}>
             {({ paymentMethods: list }) => (
               <Counter
                 cashRounding={cashRounding}
+                discountLimit={discountLimitPercent}
                 methods={list.filter((method) => method.isActive && method.kind !== 'credit')}
               />
             )}
@@ -75,7 +81,17 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
 
 const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', reference: '', tendered: '' });
 
-function Counter({ cashRounding, methods }: { cashRounding: string | null; methods: PaymentMethod[] }) {
+const noApproval = { username: '', secretKind: 'pin' as 'pin' | 'password', secret: '', reason: '' };
+
+function Counter({
+  cashRounding,
+  discountLimit,
+  methods,
+}: {
+  cashRounding: string | null;
+  discountLimit: string | null;
+  methods: PaymentMethod[];
+}) {
   const { t, i18n } = useTranslation();
   const birr = useBirr();
   const client = useQueryClient();
@@ -85,6 +101,8 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [lines, setLines] = useState<CartLine[]>([]);
   const [rows, setRows] = useState<PaymentRow[]>(startRows);
+  const [saleDiscount, setSaleDiscount] = useState('');
+  const [approval, setApproval] = useState(noApproval);
   const [notice, setNotice] = useState<string | null>(null);
   const [done, setDone] = useState<Sale | null>(null);
   const [checked, setChecked] = useState(false);
@@ -92,10 +110,19 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
   const quantityRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLSelectElement>(null);
   const payRef = useRef<HTMLInputElement>(null);
+  const discountRef = useRef<HTMLInputElement>(null);
+  const saleDiscountRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      const target = { F2: searchRef, F3: quantityRef, F4: unitRef, F8: payRef }[event.key];
+      const target = {
+        F2: searchRef,
+        F3: quantityRef,
+        F4: unitRef,
+        F6: discountRef,
+        F7: saleDiscountRef,
+        F8: payRef,
+      }[event.key];
       if (!target) return;
       event.preventDefault();
       target.current?.focus();
@@ -107,11 +134,31 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
 
   const name = (entry: { nameEn: string; nameAm: string | null }) => unitName(entry, i18n.language);
   const paysCash = rows.some((row) => row.method.kind === 'cash');
-  const totals = cartTotals(lines, paysCash ? cashRounding : null);
+  const totals = cartTotals(lines, paysCash ? cashRounding : null, saleDiscount);
   const amounts = paymentAmounts(rows, totals.total);
   const issues = paymentIssues(rows, totals.total);
+  const discounts = discountIssues(lines, saleDiscount, totals);
   const left = remaining(rows, totals.total);
-  const ready = lines.length > 0 && rows.length > 0 && left.isZero() && issues.every((issue) => issue === null);
+  // The server asks too when the seller's limit changed since the counter read it.
+  const asked = complete.error instanceof ApiError && complete.error.code === 'APPROVAL_REQUIRED';
+  const approving = needsApproval(totals, discountLimit) || (asked && totals.discountTotal.isPositive());
+  const approvalIssues = {
+    username: approval.username.trim() === '',
+    secret: approval.secret === '',
+    reason: approval.reason.trim().length < 3,
+  };
+  const ready =
+    lines.length > 0 &&
+    rows.length > 0 &&
+    left.isZero() &&
+    issues.every((issue) => issue === null) &&
+    !discounts.sale &&
+    !discounts.lines.some(Boolean) &&
+    (!approving || !Object.values(approvalIssues).some(Boolean));
+  const refusal =
+    complete.error instanceof ApiError && complete.error.code === 'APPROVAL_FAILED'
+      ? String(complete.error.details.reason ?? '')
+      : null;
 
   const pick = async (picked: PickedProduct, unitId: string | null) => {
     setNotice(null);
@@ -135,10 +182,21 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
   const submit = () => {
     setChecked(true);
     if (!ready || complete.isPending) return;
+    const discountOf = (text: string) => {
+      const discount = parseDiscount(text);
+      return discount && discount !== 'invalid' ? { discount } : {};
+    };
+    const approvalInput: ApprovalInput = {
+      username: approval.username.trim(),
+      [approval.secretKind]: approval.secret,
+      reason: approval.reason.trim(),
+    };
     complete.mutate(
       {
         idempotencyKey: key,
-        lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity })),
+        ...discountOf(saleDiscount),
+        ...(approving ? { approval: approvalInput } : {}),
+        lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity, ...discountOf(line.discount) })),
         payments: rows.map((row, index) => ({
           methodId: row.method.id,
           amount: (amounts[index] as Money).toFixed(),
@@ -151,6 +209,8 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
           setDone(sale);
           setLines([]);
           setRows(startRows());
+          setSaleDiscount('');
+          setApproval(noApproval);
           setChecked(false);
           setKey(crypto.randomUUID());
           searchRef.current?.focus();
@@ -192,6 +252,7 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
               <th scope="col">{t('counter.unit')}</th>
               <th scope="col">{t('counter.quantity')}</th>
               <th scope="col">{t('counter.price')}</th>
+              <th scope="col">{t('counter.discount')}</th>
               <th scope="col">{t('counter.lineTotal')}</th>
               <th scope="col">{t('counter.stockLeft')}</th>
               <th scope="col">{t('counter.nearestExpiry')}</th>
@@ -245,6 +306,18 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
                     />
                   </td>
                   <td>{unit ? birr(unit.price) : ''}</td>
+                  <td>
+                    <input
+                      aria-label={t('counter.discountOf', { product })}
+                      ref={index === last ? discountRef : undefined}
+                      className="discount"
+                      value={line.discount}
+                      placeholder={t('counter.discountHint')}
+                      aria-invalid={discounts.lines[index]}
+                      onChange={(event) => updateLine(index, { discount: event.target.value })}
+                      onKeyDown={backToSearch}
+                    />
+                  </td>
                   <td>{birr(totals.lines[index]?.lineTotal.toFixed() ?? '0')}</td>
                   <td className={leftOver < 0 ? 'form-error' : undefined}>
                     {leftOver < 0
@@ -268,7 +341,33 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
         </table>
       )}
 
+      <label className="sale-discount">
+        {t('counter.saleDiscount')}
+        <input
+          ref={saleDiscountRef}
+          className="discount"
+          value={saleDiscount}
+          placeholder={t('counter.discountHint')}
+          aria-invalid={discounts.sale}
+          onChange={(event) => setSaleDiscount(event.target.value)}
+          onKeyDown={backToSearch}
+        />
+      </label>
+      {(discounts.sale || discounts.lines.some(Boolean)) && (
+        <p role="alert" className="form-error">
+          {t('counter.issues.discount')}
+        </p>
+      )}
+
       <dl className="details totals" aria-label={t('counter.totals')}>
+        {totals.discountTotal.isPositive() && (
+          <>
+            <dt>{t('counter.gross')}</dt>
+            <dd>{birr(totals.gross.toFixed())}</dd>
+            <dt>{t('counter.discountTotal', { percent: discountPercent(totals) })}</dt>
+            <dd>{birr(totals.discountTotal.negate().toFixed())}</dd>
+          </>
+        )}
         {!totals.rounding.isZero() && (
           <>
             <dt>{t('counter.subtotal')}</dt>
@@ -362,6 +461,54 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
               </button>
             ))}
         </div>
+        {approving && (
+          <fieldset className="approval">
+            <legend>{t('counter.approvalTitle')}</legend>
+            <p className="muted">
+              {t('counter.approvalExplain', { percent: discountPercent(totals), limit: discountLimit ?? '—' })}
+            </p>
+            <label>
+              {t('adjustments.approver')}
+              <input
+                autoComplete="off"
+                value={approval.username}
+                aria-invalid={checked && approvalIssues.username}
+                onChange={(event) => setApproval({ ...approval, username: event.target.value })}
+              />
+            </label>
+            <label>
+              {t('adjustments.secretKind')}
+              <select
+                value={approval.secretKind}
+                onChange={(event) =>
+                  setApproval({ ...approval, secretKind: event.target.value as 'pin' | 'password', secret: '' })
+                }
+              >
+                <option value="pin">{t('adjustments.pin')}</option>
+                <option value="password">{t('adjustments.password')}</option>
+              </select>
+            </label>
+            <label>
+              {t(approval.secretKind === 'pin' ? 'adjustments.approverPin' : 'adjustments.approverPassword')}
+              <input
+                type="password"
+                autoComplete="off"
+                inputMode={approval.secretKind === 'pin' ? 'numeric' : undefined}
+                value={approval.secret}
+                aria-invalid={checked && approvalIssues.secret}
+                onChange={(event) => setApproval({ ...approval, secret: event.target.value })}
+              />
+            </label>
+            <label>
+              {t('adjustments.approvalReason')}
+              <input
+                value={approval.reason}
+                aria-invalid={checked && approvalIssues.reason}
+                onChange={(event) => setApproval({ ...approval, reason: event.target.value })}
+              />
+            </label>
+          </fieldset>
+        )}
         {!left.isZero() && lines.length > 0 && (
           <p role="status">
             {left.isPositive()
@@ -369,13 +516,15 @@ function Counter({ cashRounding, methods }: { cashRounding: string | null; metho
               : t('counter.overpaid', { amount: birr(left.negate().toFixed()) })}
           </p>
         )}
-        {complete.error && (
+        {complete.error && !(asked && approving) && (
           <p role="alert" className="form-error">
-            {errorMessage(t, complete.error)}
+            {refusal
+              ? t(`counter.refused.${refusal}`, errorMessage(t, complete.error))
+              : errorMessage(t, complete.error)}
           </p>
         )}
         <button type="submit" disabled={complete.isPending || lines.length === 0}>
-          {t('counter.complete')}
+          {t(approving ? 'counter.completeApproved' : 'counter.complete')}
         </button>
       </form>
     </>

@@ -3,7 +3,9 @@ import {
   changeDue,
   Money,
   saleTotals,
+  withinDiscountLimit,
   type CounterProduct,
+  type Discount,
   type PaymentMethod,
   type SaleTotals,
 } from '@pms/shared';
@@ -13,7 +15,32 @@ export interface CartLine {
   product: CounterProduct;
   unitId: string;
   quantity: number;
+  /** The line's discount as typed: "5%" or an amount in birr; blank for none. */
+  discount: string;
 }
+
+const PERCENT = /^(\d{1,3}(?:\.\d{1,2})?)\s*%$/;
+
+/**
+ * A discount as typed at the counter: "5%" (or "12.5 %") is a percent, a number is birr; blank is none. Anything else,
+ * nothing, or more than 100% is not a discount ('invalid').
+ */
+export function parseDiscount(text: string): Discount | null | 'invalid' {
+  const value = text.trim();
+  if (value === '') return null;
+  const percent = PERCENT.exec(value)?.[1];
+  if (percent !== undefined) {
+    const share = Money.of(percent);
+    return share.isPositive() && !share.greaterThan(Money.of('100')) ? { percent } : 'invalid';
+  }
+  const amount = amountOf(value);
+  return amount?.isPositive() ? { amount: value } : 'invalid';
+}
+
+const discountOr = (text: string) => {
+  const discount = parseDiscount(text);
+  return discount === 'invalid' ? null : discount;
+};
 
 const unitOf = (line: CartLine) => line.product.units.find((unit) => unit.id === line.unitId);
 
@@ -34,7 +61,7 @@ export function addProduct(
   const index = lines.findIndex((line) => line.product.id === product.id && line.unitId === unit.id);
   if (index >= 0)
     return lines.map((line, i) => (i === index ? { ...line, product, quantity: line.quantity + 1 } : line));
-  return [...lines, { product, unitId: unit.id, quantity: 1 }];
+  return [...lines, { product, unitId: unit.id, quantity: 1, discount: '' }];
 }
 
 /** What is left to sell of the line's product once every line of that product is taken, in base units. */
@@ -43,13 +70,43 @@ export function stockLeft(lines: readonly CartLine[], line: CartLine): number {
   return line.product.sellable - taken;
 }
 
-/** The sale's figures as the server will record them (tax is included in prices, so it does not change the total). */
-export function cartTotals(lines: readonly CartLine[], cashRounding: string | null): SaleTotals {
+/**
+ * The sale's figures as the server will record them (tax is included in prices, so it does not change the total).
+ * A discount that is not one counts as none until it is corrected.
+ */
+export function cartTotals(lines: readonly CartLine[], cashRounding: string | null, saleDiscount = ''): SaleTotals {
   return saleTotals(
-    lines.map((line) => ({ unitPrice: unitOf(line)?.price ?? '0', quantity: line.quantity, taxRate: '0' })),
+    lines.map((line) => ({
+      unitPrice: unitOf(line)?.price ?? '0',
+      quantity: line.quantity,
+      taxRate: '0',
+      discount: discountOr(line.discount),
+    })),
     cashRounding,
+    discountOr(saleDiscount),
   );
 }
+
+/** What is wrong with the discounts as typed, if anything: each line's, then the sale's. */
+export function discountIssues(
+  lines: readonly CartLine[],
+  saleDiscount: string,
+  totals: SaleTotals,
+): { lines: boolean[]; sale: boolean } {
+  return {
+    lines: lines.map(
+      (line, index) => parseDiscount(line.discount) === 'invalid' || totals.excessiveLines.includes(index),
+    ),
+    sale:
+      parseDiscount(saleDiscount) === 'invalid' ||
+      totals.excessiveSaleDiscount ||
+      (lines.length > 0 && totals.subtotal.isZero()),
+  };
+}
+
+/** Whether the sale's discounts need a second user's approval: above the seller's limit (null: no limit). */
+export const needsApproval = (totals: SaleTotals, limitPercent: string | null) =>
+  totals.discountTotal.isPositive() && !withinDiscountLimit(totals, limitPercent);
 
 /** A payment being taken: amounts as typed. */
 export interface PaymentRow {

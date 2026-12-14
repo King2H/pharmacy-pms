@@ -44,4 +44,28 @@ describe('CompleteSaleRequestSchema', () => {
       ),
     ).toEqual(['payments']);
   });
+
+  it('takes a percent or an amount off a line or the sale, and an approval that is not part of the fingerprint', () => {
+    const parsed = CompleteSaleRequestSchema.parse(
+      request({
+        lines: [{ unitId: id(2), quantity: 2, discount: { percent: ' 12.5 ' } }],
+        discount: { amount: '10' },
+        approval: { username: 'senior', pin: '1234', reason: 'Loyal customer' },
+      }),
+    );
+    expect(parsed.lines[0]?.discount).toEqual({ percent: '12.5' });
+    expect(parsed.discount).toEqual({ amount: '10' });
+    expect(parsed.approval?.username).toBe('senior');
+  });
+
+  it('refuses a discount of nothing, over 100%, or both a percent and an amount', () => {
+    const line = (discount: unknown) => request({ lines: [{ unitId: id(2), quantity: 1, discount }] });
+    for (const discount of [{ percent: '0' }, { percent: '100.01' }, { percent: '5%' }, { amount: '0' }]) {
+      expect(CompleteSaleRequestSchema.safeParse(line(discount)).success).toBe(false);
+    }
+    expect(CompleteSaleRequestSchema.safeParse(request({ discount: { percent: '5', amount: '1' } })).success).toBe(
+      false,
+    );
+    expect(CompleteSaleRequestSchema.safeParse(line({ percent: '100' })).success).toBe(true);
+  });
 });
