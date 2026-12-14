@@ -32,6 +32,7 @@ export const PERMISSIONS = {
     qualifications: ['pharmacist'],
   },
   'patients.view': { group: 'clinical', description: 'See patient records' },
+  'patients.manage': { group: 'clinical', description: 'Register and correct patient records' },
 
   'catalog.manage': { group: 'inventory', description: 'Manage products (not selling prices)' },
   'prices.change': { group: 'inventory', description: 'Change selling prices' },
@@ -114,6 +115,7 @@ export const DEFAULT_ROLES: readonly { code: string; nameEn: string; nameAm: str
         'rx.dispense',
         'rx.controlled',
         'patients.view',
+        'patients.manage',
         'purchasing.manage',
         'inventory.fefo_override',
         'inventory.adjust',
@@ -127,7 +129,15 @@ export const DEFAULT_ROLES: readonly { code: string; nameEn: string; nameAm: str
       code: 'technician',
       nameEn: 'Druggist / Pharmacy technician',
       nameAm: 'ድራጊስት / የፋርማሲ ቴክኒሻን',
-      permissions: ['pos.sell', 'pos.discount', 'shift.own', 'patients.view', 'reports.stock', 'reports.own_shift'],
+      permissions: [
+        'pos.sell',
+        'pos.discount',
+        'shift.own',
+        'patients.view',
+        'patients.manage',
+        'reports.stock',
+        'reports.own_shift',
+      ],
     },
     {
       code: 'cashier',

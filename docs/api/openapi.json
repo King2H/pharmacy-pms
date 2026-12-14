@@ -6652,6 +6652,627 @@
         }
       }
     },
+    "/patients": {
+      "get": {
+        "operationId": "listPatients",
+        "summary": "Patients found by search text (name, number, phone, ID number) and status, best match first, a page at a time",
+        "tags": [
+          "Patients"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the name, patient number, phone or ID number.",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "x-permission": "patients.view or patients.manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of patients and the total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPatient",
+        "summary": "Register a patient: name, sex and date of birth or age at least (G20); numbered P000001, …; one patient per ID document",
+        "tags": [
+          "Patients"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "sex": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male"
+                    ]
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  },
+                  "ageYears": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 130
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "idType": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "kebele_id",
+                          "national_id",
+                          "passport",
+                          "driving_licence",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "idNumber": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allergies": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "sex"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "patients.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/{id}": {
+      "get": {
+        "operationId": "getPatient",
+        "summary": "One patient",
+        "tags": [
+          "Patients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "patients.view or patients.manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePatient",
+        "summary": "Correct a patient's record or deactivate it; the number is fixed, never deleted",
+        "tags": [
+          "Patients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "sex": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male"
+                    ]
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  },
+                  "ageYears": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 130
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "idType": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "kebele_id",
+                          "national_id",
+                          "passport",
+                          "driving_licence",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "idNumber": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allergies": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "patients.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/payables": {
       "get": {
         "operationId": "getPayables",
@@ -11923,6 +12544,7 @@
                         "rx.dispense",
                         "rx.controlled",
                         "patients.view",
+                        "patients.manage",
                         "catalog.manage",
                         "prices.change",
                         "purchasing.manage",
@@ -12115,6 +12737,7 @@
                         "rx.dispense",
                         "rx.controlled",
                         "patients.view",
+                        "patients.manage",
                         "catalog.manage",
                         "prices.change",
                         "purchasing.manage",
@@ -23701,6 +24324,125 @@
           }
         }
       },
+      "Patient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "code": {
+            "type": "string",
+            "description": "The patient number, P000001, P000002, …"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ]
+          },
+          "birthDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD."
+          },
+          "birthDateEstimated": {
+            "type": "boolean",
+            "description": "Worked out from the age the patient gave."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "kebele_id",
+                  "national_id",
+                  "passport",
+                  "driving_licence",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "idNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allergies": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "fullName",
+          "sex",
+          "birthDate",
+          "birthDateEstimated",
+          "phone",
+          "idType",
+          "idNumber",
+          "address",
+          "allergies",
+          "notes",
+          "isActive"
+        ],
+        "additionalProperties": false
+      },
+      "PatientList": {
+        "type": "object",
+        "properties": {
+          "patients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Patient"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "patients",
+          "total"
+        ],
+        "additionalProperties": false
+      },
       "Payables": {
         "type": "object",
         "properties": {
@@ -23923,6 +24665,7 @@
                 "rx.dispense",
                 "rx.controlled",
                 "patients.view",
+                "patients.manage",
                 "catalog.manage",
                 "prices.change",
                 "purchasing.manage",
@@ -26290,6 +27033,7 @@
                 "rx.dispense",
                 "rx.controlled",
                 "patients.view",
+                "patients.manage",
                 "catalog.manage",
                 "prices.change",
                 "purchasing.manage",
@@ -27212,6 +27956,7 @@
                 "rx.dispense",
                 "rx.controlled",
                 "patients.view",
+                "patients.manage",
                 "catalog.manage",
                 "prices.change",
                 "purchasing.manage",

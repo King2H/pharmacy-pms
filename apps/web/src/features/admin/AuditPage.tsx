@@ -44,12 +44,13 @@ const AREAS: Record<string, string> = {
   supplier_credit_note: 'finance',
   payment_method: 'finance',
   customer: 'finance',
+  patient: 'clinical',
   cash_drawer: 'sales',
   shift: 'sales',
   sale: 'sales',
   day: 'sales',
 };
-const AREA_ORDER = ['access', 'sales', 'catalogue', 'purchasing', 'inventory', 'finance', 'other'] as const;
+const AREA_ORDER = ['access', 'sales', 'clinical', 'catalogue', 'purchasing', 'inventory', 'finance', 'other'] as const;
 
 export const areaOf = (action: string) => AREAS[action.split('.')[0] ?? ''] ?? 'other';
 

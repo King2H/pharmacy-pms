@@ -61,6 +61,7 @@ import {
   PurchaseOrdersPage,
 } from '../features/purchasing/index.js';
 import { CustomerFormPage, CustomerStatementPage, CustomersPage } from '../features/customers/index.js';
+import { PatientFormPage, PatientsPage } from '../features/patients/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
 import { CounterPage, DayClosePage, ReceiptPage, SaleReturnsPage } from '../features/sales/index.js';
 import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
@@ -397,6 +398,35 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/customers/:id/statement">
                 <CustomerStatementPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'patients',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/patients">
+                <PatientsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/patients/new">
+                <PatientFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/patients/:id/edit">
+                <PatientFormPage />
               </Guarded>
             ),
           },

@@ -502,6 +502,30 @@ export interface Organization {
   vat_registered: Generated<boolean>;
 }
 
+export interface Patient {
+  address: string | null;
+  allergies: string | null;
+  birth_date: string;
+  /**
+   * Worked out from the age the patient gave, not a known date.
+   */
+  birth_date_estimated: Generated<boolean>;
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  full_name: string;
+  id: Generated<string>;
+  id_number: string | null;
+  id_type: string | null;
+  is_active: Generated<boolean>;
+  notes: string | null;
+  phone: string | null;
+  search_text: Generated<string | null>;
+  sex: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface PaymentMethod {
   code: string;
   created_at: Generated<Timestamp>;
@@ -1261,6 +1285,7 @@ export interface DB {
   opening_stock: OpeningStock;
   opening_stock_line: OpeningStockLine;
   organization: Organization;
+  patient: Patient;
   payment_method: PaymentMethod;
   permission: Permission;
   price_review: PriceReview;

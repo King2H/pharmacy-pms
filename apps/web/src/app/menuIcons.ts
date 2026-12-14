@@ -12,6 +12,7 @@ import {
   CreditCard,
   Factory,
   FlaskConical,
+  HeartPulse,
   History,
   House,
   KeyRound,
@@ -28,6 +29,7 @@ import {
   ScanBarcode,
   ScrollText,
   Settings,
+  Stethoscope,
   ShieldCheck,
   ShoppingCart,
   Store,
@@ -69,6 +71,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   payables: Receipt,
   supplierPayments: Banknote,
   customers: ContactRound,
+  patients: HeartPulse,
   paymentMethods: CreditCard,
   counter: ScanBarcode,
   saleReturns: RotateCcw,
@@ -84,6 +87,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
 
 export const SECTION_ICONS: Record<SectionId, LucideIcon> = {
   sales: Banknote,
+  clinical: Stethoscope,
   catalogue: LibraryBig,
   purchasing: ShoppingCart,
   inventory: Warehouse,

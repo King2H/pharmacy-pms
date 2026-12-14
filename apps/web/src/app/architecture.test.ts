@@ -18,6 +18,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   purchasing: ['auth', 'catalogue', 'inventory', 'suppliers'],
   payables: ['auth', 'suppliers'],
   customers: ['auth'],
+  patients: ['auth'],
   finance: ['auth'],
   shifts: ['auth'],
   sales: ['auth', 'catalogue', 'customers', 'finance', 'shifts'],
