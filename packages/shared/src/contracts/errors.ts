@@ -198,6 +198,11 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The sale was voided (`details.number`): nothing of it can be returned.',
   },
+  CREDIT_LIMIT_EXCEEDED: {
+    status: 409,
+    description:
+      'The credit would take the customer past their limit: `details` gives the `limit`, the `balance` owed and the `credit` asked for.',
+  },
   IMPORT_NOT_VALID: {
     status: 422,
     description:

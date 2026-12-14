@@ -19,7 +19,8 @@ import type {
 import { api } from '../../lib/api.js';
 
 /** A sale as the counter sends it: payments may leave out what the schema fills in. */
-export type SaleRequest = Omit<CompleteSaleRequest, 'payments' | 'lines'> & {
+export type SaleRequest = Omit<CompleteSaleRequest, 'payments' | 'lines' | 'customerId'> & {
+  customerId?: string | null;
   lines: { unitId: string; quantity: number; discount?: Discount }[];
   payments: SalePaymentRequest[];
 };

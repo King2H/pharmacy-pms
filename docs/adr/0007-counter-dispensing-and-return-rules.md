@@ -34,6 +34,14 @@ a user whose qualification grants `rx.dispense`, and only for a lot that could s
 original lots' cost (ADR-0016). A void above `pos.void_approval_above` needs a second user with `pos.void`, as in
 point 7.
 
+### Implementation note (#93)
+
+Point 3: a sale paid partly or wholly on credit names the credit customer. The customer's balance (credit sales less
+voids and returns refunded to credit) is derived, never stored (ADR-0016), and the limit is checked under a
+per-customer lock inside the sale's transaction. Only active customers may take credit; a limit of 0 means no credit.
+A return of a credit sale may be refunded to the account, up to what is still owed on that sale. Customer payments
+and individual patient credit come later (M6).
+
 ## Consequences
 
 **Positive**

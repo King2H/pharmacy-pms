@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CompleteSaleRequestSchema,
+  CustomerStatementQuerySchema,
   HeldSaleQuerySchema,
   HoldSaleRequestSchema,
   SaleNumberParamsSchema,
@@ -135,5 +136,21 @@ describe('voids and returns', () => {
     expect(SaleNumberParamsSchema.parse({ number: ' b01-sal-2026-000001 ' })).toEqual({
       number: 'B01-SAL-2026-000001',
     });
+  });
+});
+
+describe('credit sales', () => {
+  it('reads no customer when left out, and the customer when given', () => {
+    expect(CompleteSaleRequestSchema.parse(request()).customerId).toBeNull();
+    expect(CompleteSaleRequestSchema.parse(request({ customerId: id(9) })).customerId).toBe(id(9));
+  });
+
+  it('takes a statement period that starts before it ends, either end left out', () => {
+    expect(CustomerStatementQuerySchema.parse({})).toEqual({});
+    expect(CustomerStatementQuerySchema.parse({ from: '2026-11-01', to: '2026-11-30' })).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+    expect(CustomerStatementQuerySchema.safeParse({ from: '2026-12-01', to: '2026-11-30' }).success).toBe(false);
   });
 });

@@ -159,6 +159,31 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   await page.getByRole('button', { name: en.saleReturns.return }).click();
   await expect(page.getByText(/Return B01-SRT-\d{4}-000001: refund ETB 5\.00 by Cash\./)).toBeVisible();
   expect(await shop.get(`/products/${productId}/stock`)).toMatchObject({ onHand: 90, sellable: 88 });
+
+  // Credit (#93): a clinic buys a strip, 20 birr on its account and 4 in cash; the customer is found by search.
+  const clinic = await shop.post('/customers', { name: 'Bole Clinic', creditLimit: '500' });
+  await nav.getByRole('link', { name: en.nav.counter }).click();
+  await expect(find).toBeFocused();
+  await page.keyboard.type(barcode);
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel(en.counter.totals)).toContainText('ETB 24.00');
+  await page.getByRole('button', { name: 'Add Customer credit' }).click();
+  const onCredit = page.getByRole('group', { name: 'Customer credit' });
+  await page.getByRole('group', { name: 'Cash' }).getByLabel(en.counter.amount).fill('4');
+  await onCredit.getByLabel(en.counter.amount).fill('20');
+  await onCredit.getByLabel(en.counter.findCustomer).fill('bole');
+  await onCredit.getByRole('button', { name: /Bole Clinic/ }).click();
+  await expect(onCredit).toContainText('Owes ETB 0.00 of a ETB 500.00 limit: ETB 500.00 left.');
+  await page.getByRole('button', { name: en.counter.complete }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Sale B01-SAL-\d{4}-000003 completed/ })).toBeVisible();
+  expect(await shop.get(`/customers/${clinic.id}/credit`)).toMatchObject({ balance: '20.00', available: '480.00' });
+
+  // Its statement, from the customer list.
+  await nav.getByRole('button', { name: en.nav.sections.finance }).click();
+  await nav.getByRole('link', { name: en.nav.customers }).click();
+  await page.getByRole('link', { name: 'Statement of Bole Clinic' }).click();
+  await expect(page.getByRole('heading', { name: `Statement of Bole Clinic (${clinic.code})` })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Owed at the end/ })).toContainText('ETB 20.00');
 });
 
 /** JSON calls as the signed-in user, with the CSRF token their session gives. */

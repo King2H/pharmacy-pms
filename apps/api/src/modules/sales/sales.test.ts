@@ -287,8 +287,9 @@ describe('completing a sale', () => {
     ).toMatchObject({
       details: { issues: [{ path: ['body', 'payments', 1, 'tendered'] }] },
     });
+    // Credit needs the customer who owes it (#93).
     expect((await sell(almaz, strips, [{ methodId: methods.CREDIT!, amount: '135' }])).body.error).toMatchObject({
-      details: { issues: [{ path: ['body', 'payments', 0, 'methodId'] }] },
+      details: { issues: [{ path: ['body', 'customerId'] }] },
     });
     expect(await saleCount()).toBe(0);
 
@@ -1326,6 +1327,215 @@ describe('voids and customer returns', () => {
       returnSale(cashier, other.id, [{ lineNo: 1, quantity: 1 }]),
     ]);
     expect(both.map((r) => r.status).sort()).toEqual([201, 400]);
+  });
+});
+
+describe('credit sales', () => {
+  let finance: Signed;
+  let clinic: { id: string; code: string };
+  const onCredit = (who: Signed, lines: Line[], payments: Payment[], customerId: string | null = clinic.id) =>
+    as(app, who, 'post', '/sales').send({ idempotencyKey: randomUUID(), lines, payments, customerId });
+  const credit = (amount: string): Payment => ({ methodId: methods.CREDIT!, amount });
+  const creditOf = async (id = clinic.id) => (await as(app, finance, 'get', `/customers/${id}/credit`)).body;
+
+  beforeEach(async () => {
+    await addStaff(db, 'finance', {
+      branchIds: [branchId],
+      permissions: ['finance.manage', 'pos.return', 'shift.own'],
+    });
+    finance = await signIn(app, 'finance');
+    const created = await as(app, finance, 'post', '/customers').send({ name: 'Bole Clinic', creditLimit: '200' });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    clinic = created.body;
+    await receive(panadol.id, 'A', 500, 300);
+  });
+
+  it('sells on credit within the limit, part credit and part cash, and the balance follows from the documents', async () => {
+    const shiftId = await openShift(almaz, 'Till 1');
+    expect(await creditOf()).toEqual({
+      customerId: clinic.id,
+      creditLimit: '200.00',
+      balance: '0.00',
+      available: '200.00',
+    });
+
+    const res = await onCredit(almaz, [{ unitId: panadol.strip, quantity: 3 }], [credit('100'), cash('35')]);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body).toMatchObject({
+      total: '135.00',
+      customer: { id: clinic.id, code: clinic.code, name: 'Bole Clinic' },
+      payments: [
+        { method: { code: 'CASH' }, amount: '35.00' },
+        { method: { code: 'CREDIT', kind: 'credit' }, amount: '100.00' },
+      ],
+    });
+    expect(await creditOf()).toMatchObject({ balance: '100.00', available: '100.00' });
+    // Only the cash went into the drawer.
+    expect((await as(app, manager, 'get', `/shifts/${shiftId}`)).body).toMatchObject({ cashSales: '35.00' });
+
+    // 101 more would pass the limit of 200: refused, nothing sold.
+    const over = await onCredit(almaz, [{ unitId: panadol.strip, quantity: 3 }], [credit('101'), cash('34')]);
+    expect([over.status, over.body.error?.code, over.body.error?.details]).toEqual([
+      409,
+      'CREDIT_LIMIT_EXCEEDED',
+      { customer: clinic.code, limit: '200.00', balance: '100.00', credit: '101.00' },
+    ]);
+    expect(await saleCount()).toBe(1);
+    const exact = await onCredit(almaz, [{ unitId: panadol.tablet, quantity: 20 }], [credit('100')]);
+    expect(exact.status, JSON.stringify(exact.body)).toBe(201);
+    expect(await creditOf()).toMatchObject({ balance: '200.00', available: '0.00' });
+  });
+
+  it('needs an active customer for credit, and names one on a cash sale too', async () => {
+    await openShift(almaz, 'Till 1');
+    const none = await onCredit(almaz, [{ unitId: panadol.tablet, quantity: 2 }], [credit('10')], null);
+    expect([none.status, none.body.error?.details?.issues?.[0]?.path]).toEqual([400, ['body', 'customerId']]);
+    const unknown = await onCredit(almaz, [{ unitId: panadol.tablet, quantity: 2 }], [credit('10')], randomUUID());
+    expect([unknown.status, unknown.body.error?.details?.issues?.[0]?.message]).toEqual([400, 'No such customer']);
+    await as(app, finance, 'patch', `/customers/${clinic.id}`).send({ isActive: false });
+    const inactive = await onCredit(almaz, [{ unitId: panadol.tablet, quantity: 2 }], [credit('10')]);
+    expect(inactive.body.error?.details?.issues?.[0]?.message).toBe('This customer is switched off');
+    await as(app, finance, 'patch', `/customers/${clinic.id}`).send({ isActive: true });
+
+    const named = await onCredit(almaz, [{ unitId: panadol.tablet, quantity: 2 }], [cash('10')]);
+    expect([named.status, named.body.customer?.id]).toEqual([201, clinic.id]);
+    expect(await creditOf()).toMatchObject({ balance: '0.00' });
+  });
+
+  it('lets only one of two counters take the last of the credit at the same moment', async () => {
+    await openShift(almaz, 'Till 1');
+    await openShift(kebede, 'Till 2');
+    const both = await Promise.all([
+      onCredit(almaz, [{ unitId: panadol.tablet, quantity: 30 }], [credit('150')]),
+      onCredit(kebede, [{ unitId: panadol.tablet, quantity: 30 }], [credit('150')]),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await creditOf()).toMatchObject({ balance: '150.00' });
+  });
+
+  it('takes credit back by a void or a return to the account, and lists it all on the statement', async () => {
+    await addStaff(db, 'voider', { branchIds: [branchId], permissions: ['pos.sell', 'pos.void', 'shift.own'] });
+    const voider = await signIn(app, 'voider');
+    await openShift(voider, 'Till 1');
+    const first = (await onCredit(voider, [{ unitId: panadol.strip, quantity: 2 }], [credit('90')])).body as Sale;
+    const second = (await onCredit(voider, [{ unitId: panadol.tablet, quantity: 10 }], [credit('50')])).body as Sale;
+    const cashSale = (await sell(voider, [{ unitId: panadol.tablet, quantity: 2 }], [cash('10')])).body as Sale;
+    expect(await creditOf()).toMatchObject({ balance: '140.00' });
+
+    const voided = await as(app, voider, 'post', `/sales/${second.id}/void`).send({ reason: 'Wrong customer' });
+    expect(voided.status, JSON.stringify(voided.body)).toBe(200);
+    expect(await creditOf()).toMatchObject({ balance: '90.00' });
+
+    await openShift(finance, 'Till 2');
+    const refund = (saleId: string, quantity: number) =>
+      as(app, finance, 'post', '/sale-returns').send({
+        idempotencyKey: randomUUID(),
+        saleId,
+        reason: 'Unopened',
+        refund: { methodId: methods.CREDIT },
+        lines: [{ lineNo: 1, quantity }],
+      });
+    const returned = await refund(first.id, 1);
+    expect(returned.status, JSON.stringify(returned.body)).toBe(201);
+    expect(returned.body).toMatchObject({ total: '45.00', refund: { method: { code: 'CREDIT' } } });
+    expect(await creditOf()).toMatchObject({ balance: '45.00', available: '155.00' });
+    // A sale without a customer is not refunded to an account.
+    const noAccount = await refund(cashSale.id, 1);
+    expect([noAccount.status, noAccount.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'refund', 'methodId'],
+    ]);
+
+    const statement = await as(app, finance, 'get', `/customers/${clinic.id}/statement`);
+    expect(statement.status, JSON.stringify(statement.body)).toBe(200);
+    expect(statement.body).toMatchObject({
+      customer: { id: clinic.id, creditLimit: '200.00' },
+      to: today(),
+      from: addDays(today(), -30),
+      opening: '0.00',
+      closing: '45.00',
+    });
+    expect(
+      statement.body.entries.map((e: { type: string; saleNumber: string; amount: string; balance: string }) => [
+        e.type,
+        e.saleNumber,
+        e.amount,
+        e.balance,
+      ]),
+    ).toEqual([
+      ['sale', first.number, '90.00', '90.00'],
+      ['sale', second.number, '50.00', '140.00'],
+      ['void', second.number, '-50.00', '90.00'],
+      ['return', first.number, '-45.00', '45.00'],
+    ]);
+    // A later period opens with what was owed before it.
+    const later = await as(app, finance, 'get', `/customers/${clinic.id}/statement?from=${addDays(today(), 1)}`);
+    expect(later.status).toBe(400); // it would end before it starts
+    const next = await as(
+      app,
+      finance,
+      'get',
+      `/customers/${clinic.id}/statement?from=${addDays(today(), 1)}&to=${addDays(today(), 5)}`,
+    );
+    expect(next.body).toMatchObject({ opening: '45.00', closing: '45.00', entries: [] });
+    // The counter reads the credit, not the statement.
+    expect((await as(app, almaz, 'get', `/customers/${clinic.id}/credit`)).status).toBe(200);
+    expect((await as(app, almaz, 'get', `/customers/${clinic.id}/statement`)).status).toBe(403);
+  });
+
+  it('refunds to credit at most what is still owed on the sale', async () => {
+    await openShift(almaz, 'Till 1');
+    const sale = (await onCredit(almaz, [{ unitId: panadol.strip, quantity: 2 }], [credit('45'), cash('45')]))
+      .body as Sale;
+    await openShift(finance, 'Till 2');
+    const both = await as(app, finance, 'post', '/sale-returns').send({
+      idempotencyKey: randomUUID(),
+      saleId: sale.id,
+      reason: 'Unopened',
+      refund: { methodId: methods.CREDIT },
+      lines: [{ lineNo: 1, quantity: 2 }],
+    });
+    expect([both.status, both.body.error?.details?.issues?.[0]?.message]).toEqual([
+      400,
+      'At most 45.00 of this sale is owed on credit',
+    ]);
+  });
+});
+
+describe('migration 0031', () => {
+  it('refuses a credit sale without its customer, written past the API', async () => {
+    await receive(panadol.id, 'A', 10, 300);
+    const shiftId = await openShift(almaz, 'Till 1');
+    const almazId = (
+      await db.selectFrom('app_user').select('id').where('username', '=', 'almaz').executeTakeFirstOrThrow()
+    ).id;
+    const code = await pgErrorCode(
+      withTransaction(owner.db, async (tx) => {
+        const id = randomUUID();
+        await tx
+          .insertInto('sale')
+          .values({
+            id,
+            number: 'B01-SAL-2026-999999',
+            branch_id: branchId,
+            shift_id: shiftId,
+            business_date: today(),
+            subtotal: '5',
+            tax_total: '0',
+            rounding: '0',
+            total: '5',
+            idempotency_key: randomUUID(),
+            request_hash: 'a'.repeat(64),
+            created_by: almazId,
+          })
+          .execute();
+        await tx
+          .insertInto('sale_payment')
+          .values({ sale_id: id, payment_method_id: methods.CREDIT!, amount: '5' })
+          .execute();
+      }),
+    );
+    expect(code).toBe('23514');
   });
 });
 

@@ -20,6 +20,7 @@ const receipt = (overrides: Partial<Receipt> = {}): Receipt => ({
     rounding: '-0.10',
     total: '45.50',
     change: '4.50',
+    customer: null,
     voided: null,
     returns: [],
     lines: [

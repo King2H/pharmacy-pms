@@ -60,7 +60,7 @@ import {
   PurchaseHistoryPage,
   PurchaseOrdersPage,
 } from '../features/purchasing/index.js';
-import { CustomerFormPage, CustomersPage } from '../features/customers/index.js';
+import { CustomerFormPage, CustomerStatementPage, CustomersPage } from '../features/customers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
 import { CounterPage, ReceiptPage, SaleReturnsPage } from '../features/sales/index.js';
 import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
@@ -381,6 +381,14 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/customers/:id/edit">
                 <CustomerFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/statement',
+            element: (
+              <Guarded path="/customers/:id/statement">
+                <CustomerStatementPage />
               </Guarded>
             ),
           },

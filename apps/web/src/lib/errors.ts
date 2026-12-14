@@ -39,6 +39,7 @@ const TRANSLATED = new Set([
   'IDEMPOTENCY_KEY_REUSED',
   'SALE_VOIDED',
   'QUALIFICATION_REQUIRED',
+  'CREDIT_LIMIT_EXCEEDED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

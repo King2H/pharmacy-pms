@@ -205,7 +205,7 @@ together they pay exactly the total, and methods that need a transaction referen
 customer handed over and the change; with the setting *pos.cash_rounding* the cash total is rounded, shown as a
 rounding amount. The cash goes into the shift's expected cash. For a VAT-registered pharmacy, standard-rated lines
 include VAT at *tax.vat_rate_percent* (15 % by default, to be confirmed by the tax adviser); exempt and zero-rated
-ones carry none. Prescription and controlled medicines are not sold this way (M5), nor on customer credit yet (#93).
+ones carry none. Prescription and controlled medicines are not sold this way (M5).
 A sale is never changed; voids and returns come with #92.
 
 The **Counter** page (Sales menu, permission to sell) is built for the keyboard and a barcode scanner. Scanning a
@@ -237,6 +237,14 @@ held it or a product; anyone who may sell can recall one onto an empty counter. 
 no price: when it is recalled, the counter reads each product again, leaves out any that no longer sells and shows
 today's prices. Held sales older than *pos.held_sale_days* (1 by default, per branch) are marked *Old* and can be
 removed together; removing a held sale is recorded in the audit trail.
+
+Credit sales: an active credit customer (Finance › Customers) may buy on account up to their credit limit. At the
+counter, add *Customer credit* to the payment, type part of the customer's name, code, TIN or phone and pick them; the
+counter shows what they owe and what is left. The rest can be paid in cash or another method. The limit is checked
+again when the sale is completed, so two counters cannot together go past it. What a customer owes is worked out from
+their credit sales, voids and returns refunded to credit, never kept as a separate figure. **Statement** on the
+customer list (finance and report readers) shows a period's sales, voids and returns with the running balance.
+Payments the customer makes come with receivables (M6).
 
 Returns and voids (*Sales → Returns and voids*, with *pos.void* or *pos.return*): find the sale by the number on its
 receipt, typed or scanned from its barcode. **Void** a sale while the shift it was made in is still open, with a

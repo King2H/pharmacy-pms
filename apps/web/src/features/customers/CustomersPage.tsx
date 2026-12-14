@@ -21,6 +21,7 @@ export function CustomersPage() {
   const language = i18n.language === 'am' ? 'am' : 'en';
   const { permissions } = useSignedIn();
   const canManage = permissions.includes('finance.manage');
+  const canSeeStatements = canManage || permissions.includes('reports.all');
   const [params, setParams] = useSearchParams();
   const search = params.get('q') ?? '';
   const [searchText, setSearchText] = useState(search);
@@ -95,6 +96,7 @@ export function CustomersPage() {
                         {t('customers.creditLimit')}
                       </th>
                       <th scope="col">{t('admin.active')}</th>
+                      {canSeeStatements && <th scope="col">{t('statement.title')}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -114,6 +116,16 @@ export function CustomersPage() {
                         <td>{customer.phone ?? t('common.none')}</td>
                         <td className="number">{Money.of(customer.creditLimit).format(language)}</td>
                         <td>{customer.isActive ? t('common.yes') : t('common.no')}</td>
+                        {canSeeStatements && (
+                          <td>
+                            <Link
+                              to={`/customers/${customer.id}/statement`}
+                              aria-label={t('statement.of', { name: customer.name })}
+                            >
+                              {t('statement.open')}
+                            </Link>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

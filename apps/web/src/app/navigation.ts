@@ -144,6 +144,12 @@ export const PAGES: readonly PageRule[] = [
   { path: '/customers', label: 'customers', permission: CUSTOMER_READERS },
   { path: '/customers/new', label: 'customers', permission: 'finance.manage', inMenu: false },
   { path: '/customers/:id/edit', label: 'customers', permission: 'finance.manage', inMenu: false },
+  {
+    path: '/customers/:id/statement',
+    label: 'customers',
+    permission: ['finance.manage', 'reports.all'],
+    inMenu: false,
+  },
   { path: '/payment-methods', label: 'paymentMethods', permission: ['finance.manage', 'reports.all'] },
   { path: '/opening-stock', label: 'openingStock', permission: ['inventory.adjust', 'reports.stock'] },
   { path: '/opening-stock/import', label: 'openingStock', permission: 'inventory.adjust', inMenu: false },

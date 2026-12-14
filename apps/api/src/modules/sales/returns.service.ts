@@ -18,6 +18,7 @@ import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift, shiftStaysOpen } from '../shifts/index.js';
+import { giveCreditBack } from './credit.service.js';
 import { lotsToReturn, returnRounding, returnShare } from './return.policy.js';
 import {
   findReturnByKey,
@@ -205,12 +206,11 @@ export async function getSaleReturn(
 
 const fingerprint = (input: SaleReturnRequest) => createHash('sha256').update(JSON.stringify(input)).digest('hex');
 
-/** The refund method: active, not customer credit (that comes with credit sales), with a reference if it needs one. */
+/** The refund method: active, with a reference if it needs one; customer credit is checked by `giveCreditBack`. */
 async function refundMethod(tx: Queryable, input: SaleReturnRequest) {
   const method = await findPaymentMethod(tx, input.refund.methodId);
   if (!method) throw fieldError(['refund', 'methodId'], 'No such payment method');
   if (!method.isActive) throw fieldError(['refund', 'methodId'], 'This payment method is switched off');
-  if (method.kind === 'credit') throw fieldError(['refund', 'methodId'], 'Credit refunds come with credit sales');
   if (method.requiresReference && !input.refund.reference) {
     throw fieldError(['refund', 'reference'], 'Enter the transaction reference');
   }
@@ -321,6 +321,7 @@ export async function returnSale(
     const subtotal = Money.sum(lines.map((line) => Money.of(line.amount)));
     const rounding = returnRounding(subtotal, sale.rounding, completesSale);
     const total = subtotal.plus(rounding);
+    if (method.kind === 'credit') await giveCreditBack(tx, sale, total);
     const { number } = await nextDocumentNumber(tx, { branch, docType: RETURN, businessDate: today });
     await insertSaleReturn(
       tx,

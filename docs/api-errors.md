@@ -91,6 +91,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `IDEMPOTENCY_KEY_REUSED` | This idempotency key was already used for a different request (`details.number`): make a new key for a new sale. |
 | 409 | `SALE_NOT_VOIDABLE` | The sale cannot be voided (`details.reason`): `voided` already, `returned` (it has returns), or `shift_closed` (a void is made only in the open shift the sale was made in; take a return instead). |
 | 409 | `SALE_VOIDED` | The sale was voided (`details.number`): nothing of it can be returned. |
+| 409 | `CREDIT_LIMIT_EXCEEDED` | The credit would take the customer past their limit: `details` gives the `limit`, the `balance` owed and the `credit` asked for. |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |

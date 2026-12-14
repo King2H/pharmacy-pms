@@ -32,6 +32,7 @@ import { findBranch, isVatRegistered, type BranchRow } from '../organization/ind
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
+import { takeCredit } from './credit.service.js';
 import { internalReceiptIssuer, type ReceiptIssuer } from './receiptIssuer.js';
 import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
 import { findReturnedQuantities, findSaleReturns, findSaleVoid } from './returns.repository.js';
@@ -184,7 +185,6 @@ export async function getSale(db: Queryable, branchId: string, saleId: string, w
 
 const PAYMENT_MESSAGES: Record<PaymentProblem, { field: string; message: string }> = {
   method_inactive: { field: 'methodId', message: 'This payment method is switched off' },
-  credit_not_offered: { field: 'methodId', message: 'Customer credit is not taken at the counter yet' },
   reference_required: { field: 'reference', message: 'Enter the transaction reference' },
   tendered_not_cash: { field: 'tendered', message: 'Only cash is tendered' },
   tendered_too_little: { field: 'tendered', message: 'Less than the amount paid in cash' },
@@ -315,6 +315,11 @@ export async function completeSale(
       });
     }
 
+    const credit = Money.sum(
+      input.payments.filter((_, index) => methods[index]!.kind === 'credit').map((payment) => Money.of(payment.amount)),
+    );
+    const customer = await takeCredit(tx, input.customerId, credit);
+
     const [saleId, ...lineIds] = (await newIds(tx, input.lines.length + 1)) as [string, ...string[]];
     const allocated = await allocateStockLines(tx, actor, {
       branchId,
@@ -402,6 +407,7 @@ export async function completeSale(
         total: totals.total.toFixed(),
         discountTotal: discount.discountTotal,
         discountApprovalId: approvalId,
+        customerId: customer?.id ?? null,
         idempotencyKey: input.idempotencyKey,
         requestHash,
         userId: actor.userId,
@@ -448,6 +454,7 @@ export async function completeSale(
         total: totals.total.toFixed(),
         lines: lines.length,
         ...(totals.discountTotal.isPositive() ? { ...discount, approvalId } : {}),
+        ...(customer ? { customer: customer.code } : {}),
         payments: payments.map((payment, index) => ({ method: methods[index]!.code, amount: payment.amount })),
       },
     });
