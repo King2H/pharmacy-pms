@@ -231,6 +231,13 @@ sale number with its barcode (for returns), the lines with discounts, total, VAT
 served. Until fiscal receipts are set up (ADR-0013) every receipt says *Internal receipt: not a tax receipt*.
 Printing a receipt again prints **COPY** on it and is recorded in the audit trail.
 
+Held sales: **F10** (or *Hold*) parks the sale on the counter with an optional note ("the man in the blue cap") and
+frees the counter for the next customer. **F1** (or *Held sales*) lists the branch's held sales, found by the note, who
+held it or a product; anyone who may sell can recall one onto an empty counter. A held sale reserves no stock and keeps
+no price: when it is recalled, the counter reads each product again, leaves out any that no longer sells and shows
+today's prices. Held sales older than *pos.held_sale_days* (1 by default, per branch) are marked *Old* and can be
+removed together; removing a held sale is recorded in the audit trail.
+
 
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the

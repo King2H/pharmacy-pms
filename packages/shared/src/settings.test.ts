@@ -19,6 +19,7 @@ describe('settings registry', () => {
       'pos.allow_below_cost': false,
       'pos.counter_mode': 'single_step',
       'pos.cash_rounding': null,
+      'pos.held_sale_days': 1,
       'pos.receipt_width': '80',
       'pricing.markup_cap_mode': 'warn',
       'pricing.review_cost_change_percent': 5,

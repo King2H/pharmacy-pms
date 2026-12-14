@@ -247,6 +247,83 @@ export const CounterProductSchema = z
   })
   .meta({ id: 'CounterProduct' });
 
+/**
+ * Held sales (#91, FR-POS-5). A sale being rung up is held to be recalled later at the same branch by anyone who may
+ * sell: a draft with no number that reserves no stock and fixes no price. Recalling it removes it and gives its lines
+ * back to the counter, which reads stock and prices again; payments are taken when it is completed. Held sales older
+ * than `pos.held_sale_days` are listed as stale, for removal.
+ */
+export const HoldSaleRequestSchema = z.object({
+  note: z
+    .string()
+    .trim()
+    .max(80)
+    .default('')
+    .meta({ description: 'Whatever tells it apart at the counter ("the man in the blue cap"); may be empty.' }),
+  lines: z
+    .array(
+      z.object({
+        unitId: z.uuid(),
+        quantity: z.number().int().min(1).max(100000),
+        discount: DiscountSchema.optional(),
+      }),
+    )
+    .min(1)
+    .max(100),
+  discount: DiscountSchema.optional().meta({ description: "The sale's own discount." }),
+});
+
+export const HeldSaleSchema = z
+  .object({
+    id: z.uuid(),
+    note: z.string(),
+    heldBy: z.object({ id: z.uuid(), name: z.string() }),
+    heldAt: z.iso.datetime({ offset: true }),
+    stale: z.boolean().meta({ description: 'Held longer than pos.held_sale_days: listed for removal.' }),
+    discount: DiscountSchema.nullable(),
+    lines: z.array(
+      z.object({
+        lineNo: z.number().int(),
+        product: z.object({ id: z.uuid(), internalCode: z.string(), brandName: z.string() }),
+        unit: z.object({ id: z.uuid(), nameEn: z.string(), nameAm: z.string().nullable() }),
+        quantity: z.number().int(),
+        discount: DiscountSchema.nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'HeldSale' });
+
+/** `GET /held-sales`: the branch's held sales, newest first, found by search, a page at a time. */
+export const HeldSaleQuerySchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .meta({ description: 'Words, each found in part of the note, the name of who held it or a product.' }),
+  stale: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional()
+    .meta({ description: 'true: only the stale ones; false: only the others.' }),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const HeldSaleListSchema = z
+  .object({
+    heldSales: z.array(HeldSaleSchema),
+    total: z.number().int().meta({ description: 'Held sales found, on every page.' }),
+    stale: z.number().int().meta({ description: "The branch's stale held sales, whatever the search." }),
+    staleAfterDays: z.number().int().meta({ description: 'pos.held_sale_days.' }),
+  })
+  .meta({ id: 'HeldSaleList' });
+
+/** `POST /held-sales/remove-stale`: removes the branch's stale held sales. */
+export const StaleHeldSalesRemovedSchema = z
+  .object({ removed: z.number().int() })
+  .meta({ id: 'StaleHeldSalesRemoved' });
+
 export type SaleLineRequest = z.input<typeof SaleLineRequestSchema>;
 export type SalePaymentRequest = z.input<typeof SalePaymentRequestSchema>;
 export type CompleteSaleRequest = z.output<typeof CompleteSaleRequestSchema>;
@@ -259,3 +336,8 @@ export type Receipt = z.infer<typeof ReceiptSchema>;
 export type ReceiptPrintRequest = z.infer<typeof ReceiptPrintRequestSchema>;
 export type ReceiptPrint = z.infer<typeof ReceiptPrintSchema>;
 export type CounterProduct = z.infer<typeof CounterProductSchema>;
+export type HoldSaleRequest = z.output<typeof HoldSaleRequestSchema>;
+export type HeldSale = z.infer<typeof HeldSaleSchema>;
+export type HeldSaleQuery = z.output<typeof HeldSaleQuerySchema>;
+export type HeldSaleList = z.infer<typeof HeldSaleListSchema>;
+export type StaleHeldSalesRemoved = z.infer<typeof StaleHeldSalesRemovedSchema>;

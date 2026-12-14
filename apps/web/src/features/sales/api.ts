@@ -3,11 +3,15 @@ import type {
   CounterProduct,
   CounterSettings,
   Discount,
+  HeldSale,
+  HeldSaleList,
+  HoldSaleRequest,
   Receipt,
   ReceiptPrint,
   ReceiptPrintRequest,
   Sale,
   SalePaymentRequest,
+  StaleHeldSalesRemoved,
 } from '@pms/shared';
 import { api } from '../../lib/api.js';
 
@@ -23,4 +27,10 @@ export const salesApi = {
   complete: (body: SaleRequest) => api.post<Sale>('/sales', body),
   receipt: (id: string, signal?: AbortSignal) => api.get<Receipt>(`/sales/${id}/receipt`, { signal }),
   printReceipt: (id: string, body: ReceiptPrintRequest) => api.post<ReceiptPrint>(`/sales/${id}/receipt/prints`, body),
+  hold: (body: HoldSaleRequest) => api.post<HeldSale>('/held-sales', body),
+  held: (search: string, signal?: AbortSignal) =>
+    api.get<HeldSaleList>('/held-sales', { query: { search: search.trim() || undefined }, signal }),
+  recall: (id: string) => api.post<HeldSale>(`/held-sales/${id}/recall`, {}),
+  discard: (id: string) => api.delete<void>(`/held-sales/${id}`),
+  removeStale: () => api.post<StaleHeldSalesRemoved>('/held-sales/remove-stale', {}),
 };

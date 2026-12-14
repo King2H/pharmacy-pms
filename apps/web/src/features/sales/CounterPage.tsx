@@ -1,4 +1,12 @@
-import { discountPercent, Money, type ApprovalInput, type PaymentMethod, type Sale } from '@pms/shared';
+import {
+  discountPercent,
+  Money,
+  type ApprovalInput,
+  type CounterProduct,
+  type HeldSale,
+  type PaymentMethod,
+  type Sale,
+} from '@pms/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,24 +24,29 @@ import {
   cartTotals,
   changeFor,
   discountIssues,
+  holdRequest,
   needsApproval,
   parseDiscount,
   paymentAmounts,
   paymentIssues,
+  recalledCart,
   remaining,
   stockLeft,
   type CartLine,
   type PaymentRow,
 } from './cart.js';
-import { counterProductQuery, useCompleteSale, useCounterSettings } from './queries.js';
+import { HeldSales } from './HeldSales.js';
+import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, useRecallSale } from './queries.js';
 
 /**
  * `/counter`: ring up a sale and take payment (#88, Phase 1 §5.2), keyboard first. F2 finds a product (a scanned
  * barcode or a typed code adds it at once), F3 and F4 change the last line's quantity and unit, F6 its discount, F7
  * the sale's discount ("5%" or an amount in birr), F8 goes to the payment and Enter completes; F9 prints the receipt
- * of the sale just made (#90). A discount above the
- * seller's limit (#89) shows the approval prompt: another user types their username, PIN or password and why. Each sale has its own idempotency key, kept until the sale is made, so a double
- * press or a retry after a timeout cannot sell twice. Selling needs an open shift.
+ * of the sale just made (#90). F10 holds the sale with an optional note and F1 lists the branch's held sales to recall
+ * one (#91): a held sale reserves nothing, so a recalled one is priced and checked again. A discount above the
+ * seller's limit (#89) shows the approval prompt: another user types their username, PIN or password and why. Each
+ * sale has its own idempotency key, kept until the sale is made, so a double press or a retry after a timeout cannot
+ * sell twice. Selling needs an open shift.
  */
 export function CounterPage() {
   const { t } = useTranslation();
@@ -97,6 +110,8 @@ function Counter({
   const birr = useBirr();
   const client = useQueryClient();
   const complete = useCompleteSale();
+  const holdSale = useHoldSale();
+  const recall = useRecallSale();
   const navigate = useNavigate();
   const cash = methods.find((method) => method.kind === 'cash');
   const startRows = () => (cash ? [rowFor(cash)] : []);
@@ -108,12 +123,19 @@ function Counter({
   const [notice, setNotice] = useState<string | null>(null);
   const [done, setDone] = useState<Sale | null>(null);
   const [checked, setChecked] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [note, setNote] = useState('');
+  const [showHeld, setShowHeld] = useState(false);
+  const [heldNotice, setHeldNotice] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const quantityRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLSelectElement>(null);
   const payRef = useRef<HTMLInputElement>(null);
   const discountRef = useRef<HTMLInputElement>(null);
   const saleDiscountRef = useRef<HTMLInputElement>(null);
+  const noteRef = useRef<HTMLInputElement>(null);
+  const heldSearchRef = useRef<HTMLInputElement>(null);
+  const hasLines = lines.length > 0;
 
   const receiptOf = done ? `/sales/${done.id}/receipt` : null;
   useEffect(() => {
@@ -145,6 +167,24 @@ function Counter({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'F10' && hasLines) {
+        event.preventDefault();
+        setHolding(true);
+        setShowHeld(false);
+        noteRef.current?.focus();
+      } else if (event.key === 'F1') {
+        event.preventDefault();
+        setShowHeld(true);
+        setHolding(false);
+        heldSearchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hasLines]);
 
   const name = (entry: { nameEn: string; nameAm: string | null }) => unitName(entry, i18n.language);
   const paysCash = rows.some((row) => row.method.kind === 'cash');
@@ -220,18 +260,62 @@ function Counter({
       },
       {
         onSuccess: (sale) => {
+          clearSale();
           setDone(sale);
-          setLines([]);
-          setRows(startRows());
-          setSaleDiscount('');
-          setApproval(noApproval);
-          setChecked(false);
-          setKey(crypto.randomUUID());
-          searchRef.current?.focus();
         },
       },
     );
   };
+  /** A fresh sale: what was rung up was sold or held. */
+  function clearSale() {
+    setLines([]);
+    setRows(startRows());
+    setSaleDiscount('');
+    setApproval(noApproval);
+    setChecked(false);
+    setKey(crypto.randomUUID());
+    setDone(null);
+    setNotice(null);
+    setHeldNotice(null);
+    complete.reset();
+    searchRef.current?.focus();
+  }
+
+  const hold = () => {
+    const request = holdRequest(lines, saleDiscount, note);
+    if (!request) {
+      setNotice(t('counter.issues.discount'));
+      return;
+    }
+    holdSale.mutate(request, {
+      onSuccess: (held) => {
+        clearSale();
+        setHolding(false);
+        setNote('');
+        setHeldNotice(t('counter.heldDone', { name: held.note || t('held.noNote') }));
+      },
+    });
+  };
+
+  const recallSale = (held: HeldSale) =>
+    recall.mutate(held.id, {
+      onSuccess: async (recalled) => {
+        const ids = [...new Set(recalled.lines.map((line) => line.product.id))];
+        const products = new Map<string, CounterProduct | null>(
+          await Promise.all(
+            ids.map(async (id) => [id, await client.fetchQuery(counterProductQuery(id)).catch(() => null)] as const),
+          ),
+        );
+        const cart = recalledCart(recalled, products);
+        clearSale();
+        setLines(cart.lines);
+        setSaleDiscount(cart.saleDiscount);
+        setShowHeld(false);
+        setHeldNotice(t('counter.recalled', { name: recalled.note || t('held.noNote') }));
+        if (cart.dropped.length > 0) setNotice(t('counter.dropped', { products: cart.dropped.join(', ') }));
+      },
+    });
+
   const backToSearch = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
@@ -244,11 +328,90 @@ function Counter({
       <p className="muted" aria-label={t('counter.keysLabel')}>
         {t('counter.keys')}
       </p>
+      {heldNotice && (
+        <p role="status" className="notice">
+          {heldNotice}
+        </p>
+      )}
       {done && (
         <p role="status" className="notice">
           {t('counter.done', { number: done.number, total: birr(done.total), change: birr(done.change) })}{' '}
           <Link to={`/sales/${done.id}/receipt?print=1`}>{t('counter.printReceipt')}</Link>
         </p>
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          disabled={!hasLines}
+          onClick={() => {
+            setHolding(true);
+            setShowHeld(false);
+          }}
+        >
+          {t('counter.hold')}
+        </button>
+        <button type="button" onClick={() => setShowHeld((open) => !open)} aria-expanded={showHeld}>
+          {t('counter.heldSales')}
+        </button>
+      </div>
+      {holding && hasLines && (
+        <form
+          className="hold-form"
+          aria-labelledby="hold-title"
+          onSubmit={(event) => {
+            event.preventDefault();
+            hold();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            setHolding(false);
+            searchRef.current?.focus();
+          }}
+        >
+          <h2 id="hold-title">{t('counter.holdTitle')}</h2>
+          <label>
+            {t('counter.holdNote')}
+            <input
+              ref={noteRef}
+              autoFocus
+              maxLength={80}
+              value={note}
+              placeholder={t('counter.holdNoteHint')}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          {holdSale.error && (
+            <p role="alert" className="form-error">
+              {errorMessage(t, holdSale.error)}
+            </p>
+          )}
+          <button type="submit" disabled={holdSale.isPending}>
+            {t('counter.holdConfirm')}
+          </button>
+          <button type="button" onClick={() => setHolding(false)}>
+            {t('counter.holdCancel')}
+          </button>
+        </form>
+      )}
+      {showHeld && (
+        <>
+          {recall.error && (
+            <p role="alert" className="form-error">
+              {errorMessage(t, recall.error)}
+            </p>
+          )}
+          <HeldSales
+            searchRef={heldSearchRef}
+            canRecall={!hasLines}
+            recalling={recall.isPending}
+            onRecall={recallSale}
+            onClose={() => {
+              setShowHeld(false);
+              searchRef.current?.focus();
+            }}
+          />
+        </>
       )}
       <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
       {notice && (

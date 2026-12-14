@@ -116,6 +116,19 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   await page.keyboard.type('1');
   await page.keyboard.press('Enter');
   await expect(page.getByLabel(en.counter.totals)).toContainText('ETB 20.60');
+
+  // F10 holds it with a note, and the counter is free; F1 finds it again and recalls it, discounts and all.
+  await page.keyboard.press('F10');
+  await page.keyboard.type('blue cap');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Sale held: blue cap' })).toBeVisible();
+  await expect(page.getByLabel('Discount on Panadol')).toBeHidden();
+  await page.keyboard.press('F1');
+  await page.keyboard.type('blue');
+  const held = page.getByRole('table', { name: en.held.list });
+  await held.getByRole('button', { name: 'Recall blue cap' }).click();
+  await expect(page.getByLabel('Discount on Panadol')).toHaveValue('10%');
+  await expect(page.getByLabel(en.counter.totals)).toContainText('ETB 20.60');
   await page.keyboard.press('F8');
   await page.keyboard.press('Enter');
   const second = page.getByRole('status').filter({ hasText: /Sale B01-SAL-\d{4}-000002 completed/ });

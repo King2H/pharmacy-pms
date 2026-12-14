@@ -99,6 +99,13 @@ export const SETTINGS = {
     default: null,
     branchOverride: true,
   }),
+  'pos.held_sale_days': define({
+    description:
+      'Held sales older than this many days are listed for removal at the counter. They reserve nothing, so removing them changes no stock.',
+    schema: z.int().min(1).max(90),
+    default: 1,
+    branchOverride: true,
+  }),
   'pos.receipt_width': define({
     description:
       'The width of the receipt printer, in millimetres: 58 or 80. A receipt can still be printed at the other.',

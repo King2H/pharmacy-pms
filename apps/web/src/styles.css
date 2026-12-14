@@ -964,3 +964,22 @@ td.number {
     margin: 0;
   }
 }
+
+/* Holding a sale and the branch's held sales sit above the sale they replace, set apart from it (#91). */
+.hold-form,
+.held-sales {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+.hold-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+.hold-form h2 {
+  width: 100%;
+  margin: 0;
+}
