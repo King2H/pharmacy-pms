@@ -106,7 +106,7 @@ async function checkReferences(tx: Queryable, input: { roleIds?: string[]; branc
 }
 
 export async function listUsers(db: Queryable, query: UserQuery = {}): Promise<User[]> {
-  return (await findUsers(db, query.search)).map(toUser);
+  return (await findUsers(db, query.search, query.limit)).map(toUser);
 }
 
 /**

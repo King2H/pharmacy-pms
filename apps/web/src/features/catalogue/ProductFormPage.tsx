@@ -12,7 +12,7 @@ import {
   type StrengthUnit,
   type TaxCategory,
 } from '@pms/shared';
-import { useForm, useWatch, type UseFormRegister } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
@@ -20,21 +20,15 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
-import { localName } from './labels.js';
-import {
-  useCreateProduct,
-  useGenerics,
-  useLists,
-  useProduct,
-  useReferenceEntries,
-  useUpdateProduct,
-} from './queries.js';
+import { GenericPicker, type PickedGeneric } from './GenericPicker.js';
+import { useCreateProduct, useProduct, useUpdateProduct } from './queries.js';
+import { ReferencePicker, type PickedReference } from './ReferencePicker.js';
 
-/** Every field as the form holds it: text, '' for none. */
+/** Every field as the form holds it: text, '' for none; a record picked by search, or null. */
 type ProductForm = {
   internalCode: string;
   brandName: string;
-  genericId: string;
+  generic: PickedGeneric | null;
   strengthValue: string;
   strengthUnit: string;
   strengthText: string;
@@ -43,7 +37,7 @@ type ProductForm = {
   taxCategory: string;
   efdaRegNo: string;
   isActive: boolean;
-} & Record<ProductReferenceField, string>;
+} & Record<ProductReferenceField, PickedReference | null>;
 
 const REFERENCE_FIELDS = Object.keys(PRODUCT_REFERENCE_FIELDS) as ProductReferenceField[];
 
@@ -60,12 +54,12 @@ const ANSWER_FIELD = {
 
 function formValues(product?: Product): ProductForm {
   const references = Object.fromEntries(
-    REFERENCE_FIELDS.map((field) => [field, product?.[ANSWER_FIELD[field]]?.id ?? '']),
-  ) as Record<ProductReferenceField, string>;
+    REFERENCE_FIELDS.map((field) => [field, product?.[ANSWER_FIELD[field]] ?? null]),
+  ) as Record<ProductReferenceField, PickedReference | null>;
   return {
     internalCode: product?.internalCode ?? '',
     brandName: product?.brandName ?? '',
-    genericId: product?.generic?.id ?? '',
+    generic: product?.generic ?? null,
     strengthValue: product?.strengthValue ?? '',
     strengthUnit: product?.strengthUnit ?? '',
     strengthText: product?.strengthText ?? '',
@@ -84,15 +78,15 @@ const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
 function requestBody(form: ProductForm) {
   return {
     brandName: form.brandName.trim(),
-    genericId: orNull(form.genericId),
+    genericId: form.generic?.id ?? null,
     strengthValue: orNull(form.strengthValue),
     strengthUnit: orNull(form.strengthUnit) as StrengthUnit | null,
     strengthText: orNull(form.strengthText),
-    ...(Object.fromEntries(REFERENCE_FIELDS.map((field) => [field, orNull(form[field])])) as Record<
+    ...(Object.fromEntries(REFERENCE_FIELDS.map((field) => [field, form[field]?.id ?? null])) as Record<
       ProductReferenceField,
       string | null
     >),
-    categoryId: form.categoryId,
+    categoryId: (form.categoryId as PickedReference).id,
     productClass: form.productClass as ProductClass,
     controlledSchedule:
       form.productClass === 'controlled' ? (orNull(form.controlledSchedule) as ControlledSchedule) : null,
@@ -105,14 +99,8 @@ function requestBody(form: ProductForm) {
 export function ProductFormPage() {
   const { id } = useParams();
   const product = useProduct(id);
-  // The choices must be there before the form sets its selects, or a select would show none.
-  const all = useLists(Object.values(PRODUCT_REFERENCE_FIELDS));
-  if (!id) return <QueryState query={all}>{() => <ProductEditor />}</QueryState>;
-  return (
-    <QueryState query={all}>
-      {() => <QueryState query={product}>{(p) => <ProductEditor key={p.id} product={p} />}</QueryState>}
-    </QueryState>
-  );
+  if (!id) return <ProductEditor />;
+  return <QueryState query={product}>{(p) => <ProductEditor key={p.id} product={p} />}</QueryState>;
 }
 
 function ProductEditor({ product }: { product?: Product }) {
@@ -180,7 +168,20 @@ function ProductEditor({ product }: { product?: Product }) {
             error={error('brandName')}
             {...register('brandName', { validate: (value) => value.trim() !== '' })}
           />
-          <GenericSelect register={register} current={product?.generic ?? null} error={error('genericId')} />
+          <Controller
+            control={control}
+            name="generic"
+            render={({ field }) => (
+              <GenericPicker
+                label={t('products.generic')}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputRef={field.ref}
+                error={fieldIssue(mutation.error, 'genericId')?.message}
+              />
+            )}
+          />
           <FormField
             label={t('products.efdaRegNo')}
             autoComplete="off"
@@ -216,13 +217,25 @@ function ProductEditor({ product }: { product?: Product }) {
 
         <fieldset>
           <legend>{t('products.attributes')}</legend>
-          {REFERENCE_FIELDS.map((field) => (
-            <ReferenceSelect
-              key={field}
-              field={field}
-              register={register}
-              current={product?.[ANSWER_FIELD[field]] ?? null}
-              error={error(field)}
+          {REFERENCE_FIELDS.map((name) => (
+            <Controller
+              key={name}
+              control={control}
+              name={name}
+              rules={{ required: name === 'categoryId' }}
+              render={({ field }) => (
+                <ReferencePicker
+                  kind={PRODUCT_REFERENCE_FIELDS[name]}
+                  label={t(`products.fields.${name}`)}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  required={name === 'categoryId'}
+                  clearable={name !== 'categoryId'}
+                  error={error(name)}
+                />
+              )}
             />
           ))}
         </fieldset>
@@ -276,62 +289,5 @@ function ProductEditor({ product }: { product?: Product }) {
         </button>
       </form>
     </section>
-  );
-}
-
-type Current = { id: string; nameEn: string; nameAm: string } | null;
-
-/** A list's active entries, and the product's own entry even if it has been deactivated since. */
-function ReferenceSelect({
-  field,
-  register,
-  current,
-  error,
-}: {
-  field: ProductReferenceField;
-  register: UseFormRegister<ProductForm>;
-  current: Current;
-  error?: string;
-}) {
-  const { t, i18n } = useTranslation();
-  const kind = PRODUCT_REFERENCE_FIELDS[field];
-  const entries = useReferenceEntries(kind);
-  const options = (entries.data ?? []).filter((entry) => entry.isActive || entry.id === current?.id);
-  const required = field === 'categoryId';
-  return (
-    <SelectField label={t(`products.fields.${field}`)} error={error} {...register(field, { required })}>
-      <option value="">{required ? t('products.choose') : t('common.none')}</option>
-      {options.map((entry) => (
-        <option key={entry.id} value={entry.id}>
-          {localName(entry, i18n.language)}
-          {entry.isActive ? '' : ` (${t('products.inactive')})`}
-        </option>
-      ))}
-    </SelectField>
-  );
-}
-
-function GenericSelect({
-  register,
-  current,
-  error,
-}: {
-  register: UseFormRegister<ProductForm>;
-  current: { id: string; innName: string } | null;
-  error?: string;
-}) {
-  const { t } = useTranslation();
-  const generics = useGenerics();
-  const options = (generics.data ?? []).filter((generic) => generic.isActive || generic.id === current?.id);
-  return (
-    <SelectField label={t('products.generic')} error={error} {...register('genericId')}>
-      <option value="">{t('common.none')}</option>
-      {options.map((generic) => (
-        <option key={generic.id} value={generic.id}>
-          {generic.innName}
-          {generic.isActive ? '' : ` (${t('products.inactive')})`}
-        </option>
-      ))}
-    </SelectField>
   );
 }

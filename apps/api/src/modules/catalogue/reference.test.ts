@@ -89,6 +89,40 @@ describe('GET /reference/{kind}', () => {
     });
   });
 
+  it('finds entries by part of the code or either name, best match first, within a limit (#96)', async () => {
+    const add = async (code: string, nameEn: string, nameAm: string) =>
+      (await as(app, manager, 'post', '/reference/manufacturers').send({ code, nameEn, nameAm })).body.id as string;
+    await add('epharm', 'Ethiopian Pharmaceutical Manufacturing', 'የኢትዮጵያ መድኃኒት ፋብሪካ');
+    await add('addis_pharma', 'Addis Pharmaceutical Factory', 'አዲስ መድኃኒት ፋብሪካ');
+    await add('cadila', 'Cadila Pharmaceuticals', 'ካዲላ');
+    const old = await add('pharmacure', 'Pharmacure', 'ፋርማኪዩር');
+    await as(app, manager, 'patch', `/reference/manufacturers/${old}`).send({ isActive: false });
+    const codes = async (query: string) =>
+      (await as(app, manager, 'get', `/reference/manufacturers?${query}`)).body.map((e: { code: string }) => e.code);
+
+    // Every word must match somewhere; a name starting with the first word comes first.
+    expect(await codes('search=pharm')).toEqual(['pharmacure', 'addis_pharma', 'cadila', 'epharm']);
+    expect(await codes('search=pharm&status=active')).toEqual(['addis_pharma', 'cadila', 'epharm']);
+    expect(await codes('search=pharm%20addis')).toEqual(['addis_pharma']);
+    expect(await codes(`search=${encodeURIComponent('ካዲ')}`)).toEqual(['cadila']);
+    expect(await codes('search=CADILA')).toEqual(['cadila']);
+    expect(await codes('search=50%25')).toEqual([]);
+    expect(await codes('search=pharm&limit=2')).toEqual(['pharmacure', 'addis_pharma']);
+    expect(await codes('status=inactive')).toEqual(['pharmacure']);
+    expect((await as(app, manager, 'get', '/reference/manufacturers?limit=51')).status).toBe(400);
+  });
+
+  it('reads one entry by id, and NOT_FOUND for an entry of another list', async () => {
+    const tablet = (await as(app, manager, 'get', '/reference/dosage-forms?search=tablet&limit=1')).body[0];
+    expect(tablet.code).toBe('tablet');
+    const one = await as(app, manager, 'get', `/reference/dosage-forms/${tablet.id}`);
+    expect(one.status).toBe(200);
+    expect(one.body).toEqual(tablet);
+    const other = await as(app, manager, 'get', `/reference/routes/${tablet.id}`);
+    expect(other.status).toBe(404);
+    expect(other.body.error.code).toBe('NOT_FOUND');
+  });
+
   it('refuses an unknown kind', async () => {
     const res = await as(app, manager, 'get', '/reference/role');
     expect(res.status).toBe(400);

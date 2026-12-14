@@ -12,7 +12,7 @@ import type {
   UpdateProductRequest,
   UpdateReferenceEntryRequest,
 } from '@pms/shared';
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { catalogueApi } from './api.js';
 
 export const catalogueKeys = {
@@ -83,25 +83,6 @@ export const useProduct = (id: string | undefined) =>
     queryFn: ({ signal }) => catalogueApi.product(id ?? '', signal),
     enabled: id !== undefined,
   });
-
-/** The generics and the given reference lists at once, as one query state (loaded when all are). */
-export function useLists(kinds: readonly ReferenceKind[]) {
-  return useQueries({
-    queries: [
-      { queryKey: catalogueKeys.generics(), queryFn: ({ signal }) => catalogueApi.generics(signal) },
-      ...kinds.map((kind) => ({
-        queryKey: catalogueKeys.reference(kind),
-        queryFn: ({ signal }: { signal: AbortSignal }) => catalogueApi.referenceEntries(kind, signal),
-      })),
-    ],
-    combine: (results) => ({
-      data: results.every((result) => result.data !== undefined) ? true : undefined,
-      error: results.find((result) => result.error)?.error ?? null,
-      isPending: results.some((result) => result.isPending),
-      refetch: () => results.forEach((result) => void result.refetch()),
-    }),
-  });
-}
 
 export function useCreateProduct() {
   const client = useQueryClient();

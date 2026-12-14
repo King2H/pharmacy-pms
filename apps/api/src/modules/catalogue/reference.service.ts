@@ -2,6 +2,7 @@ import {
   REFERENCE_KINDS,
   referenceCodeProblem,
   type CreateReferenceEntryRequest,
+  type PickListQuery,
   type ReferenceEntry,
   type ReferenceKind,
   type UpdateReferenceEntryRequest,
@@ -11,9 +12,20 @@ import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { entryCodeExists, findEntries, findEntry, insertEntry, updateEntry } from './reference.repository.js';
 
-/** Use case: every entry of one list, active or not, by English name. */
-export async function listReferenceEntries(db: Queryable, kind: ReferenceKind): Promise<ReferenceEntry[]> {
-  return findEntries(db, kind);
+/** Use case: the entries of one list, by English name: all of them, or those a picker searches for (#96). */
+export async function listReferenceEntries(
+  db: Queryable,
+  kind: ReferenceKind,
+  query?: PickListQuery,
+): Promise<ReferenceEntry[]> {
+  return findEntries(db, kind, query);
+}
+
+/** Use case: one entry, for a screen that has only its id (a filter kept in the address). */
+export async function getReferenceEntry(db: Queryable, kind: ReferenceKind, id: string): Promise<ReferenceEntry> {
+  const entry = await findEntry(db, kind, id);
+  if (!entry) throw new NotFoundError('No such entry', { kind, id });
+  return entry;
 }
 
 const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === '23505';

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BranchLocationEntry, ProductUnit, StockCount, StockCountLine } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -108,6 +109,30 @@ describe('stock counts', () => {
       productIds: [amoxil.id],
       note: 'Shelf A',
     });
+  });
+
+  it('starts a count of a category found by search (#96)', async () => {
+    const medicine = { id: uuid(2), code: 'medicine', nameEn: 'Medicine', nameAm: 'መድኃኒት', isActive: true };
+    const calls = fakeApi(
+      signedIn(['inventory.adjust']),
+      on('GET', '/locations', ok([store])),
+      on('GET', '/reference/categories', ok([medicine])),
+      on('POST', '/stock-counts', { status: 201, body: count }),
+      on('GET', `/stock-counts/${count.id}`, ok(count)),
+      on('GET', `/stock-counts/${count.id}/lines`, ok({ lines: [line], total: 1 })),
+    );
+    renderApp('/stock-counts/new');
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText('Location'), store.id);
+    await user.click(screen.getByLabelText('A category'));
+    await user.click(screen.getByRole('button', { name: 'Start the count' }));
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeInvalid();
+    await pick(user, 'Category', 'medic', /^Medicine/);
+    // A new count takes an active category.
+    expect(calls.some((call) => call.path === '/reference/categories?search=medic&status=active&limit=9')).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Start the count' }));
+    expect(await screen.findByRole('heading', { name: 'Stock count B01-CNT-2026-000001' })).toBeInTheDocument();
+    expect(body(calls, 'POST', '/stock-counts')).toMatchObject({ categoryId: medicine.id, productIds: [] });
   });
 
   it('counts blind in any unit, saves the counts, and finishes counting', async () => {

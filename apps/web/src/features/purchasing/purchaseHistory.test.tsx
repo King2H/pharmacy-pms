@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import type { CostPoint, ProductPurchaseCosts, PurchaseHistoryLine } from '@pms/shared';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -60,6 +62,40 @@ describe('Purchase history', () => {
     await user.click(within(row).getByRole('button', { name: 'Only purchases from Ethio Pharma Import' }));
     await screen.findByRole('button', { name: 'Clear filters' });
     expect(historyCalls(calls).at(-1)?.path).toBe(`/purchase-history?page=1&pageSize=50&supplierId=${epi.id}`);
+  });
+
+  it('lets purchasers filter by a supplier found by search, read back from the address (#96)', async () => {
+    const supplier = { ...epi, tin: null, licenceNo: null, contactName: null, phone: null, email: null };
+    const full = { ...supplier, address: null, paymentTermsDays: 30, notes: null, isActive: true };
+    const calls = fakeApi(
+      signedIn(['costs.view', 'purchasing.manage']),
+      on('GET', `/suppliers/${epi.id}`, ok(full)),
+      on('GET', '/suppliers', ok({ suppliers: [full], total: 1 })),
+      on('GET', '/purchase-history', ok({ lines: [line(1)], total: 1, paidTotal: '4500.00' })),
+    );
+    const { router } = renderApp('/purchase-history');
+    const user = userEvent.setup();
+    await screen.findByRole('table');
+    await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
+    expect(calls.some((c) => c.path === '/suppliers?search=ethio&status=all&pageSize=9')).toBe(true);
+    await vi.waitFor(() => expect(router.state.location.search).toBe(`?supplier=${epi.id}`));
+    await vi.waitFor(() =>
+      expect(historyCalls(calls).at(-1)?.path).toBe(`/purchase-history?page=1&pageSize=50&supplierId=${epi.id}`),
+    );
+    await user.click(screen.getByRole('button', { name: 'Clear Supplier' }));
+    await vi.waitFor(() => expect(router.state.location.search).toBe(''));
+  });
+
+  it('shows the name of a supplier kept in the address', async () => {
+    fakeApi(
+      signedIn(['costs.view', 'purchasing.manage']),
+      on('GET', `/suppliers/${epi.id}`, ok({ ...epi, isActive: true })),
+      on('GET', '/purchase-history', ok({ lines: [line(1)], total: 1, paidTotal: '4500.00' })),
+    );
+    renderApp(`/purchase-history?supplier=${epi.id}`);
+    await vi.waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveValue('Ethio Pharma Import (S00001)'),
+    );
   });
 
   it('keeps the counter out', async () => {

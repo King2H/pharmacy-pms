@@ -1,5 +1,6 @@
 import {
   CreateReferenceEntryRequestSchema,
+  PickListQuerySchema,
   ReferenceEntryParamsSchema,
   ReferenceKindParamsSchema,
   UpdateReferenceEntryRequestSchema,
@@ -8,17 +9,28 @@ import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
 import { auditActor } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
-import { createReferenceEntry, listReferenceEntries, updateReferenceEntry } from './reference.service.js';
+import {
+  createReferenceEntry,
+  getReferenceEntry,
+  listReferenceEntries,
+  updateReferenceEntry,
+} from './reference.service.js';
 
-export const listReferenceSchemas = { params: ReferenceKindParamsSchema };
+export const listReferenceSchemas = { params: ReferenceKindParamsSchema, query: PickListQuerySchema };
+export const getReferenceSchemas = { params: ReferenceEntryParamsSchema };
 export const createReferenceSchemas = { params: ReferenceKindParamsSchema, body: CreateReferenceEntryRequestSchema };
 export const updateReferenceSchemas = { params: ReferenceEntryParamsSchema, body: UpdateReferenceEntryRequestSchema };
 
 export function referenceController(db: Queryable) {
   return {
     async list(req: Request, res: Response): Promise<void> {
-      const { params } = valid(req, listReferenceSchemas);
-      res.json(await listReferenceEntries(db, params.kind));
+      const { params, query } = valid(req, listReferenceSchemas);
+      res.json(await listReferenceEntries(db, params.kind, query));
+    },
+
+    async get(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, getReferenceSchemas);
+      res.json(await getReferenceEntry(db, params.kind, params.id));
     },
 
     async create(req: Request, res: Response): Promise<void> {

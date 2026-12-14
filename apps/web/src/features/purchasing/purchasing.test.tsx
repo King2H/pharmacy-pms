@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ProductUnit, PurchaseOrder, ReorderSuggestion } from '@pms/shared';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { menuLink } from '../../tests/menu.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -146,8 +147,7 @@ describe('Purchase orders', () => {
     );
     const { router } = renderApp('/purchase-orders/new');
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'Ethio Pharma Import (S00001)' });
-    await user.selectOptions(screen.getByLabelText('Supplier'), supplier.id);
+    await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
     await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox');
     await user.click(await screen.findByRole('button', { name: 'Amoxil (P000001)' }));
     const unitSelect = await screen.findByLabelText('Unit of Amoxil (P000001)');
@@ -184,8 +184,7 @@ describe('Purchase orders', () => {
     );
     renderApp('/purchase-orders/new');
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'Ethio Pharma Import (S00001)' });
-    await user.selectOptions(screen.getByLabelText('Supplier'), supplier.id);
+    await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
     await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox');
     await user.click(await screen.findByRole('button', { name: 'Amoxil (P000001)' }));
     await user.clear(await screen.findByLabelText('Quantity of Amoxil (P000001)'));

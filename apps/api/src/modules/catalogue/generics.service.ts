@@ -1,4 +1,4 @@
-import type { CreateGenericRequest, Generic, UpdateGenericRequest } from '@pms/shared';
+import type { CreateGenericRequest, Generic, PickListQuery, UpdateGenericRequest } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
@@ -9,9 +9,9 @@ const nameTaken = (innName: string) =>
 
 const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === '23505';
 
-/** Use case: every generic, active or not, by INN name. */
-export async function listGenerics(db: Queryable): Promise<Generic[]> {
-  return findGenerics(db);
+/** Use case: generics by INN name: all of them, or those a picker searches for (#96). */
+export async function listGenerics(db: Queryable, query?: PickListQuery): Promise<Generic[]> {
+  return findGenerics(db, query);
 }
 
 /** Use case: a new generic. Its INN name is unique in any letter case. */

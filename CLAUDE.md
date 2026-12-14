@@ -337,9 +337,14 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   that the keys and placeholders match). Amharic is the default. Never hard-code text in a component.
 - Records are picked by keyword search, never from a dropdown of a table: lists grow past one page and a dropdown
   hides the rest. A list page has a debounced search box (kept in the address as `q`) backed by the API's `search`
-  parameter; a form that needs a supplier, customer, product, generic, category or user uses a search picker
-  (`ProductPicker` pattern). A `<select>` is only for a short fixed set: an enum, a status, a product's units, a
-  branch's locations.
+  parameter; a form or filter that needs a record uses a search picker (#96). `components/SearchPicker.tsx` is the
+  one component: a keyboard combobox that asks the server for one page (`limit`) of what is typed and offers no
+  whole list; `SupplierPicker`, `ReferencePicker` (categories and the other reference lists), `GenericPicker` and the
+  audit log's user filter are built on it (`ProductPicker` and `CustomerPicker` add their own keys). A list endpoint
+  a picker uses takes `search` and a page size (`GET /reference/:kind` and `GET /generics` take `PickListQuery`).
+  A filter kept in the address reads its record back by id (`GET /reference/:kind/:id`, `GET /suppliers/:id`).
+  In tests, `pick(user, label, typed, option)` (`src/tests/pick.ts`) picks a record. A `<select>` is only for a
+  short fixed set: an enum, a status, a product's units, a branch's locations.
 - Dates: show them with `<DateText>`, enter them with `<DateField>` (both follow the user's calendar). The API takes
   and gives Gregorian ISO dates; never convert in a page.
 - Tests: `renderApp(path)` (`src/tests/renderApp.tsx`) renders the whole app in memory; `fakeApi(on(...))` replaces

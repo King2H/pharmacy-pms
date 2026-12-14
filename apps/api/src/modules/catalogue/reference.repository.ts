@@ -1,4 +1,11 @@
-import { REFERENCE_KINDS, type ReferenceEntry, type ReferenceKind } from '@pms/shared';
+import {
+  REFERENCE_KINDS,
+  searchTokens,
+  type PickListQuery,
+  type ReferenceEntry,
+  type ReferenceKind,
+} from '@pms/shared';
+import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
 /** The table behind a kind: the kind comes from the validated URL, never straight from the client's text. */
@@ -10,8 +17,35 @@ function entryQuery(db: Queryable, kind: ReferenceKind) {
     .select(['id', 'code', 'name_en as nameEn', 'name_am as nameAm', 'is_active as isActive']);
 }
 
-export async function findEntries(db: Queryable, kind: ReferenceKind): Promise<ReferenceEntry[]> {
-  return entryQuery(db, kind).orderBy('name_en').orderBy('code').execute();
+/** `%`, `_` and `\` typed in a search are matched as themselves. */
+const literal = (text: string) => text.replace(/[\\%_]/g, '\\$&');
+
+/**
+ * A list's entries, by English name. With a search, every word must appear in the code or either name (Ethiopic
+ * homophones alike), and names starting with the first word come first. A reference list holds tens to hundreds of
+ * entries, so the key is computed as the rows are read.
+ */
+export async function findEntries(
+  db: Queryable,
+  kind: ReferenceKind,
+  query: PickListQuery = { status: 'all' },
+): Promise<ReferenceEntry[]> {
+  let filtered = entryQuery(db, kind);
+  const tokens = query.search ? searchTokens(query.search) : [];
+  for (const token of tokens) {
+    filtered = filtered.where(
+      sql<boolean>`pms_search_key(code || ' ' || name_en || ' ' || name_am) LIKE ${`%${literal(token)}%`}`,
+    );
+  }
+  if (query.status !== 'all') filtered = filtered.where('is_active', '=', query.status === 'active');
+  if (tokens.length > 0) {
+    const first = `${literal(tokens[0] as string)}%`;
+    filtered = filtered.orderBy(
+      sql`CASE WHEN pms_search_key(name_en) LIKE ${first} OR pms_search_key(name_am) LIKE ${first} OR pms_search_key(code) LIKE ${first} THEN 0 ELSE 1 END`,
+    );
+  }
+  const ordered = filtered.orderBy('name_en').orderBy('code');
+  return (query.limit === undefined ? ordered : ordered.limit(query.limit)).execute();
 }
 
 export async function findEntry(db: Queryable, kind: ReferenceKind, id: string): Promise<ReferenceEntry | undefined> {

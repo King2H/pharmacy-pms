@@ -5,7 +5,12 @@ import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
 import { IMPORT_BODY_LIMIT } from '../../lib/limits.js';
 import { productImportController, productImportSchemas } from './productImport.controller.js';
-import { createGenericSchemas, genericsController, updateGenericSchemas } from './generics.controller.js';
+import {
+  createGenericSchemas,
+  genericsController,
+  listGenericsSchemas,
+  updateGenericSchemas,
+} from './generics.controller.js';
 import {
   createProductSchemas,
   getProductSchemas,
@@ -32,7 +37,7 @@ export function catalogueRoutes(db: Queryable, guard: Guard): Router {
   // An import's rows are read only once the session and permission are checked.
   const importBody = express.json({ limit: IMPORT_BODY_LIMIT });
   return Router()
-    .get('/generics', guard(), generics.list)
+    .get('/generics', guard(), validate(listGenericsSchemas), generics.list)
     .post('/generics', guard(), manage, validate(createGenericSchemas), generics.create)
     .patch('/generics/:id', guard(), manage, validate(updateGenericSchemas), generics.update)
     .get('/products', guard(), validate(listProductsSchemas), products.list)

@@ -127,6 +127,27 @@ describe('generics', () => {
     expect(again.body.error).toMatchObject({ code: 'ALREADY_EXISTS', details: { field: 'innName' } });
   });
 
+  it('finds generics by part of the INN name or ATC code, best match first, within a limit (#96)', async () => {
+    await as(app, manager, 'post', '/generics').send({ innName: 'Amoxicillin', atcCode: 'J01CA04' });
+    await as(app, manager, 'post', '/generics').send({
+      innName: 'Amoxicillin and clavulanic acid',
+      atcCode: 'J01CR02',
+    });
+    await as(app, manager, 'post', '/generics').send({ innName: 'Clavulanic acid' });
+    const old = await as(app, manager, 'post', '/generics').send({ innName: 'Ampicillin', atcCode: 'J01CA01' });
+    await as(app, manager, 'patch', `/generics/${old.body.id}`).send({ isActive: false });
+    const names = async (query: string) =>
+      (await as(app, cashier, 'get', `/generics?${query}`)).body.map((g: { innName: string }) => g.innName);
+
+    expect(await names('search=clav')).toEqual(['Clavulanic acid', 'Amoxicillin and clavulanic acid']);
+    expect(await names('search=j01ca')).toEqual(['Amoxicillin', 'Ampicillin']);
+    expect(await names('search=j01ca&status=active')).toEqual(['Amoxicillin']);
+    expect(await names('search=amox%20acid')).toEqual(['Amoxicillin and clavulanic acid']);
+    expect(await names('search=cillin&limit=1')).toEqual(['Amoxicillin']);
+    expect(await names('search=_')).toEqual([]);
+    expect((await as(app, cashier, 'get', '/generics?status=gone')).status).toBe(400);
+  });
+
   it('corrects and deactivates, audited; a rename onto another name answers ALREADY_EXISTS', async () => {
     const id = await addGeneric('Paracetamol');
     await addGeneric('Ibuprofen');

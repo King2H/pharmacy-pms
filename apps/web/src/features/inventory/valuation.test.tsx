@@ -4,6 +4,7 @@ import type { StockValuationResponse, ValuationRow } from '@pms/shared';
 import { unzipSync } from 'fflate';
 import { vi } from 'vitest';
 import { fakeApi, ok, on, session } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -119,6 +120,26 @@ describe('stock valuation', () => {
     expect(await screen.findByText('No stock on that day.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export to Excel' })).toBeDisabled();
     expect(calls.some((call) => call.path === '/stock-valuation?groupBy=category')).toBe(true);
+  });
+
+  it('filters by a category found by search, kept in the address with its name read back (#96)', async () => {
+    const supply = { id: uuid(3), code: 'medical_supply', nameEn: 'Medical supply', nameAm: 'የሕክምና ቁሳቁስ' };
+    const calls = fakeApi(
+      signedIn(['costs.view']),
+      locations,
+      on('GET', `/reference/categories/${medicine.id}`, ok({ ...medicine, isActive: true })),
+      on('GET', '/reference/categories', ok([{ ...supply, isActive: false }])),
+      on('GET', '/stock-valuation', ok(byProduct)),
+    );
+    const { router } = renderApp(`/stock-valuation?categoryId=${medicine.id}`);
+    await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('Medicine'));
+    const user = userEvent.setup();
+    // Old stock may sit in a category deactivated since: a filter offers every category.
+    await pick(user, 'Category', 'supply', /^Medical supply/);
+    expect(calls.some((call) => call.path === '/reference/categories?search=supply&status=all&limit=9')).toBe(true);
+    await vi.waitFor(() => expect(router.state.location.search).toBe(`?categoryId=${supply.id}`));
+    await user.click(screen.getByRole('button', { name: 'Clear Category' }));
+    await vi.waitFor(() => expect(router.state.location.search).toBe(''));
   });
 
   it('stays closed to those who do not see costs', async () => {

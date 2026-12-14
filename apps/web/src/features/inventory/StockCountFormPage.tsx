@@ -6,7 +6,13 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
-import { localName, ProductPicker, useReferenceEntries, type PickedProduct } from '../catalogue/index.js';
+import {
+  localName,
+  ProductPicker,
+  ReferencePicker,
+  type PickedProduct,
+  type PickedReference,
+} from '../catalogue/index.js';
 import { useCreateStockCount, useLocations } from './queries.js';
 
 type Products = 'all' | 'category' | 'chosen';
@@ -21,10 +27,10 @@ function CountScopeForm({ locations }: { locations: BranchLocationEntry[] }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const create = useCreateStockCount();
-  const categories = useReferenceEntries('categories');
   const [locationId, setLocationId] = useState('');
   const [products, setProducts] = useState<Products>('all');
-  const [categoryId, setCategoryId] = useState('');
+  const [category, setCategory] = useState<PickedReference | null>(null);
+  const categoryId = category?.id ?? '';
   const [chosen, setChosen] = useState<PickedProduct[]>([]);
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
@@ -94,21 +100,14 @@ function CountScopeForm({ locations }: { locations: BranchLocationEntry[] }) {
           ))}
         </fieldset>
         {products === 'category' && (
-          <SelectField
+          <ReferencePicker
+            kind="categories"
             label={t('counts.category')}
-            value={categoryId}
+            value={category}
+            onChange={setCategory}
+            required
             error={missing && !categoryId ? t('errors.required') : undefined}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            <option value="">…</option>
-            {(categories.data ?? [])
-              .filter((entry) => entry.isActive)
-              .map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {localName(entry, i18n.language)}
-                </option>
-              ))}
-          </SelectField>
+          />
         )}
         {products === 'chosen' && (
           <>

@@ -117,6 +117,13 @@ export const UserQuerySchema = z.object({
     .max(100)
     .optional()
     .meta({ description: 'Words, each found in part of the username or full name.' }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(50)
+    .optional()
+    .meta({ description: 'At most this many (a picker, #96). Without it, every match.' }),
 });
 
 export const UserListResponseSchema = z.array(UserSchema).meta({ id: 'UserList' });

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { QuarantineLot, SupplierReturn } from '@pms/shared';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -117,8 +118,7 @@ describe('returns to suppliers', () => {
     expect(
       await screen.findByText('Choose the supplier first: only lots received from them are listed.'),
     ).toBeInTheDocument();
-    await screen.findByRole('option', { name: 'Ethio Pharma Import (S00001)' });
-    await user.selectOptions(screen.getByLabelText('Supplier'), supplier.id);
+    await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
     await user.click(await screen.findByLabelText('Take Amoxil AM40'));
     expect(calls.some((call) => call.path === `/supplier-returns/returnable?supplierId=${supplier.id}`)).toBe(true);
     await user.selectOptions(screen.getByLabelText('Reason'), 'recalled');
@@ -148,11 +148,9 @@ describe('returns to suppliers', () => {
     );
     renderApp('/supplier-returns/new');
     const user = userEvent.setup();
-    await screen.findByRole('option', { name: 'Ethio Pharma Import (S00001)' });
-    await user.selectOptions(screen.getByLabelText('Supplier'), supplier.id);
+    await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
     await user.click(await screen.findByLabelText('Take Amoxil AM40'));
-    await user.selectOptions(screen.getByLabelText('Supplier'), '');
-    await user.selectOptions(screen.getByLabelText('Supplier'), supplier.id);
+    await pick(user, 'Supplier', 'pharma', 'Ethio Pharma Import (S00001)');
     expect(await screen.findByLabelText('Take Amoxil AM40')).not.toBeChecked();
   });
 

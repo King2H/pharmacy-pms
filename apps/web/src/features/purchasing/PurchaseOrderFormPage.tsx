@@ -1,14 +1,13 @@
 import { UNIT_COST_PATTERN, type CreatePurchaseOrderRequest, type PurchaseOrder } from '@pms/shared';
 import { useEffect, useState } from 'react';
-import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { QueryState } from '../../components/QueryState.js';
-import { SelectField } from '../../components/SelectField.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { ProductPicker, unitName, useUnits } from '../catalogue/index.js';
-import { useSuppliers } from '../suppliers/index.js';
+import { SupplierPicker, type PickedSupplier } from '../suppliers/index.js';
 import { usePurchaseOrder, useReorderSuggestions, useSavePurchaseOrder } from './queries.js';
 
 interface LineForm {
@@ -22,7 +21,7 @@ interface LineForm {
 }
 
 interface OrderForm {
-  supplierId: string;
+  supplier: PickedSupplier | null;
   expectedDate: string | null;
   notes: string;
   lines: LineForm[];
@@ -33,7 +32,7 @@ const cost = (value: string) => value.trim() === '' || (UNIT_COST_PATTERN.test(v
 
 function formValues(order?: PurchaseOrder): OrderForm {
   return {
-    supplierId: order?.supplier.id ?? '',
+    supplier: order?.supplier ?? null,
     expectedDate: order?.expectedDate ?? null,
     notes: order?.notes ?? '',
     lines: (order?.lines ?? []).map((line) => ({
@@ -59,7 +58,6 @@ function OrderEditor({ order }: { order?: PurchaseOrder }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const save = useSavePurchaseOrder(order?.id);
-  const suppliers = useSuppliers({ status: 'active', pageSize: 200 });
   const form = useForm<OrderForm>({ defaultValues: formValues(order) });
   const { register, handleSubmit, formState, control, setValue, getValues } = form;
   const expectedDate = useWatch({ control, name: 'expectedDate' });
@@ -89,7 +87,7 @@ function OrderEditor({ order }: { order?: PurchaseOrder }) {
 
   const submit = handleSubmit(async (values) => {
     const body: CreatePurchaseOrderRequest = {
-      supplierId: values.supplierId,
+      supplierId: (values.supplier as PickedSupplier).id,
       expectedDate: values.expectedDate,
       notes: values.notes.trim() || null,
       lines: values.lines.map((line) => ({
@@ -116,21 +114,21 @@ function OrderEditor({ order }: { order?: PurchaseOrder }) {
             {errorMessage(t, save.error)}
           </p>
         )}
-        <SelectField
-          label={t('purchaseOrders.supplier')}
-          error={formState.errors.supplierId ? t('errors.required') : fieldIssue(save.error, 'supplierId')?.message}
-          {...register('supplierId', { required: true })}
-        >
-          <option value="">{t('purchaseOrders.chooseSupplier')}</option>
-          {(suppliers.data?.suppliers ?? []).map((supplier) => (
-            <option key={supplier.id} value={supplier.id}>
-              {supplier.name} ({supplier.code})
-            </option>
-          ))}
-          {order && !suppliers.data?.suppliers.some((s) => s.id === order.supplier.id) && (
-            <option value={order.supplier.id}>{order.supplier.name}</option>
+        <Controller
+          control={control}
+          name="supplier"
+          rules={{ required: true }}
+          render={({ field }) => (
+            <SupplierPicker
+              label={t('purchaseOrders.supplier')}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              inputRef={field.ref}
+              error={formState.errors.supplier ? t('errors.required') : fieldIssue(save.error, 'supplierId')?.message}
+            />
           )}
-        </SelectField>
+        />
         <DateField
           label={t('purchaseOrders.expectedDate')}
           value={expectedDate}

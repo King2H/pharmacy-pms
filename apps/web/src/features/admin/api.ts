@@ -16,8 +16,8 @@ import { api } from '../../lib/api.js';
 export type AuditFilter = Partial<Pick<AuditEventQuery, 'action' | 'userId' | 'from' | 'to'>>;
 
 export const adminApi = {
-  users: (search: string, signal?: AbortSignal) =>
-    api.get<User[]>('/users', { query: { search: search || undefined }, signal }),
+  users: (search: string, signal?: AbortSignal, limit?: number) =>
+    api.get<User[]>('/users', { query: { search: search || undefined, limit }, signal }),
   createUser: (body: CreateUserRequest) => api.post<TemporaryPasswordResponse>('/users', body),
   updateUser: (id: string, body: UpdateUserRequest) => api.patch<User>(`/users/${id}`, body),
   resetPassword: (id: string) => api.post<TemporaryPasswordResponse>(`/users/${id}/reset-password`, {}),
