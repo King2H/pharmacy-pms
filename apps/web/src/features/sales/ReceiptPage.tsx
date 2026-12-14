@@ -127,6 +127,7 @@ export function PrintedReceipt({
       </header>
       {receipt.issuer === 'internal' && <p className="receipt-label">{t('receipts.internal')}</p>}
       {copy && <p className="receipt-copy">{t('receipts.copy')}</p>}
+      {sale.voided && <p className="receipt-copy">{t('receipts.voided', { number: sale.voided.number })}</p>}
       <p>
         {t('receipts.number', { number: sale.number })}
         <br />

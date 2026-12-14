@@ -37,6 +37,8 @@ const TRANSLATED = new Set([
   'PAYMENT_MISMATCH',
   'BELOW_COST',
   'IDEMPOTENCY_KEY_REUSED',
+  'SALE_VOIDED',
+  'QUALIFICATION_REQUIRED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

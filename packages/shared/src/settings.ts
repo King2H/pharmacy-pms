@@ -106,6 +106,16 @@ export const SETTINGS = {
     default: 1,
     branchOverride: true,
   }),
+  'pos.void_approval_above': define({
+    description:
+      'A void of a sale whose total is above this many birr needs a second user with pos.void to approve it. Null: no void needs approval.',
+    schema: z
+      .string()
+      .regex(/^\d{1,12}(\.\d{1,2})?$/, 'An amount in birr, up to 2 decimals')
+      .nullable(),
+    default: null,
+    branchOverride: true,
+  }),
   'pos.receipt_width': define({
     description:
       'The width of the receipt printer, in millimetres: 58 or 80. A receipt can still be printed at the other.',

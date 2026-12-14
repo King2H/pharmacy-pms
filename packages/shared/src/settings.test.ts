@@ -21,6 +21,7 @@ describe('settings registry', () => {
       'pos.cash_rounding': null,
       'pos.held_sale_days': 1,
       'pos.receipt_width': '80',
+      'pos.void_approval_above': null,
       'pricing.markup_cap_mode': 'warn',
       'pricing.review_cost_change_percent': 5,
       'purchasing.bonus_dilutes_cost': true,

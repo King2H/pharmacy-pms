@@ -216,6 +216,17 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   holder and the products), recalls (`POST /held-sales/:id/recall`: deleted as it is returned, so only one counter
   gets it) and removes them (`DELETE`, `POST /held-sales/remove-stale`; audited as `sale.held_discarded`). Older than
   `pos.held_sale_days` is `stale`. The counter re-reads every recalled product, so prices and stock are today's.
+- Voids and customer returns (#92, FR-POS-8, G16, ADR-0007, `returns.service.ts`): reversal documents; the sale never
+  changes. `POST /sales/:id/void` (`pos.void`, `sale_void`, `VOD`) only while the sale's shift is open
+  (`shiftStaysOpen` locks it), never after a return (`SALE_NOT_VOIDABLE`); above `pos.void_approval_above` it carries
+  an approval. It posts `void` movements putting every `sale_line_lot` back at its location and cost, and the sale's
+  cash out of that shift (`refund` cash movement). `POST /sale-returns` (`pos.return`, idempotent, `SRT`) takes back
+  lines in the returner's open shift, at most sold less returned (the deferred trigger checks each lot); each line
+  refunds its share (`returnShare`, cumulative so returns add up to the line), rounding only when the return completes
+  the sale (`returnRounding`). Stock goes to the branch's Quarantine at the original lots' cost (`sale_return`
+  movements, so COGS and returns net out); `restock` needs `rx.dispense` (a pharmacist) and a lot with no
+  `lotRestriction`, and goes back where it was sold from. Credit refunds wait for credit sales (#93). Both lock the sale
+  (`lockSaleReversals`). `GET /sales/by-number/:number` finds a sale as typed or scanned; `/sale-returns` is the page.
 - Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
   name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
   and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch

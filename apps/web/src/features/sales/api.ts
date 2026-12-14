@@ -11,7 +11,10 @@ import type {
   ReceiptPrintRequest,
   Sale,
   SalePaymentRequest,
+  SaleReturn,
+  SaleReturnRequest,
   StaleHeldSalesRemoved,
+  VoidSaleRequest,
 } from '@pms/shared';
 import { api } from '../../lib/api.js';
 
@@ -33,4 +36,8 @@ export const salesApi = {
   recall: (id: string) => api.post<HeldSale>(`/held-sales/${id}/recall`, {}),
   discard: (id: string) => api.delete<void>(`/held-sales/${id}`),
   removeStale: () => api.post<StaleHeldSalesRemoved>('/held-sales/remove-stale', {}),
+  byNumber: (number: string, signal?: AbortSignal) =>
+    api.get<Sale>(`/sales/by-number/${encodeURIComponent(number)}`, { signal }),
+  void: (id: string, body: VoidSaleRequest) => api.post<Sale>(`/sales/${id}/void`, body),
+  return: (body: SaleReturnRequest) => api.post<SaleReturn>('/sale-returns', body),
 };

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CompleteSaleRequestSchema, HeldSaleQuerySchema, HoldSaleRequestSchema } from './sales.js';
+import {
+  CompleteSaleRequestSchema,
+  HeldSaleQuerySchema,
+  HoldSaleRequestSchema,
+  SaleNumberParamsSchema,
+  SaleReturnRequestSchema,
+  VoidSaleRequestSchema,
+} from './sales.js';
 
 const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const request = (overrides: Record<string, unknown> = {}) => ({
@@ -87,5 +94,46 @@ describe('held sales', () => {
     expect(HeldSaleQuerySchema.parse({ stale: 'false' }).stale).toBe(false);
     expect(HeldSaleQuerySchema.parse({}).stale).toBeUndefined();
     expect(HeldSaleQuerySchema.safeParse({ stale: 'yes' }).success).toBe(false);
+  });
+});
+
+describe('voids and returns', () => {
+  const saleReturn = (overrides: Record<string, unknown> = {}) => ({
+    idempotencyKey: id(1),
+    saleId: id(2),
+    reason: ' Unopened ',
+    refund: { methodId: id(3) },
+    lines: [{ lineNo: 1, quantity: 2 }],
+    ...overrides,
+  });
+
+  it('reads a return with no reference and no restock unless given, each line once', () => {
+    expect(SaleReturnRequestSchema.parse(saleReturn())).toEqual({
+      idempotencyKey: id(1),
+      saleId: id(2),
+      reason: 'Unopened',
+      refund: { methodId: id(3), reference: null },
+      lines: [{ lineNo: 1, quantity: 2, restock: false }],
+    });
+    expect(
+      SaleReturnRequestSchema.parse(saleReturn({ refund: { methodId: id(3), reference: ' TX1 ' } })).refund,
+    ).toEqual({ methodId: id(3), reference: 'TX1' });
+    const twice = SaleReturnRequestSchema.safeParse(
+      saleReturn({
+        lines: [
+          { lineNo: 1, quantity: 1 },
+          { lineNo: 1, quantity: 1 },
+        ],
+      }),
+    );
+    expect(twice.error?.issues[0]?.message).toBe('Each line once');
+  });
+
+  it('needs a reason to void, and reads a sale number as printed', () => {
+    expect(VoidSaleRequestSchema.safeParse({ reason: ' ab ' }).success).toBe(false);
+    expect(VoidSaleRequestSchema.parse({ reason: 'Wrong product' })).toEqual({ reason: 'Wrong product' });
+    expect(SaleNumberParamsSchema.parse({ number: ' b01-sal-2026-000001 ' })).toEqual({
+      number: 'B01-SAL-2026-000001',
+    });
   });
 });

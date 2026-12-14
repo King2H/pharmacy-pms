@@ -1054,3 +1054,352 @@ describe('migration 0026', () => {
     ).toBe('23514');
   });
 });
+
+describe('voids and customer returns', () => {
+  type Approval = { username: string; pin: string; reason: string };
+  let cashier: Signed;
+  let druggist: Signed;
+  const voidSale = (who: Signed, saleId: string, body: { reason: string; approval?: Approval }) =>
+    as(app, who, 'post', `/sales/${saleId}/void`).send(body);
+  type ReturnLine = { lineNo: number; quantity: number; restock?: boolean };
+  const returnSale = (
+    who: Signed,
+    saleId: string,
+    lines: ReturnLine[],
+    extra: { idempotencyKey?: string; methodId?: string; reference?: string } = {},
+  ) =>
+    as(app, who, 'post', '/sale-returns').send({
+      idempotencyKey: extra.idempotencyKey ?? randomUUID(),
+      saleId,
+      reason: 'Customer changed their mind',
+      refund: { methodId: extra.methodId ?? methods.CASH!, reference: extra.reference },
+      lines,
+    });
+  const movementsOf = (docType: string, docId: string) =>
+    db
+      .selectFrom('stock_movement')
+      .select(['lot_id', 'location_id', 'qty_delta', 'unit_cost', 'movement_type'])
+      .where('doc_type', '=', docType)
+      .where('doc_id', '=', docId)
+      .orderBy('lot_id')
+      .orderBy('location_id')
+      .execute();
+  const cogsOf = (rows: { qty_delta: number; unit_cost: string }[]) =>
+    Money.sum(rows.map((m) => Money.of(m.unit_cost).times(m.qty_delta))).toFixed();
+
+  beforeEach(async () => {
+    await addStaff(db, 'cashier', {
+      branchIds: [branchId],
+      permissions: ['pos.sell', 'pos.void', 'pos.return', 'shift.own'],
+    });
+    cashier = await signIn(app, 'cashier');
+    await addStaff(db, 'druggist', {
+      branchIds: [branchId],
+      permissions: ['pos.sell', 'pos.return', 'shift.own', 'rx.dispense', 'costs.view'],
+      qualification: 'pharmacist',
+    });
+    druggist = await signIn(app, 'druggist');
+    await addStaff(db, 'supervisor', { branchIds: [branchId], permissions: ['pos.void'], pin: true });
+  });
+
+  it('voids a sale in its open shift: every lot back at its cost, the cash out of the drawer, audited', async () => {
+    const early = await receive(panadol.id, 'EARLY', 15, 100, locations.sellable, '2');
+    const late = await receive(panadol.id, 'LATE', 100, 300, locations.sellable, '2.5');
+    const shiftId = await openShift(cashier, 'Till 1');
+    const sold = await sell(cashier, [{ unitId: panadol.strip, quantity: 2 }], [cash('90')]);
+    expect(sold.status, JSON.stringify(sold.body)).toBe(201);
+    const sale = sold.body as Sale;
+
+    expect((await voidSale(cashier, sale.id, { reason: 'x' })).status).toBe(400); // a reason of 3 or more
+    const res = await voidSale(cashier, sale.id, { reason: 'Rang up the wrong product' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({
+      id: sale.id,
+      voided: { number: expect.stringMatching(/-VOD-\d{4}-000001$/), reason: 'Rang up the wrong product' },
+      returns: [],
+    });
+    expect([await balance(early), await balance(late)]).toEqual([15, 100]);
+    const back = await movementsOf('VOD', sale.id);
+    expect(back.every((m) => m.movement_type === 'void')).toBe(true);
+    const out = await movementsOf('SAL', sale.id);
+    expect(cogsOf(back)).toBe('42.50'); // 15 × 2 + 5 × 2.5: the cost that left, coming back
+    expect(
+      Money.of(cogsOf(back))
+        .plus(Money.of(cogsOf(out)))
+        .toFixed(),
+    ).toBe('0.00');
+    expect(await reconcileLedger(db)).toEqual([]);
+    const shift = (await as(app, manager, 'get', `/shifts/${shiftId}`)).body;
+    expect(shift).toMatchObject({ cashSales: '90.00', cashRefunds: '90.00', expectedCash: '100.00' });
+    const events = await db
+      .selectFrom('audit_event')
+      .select(['action', 'entity_id', 'data'])
+      .where('seq', '>', mark)
+      .where('action', '=', 'sale.voided')
+      .execute();
+    expect(events).toEqual([
+      {
+        action: 'sale.voided',
+        entity_id: sale.id,
+        data: expect.objectContaining({ number: sale.number, reason: 'Rang up the wrong product', total: '90.00' }),
+      },
+    ]);
+
+    // Once only; and a voided sale is not returned.
+    const again = await voidSale(cashier, sale.id, { reason: 'Again' });
+    expect([again.status, again.body.error?.code, again.body.error?.details?.reason]).toEqual([
+      409,
+      'SALE_NOT_VOIDABLE',
+      'voided',
+    ]);
+    const returned = await returnSale(cashier, sale.id, [{ lineNo: 1, quantity: 1 }]);
+    expect([returned.status, returned.body.error?.code]).toEqual([409, 'SALE_VOIDED']);
+  });
+
+  it('voids only while the shift is open, and needs a second user above the setting', async () => {
+    await receive(panadol.id, 'A', 500, 300);
+    const shiftId = await openShift(cashier, 'Till 1');
+    const big = (await sell(cashier, [{ unitId: panadol.strip, quantity: 3 }], [cash('135')])).body as Sale;
+    const small = (await sell(cashier, [{ unitId: panadol.tablet, quantity: 2 }], [cash('10')])).body as Sale;
+    await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.void_approval_above', value: '100.00', branchId: null });
+
+    const refused = await voidSale(cashier, big.id, { reason: 'Wrong patient' });
+    expect([refused.status, refused.body.error?.code, refused.body.error?.details]).toEqual([
+      403,
+      'APPROVAL_REQUIRED',
+      { permission: 'pos.void', total: '135.00', limit: '100.00' },
+    ]);
+    const approval = { username: 'supervisor', pin: STAFF_PIN, reason: 'Checked the receipt' };
+    const approved = await voidSale(cashier, big.id, { reason: 'Wrong patient', approval });
+    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
+    const stored = await db
+      .selectFrom('approval')
+      .innerJoin('sale_void', 'sale_void.approval_id', 'approval.id')
+      .select(['permission_code', 'subject_id'])
+      .executeTakeFirstOrThrow();
+    expect(stored).toEqual({ permission_code: 'pos.void', subject_id: big.id });
+
+    // Once the shift is closed, its sales are corrected by returns.
+    const close = await as(app, cashier, 'post', `/shifts/${shiftId}/close`).send({
+      denominations: { '10': 1 },
+      varianceNote: 'Counted after the void',
+    });
+    expect(close.status, JSON.stringify(close.body)).toBe(200);
+    const late = await voidSale(cashier, small.id, { reason: 'Too late' });
+    expect([late.status, late.body.error?.details?.reason]).toEqual([409, 'shift_closed']);
+  });
+
+  it('takes back part of a sale at its share, to Quarantine, refunded from the returner’s shift', async () => {
+    const lot = await receive(panadol.id, 'A', 100, 300, locations.sellable, '2');
+    await openShift(cashier, 'Till 1');
+    const sale = (
+      await sell(
+        cashier,
+        [
+          { unitId: panadol.strip, quantity: 3 },
+          { unitId: panadol.tablet, quantity: 4 },
+        ],
+        [cash('155')],
+      )
+    ).body as Sale;
+    const returnerShift = await openShift(druggist, 'Till 2');
+
+    // The sale is found by its number, as scanned from the receipt.
+    const found = await as(app, druggist, 'get', `/sales/by-number/${sale.number.toLowerCase()}`);
+    expect([found.status, found.body.id]).toEqual([200, sale.id]);
+    expect((await as(app, druggist, 'get', '/sales/by-number/B01-SAL-2026-999999')).status).toBe(404);
+
+    const res = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1 }]);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body).toMatchObject({
+      number: expect.stringMatching(/-SRT-\d{4}-000001$/),
+      sale: { id: sale.id, number: sale.number },
+      shiftId: returnerShift,
+      subtotal: '45.00',
+      rounding: '0.00',
+      total: '45.00',
+      refund: { method: { code: 'CASH' }, reference: null },
+      lines: [{ lineNo: 1, quantity: 1, baseQuantity: 10, amount: '45.00', disposition: 'quarantine' }],
+    });
+    expect([await balance(lot), await balance(lot, locations.quarantine)]).toEqual([66, 10]);
+    const back = await movementsOf('SRT', res.body.id);
+    expect(back).toEqual([
+      {
+        lot_id: lot,
+        location_id: locations.quarantine,
+        qty_delta: 10,
+        unit_cost: '2.0000',
+        movement_type: 'sale_return',
+      },
+    ]);
+    expect(await reconcileLedger(db)).toEqual([]);
+    expect((await as(app, manager, 'get', `/shifts/${returnerShift}`)).body).toMatchObject({ cashRefunds: '45.00' });
+
+    // What is left: 2 strips and 4 tablets; more than that is refused.
+    const read = (await as(app, druggist, 'get', `/sales/${sale.id}`)).body as Sale;
+    expect(read.lines.map((l) => l.returned)).toEqual([1, 0]);
+    expect(read.returns).toEqual([expect.objectContaining({ id: res.body.id, total: '45.00' })]);
+    const over = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 3 }]);
+    expect([over.status, over.body.error?.details?.issues?.[0]?.path]).toEqual([400, ['body', 'lines', 0, 'quantity']]);
+    expect((await returnSale(druggist, sale.id, [{ lineNo: 9, quantity: 1 }])).status).toBe(400);
+
+    // The rest, restocked by the pharmacist: back on the shelf it was sold from.
+    const rest = await returnSale(druggist, sale.id, [
+      { lineNo: 1, quantity: 2, restock: true },
+      { lineNo: 2, quantity: 4, restock: true },
+    ]);
+    expect(rest.status, JSON.stringify(rest.body)).toBe(201);
+    expect(rest.body).toMatchObject({ subtotal: '110.00', total: '110.00' });
+    expect(await balance(lot)).toEqual(90);
+    // Sold, returned and the void are one ledger: the returns' cost equals what the sale took.
+    const out = await movementsOf('SAL', sale.id);
+    const returns = [...back, ...(await movementsOf('SRT', rest.body.id))];
+    expect(
+      Money.of(cogsOf(out))
+        .plus(Money.of(cogsOf(returns)))
+        .toFixed(),
+    ).toBe('0.00');
+    const all = await returnSale(druggist, sale.id, [{ lineNo: 2, quantity: 1 }]);
+    expect(all.status).toBe(400);
+
+    // A sale with returns is not voided.
+    const voided = await voidSale(cashier, sale.id, { reason: 'Too late now' });
+    expect([voided.status, voided.body.error?.details?.reason]).toEqual([409, 'returned']);
+    const audit = await db
+      .selectFrom('audit_event')
+      .select('entity_id')
+      .where('seq', '>', mark)
+      .where('action', '=', 'sale.returned')
+      .execute();
+    expect(audit.map((a) => a.entity_id).sort()).toEqual([res.body.id, rest.body.id].sort());
+    const got = await as(app, cashier, 'get', `/sale-returns/${res.body.id}`);
+    expect([got.status, got.body.lines[0].lots[0].unitCost]).toEqual([200, null]);
+  });
+
+  it('restocks only by a pharmacist and only sellable stock, and needs a refund method that can refund', async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    await openShift(cashier, 'Till 1');
+    const sale = (await sell(cashier, [{ unitId: panadol.strip, quantity: 2 }], [cash('90')])).body as Sale;
+
+    const notPharmacist = await returnSale(cashier, sale.id, [{ lineNo: 1, quantity: 1, restock: true }]);
+    expect([notPharmacist.status, notPharmacist.body.error?.code, notPharmacist.body.error?.details]).toEqual([
+      403,
+      'QUALIFICATION_REQUIRED',
+      { permission: 'rx.dispense', qualifications: ['pharmacist'] },
+    ]);
+    // Without a shift of one's own, nothing is refunded.
+    const noShift = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1 }]);
+    expect([noShift.status, noShift.body.error?.code]).toEqual([409, 'SHIFT_NOT_OPEN']);
+    await openShift(druggist, 'Till 2');
+    await db.updateTable('batch').set({ status: 'blocked' }).execute();
+    const blocked = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1, restock: true }]);
+    expect([blocked.status, blocked.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'lines', 0, 'restock'],
+    ]);
+    const credit = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1 }], { methodId: methods.CREDIT });
+    expect([credit.status, credit.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'refund', 'methodId'],
+    ]);
+    const telebirr = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1 }], { methodId: methods.TELEBIRR });
+    expect([telebirr.status, telebirr.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'refund', 'reference'],
+    ]);
+  });
+
+  it('returns the same return for the same request, and takes back the last unit once at the same moment', async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    await openShift(cashier, 'Till 1');
+    const sale = (await sell(cashier, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    await openShift(druggist, 'Till 2');
+    const key = randomUUID();
+    const first = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1 }], { idempotencyKey: key });
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const again = await returnSale(druggist, sale.id, [{ lineNo: 1, quantity: 1 }], { idempotencyKey: key });
+    expect([again.status, again.body.id]).toEqual([200, first.body.id]);
+
+    const other = (await sell(cashier, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    const both = await Promise.all([
+      returnSale(druggist, other.id, [{ lineNo: 1, quantity: 1 }]),
+      returnSale(cashier, other.id, [{ lineNo: 1, quantity: 1 }]),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 400]);
+  });
+});
+
+describe('migration 0030', () => {
+  it('never changes a void or a return, and refuses a return of a voided sale', async () => {
+    await receive(panadol.id, 'A', 10, 300);
+    await addStaff(db, 'clerk', {
+      branchIds: [branchId],
+      permissions: ['pos.sell', 'pos.void', 'pos.return', 'shift.own'],
+    });
+    const clerk = await signIn(app, 'clerk');
+    await openShift(clerk, 'Till 1');
+    const voided = (await sell(clerk, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    const kept = (await sell(clerk, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')])).body as Sale;
+    expect((await as(app, clerk, 'post', `/sales/${voided.id}/void`).send({ reason: 'Wrong product' })).status).toBe(
+      200,
+    );
+    const returned = await as(app, clerk, 'post', '/sale-returns').send({
+      idempotencyKey: randomUUID(),
+      saleId: kept.id,
+      reason: 'Unopened',
+      refund: { methodId: methods.CASH },
+      lines: [{ lineNo: 1, quantity: 1 }],
+    });
+    expect(returned.status, JSON.stringify(returned.body)).toBe(201);
+
+    expect(await pgErrorCode(db.updateTable('sale_void').set({ reason: 'X' }).execute())).toBe('42501');
+    expect(await pgErrorCode(db.updateTable('sale_return').set({ reason: 'X' }).execute())).toBe('42501');
+    for (const table of ['sale_void', 'sale_return_line_lot', 'sale_return_line', 'sale_return'] as const) {
+      expect(await pgErrorCode(owner.db.deleteFrom(table).execute())).toBe('23001');
+    }
+    // A return of the voided sale, written past the API, does not add up.
+    const line = await db
+      .selectFrom('sale_line')
+      .select('id')
+      .where('sale_id', '=', voided.id)
+      .executeTakeFirstOrThrow();
+    const code = await pgErrorCode(
+      withTransaction(owner.db, async (tx) => {
+        const id = randomUUID();
+        await tx
+          .insertInto('sale_return')
+          .values({
+            id,
+            number: 'B01-SRT-2026-999999',
+            branch_id: branchId,
+            sale_id: voided.id,
+            shift_id: voided.shiftId,
+            business_date: today(),
+            reason: 'Past the API',
+            refund_method_id: methods.CASH!,
+            subtotal: '5',
+            tax_total: '0',
+            rounding: '0',
+            total: '5',
+            idempotency_key: randomUUID(),
+            request_hash: 'x',
+            created_by: managerId,
+          })
+          .execute();
+        await tx
+          .insertInto('sale_return_line')
+          .values({
+            sale_return_id: id,
+            sale_line_id: line.id,
+            quantity: 1,
+            base_quantity: 1,
+            amount: '5',
+            tax_amount: '0',
+            disposition: 'quarantine',
+          })
+          .execute();
+      }),
+    );
+    expect(code).toBe('23514');
+  });
+});

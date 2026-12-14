@@ -123,6 +123,7 @@ export const SaleLineSchema = z.object({
   saleDiscount: z.string().meta({ description: "The line's share of the sale discount." }),
   lineTotal: z.string().meta({ description: 'Quantity × unit price, less both discounts.' }),
   fefoOverrideReason: z.string().nullable(),
+  returned: z.number().int().meta({ description: 'How many of the unit returns took back so far.' }),
   lots: z.array(SaleLineLotSchema),
 });
 
@@ -156,8 +157,123 @@ export const SaleSchema = z
     change: z.string().meta({ description: 'Cash handed back.' }),
     lines: z.array(SaleLineSchema),
     payments: z.array(SalePaymentSchema),
+    voided: z
+      .object({
+        number: z.string().meta({ description: 'B01-VOD-2026-000001' }),
+        reason: z.string(),
+        voidedAt: z.iso.datetime({ offset: true }),
+        voidedBy: z.object({ id: z.uuid(), name: z.string() }),
+      })
+      .nullable()
+      .meta({ description: 'The void that reversed the whole sale (#92), if any.' }),
+    returns: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          number: z.string(),
+          createdAt: z.iso.datetime({ offset: true }),
+          total: z.string(),
+        }),
+      )
+      .meta({ description: 'Its returns, oldest first.' }),
   })
   .meta({ id: 'Sale' });
+
+/**
+ * `POST /sales/{id}/void` (#92, FR-POS-8): reverses the whole sale while the shift it was made in is open. Every lot
+ * goes back where it came from at its cost, and the payments are reversed (the cash out of that shift's drawer). A
+ * sale above `pos.void_approval_above` needs a second user with pos.void to approve. Needs pos.void.
+ */
+export const VoidSaleRequestSchema = z.object({
+  reason: z.string().trim().min(3).max(200),
+  approval: ApprovalInputSchema.optional().meta({
+    description: 'A second user with pos.void, when the setting asks for one (APPROVAL_REQUIRED without it).',
+  }),
+});
+
+/**
+ * `POST /sale-returns` (#92, FR-POS-8, Phase 1 §5.8, ADR-0007 §4): takes back part or all of a sale, at most what was
+ * sold of each line less what earlier returns took, refunded by one method in the returner's open shift at each
+ * line's share of what it was sold for. Stock goes to Quarantine; `restock` puts sealed, in-date packs back where
+ * they were sold from, and needs a pharmacist (rx.dispense). Sent again with the same key, it returns the same
+ * return. Needs pos.return.
+ */
+export const SaleReturnRequestSchema = z.object({
+  idempotencyKey: z.uuid(),
+  saleId: z.uuid(),
+  reason: z.string().trim().min(3).max(200),
+  refund: z.object({
+    methodId: z.uuid(),
+    reference: z
+      .string()
+      .trim()
+      .max(80)
+      .nullish()
+      .transform((value) => value || null)
+      .meta({ description: 'The transaction id, where the method requires one.' }),
+  }),
+  lines: z
+    .array(
+      z.object({
+        lineNo: z.number().int().min(1).meta({ description: "The sale line's number." }),
+        quantity: z.number().int().min(1).max(100000).meta({ description: 'How many of the unit it was sold in.' }),
+        restock: z.boolean().default(false).meta({ description: 'Sealed and in date: back to sellable stock.' }),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .refine((lines) => new Set(lines.map((line) => line.lineNo)).size === lines.length, 'Each line once'),
+});
+
+export const SaleReturnSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.string().meta({ description: 'B01-SRT-2026-000001' }),
+    sale: z.object({ id: z.uuid(), number: z.string() }),
+    businessDate: z.iso.date(),
+    shiftId: z.uuid(),
+    returnedBy: z.object({ id: z.uuid(), name: z.string() }),
+    createdAt: z.iso.datetime({ offset: true }),
+    reason: z.string(),
+    refund: z.object({
+      method: z.object({
+        id: z.uuid(),
+        code: z.string(),
+        nameEn: z.string(),
+        nameAm: z.string().nullable(),
+        kind: z.enum(PAYMENT_METHOD_KINDS),
+      }),
+      reference: z.string().nullable(),
+    }),
+    subtotal: z.string().meta({ description: "The lines' shares of what they were sold for." }),
+    taxTotal: z.string(),
+    rounding: z.string().meta({ description: "The sale's cash rounding, given back once nothing of it is left." }),
+    total: z.string().meta({ description: 'Refunded.' }),
+    lines: z.array(
+      z.object({
+        lineNo: z.number().int().meta({ description: "The sale line's number." }),
+        product: z.object({ id: z.uuid(), internalCode: z.string(), brandName: z.string() }),
+        unit: z.object({ id: z.uuid(), nameEn: z.string(), nameAm: z.string().nullable(), factor: z.number().int() }),
+        quantity: z.number().int(),
+        baseQuantity: z.number().int(),
+        amount: z.string(),
+        taxAmount: z.string(),
+        disposition: z.enum(['quarantine', 'restock']),
+        lots: z.array(SaleLineLotSchema),
+      }),
+    ),
+  })
+  .meta({ id: 'SaleReturn' });
+
+/** `GET /sales/by-number/{number}`: a sale found by its number, as typed or scanned from its receipt's barcode. */
+export const SaleNumberParamsSchema = z.object({
+  number: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .transform((value) => value.toUpperCase()),
+});
 
 export const RECEIPT_WIDTHS = ['58', '80'] as const;
 export const RECEIPT_LANGUAGES = ['am', 'en'] as const;
@@ -341,3 +457,6 @@ export type HeldSale = z.infer<typeof HeldSaleSchema>;
 export type HeldSaleQuery = z.output<typeof HeldSaleQuerySchema>;
 export type HeldSaleList = z.infer<typeof HeldSaleListSchema>;
 export type StaleHeldSalesRemoved = z.infer<typeof StaleHeldSalesRemovedSchema>;
+export type VoidSaleRequest = z.infer<typeof VoidSaleRequestSchema>;
+export type SaleReturnRequest = z.output<typeof SaleReturnRequestSchema>;
+export type SaleReturn = z.infer<typeof SaleReturnSchema>;
