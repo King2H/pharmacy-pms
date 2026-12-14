@@ -50,6 +50,8 @@ Before #83, the reorder suggestions repeated the rule for held-back stock in the
   cash is a `refund` movement of the shift that paid it out, so the shift's expected cash follows from its records.
 - Money owed works the same way. A credit customer's balance (#93) is read from the credit sales, voids and credit
   refunds (`customer_credit_entry`), never kept as a column, so the limit check, the counter and the statement agree.
+- A closed business day (#94) keeps no totals of its own either: its report is read from the day's documents, and
+  because nothing can be dated into a locked day, it reads the same every time.
 - Reading positions and filtering in TypeScript costs more than one aggregate SQL query. At one pharmacy's volumes
   (thousands of products, a few lots each) this is milliseconds. If it ever is not, a policy-shaped SQL function can
   be generated from the same rules and tested against them.

@@ -55,7 +55,7 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
     rows: [{ product_code: 'PAN-500', quantity: '100', batch_no: 'PA2501', expiry: '2028-12', unit_cost: '1.20' }],
   });
   const drawer = await shop.post('/cash-drawers', { name: 'Till 1' });
-  await shop.post('/shifts', { drawerId: drawer.id, openingFloat: '500' });
+  const shift = await shop.post('/shifts', { drawerId: drawer.id, openingFloat: '500' });
   const barcode: string = scanned.barcodes[0].barcode;
 
   // The counter, from the menu.
@@ -184,6 +184,20 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   await page.getByRole('link', { name: 'Statement of Bole Clinic' }).click();
   await expect(page.getByRole('heading', { name: `Statement of Bole Clinic (${clinic.code})` })).toBeVisible();
   await expect(page.getByRole('row', { name: /Owed at the end/ })).toContainText('ETB 20.00');
+
+  // Day close (#94): once the shift is counted, the manager closes the day; what comes later is dated the next day.
+  await shop.post(`/shifts/${shift.id}/close`, { denominations: { '200': 2, '100': 1 }, varianceNote: 'E2E count' });
+  await nav.getByRole('link', { name: en.nav.dayClose }).click();
+  await expect(page.getByText(en.dayClose.open)).toBeVisible();
+  const methods = page.getByRole('table').first();
+  await expect(methods.getByRole('row', { name: /Cash/ })).toBeVisible();
+  await expect(methods.getByRole('row', { name: /Customer credit/ })).toContainText('ETB 20.00');
+  await page.getByRole('button', { name: en.dayClose.close }).click();
+  await page.getByRole('button', { name: en.dayClose.closeConfirmed }).click();
+  await expect(page.getByText(/Closed by Selam Bekele: nothing more is dated on this day/)).toBeVisible();
+  const closedDay = (await shop.get('/day-close')).businessDate as string;
+  const next = await shop.post('/shifts', { drawerId: drawer.id, openingFloat: '0' });
+  expect(next.businessDate > closedDay, 'a shift opened after the close is dated the next day').toBe(true);
 });
 
 /** JSON calls as the signed-in user, with the CSRF token their session gives. */

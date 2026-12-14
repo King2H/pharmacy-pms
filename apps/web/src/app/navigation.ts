@@ -39,6 +39,7 @@ export interface PageRule {
     | 'saleReturns'
     | 'shifts'
     | 'cashDrawers'
+    | 'dayClose'
     | 'users'
     | 'roles'
     | 'settings'
@@ -141,6 +142,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/shifts', label: 'shifts', permission: SHIFT_READERS },
   { path: '/shifts/:id', label: 'shifts', permission: SHIFT_READERS, inMenu: false },
   { path: '/cash-drawers', label: 'cashDrawers', permission: 'day.close' },
+  { path: '/day-close', label: 'dayClose', permission: ['day.close', 'finance.manage', 'reports.all'] },
   { path: '/customers', label: 'customers', permission: CUSTOMER_READERS },
   { path: '/customers/new', label: 'customers', permission: 'finance.manage', inMenu: false },
   { path: '/customers/:id/edit', label: 'customers', permission: 'finance.manage', inMenu: false },
@@ -228,7 +230,7 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  * page listed in the sidebar belongs to exactly one section (a test checks).
  */
 export const SECTIONS = [
-  { id: 'sales', labels: ['counter', 'saleReturns', 'myShift', 'shifts', 'cashDrawers'] },
+  { id: 'sales', labels: ['counter', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

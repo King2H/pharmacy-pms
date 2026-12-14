@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import {
-  businessDate,
   changeDue,
   discountPercent,
   Money,
@@ -28,7 +27,7 @@ import { saleUnitsByIds, type SaleUnitRef } from '../catalogue/index.js';
 import { findPaymentMethod } from '../finance/index.js';
 import { allocateStockLines, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, isVatRegistered, type BranchRow } from '../organization/index.js';
+import { findBranch, isVatRegistered, type BranchRow, postingDate } from '../organization/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
@@ -281,7 +280,7 @@ export async function completeSale(
 
     const shift = await requireOpenShift(tx, branchId, actor.userId);
     const branch = await branchOf(tx, branchId);
-    const today = businessDate(new Date(), branch.timeZone);
+    const today = await postingDate(tx, branch);
     const priced = await pricedUnits(tx, input);
     const methods = await payingMethods(tx, input);
 

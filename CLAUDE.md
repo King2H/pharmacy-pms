@@ -237,6 +237,16 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   last 30 days by default) gives opening, entries with the running balance and closing. The counter finds the customer
   with `CustomerPicker` (keyword search); `/customers/:id/statement` is the page. Payments received come with
   receivables (M6, FR-FIN-4).
+- Business day close (#94, FR-FIN-2, `dayClose.service.ts`): `POST /day-close` (`day.close`) closes a branch's day once
+  every shift of it and the days before is closed (`DAY_NOT_CLOSABLE`: `open_shifts`, `closed`, `future`); `day_close`
+  keeps who and when, and every date up to the latest close is locked. Documents are dated with `postingDate`
+  (organization module): today, or the day after the last close, under a shared `pms.business_day` lock that a close
+  takes alone. **New posting code must date documents with `postingDate`, never `businessDate(now)`** (reads and
+  expiry checks keep the calendar date). The `refuse_closed_day` triggers (migration 0032) refuse any posting table row
+  dated into a closed day (`DAY_CLOSED`, mapped in `errorHandler`); add a new dated posting table to them. Typed dates
+  (supplier payments, credit notes) are refused with a field error. `GET /day-close?date` (managers, finance, reports)
+  is the day report, read from the documents (ADR-0016): counts, takings by method, references, shift cash;
+  `/day-close` is the page and prints on A4.
 - Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
   name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
   and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch

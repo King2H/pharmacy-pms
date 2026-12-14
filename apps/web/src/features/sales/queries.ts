@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ReceiptPrintRequest, SaleReturnRequest, VoidSaleRequest } from '@pms/shared';
+import type { CloseDayRequest, ReceiptPrintRequest, SaleReturnRequest, VoidSaleRequest } from '@pms/shared';
 import { salesApi, type SaleRequest } from './api.js';
 
 export const salesKeys = {
@@ -10,6 +10,7 @@ export const salesKeys = {
   held: () => [...salesKeys.all, 'held'] as const,
   heldFound: (search: string) => [...salesKeys.held(), search.trim()] as const,
   byNumber: (number: string) => [...salesKeys.all, 'by-number', number.trim().toUpperCase()] as const,
+  day: (date: string | null) => [...salesKeys.all, 'day', date ?? 'today'] as const,
 };
 
 export const useCounterSettings = () =>
@@ -86,3 +87,21 @@ export const useVoidSale = () =>
   useSaleCorrection(({ id, body }: { id: string; body: VoidSaleRequest }) => salesApi.void(id, body));
 
 export const useReturnSale = () => useSaleCorrection((body: SaleReturnRequest) => salesApi.return(body));
+
+/** A business day's report (#94): read fresh, as sales go on until the day is closed. */
+export const useDayReport = (date: string | null) =>
+  useQuery({
+    queryKey: salesKeys.day(date),
+    queryFn: ({ signal }) => salesApi.day(date, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+
+/** Closing the day locks it; every day report is read again. */
+export function useCloseDay() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CloseDayRequest) => salesApi.closeDay(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: [...salesKeys.all, 'day'] }),
+  });
+}

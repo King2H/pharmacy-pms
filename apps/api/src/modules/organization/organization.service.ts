@@ -1,9 +1,11 @@
-import type { SetupRequest, SetupStatusResponse } from '@pms/shared';
+import { businessDate, type SetupRequest, type SetupStatusResponse } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError } from '../../lib/errors.js';
 import { recordAuditEvent, SYSTEM_ACTOR } from '../audit/index.js';
-import { defaultLocations } from './organization.policy.js';
+import { defaultLocations, openBusinessDate } from './organization.policy.js';
 import {
+  findClosedThrough,
+  holdBusinessDay,
   insertBranch,
   insertLocations,
   insertOrganization,
@@ -43,4 +45,14 @@ export async function setupInstallation(db: Queryable, input: SetupRequest): Pro
     });
     return { organizationId, branch, locations };
   });
+}
+
+/**
+ * The business date of a document posted now at the branch (#94): today, or the next open day once today is closed.
+ * Call it inside the posting transaction: it holds the branch's business day until the end, so a day close waits
+ * for the document, or the document for the close.
+ */
+export async function postingDate(tx: Queryable, branch: { id: string; timeZone: string }, now = new Date()) {
+  await holdBusinessDay(tx, branch.id, 'post');
+  return openBusinessDate(businessDate(now, branch.timeZone), await findClosedThrough(tx, branch.id));
 }

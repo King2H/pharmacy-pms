@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   Banknote,
+  CalendarCheck,
   CalendarClock,
   CalendarRange,
   ClipboardCheck,
@@ -74,6 +75,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   myShift: Clock,
   shifts: WalletCards,
   cashDrawers: Store,
+  dayClose: CalendarCheck,
   users: Users,
   roles: KeyRound,
   settings: Settings,

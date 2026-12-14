@@ -22,7 +22,7 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, type BranchRow } from '../organization/index.js';
+import { findBranch, findClosedThrough, type BranchRow, postingDate } from '../organization/index.js';
 import { readSettings } from '../settings/index.js';
 import { findSupplier } from '../suppliers/index.js';
 import {
@@ -67,9 +67,13 @@ async function branchOf(db: Queryable, branchId: string): Promise<BranchRow> {
 }
 
 /** A date a person entered for a document: today when left out, never later than today. */
-function documentDate(entered: string | null, today: string, field: string): string {
+function documentDate(entered: string | null, today: string, closedThrough: string | null, field: string): string {
   if (entered === null) return today;
   if (entered > today) throw fieldError('The date cannot be in the future', [field]);
+  // A closed business day takes no more documents (#94).
+  if (closedThrough !== null && entered <= closedThrough) {
+    throw fieldError(`The business day ${entered} is closed: date it after ${closedThrough}`, [field]);
+  }
   return entered;
 }
 
@@ -371,8 +375,8 @@ export async function createSupplierPayment(
 ): Promise<SupplierPayment> {
   const id = await withTransaction(db, async (tx) => {
     const branch = await branchOf(tx, branchId);
-    const today = businessDate(now, branch.timeZone);
-    const paymentDate = documentDate(input.paymentDate, today, 'paymentDate');
+    const today = await postingDate(tx, branch, now);
+    const paymentDate = documentDate(input.paymentDate, today, await findClosedThrough(tx, branch.id), 'paymentDate');
     const supplier = await findSupplier(tx, input.supplierId);
     if (!supplier) throw fieldError('No such supplier', ['supplierId']);
     const settings = await readSettings(tx, branchId);
@@ -504,8 +508,8 @@ export async function createSupplierCreditNote(
 ): Promise<SupplierCreditNote> {
   const id = await withTransaction(db, async (tx) => {
     const branch = await branchOf(tx, branchId);
-    const today = businessDate(now, branch.timeZone);
-    const noteDate = documentDate(input.noteDate, today, 'noteDate');
+    const today = await postingDate(tx, branch, now);
+    const noteDate = documentDate(input.noteDate, today, await findClosedThrough(tx, branch.id), 'noteDate');
     const invoice = (await invoicesToSettle(tx, branchId, [input.invoiceId])).get(input.invoiceId);
     if (!invoice) throw fieldError('No such supplier invoice at this branch', ['invoiceId']);
     const open = openBalance(invoice);

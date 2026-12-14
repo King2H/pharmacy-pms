@@ -1,5 +1,4 @@
 import {
-  businessDate,
   type Batch,
   type BatchListResponse,
   type BatchQuery,
@@ -14,7 +13,7 @@ import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { productExists } from '../catalogue/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations } from '../organization/index.js';
+import { findBranch, findBranchLocations, postingDate } from '../organization/index.js';
 import {
   findBatch,
   findBatches,
@@ -156,7 +155,7 @@ export async function createRecall(
     if (!branch) throw new Error(`The signed-in branch ${branchId} does not exist`);
     const quarantine = (await findBranchLocations(tx, branchId)).find((l) => l.kind === 'quarantine' && l.isDefault);
     if (!quarantine) throw new Error(`Branch ${branchId} has no default Quarantine location`);
-    const date = businessDate(now, branch.timeZone);
+    const date = await postingDate(tx, branch, now);
     const { number } = await nextDocumentNumber(tx, { branch, docType: 'RCL', businessDate: date });
     const batchIds = batches.map((batch) => batch.id);
     const recallId = await insertRecall(tx, { ...input, number, branchId, userId: actor.userId, batchIds });

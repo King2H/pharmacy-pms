@@ -9,7 +9,7 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, type BranchRow } from '../organization/index.js';
+import { findBranch, type BranchRow, postingDate } from '../organization/index.js';
 import {
   findDisposalHeader,
   findDisposalLines,
@@ -86,15 +86,16 @@ export async function createDisposal(
     throw new ValidationError(message, { issues: [{ path: ['body', 'disposedOn'], message, code: 'custom' }] });
   }
   const id = await withTransaction(db, async (tx) => {
+    const date = await postingDate(tx, branch, now);
     const lines = await checkQuarantineLines(tx, branchId, input.lines);
     const value = quarantineValue(lines);
     const [disposalId, ...lineIds] = (await newIds(tx, lines.length + 1)) as [string, ...string[]];
-    const { number } = await nextDocumentNumber(tx, { branch, docType: 'DSP', businessDate: today });
+    const { number } = await nextDocumentNumber(tx, { branch, docType: 'DSP', businessDate: date });
     await insertDisposal(tx, {
       id: disposalId,
       number,
       branchId,
-      businessDate: today,
+      businessDate: date,
       disposedOn: input.disposedOn ?? today,
       method: input.method,
       methodNote: input.methodNote,
@@ -112,7 +113,7 @@ export async function createDisposal(
     await insertDisposalLines(tx, disposalId, rows);
     await takeFromQuarantine(tx, {
       branchId,
-      businessDate: today,
+      businessDate: date,
       docType: 'DSP',
       docId: disposalId,
       movementType: 'disposal',

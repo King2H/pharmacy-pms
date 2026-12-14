@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import {
-  businessDate,
   Money,
   requiredQualifications,
   type Sale,
@@ -15,7 +14,7 @@ import { recordAuditEvent } from '../audit/index.js';
 import { findPaymentMethod } from '../finance/index.js';
 import { lotRestriction, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, findBranchLocations, type BranchRow } from '../organization/index.js';
+import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift, shiftStaysOpen } from '../shifts/index.js';
 import { giveCreditBack } from './credit.service.js';
@@ -124,7 +123,7 @@ export async function voidSale(
     if (!(await shiftStaysOpen(tx, branchId, sale.shiftId))) throw refuse('shift_closed');
 
     const branch = await branchOf(tx, branchId);
-    const today = businessDate(new Date(), branch.timeZone);
+    const today = await postingDate(tx, branch);
     const { number } = await nextDocumentNumber(tx, { branch, docType: VOID, businessDate: today });
     const approvalId = approval
       ? await recordApproval(tx, approval, {
@@ -266,7 +265,7 @@ export async function returnSale(
     const shift = await requireOpenShift(tx, branchId, actor.userId);
     const method = await refundMethod(tx, input);
     const branch = await branchOf(tx, branchId);
-    const today = businessDate(new Date(), branch.timeZone);
+    const today = await postingDate(tx, branch);
     const quarantine = await quarantineOf(tx, branchId);
     const [saleLines, soldLots, earlierReturns] = await Promise.all([
       findSaleLines(tx, sale.id),
