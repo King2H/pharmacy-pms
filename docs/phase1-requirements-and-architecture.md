@@ -175,6 +175,7 @@ The defaults below are seeded:
 | View costs & profit | ✔ | — | — | — | — | ✔ | ✔ |
 | View patient data | ✔ | — | ✔ | ✔ | — | — | ✔ |
 | Register and correct patients | ✔ | — | ✔ | ✔ | — | — | — |
+| Enter, correct and cancel prescriptions | ✔ | — | ✔ | ✔ | — | — | — |
 | Users, roles, settings, backups | ✔ | ✔ | — | — | — | — | — |
 | Reports | ✔ | — | some | some | own shift | stock | ✔ |
 | Audit log | ✔ | ✔ | — | — | — | — | ✔ |

@@ -208,6 +208,25 @@ prescription screens pick one with `PrescriberPicker`. Both follow the patients'
 them, `patients.view` reads them) and are deactivated, never deleted. A prescriber keeps a facility that was
 deactivated since; a new link needs an active one.
 
+### Prescriptions
+
+**Prescriptions** (Patients and prescriptions → Prescriptions) are the paper prescriptions the pharmacy received
+(#111, FR-RX-3). Enter one with the patient, the prescriber (their facility is filled in and can be changed), the
+date it was written and its kind. A **controlled-medicine** prescription needs the serial number of its special form
+(used once, R4) and allows no refills; a controlled product cannot be put on an ordinary one. Each medicine is
+prescribed as a generic (any brand may be given) or as a brand, with the quantity in base units, refills, dose,
+frequency, duration, route and instructions. A prescription is numbered at the branch (`B01-RX-2026-000001`) and is
+valid for *rx.validity_days* (30) or *rx.controlled_validity_days* (7) from its issue date; both are to be confirmed
+by a pharmacist (#23). Its state is worked out: open, partly dispensed, dispensed, expired or cancelled. Dispensing
+against it, and so partial fills, come with the sale (#112).
+
+On the prescription's page, **attach a photo or scan** of the paper (JPEG, PNG, WebP or PDF, up to 5 MB, 10 per
+prescription; on a tablet the camera opens). The file is kept in the database with the prescription (ADR-0017), is
+checked to be what it says it is, and is never cached by the browser. A prescription is **corrected** as a whole while
+nothing was dispensed on it, and **cancelled** with a reason (once part was given, what is left is cancelled). The
+**register** finds prescriptions by number, serial number, patient or prescriber, and by state and kind. Entering,
+correcting and cancelling need `patients.manage`; `patients.view` reads them.
+
 ### Cash drawers and shifts
 
 A manager (who may *close the business day*) adds the branch's **Cash drawers**. Nobody sells without an open

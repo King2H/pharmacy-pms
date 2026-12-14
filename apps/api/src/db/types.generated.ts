@@ -84,6 +84,19 @@ export interface AppUser {
   username: string;
 }
 
+export interface Attachment {
+  byte_size: number;
+  content: Buffer;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  file_name: string;
+  id: Generated<string>;
+  media_type: string;
+  owner_id: string;
+  owner_type: string;
+  sha256: string;
+}
+
 export interface AuditEvent {
   action: string;
   branch_id: string | null;
@@ -577,6 +590,55 @@ export interface Prescriber {
   search_text: Generated<string | null>;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface Prescription {
+  branch_id: string;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  facility_id: string | null;
+  id: Generated<string>;
+  issue_date: string;
+  kind: string;
+  notes: string | null;
+  number: string;
+  patient_id: string;
+  prescriber_id: string;
+  /**
+   * The serial number of the special prescription form (controlled only, R4).
+   */
+  serial_number: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  valid_until: string;
+}
+
+export interface PrescriptionItem {
+  /**
+   * Base units given to date, over every fill.
+   */
+  dispensed_quantity: Generated<number>;
+  dose: string | null;
+  duration: string | null;
+  frequency: string | null;
+  generic_id: string | null;
+  id: Generated<string>;
+  instructions: string | null;
+  line_no: number;
+  prescription_id: string;
+  product_id: string | null;
+  /**
+   * In base units, for one fill.
+   */
+  quantity: number;
+  /**
+   * How many more fills of quantity are allowed after the first.
+   */
+  refills: Generated<number>;
+  route_id: string | null;
 }
 
 export interface PriceReview {
@@ -1286,6 +1348,7 @@ export interface DB {
   alert: Alert;
   app_user: AppUser;
   approval: Approval;
+  attachment: Attachment;
   audit_event: AuditEvent;
   audit_head: AuditHead;
   batch: Batch;
@@ -1322,6 +1385,8 @@ export interface DB {
   payment_method: PaymentMethod;
   permission: Permission;
   prescriber: Prescriber;
+  prescription: Prescription;
+  prescription_item: PrescriptionItem;
   price_review: PriceReview;
   product: Product;
   product_barcode: ProductBarcode;

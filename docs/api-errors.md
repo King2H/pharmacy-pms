@@ -94,6 +94,8 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `DAY_CLOSED` | The business day of the document is closed (#94): nothing more is dated on or before the branch's last closed day. |
 | 409 | `DAY_NOT_CLOSABLE` | The business day cannot be closed (`details.reason`): `open_shifts` (`details.shifts` lists the shifts of that day or before still open), `closed` (that day or a later one is closed already) or `future` (the day has not begun). |
 | 409 | `CREDIT_LIMIT_EXCEEDED` | The credit would take the customer past their limit: `details` gives the `limit`, the `balance` owed and the `credit` asked for. |
+| 409 | `PRESCRIPTION_STATUS` | The prescription cannot be changed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left to cancel) or `dispensing_started` (something was given, so its items are kept as they are). |
+| 409 | `ATTACHMENT_LIMIT` | The record already has as many attachments as it may (`details.limit`). |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |
 | 423 | `SESSION_LOCKED` | The terminal locked after being idle: unlock with a PIN (`POST /auth/switch`). |

@@ -340,7 +340,8 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   parameter; a form or filter that needs a record uses a search picker (#96). `components/SearchPicker.tsx` is the
   one component: a keyboard combobox that asks the server for one page (`limit`) of what is typed and offers no
   whole list; `SupplierPicker`, `ReferencePicker` (categories and the other reference lists), `GenericPicker`,
-  `PatientPicker`, `FacilityPicker`, `PrescriberPicker` and the audit log's user filter are built on it
+  `PatientPicker`, `FacilityPicker`, `PrescriberPicker`, `ProductChoicePicker` (a product as a form field) and the
+  audit log's user filter are built on it
   (`ProductPicker` and `CustomerPicker` add their own keys). A list endpoint a picker uses takes `search` and a
   page size (`GET /reference/:kind` and `GET /generics` take `PickListQuery`).
   A filter kept in the address reads its record back by id (`GET /reference/:kind/:id`, `GET /suppliers/:id`).

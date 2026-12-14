@@ -1,4 +1,13 @@
 import {
+  ATTACHMENT_MEDIA_TYPES,
+  PrescriptionSchema,
+  PrescriptionRequestSchema,
+  PrescriptionQuerySchema,
+  PrescriptionListResponseSchema,
+  CancelPrescriptionRequestSchema,
+  AttachmentUploadQuerySchema,
+  AttachmentSchema,
+  AttachmentParamsSchema,
   AddBarcodeRequestSchema,
   AlertListResponseSchema,
   AlertQuerySchema,
@@ -244,7 +253,10 @@ export interface ApiOperation {
    */
   everySignedInUser?: true;
   request?: RequestSchemas;
-  responses: Record<number, { description: string; schema?: z.ZodType }>;
+  /** A file sent as the request body itself, in one of these media types (attachments). */
+  fileBody?: { mediaTypes: readonly string[]; description: string };
+  /** A response with `files` is the file itself, in one of these media types, not JSON. */
+  responses: Record<number, { description: string; schema?: z.ZodType; files?: readonly string[] }>;
   /** Error statuses this endpoint can answer with, besides 500. */
   errors?: number[];
 }
@@ -921,6 +933,102 @@ export const operations: ApiOperation[] = [
     request: { params: IdParamsSchema, body: UpdatePrescriberRequestSchema },
     responses: { 200: { description: 'The prescriber', schema: PrescriberSchema } },
     errors: [400, 401, 403, 404, 409, 423],
+  },
+  {
+    operationId: 'listPrescriptions',
+    method: 'get',
+    path: '/prescriptions',
+    summary:
+      'The prescription register: prescriptions found by number, serial number, patient or prescriber, and by state, newest first',
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.view',
+    alsoPermitted: ['patients.manage'],
+    request: { query: PrescriptionQuerySchema },
+    responses: {
+      200: { description: 'A page of prescriptions and the total', schema: PrescriptionListResponseSchema },
+    },
+    errors: [400, 401, 403, 423],
+  },
+  {
+    operationId: 'getPrescription',
+    method: 'get',
+    path: '/prescriptions/{id}',
+    summary: 'A prescription with its items (what is left of each) and its attachments',
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.view',
+    alsoPermitted: ['patients.manage'],
+    request: { params: IdParamsSchema },
+    responses: { 200: { description: 'The prescription', schema: PrescriptionSchema } },
+    errors: [400, 401, 403, 404, 423],
+  },
+  {
+    operationId: 'createPrescription',
+    method: 'post',
+    path: '/prescriptions',
+    summary:
+      'Enters a prescription as received, numbered at the signed-in branch; valid for rx.validity_days (rx.controlled_validity_days) from its issue date',
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.manage',
+    request: { body: PrescriptionRequestSchema },
+    responses: { 201: { description: 'The prescription entered', schema: PrescriptionSchema } },
+    errors: [400, 401, 403, 409, 423],
+  },
+  {
+    operationId: 'updatePrescription',
+    method: 'put',
+    path: '/prescriptions/{id}',
+    summary: 'Corrects a prescription (the whole of it again) while nothing was dispensed on it',
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.manage',
+    request: { params: IdParamsSchema, body: PrescriptionRequestSchema },
+    responses: { 200: { description: 'The prescription corrected', schema: PrescriptionSchema } },
+    errors: [400, 401, 403, 404, 409, 423],
+  },
+  {
+    operationId: 'cancelPrescription',
+    method: 'post',
+    path: '/prescriptions/{id}/cancel',
+    summary: 'Cancels a prescription, or what is left of it, with a reason',
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.manage',
+    request: { params: IdParamsSchema, body: CancelPrescriptionRequestSchema },
+    responses: { 200: { description: 'The prescription cancelled', schema: PrescriptionSchema } },
+    errors: [400, 401, 403, 404, 409, 423],
+  },
+  {
+    operationId: 'addPrescriptionAttachment',
+    method: 'post',
+    path: '/prescriptions/{id}/attachments',
+    summary:
+      'Attaches a photo or scan of the paper prescription (at most 5 MB, 10 per prescription); the same file again answers with the first',
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.manage',
+    request: { params: IdParamsSchema, query: AttachmentUploadQuerySchema },
+    fileBody: { mediaTypes: ATTACHMENT_MEDIA_TYPES, description: 'The file, with its media type as Content-Type' },
+    responses: {
+      200: { description: 'The same file was attached before', schema: AttachmentSchema },
+      201: { description: 'The file attached', schema: AttachmentSchema },
+    },
+    errors: [400, 401, 403, 404, 409, 413, 423],
+  },
+  {
+    operationId: 'getPrescriptionAttachment',
+    method: 'get',
+    path: '/prescriptions/{id}/attachments/{attachmentId}',
+    summary: "An attachment's file, to show or download; never cached by the browser",
+    tag: 'Prescriptions',
+    auth: true,
+    permission: 'patients.view',
+    alsoPermitted: ['patients.manage'],
+    request: { params: AttachmentParamsSchema },
+    responses: { 200: { description: 'The file', files: ATTACHMENT_MEDIA_TYPES } },
+    errors: [400, 401, 403, 404, 423],
   },
   {
     operationId: 'listPaymentMethods',

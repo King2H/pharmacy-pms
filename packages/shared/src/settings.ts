@@ -137,6 +137,20 @@ export const SETTINGS = {
     default: 5,
     branchOverride: false,
   }),
+  'rx.validity_days': define({
+    description:
+      'An ordinary prescription can be dispensed for this many days from its issue date (R3; to be confirmed by a pharmacist, #23).',
+    schema: z.int().min(1).max(365),
+    default: 30,
+    branchOverride: false,
+  }),
+  'rx.controlled_validity_days': define({
+    description:
+      'A controlled-medicine prescription can be dispensed for this many days from its issue date (R4; to be confirmed by a pharmacist, #23).',
+    schema: z.int().min(1).max(365),
+    default: 7,
+    branchOverride: false,
+  }),
   'security.idle_lock_minutes': define({
     description:
       'A signed-in terminal locks after this many idle minutes; a PIN unlocks it. Null: it never locks (not advised).',

@@ -1037,3 +1037,33 @@ td.number {
   width: 100%;
   margin: 0;
 }
+
+/* The photos and scans of a paper prescription: small enough to see several, opened full size in a new tab. */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.attachments img {
+  display: block;
+  width: 10rem;
+  height: 10rem;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+
+/* One prescribed medicine of the form: its fields side by side where they fit. */
+.rx-item {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0 1rem;
+}
+
+.rx-item > legend,
+.rx-item > .choice,
+.rx-item > .rx-item-actions {
+  grid-column: 1 / -1;
+}

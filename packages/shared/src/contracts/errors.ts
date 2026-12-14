@@ -213,6 +213,15 @@ export const ERROR_CODES = {
     description:
       'The credit would take the customer past their limit: `details` gives the `limit`, the `balance` owed and the `credit` asked for.',
   },
+  PRESCRIPTION_STATUS: {
+    status: 409,
+    description:
+      'The prescription cannot be changed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left to cancel) or `dispensing_started` (something was given, so its items are kept as they are).',
+  },
+  ATTACHMENT_LIMIT: {
+    status: 409,
+    description: 'The record already has as many attachments as it may (`details.limit`).',
+  },
   IMPORT_NOT_VALID: {
     status: 422,
     description:

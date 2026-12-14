@@ -79,6 +79,7 @@ test('first installation: administrator creates a user, who sees only permitted 
     am.nav.home,
     am.nav.shifts,
     am.nav.dayClose,
+    am.nav.prescriptions,
     am.nav.patients,
     am.nav.prescribers,
     am.nav.facilities,
