@@ -4443,7 +4443,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4606,7 +4606,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4892,7 +4892,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5174,7 +5174,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8735,7 +8735,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10807,6 +10807,19 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "discountLimitPercent": {
+                    "default": "0",
+                    "description": "Share of a line's price the role may take off at the counter without approval, in percent; null is no limit.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -10984,6 +10997,17 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "discountLimitPercent": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -11145,6 +11169,10 @@
                             "lotId",
                             "locationId"
                           ]
+                        },
+                        "discount": {
+                          "description": "The line's own discount, off quantity × price.",
+                          "$ref": "#/components/schemas/Discount"
                         }
                       },
                       "required": [
@@ -11200,6 +11228,38 @@
                         "amount"
                       ]
                     }
+                  },
+                  "discount": {
+                    "description": "A discount off the whole sale, after the lines' own: spread over the lines in proportion to them.",
+                    "$ref": "#/components/schemas/Discount"
+                  },
+                  "approval": {
+                    "description": "A second user's approval of a discount above the seller's limit (APPROVAL_REQUIRED without it). Not part of the request the idempotency key stands for.",
+                    "type": "object",
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+                      },
+                      "pin": {
+                        "type": "string",
+                        "pattern": "^\\d{4,8}$"
+                      },
+                      "password": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "username",
+                      "reason"
+                    ]
                   }
                 },
                 "required": [
@@ -11290,7 +11350,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -11512,6 +11572,7 @@
                 "payables.withholding_rate_percent",
                 "payables.withholding_threshold",
                 "pos.counter_mode",
+                "pos.allow_below_cost",
                 "pos.cash_rounding",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
@@ -11637,6 +11698,7 @@
                 "payables.withholding_rate_percent",
                 "payables.withholding_threshold",
                 "pos.counter_mode",
+                "pos.allow_below_cost",
                 "pos.cash_rounding",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
@@ -12402,7 +12464,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -13857,7 +13919,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -14107,7 +14169,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -14893,7 +14955,7 @@
             }
           },
           "422": {
-            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18957,10 +19019,18 @@
               }
             ],
             "description": "Cash totals round to this increment (pos.cash_rounding); null: no rounding."
+          },
+          "discountLimitPercent": {
+            "description": "The share of a line's price the signed-in seller may take off without approval, in percent; null: no limit.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
-          "cashRounding"
+          "cashRounding",
+          "discountLimitPercent"
         ],
         "additionalProperties": false
       },
@@ -19093,6 +19163,37 @@
           "maximum": 100000
         },
         "description": "How many of each note and coin, by value in birr (\"200\", \"0.50\")."
+      },
+      "Discount": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "percent": {
+                "type": "string",
+                "pattern": "^\\d{1,3}(\\.\\d{1,2})?$"
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^-?\\d{1,12}(\\.\\d{1,2})?$"
+              }
+            },
+            "required": [
+              "amount"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "A percent of the price, or an amount in birr off it."
       },
       "Disposal": {
         "type": "object",
@@ -23375,6 +23476,13 @@
               "string",
               "null"
             ]
+          },
+          "discountLimitPercent": {
+            "description": "Share of a line's price the role may take off at the counter without approval, in percent; null is no limit.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -23384,7 +23492,8 @@
           "nameAm",
           "isActive",
           "permissions",
-          "adjustmentLimit"
+          "adjustmentLimit",
+          "discountLimitPercent"
         ],
         "additionalProperties": false
       },
@@ -23439,8 +23548,13 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
+          "discountTotal": {
+            "type": "string",
+            "description": "All the discounts, added up."
+          },
           "subtotal": {
-            "type": "string"
+            "type": "string",
+            "description": "The line totals added up: after discounts, tax included."
           },
           "taxTotal": {
             "type": "string"
@@ -23548,8 +23662,17 @@
                   "type": "string",
                   "description": "Tax included in the line total."
                 },
+                "discount": {
+                  "type": "string",
+                  "description": "The line's own discount."
+                },
+                "saleDiscount": {
+                  "type": "string",
+                  "description": "The line's share of the sale discount."
+                },
                 "lineTotal": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Quantity × unit price, less both discounts."
                 },
                 "fefoOverrideReason": {
                   "type": [
@@ -23616,6 +23739,8 @@
                 "taxCategory",
                 "taxRate",
                 "taxAmount",
+                "discount",
+                "saleDiscount",
                 "lineTotal",
                 "fefoOverrideReason",
                 "lots"
@@ -23708,6 +23833,7 @@
           "shiftId",
           "soldBy",
           "createdAt",
+          "discountTotal",
           "subtotal",
           "taxTotal",
           "rounding",

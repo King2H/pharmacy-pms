@@ -1,9 +1,16 @@
-import type { CompleteSaleRequest, CounterProduct, CounterSettings, Sale, SalePaymentRequest } from '@pms/shared';
+import type {
+  CompleteSaleRequest,
+  CounterProduct,
+  CounterSettings,
+  Discount,
+  Sale,
+  SalePaymentRequest,
+} from '@pms/shared';
 import { api } from '../../lib/api.js';
 
 /** A sale as the counter sends it: payments may leave out what the schema fills in. */
 export type SaleRequest = Omit<CompleteSaleRequest, 'payments' | 'lines'> & {
-  lines: { unitId: string; quantity: number }[];
+  lines: { unitId: string; quantity: number; discount?: Discount }[];
   payments: SalePaymentRequest[];
 };
 

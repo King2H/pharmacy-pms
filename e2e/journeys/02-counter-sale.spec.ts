@@ -5,7 +5,8 @@ import { addUser, choosePassword, signIn } from '../support/ui.js';
 
 /**
  * The counter (#88): an owner sets up a product with a barcode, a price and opening stock, opens a shift, and
- * sells three items for cash from the keyboard alone: scan, change the quantity, pay, get the change.
+ * sells three items for cash from the keyboard alone: scan, change the quantity, pay, get the change. Then a
+ * discounted sale (#89): a percent off the line and an amount off the sale, within the owner's limit (none).
  * Follows the first-installation journey, whose administrator is already set up.
  */
 test('counter: a three-item cash sale by keyboard', async ({ page }) => {
@@ -80,8 +81,24 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   expect(Date.now() - started, 'a three-item sale takes under 15 seconds').toBeLessThan(15_000);
   await expect(find).toBeFocused();
 
-  // The stock went down by 12 tablets: a strip of 10, and 2.
-  expect(await shop.get(`/products/${productId}/stock`)).toMatchObject({ onHand: 88, sellable: 88 });
+  // A strip at 10% off (F6), and 1 birr off the sale (F7): 24 − 2.40 − 1 = 20.60.
+  await page.keyboard.type(barcode);
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Discount on Panadol')).toBeVisible();
+  await page.keyboard.press('F6');
+  await page.keyboard.type('10%');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('F7');
+  await page.keyboard.type('1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel(en.counter.totals)).toContainText('ETB 20.60');
+  await page.keyboard.press('F8');
+  await page.keyboard.press('Enter');
+  const second = page.getByRole('status').filter({ hasText: /Sale B01-SAL-\d{4}-000002 completed/ });
+  await expect(second).toContainText('ETB 20.60');
+
+  // The stock went down by 22 tablets: two strips of 10, and 2.
+  expect(await shop.get(`/products/${productId}/stock`)).toMatchObject({ onHand: 78, sellable: 78 });
 });
 
 /** JSON calls as the signed-in user, with the CSRF token their session gives. */

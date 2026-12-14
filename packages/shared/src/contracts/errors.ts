@@ -174,6 +174,11 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The unit has no selling price in force (`details.line`, `details.unitId`): set one first.',
   },
+  BELOW_COST: {
+    status: 422,
+    description:
+      'The discount takes a line below what its stock cost (`details.line`); allowed only with the setting pos.allow_below_cost.',
+  },
   PAYMENT_MISMATCH: {
     status: 422,
     description:

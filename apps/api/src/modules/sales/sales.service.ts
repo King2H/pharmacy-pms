@@ -2,16 +2,27 @@ import { createHash } from 'node:crypto';
 import {
   businessDate,
   changeDue,
+  discountPercent,
   Money,
   paymentBalance,
   saleTaxRate,
   saleTotals,
+  withinDiscountLimit,
   type CompleteSaleRequest,
   type PaymentMethod,
   type Sale,
+  type SaleTotals,
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
+import {
+  discountLimit,
+  recordApproval,
+  verifyApproval,
+  type ApprovalClient,
+  type VerifiedApproval,
+} from '../approvals/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { saleUnitsByIds, type SaleUnitRef } from '../catalogue/index.js';
 import { findPaymentMethod } from '../finance/index.js';
@@ -21,7 +32,7 @@ import { findBranch, isVatRegistered, type BranchRow } from '../organization/ind
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
-import { lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
+import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
 import {
   findSaleByKey,
   findSaleHeader,
@@ -52,8 +63,91 @@ async function branchOf(db: Queryable, branchId: string): Promise<BranchRow> {
 const fieldError = (path: (string | number)[], message: string) =>
   new ValidationError(message, { issues: [{ path: ['body', ...path], message, code: 'custom' }] });
 
-/** The request's fingerprint: the same idempotency key with another request is refused. */
-const fingerprint = (input: CompleteSaleRequest) => createHash('sha256').update(JSON.stringify(input)).digest('hex');
+/**
+ * The request's fingerprint: the same idempotency key with another request is refused. The approval is left out: the
+ * sale sent again after APPROVAL_REQUIRED, or with another approver typing, is still the same sale.
+ */
+const fingerprint = ({ approval: _approval, ...input }: CompleteSaleRequest) =>
+  createHash('sha256').update(JSON.stringify(input)).digest('hex');
+
+const DISCOUNT_APPROVER = 'pos.discount';
+
+function discountApprovalRequired(totals: SaleTotals, limit: string | null): AppError {
+  return new AppError(
+    'APPROVAL_REQUIRED',
+    'This discount is above your limit: someone whose own limit covers it approves it',
+    { permission: DISCOUNT_APPROVER, percent: discountPercent(totals), limit },
+  );
+}
+
+/**
+ * The sale's figures with its discounts. A discount larger than what it comes off is refused at its field, and so is
+ * one that leaves nothing to pay (a sale is never given away; a free line among paid ones is).
+ */
+function discountedTotals(
+  input: CompleteSaleRequest,
+  prices: readonly string[],
+  taxRates: readonly string[],
+  cashRounding: string | null,
+): SaleTotals {
+  const totals = saleTotals(
+    input.lines.map((line, index) => ({
+      unitPrice: prices[index]!,
+      quantity: line.quantity,
+      taxRate: taxRates[index]!,
+      discount: line.discount ?? null,
+    })),
+    cashRounding,
+    input.discount ?? null,
+  );
+  const [excessive] = totals.excessiveLines;
+  if (excessive !== undefined) throw fieldError(['lines', excessive, 'discount'], 'More than the line comes to');
+  if (totals.excessiveSaleDiscount) throw fieldError(['discount'], 'More than the sale comes to');
+  if (totals.subtotal.isZero()) {
+    throw fieldError(input.discount ? ['discount'] : ['lines', 0, 'discount'], 'Something must be left to pay');
+  }
+  return totals;
+}
+
+const hasDiscount = (input: CompleteSaleRequest) =>
+  input.discount !== undefined || input.lines.some((line) => line.discount !== undefined);
+
+/** What the seller needs to give a discount above their limit, the terminal the approver types at. */
+export interface SaleContext {
+  limiter: AttemptLimiter;
+  client: ApprovalClient;
+}
+
+/**
+ * A discount above the seller's limit needs a second user whose own limit covers it (G17), verified before the
+ * transaction like any approval, on the prices in force. A sale this key already made needs none: it is returned.
+ */
+async function approveDiscount(
+  db: Queryable,
+  context: SaleContext,
+  actor: SaleActor,
+  branchId: string,
+  input: CompleteSaleRequest,
+  limit: string | null,
+): Promise<VerifiedApproval | null> {
+  if (!hasDiscount(input) || (await findSaleByKey(db, input.idempotencyKey))) return null;
+  const priced = await pricedUnits(db, input);
+  const preview = discountedTotals(
+    input,
+    priced.map(({ price }) => price),
+    priced.map(() => '0'),
+    null,
+  );
+  if (withinDiscountLimit(preview, limit)) return null;
+  if (!input.approval) throw discountApprovalRequired(preview, limit);
+  return verifyApproval(db, context.limiter, context.client, {
+    requesterId: actor.userId,
+    branchId,
+    permission: DISCOUNT_APPROVER,
+    input: input.approval,
+    covers: async (approverId) => withinDiscountLimit(preview, await discountLimit(db, approverId)),
+  });
+}
 
 /** Use case: one sale of the branch; lot costs only with costs.view. */
 export async function getSale(db: Queryable, branchId: string, saleId: string, withCost: boolean): Promise<Sale> {
@@ -149,15 +243,22 @@ async function payingMethods(tx: Queryable, input: CompleteSaleRequest): Promise
  * `sale` movements at lot cost and the same lots on the lines, the payments adding up to the total, the cash into
  * the shift's drawer, a number and an audit event. Sent again with the same idempotency key, it returns the sale it
  * made (`replayed`); another request with that key is refused.
+ *
+ * Discounts (#89): a line's own and the sale's, spread over the lines. Above the seller's limit a second user
+ * approves them (`approveDiscount`), recorded with the sale. A discounted line below its stock's cost is refused
+ * unless pos.allow_below_cost is on.
  */
 export async function completeSale(
   db: Queryable,
+  context: SaleContext,
   actor: SaleActor,
   branchId: string,
   input: CompleteSaleRequest,
 ): Promise<{ sale: Sale; replayed: boolean }> {
   const requestHash = fingerprint(input);
   const withCost = actor.permissions.includes('costs.view');
+  const limit = await discountLimit(db, actor.userId);
+  const approval = await approveDiscount(db, context, actor, branchId, input, limit);
   return withTransaction(db, async (tx) => {
     await lockIdempotencyKey(tx, input.idempotencyKey);
     const earlier = await findSaleByKey(tx, input.idempotencyKey);
@@ -181,14 +282,18 @@ export async function completeSale(
     const paysCash = methods.some((method) => method.kind === 'cash');
     const cashRounding = paysCash ? await readSetting(tx, 'pos.cash_rounding', branchId) : null;
     const taxRates = priced.map(({ unit }) => saleTaxRate(unit.taxCategory, vat));
-    const totals = saleTotals(
-      input.lines.map((line, index) => ({
-        unitPrice: priced[index]!.price,
-        quantity: line.quantity,
-        taxRate: taxRates[index]!,
-      })),
+    const totals = discountedTotals(
+      input,
+      priced.map(({ price }) => price),
+      taxRates,
       cashRounding,
     );
+    if (!withinDiscountLimit(totals, limit)) {
+      // The prices can change between the approval and here: the approver's limit must still cover the discount.
+      if (!approval || !withinDiscountLimit(totals, await discountLimit(tx, approval.approverId))) {
+        throw discountApprovalRequired(totals, limit);
+      }
+    }
     const balance = paymentBalance(
       totals.total,
       input.payments.map((payment) => payment.amount),
@@ -213,6 +318,14 @@ export async function completeSale(
         chosen: line.lot,
       })),
     });
+    if (totals.discountTotal.isPositive() && !(await readSetting(tx, 'pos.allow_below_cost', branchId))) {
+      const below = lineBelowCost(
+        totals.lines.map((line, index) => ({ ...line, lots: allocated[index]!.allocations })),
+      );
+      if (below !== null) {
+        throw new AppError('BELOW_COST', `The discount takes line ${below + 1} below what it cost`, { line: below });
+      }
+    }
 
     const lines: NewSaleLine[] = input.lines.map((line, index) => {
       const { unit, price } = priced[index]!;
@@ -227,6 +340,8 @@ export async function completeSale(
         taxCategory: unit.taxCategory,
         taxRate: Money.of(taxRates[index]!).toFixed(),
         taxAmount: totals.lines[index]!.taxAmount.toFixed(),
+        discount: totals.lines[index]!.discount.toFixed(),
+        saleDiscount: totals.lines[index]!.saleDiscount.toFixed(),
         lineTotal: totals.lines[index]!.lineTotal.toFixed(),
         fefoOverrideReason: allocated[index]!.overridden ? (line.lot?.reason.trim() ?? null) : null,
       };
@@ -249,6 +364,20 @@ export async function completeSale(
     }));
 
     const { number } = await nextDocumentNumber(tx, { branch, docType: SALE, businessDate: today });
+    const discount = {
+      discountTotal: totals.discountTotal.toFixed(),
+      discountPercent: discountPercent(totals),
+      saleDiscount: input.discount ?? null,
+    };
+    const approvalId = approval
+      ? await recordApproval(tx, approval, {
+          requesterId: actor.userId,
+          branchId,
+          subject: { type: 'sale', id: saleId },
+          details: { number, ...discount },
+          ip: actor.ip,
+        })
+      : null;
     await insertSale(
       tx,
       {
@@ -261,6 +390,8 @@ export async function completeSale(
         taxTotal: totals.taxTotal.toFixed(),
         rounding: totals.rounding.toFixed(),
         total: totals.total.toFixed(),
+        discountTotal: discount.discountTotal,
+        discountApprovalId: approvalId,
         idempotencyKey: input.idempotencyKey,
         requestHash,
         userId: actor.userId,
@@ -305,6 +436,7 @@ export async function completeSale(
         shiftId: shift.id,
         total: totals.total.toFixed(),
         lines: lines.length,
+        ...(totals.discountTotal.isPositive() ? { ...discount, approvalId } : {}),
         payments: payments.map((payment, index) => ({ method: methods[index]!.code, amount: payment.amount })),
       },
     });

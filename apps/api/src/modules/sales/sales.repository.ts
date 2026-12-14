@@ -40,6 +40,8 @@ export interface NewSale {
   taxTotal: string;
   rounding: string;
   total: string;
+  discountTotal: string;
+  discountApprovalId: string | null;
   idempotencyKey: string;
   requestHash: string;
   userId: string;
@@ -56,6 +58,8 @@ export interface NewSaleLine {
   taxCategory: TaxCategory;
   taxRate: string;
   taxAmount: string;
+  discount: string;
+  saleDiscount: string;
   lineTotal: string;
   fefoOverrideReason: string | null;
 }
@@ -96,6 +100,8 @@ export async function insertSale(
       tax_total: sale.taxTotal,
       rounding: sale.rounding,
       total: sale.total,
+      discount_total: sale.discountTotal,
+      discount_approval_id: sale.discountApprovalId,
       idempotency_key: sale.idempotencyKey,
       request_hash: sale.requestHash,
       created_by: sale.userId,
@@ -116,6 +122,8 @@ export async function insertSale(
         tax_category: line.taxCategory,
         tax_rate: line.taxRate,
         tax_amount: line.taxAmount,
+        discount: line.discount,
+        sale_discount: line.saleDiscount,
         line_total: line.lineTotal,
         fefo_override_reason: line.fefoOverrideReason,
       })),
@@ -155,6 +163,7 @@ export interface SaleHeaderRow {
   shiftId: string;
   soldBy: { id: string; name: string };
   createdAt: string;
+  discountTotal: string;
   subtotal: string;
   taxTotal: string;
   rounding: string;
@@ -173,6 +182,7 @@ export async function findSaleHeader(db: Queryable, branchId: string, id: string
       'u.id as userId',
       'u.full_name as userName',
       iso('s.created_at').as('createdAt'),
+      text('s.discount_total').as('discountTotal'),
       text('s.subtotal').as('subtotal'),
       text('s.tax_total').as('taxTotal'),
       text('s.rounding').as('rounding'),
@@ -197,6 +207,8 @@ export interface SaleLineRow {
   taxCategory: TaxCategory;
   taxRate: string;
   taxAmount: string;
+  discount: string;
+  saleDiscount: string;
   lineTotal: string;
   fefoOverrideReason: string | null;
 }
@@ -222,6 +234,8 @@ export async function findSaleLines(db: Queryable, saleId: string): Promise<Sale
       sql<TaxCategory>`l.tax_category`.as('taxCategory'),
       text('l.tax_rate').as('taxRate'),
       text('l.tax_amount').as('taxAmount'),
+      text('l.discount').as('discount'),
+      text('l.sale_discount').as('saleDiscount'),
       text('l.line_total').as('lineTotal'),
       'l.fefo_override_reason as fefoOverrideReason',
     ])

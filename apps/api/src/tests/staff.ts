@@ -24,6 +24,8 @@ export async function addStaff(
     pin?: boolean;
     /** The adjustment limit of the role made for them (0 by default; null for none). */
     adjustmentLimit?: string | null;
+    /** The discount limit in percent of the role made for them (0 by default; null for none). */
+    discountLimitPercent?: string | null;
   },
 ): Promise<string> {
   const qualification = options.qualification ?? 'none';
@@ -53,6 +55,7 @@ export async function addStaff(
         name_en: `Role of ${username}`,
         name_am: 'ሙከራ',
         adjustment_limit: options.adjustmentLimit === undefined ? '0' : options.adjustmentLimit,
+        discount_limit_percent: options.discountLimitPercent === undefined ? '0' : options.discountLimitPercent,
       })
       .returning('id')
       .executeTakeFirstOrThrow();

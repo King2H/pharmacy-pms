@@ -26,6 +26,13 @@ const adjustmentLimits = (
   }
 ).ADJUSTMENT_LIMITS;
 
+/** What migration 0027 seeds: the default roles' discount limits (others have 0). */
+const discountLimits = (
+  createRequire(import.meta.url)('../db/migrations/0027_discounts.cjs').seed as {
+    DISCOUNT_LIMITS: Record<string, string | null>;
+  }
+).DISCOUNT_LIMITS;
+
 type ReferenceSeed = Record<string, { code: string; seed: [code: string, nameEn: string, nameAm: string][] }>;
 
 /** What migration 0006 seeds: the catalogue reference lists, by table. */
@@ -93,6 +100,7 @@ export async function resetBusinessData(owner: Database): Promise<void> {
           name_am: role.nameAm,
           is_active: true,
           adjustment_limit: role.code in adjustmentLimits ? adjustmentLimits[role.code] : '0',
+          discount_limit_percent: role.code in discountLimits ? discountLimits[role.code] : '0',
           created_by: null,
         })
         .where('code', '=', role.code)

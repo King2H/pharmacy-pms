@@ -1,15 +1,22 @@
 import { businessDate, Money, type CounterProduct, type CounterSettings } from '@pms/shared';
 import type { Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
+import { discountLimit } from '../approvals/index.js';
 import { saleUnitsOfProducts } from '../catalogue/index.js';
 import { saleAvailability } from '../inventory/index.js';
 import { findBranch } from '../organization/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 
-/** Use case: the settings the counter needs to show the total a sale will record (#88). */
-export async function counterSettings(db: Queryable, branchId: string): Promise<CounterSettings> {
-  return { cashRounding: await readSetting(db, 'pos.cash_rounding', branchId) };
+/**
+ * Use case: the settings the counter needs to show the total a sale will record (#88), and the seller's discount
+ * limit, so it asks for an approval before sending a discount above it (#89).
+ */
+export async function counterSettings(db: Queryable, branchId: string, userId: string): Promise<CounterSettings> {
+  return {
+    cashRounding: await readSetting(db, 'pos.cash_rounding', branchId),
+    discountLimitPercent: await discountLimit(db, userId),
+  };
 }
 
 /**

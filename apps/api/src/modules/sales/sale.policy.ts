@@ -1,4 +1,4 @@
-import type { PaymentMethodKind, ProductClass } from '@pms/shared';
+import { Money, type PaymentMethodKind, type ProductClass } from '@pms/shared';
 
 /**
  * What may be sold and paid at the counter (#87). Pure rules: the service gathers the facts and turns a problem into
@@ -48,4 +48,19 @@ export function paymentProblem(
   if (payment.tendered !== null && method.kind !== 'cash') return 'tendered_not_cash';
   if (payment.tendered !== null && !tenderedEnough) return 'tendered_too_little';
   return null;
+}
+
+/**
+ * The first line a discount takes below what its stock cost (#89), if any: its total after discounts is less than its
+ * lots at their cost. A line without a discount is never refused, whatever its price.
+ */
+export function lineBelowCost(
+  lines: readonly { gross: Money; lineTotal: Money; lots: readonly { quantity: number; unitCost: string }[] }[],
+): number | null {
+  const index = lines.findIndex(
+    (line) =>
+      !line.lineTotal.equals(line.gross) &&
+      line.lineTotal.lessThan(Money.sum(line.lots.map((lot) => Money.of(lot.unitCost).times(lot.quantity)))),
+  );
+  return index === -1 ? null : index;
 }

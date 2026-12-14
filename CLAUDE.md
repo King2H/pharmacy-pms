@@ -194,6 +194,14 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   #93; Rx and controlled lines (`PRESCRIPTION_REQUIRED`) until M5. A deferred trigger checks at commit that lines,
   lots and payments add up; nothing is ever changed. The `idempotencyKey` is locked for the transaction: the same
   request again returns the sale (200), another request with that key is `IDEMPOTENCY_KEY_REUSED`.
+- Discounts (#89, FR-POS-4): a line's own (`discount`) and the sale's, each a percent or an amount; the sale discount
+  is spread over the lines in proportion to what is left of them (`Money.allocate`), so each line keeps its tax on
+  what it sells for (`saleTotals`). Stored per line (`discount`, `sale_discount`; line total = quantity × price less
+  both) and on the sale (`discount_total`, the trigger checks it). Above the seller's limit
+  (`role.discount_limit_percent`, held against each line; `discountPercent`, `withinDiscountLimit`) the request
+  carries an approval by someone whose own limit covers it (ADR-0010 amendment); the approval is left out of the
+  request hash. A discounted line below the cost of its lots is `BELOW_COST` unless `pos.allow_below_cost`
+  (`lineBelowCost`). `GET /counter/settings` also gives the seller's limit, so the counter asks before sending.
 - Users (#100, `features/admin`): `/users` finds users by every word typed (`GET /users?search=`, username and full
   name through `pms_search_key`, computed per row: tens of users); `/users/new` and `/users/:id` add and change them
   and reset passwords (one-time password shown once). A new user works at the signed-in branch; there is no branch

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AMOUNT_PATTERN, Money } from '../money.js';
+import { ApprovalInputSchema } from './access.js';
 import { PAYMENT_METHOD_KINDS } from './paymentMethods.js';
 import { PRODUCT_CLASSES, TAX_CATEGORIES } from './products.js';
 
@@ -16,6 +17,30 @@ const positiveAmount = z
   .regex(AMOUNT_PATTERN, 'An amount in birr, up to 2 decimal places')
   .refine((value) => !AMOUNT_PATTERN.test(value) || Money.of(value).isPositive(), 'More than zero');
 
+const PERCENT_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
+
+/**
+ * A discount (#89, FR-POS-4): a percent of the price or an amount in birr off it. Above the seller's limit (their
+ * roles' `discountLimitPercent`) a second user approves it; a discount that takes a line below its cost is refused
+ * unless `pos.allow_below_cost` is on.
+ */
+export const DiscountSchema = z
+  .union([
+    z.strictObject({
+      percent: z
+        .string()
+        .trim()
+        .regex(PERCENT_PATTERN, 'A percentage such as 5 or 12.5')
+        .refine((value) => {
+          if (!PERCENT_PATTERN.test(value)) return true;
+          const percent = Money.of(value);
+          return percent.isPositive() && !percent.greaterThan(Money.of('100'));
+        }, 'More than 0 and at most 100'),
+    }),
+    z.strictObject({ amount: positiveAmount }),
+  ])
+  .meta({ id: 'Discount', description: 'A percent of the price, or an amount in birr off it.' });
+
 export const SaleLineRequestSchema = z.object({
   unitId: z.uuid().meta({ description: 'The sellable unit (tablet, strip, box…) sold.' }),
   quantity: z.number().int().min(1).max(100000).meta({ description: 'How many of the unit.' }),
@@ -31,6 +56,7 @@ export const SaleLineRequestSchema = z.object({
         'Take this lot first instead of the one FEFO picks (the opened strip, the pack in hand). Another lot than ' +
         "FEFO's needs inventory.fefo_override and a reason.",
     }),
+  discount: DiscountSchema.optional().meta({ description: "The line's own discount, off quantity × price." }),
 });
 
 export const SalePaymentRequestSchema = z.object({
@@ -62,6 +88,14 @@ export const CompleteSaleRequestSchema = z.object({
       (payments) => new Set(payments.map((payment) => payment.methodId)).size === payments.length,
       'Each method once',
     ),
+  discount: DiscountSchema.optional().meta({
+    description: "A discount off the whole sale, after the lines' own: spread over the lines in proportion to them.",
+  }),
+  approval: ApprovalInputSchema.optional().meta({
+    description:
+      "A second user's approval of a discount above the seller's limit (APPROVAL_REQUIRED without it). Not part " +
+      'of the request the idempotency key stands for.',
+  }),
 });
 
 const unitCost = z.string().nullable().meta({ description: 'Cost of one base unit; null without costs.view.' });
@@ -85,7 +119,9 @@ export const SaleLineSchema = z.object({
   taxCategory: z.enum(TAX_CATEGORIES),
   taxRate: z.string().meta({ description: 'Percent.' }),
   taxAmount: z.string().meta({ description: 'Tax included in the line total.' }),
-  lineTotal: z.string(),
+  discount: z.string().meta({ description: "The line's own discount." }),
+  saleDiscount: z.string().meta({ description: "The line's share of the sale discount." }),
+  lineTotal: z.string().meta({ description: 'Quantity × unit price, less both discounts.' }),
   fefoOverrideReason: z.string().nullable(),
   lots: z.array(SaleLineLotSchema),
 });
@@ -112,7 +148,8 @@ export const SaleSchema = z
     shiftId: z.uuid(),
     soldBy: z.object({ id: z.uuid(), name: z.string() }),
     createdAt: z.iso.datetime({ offset: true }),
-    subtotal: z.string(),
+    discountTotal: z.string().meta({ description: 'All the discounts, added up.' }),
+    subtotal: z.string().meta({ description: 'The line totals added up: after discounts, tax included.' }),
     taxTotal: z.string(),
     rounding: z.string(),
     total: z.string(),
@@ -129,6 +166,10 @@ export const CounterSettingsSchema = z
       .enum(['0.50', '1.00'])
       .nullable()
       .meta({ description: 'Cash totals round to this increment (pos.cash_rounding); null: no rounding.' }),
+    discountLimitPercent: z.string().nullable().meta({
+      description:
+        "The share of a line's price the signed-in seller may take off without approval, in percent; null: no limit.",
+    }),
   })
   .meta({ id: 'CounterSettings' });
 

@@ -610,6 +610,10 @@ export interface Role {
   code: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  /**
+   * Share of a line's price this role may take off at the counter without approval, in percent; null is no limit.
+   */
+  discount_limit_percent: Generated<Numeric | null>;
   id: Generated<string>;
   is_active: Generated<boolean>;
   name_am: string;
@@ -627,6 +631,14 @@ export interface Sale {
   business_date: string;
   created_at: Generated<Timestamp>;
   created_by: string;
+  /**
+   * The approval of a discount above the seller's limit.
+   */
+  discount_approval_id: string | null;
+  /**
+   * The lines' discounts and shares of the sale discount, added up.
+   */
+  discount_total: Generated<Numeric>;
   id: Generated<string>;
   idempotency_key: string;
   number: string;
@@ -649,6 +661,10 @@ export interface Sale {
 
 export interface SaleLine {
   base_quantity: number;
+  /**
+   * The line's own discount.
+   */
+  discount: Generated<Numeric>;
   fefo_override_reason: string | null;
   id: Generated<string>;
   line_no: number;
@@ -656,6 +672,10 @@ export interface SaleLine {
   product_id: string;
   product_unit_id: string;
   quantity: number;
+  /**
+   * The line's share of the sale discount.
+   */
+  sale_discount: Generated<Numeric>;
   sale_id: string;
   /**
    * The tax included in the line total, at tax_rate percent.

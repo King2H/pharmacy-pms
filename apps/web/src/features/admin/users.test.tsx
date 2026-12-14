@@ -14,6 +14,7 @@ const role = (n: number, code: string, nameEn: string, isActive = true): Role =>
   isActive,
   permissions: [],
   adjustmentLimit: null,
+  discountLimitPercent: null,
 });
 const administrator = role(11, 'administrator', 'Administrator');
 const cashier = role(12, 'cashier', 'Cashier');

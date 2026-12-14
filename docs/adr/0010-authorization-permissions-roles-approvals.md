@@ -61,3 +61,14 @@ second person.
   Without one it answers `APPROVAL_REQUIRED` (403, `details.permission`), and the screen asks for an approver.
 - Approval attempts and sign-ins share one per-computer `AttemptLimiter`. The discount limit (FR-POS-4) follows the
   same pattern.
+
+## Amendment (#89): the discount limit
+
+- `role.discount_limit_percent`: the share of a line's price a role may take off at the counter alone, in percent
+  (null: no limit; a new role starts at 0). A user's limit is the highest of their active roles that grant
+  `pos.discount`; a seller without it has 0. The limit is held against every line, the line's own discount and its
+  share of the sale discount together, so a sale discount cannot pass what a line discount could not.
+- The approver needs `pos.discount` too, and their own limit must cover the discount: `verifyApproval` takes a
+  `covers` check, and an approver it refuses is `not_permitted` (audited like the other refusals).
+- The approval is not part of the request the idempotency key stands for: the sale sent again with an approval after
+  `APPROVAL_REQUIRED` is the same sale. It is stored with the sale (`sale.discount_approval_id`).
