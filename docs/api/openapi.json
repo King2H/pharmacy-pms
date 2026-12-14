@@ -3566,6 +3566,516 @@
         }
       }
     },
+    "/facilities": {
+      "get": {
+        "operationId": "listFacilities",
+        "summary": "Health facilities found by search text (name, town) and status, best match first, a page at a time",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the name or town.",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "x-permission": "patients.view or patients.manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of facilitys and the total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthFacilityList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createFacility",
+        "summary": "Add a health facility; its name is unique in its town",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "hospital",
+                      "health_centre",
+                      "clinic",
+                      "health_post",
+                      "other"
+                    ]
+                  },
+                  "town": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "patients.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new facility",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthFacility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/facilities/{id}": {
+      "get": {
+        "operationId": "getFacility",
+        "summary": "One facility",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "patients.view or patients.manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The facility",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthFacility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateFacility",
+        "summary": "Correct a health facility or deactivate it; never deleted",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "hospital",
+                      "health_centre",
+                      "clinic",
+                      "health_post",
+                      "other"
+                    ]
+                  },
+                  "town": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "patients.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The facility",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthFacility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/generics": {
       "get": {
         "operationId": "listGenerics",
@@ -7796,6 +8306,543 @@
           },
           "403": {
             "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prescribers": {
+      "get": {
+        "operationId": "listPrescribers",
+        "summary": "Prescribers found by search text (name, licence number, facility) and status, best match first, a page at a time",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the prescriber's name or licence number, or of their facility's name.",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "x-permission": "patients.view or patients.manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of prescribers and the total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriberList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPrescriber",
+        "summary": "Add a prescriber at an active facility (optional); one licence number belongs to one prescriber",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "profession": {
+                    "type": "string",
+                    "enum": [
+                      "physician",
+                      "health_officer",
+                      "nurse",
+                      "midwife",
+                      "dentist",
+                      "other"
+                    ]
+                  },
+                  "licenceNumber": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "facilityId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "profession"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "patients.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new prescriber",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prescriber"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prescribers/{id}": {
+      "get": {
+        "operationId": "getPrescriber",
+        "summary": "One prescriber",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "patients.view or patients.manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The prescriber",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prescriber"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePrescriber",
+        "summary": "Correct a prescriber, change their facility or deactivate them; never deleted",
+        "tags": [
+          "Prescribers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "profession": {
+                    "type": "string",
+                    "enum": [
+                      "physician",
+                      "health_officer",
+                      "nurse",
+                      "midwife",
+                      "dentist",
+                      "other"
+                    ]
+                  },
+                  "licenceNumber": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "facilityId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "patients.manage",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The prescriber",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prescriber"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -23728,6 +24775,74 @@
         ],
         "additionalProperties": false
       },
+      "HealthFacility": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "health_centre",
+              "clinic",
+              "health_post",
+              "other"
+            ]
+          },
+          "town": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "town",
+          "phone",
+          "isActive"
+        ],
+        "additionalProperties": false
+      },
+      "HealthFacilityList": {
+        "type": "object",
+        "properties": {
+          "facilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthFacility"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "facilities",
+          "total"
+        ],
+        "additionalProperties": false
+      },
       "HealthResponse": {
         "type": "object",
         "properties": {
@@ -24713,6 +25828,109 @@
           ],
           "additionalProperties": false
         }
+      },
+      "Prescriber": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "profession": {
+            "type": "string",
+            "enum": [
+              "physician",
+              "health_officer",
+              "nurse",
+              "midwife",
+              "dentist",
+              "other"
+            ]
+          },
+          "licenceNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facility": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "town": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "town"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the prescriber works, if known."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "profession",
+          "licenceNumber",
+          "facility",
+          "phone",
+          "isActive"
+        ],
+        "additionalProperties": false
+      },
+      "PrescriberList": {
+        "type": "object",
+        "properties": {
+          "prescribers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Prescriber"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "prescribers",
+          "total"
+        ],
+        "additionalProperties": false
       },
       "PriceEntry": {
         "type": "object",

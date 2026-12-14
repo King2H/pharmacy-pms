@@ -197,6 +197,17 @@ auditor reads them (`patients.view`); a cashier does not see them. Patients are 
 trail records who registered or changed which patient and which fields, not the values: patient details are health
 information, and the audit log has readers who may not see patient records.
 
+### Prescribers and health facilities
+
+**Prescribers** and **health facilities** (Patients and prescriptions → Prescribers, Health facilities) are who writes
+prescriptions and where (#110, FR-RX-2). A facility has a kind (hospital, health centre, clinic, health post) and a
+town; its name is unique in its town. A prescriber has a profession, an optional licence number (one licence, one
+prescriber; controlled medicines will require it, #112) and the facility they work at, chosen by search
+(`FacilityPicker`). Find a prescriber by part of their name or licence number, or of their facility's name; the
+prescription screens pick one with `PrescriberPicker`. Both follow the patients' permissions (`patients.manage` keeps
+them, `patients.view` reads them) and are deactivated, never deleted. A prescriber keeps a facility that was
+deactivated since; a new link needs an active one.
+
 ### Cash drawers and shifts
 
 A manager (who may *close the business day*) adds the branch's **Cash drawers**. Nobody sells without an open
