@@ -223,6 +223,14 @@ discount**: someone whose own limit covers it types their username and PIN or pa
 their own. A discount that takes a line below what its stock cost is refused unless the setting
 *pos.allow_below_cost* is on. The sale and the audit trail keep the discount and who approved it.
 
+Receipts: after a sale, **F9** (or *Print the receipt*) opens its receipt and prints it at once through the browser's
+print dialog. Choose the thermal printer there; its roll paper (58 mm or 80 mm) should match the setting
+*pos.receipt_width* (80 by default, per branch). The receipt is in the language of printed documents
+(*ui.default_language*), and the page lets you switch width and language. It shows the pharmacy, branch, TIN, the
+sale number with its barcode (for returns), the lines with discounts, total, VAT included, payments, change and who
+served. Until fiscal receipts are set up (ADR-0013) every receipt says *Internal receipt: not a tax receipt*.
+Printing a receipt again prints **COPY** on it and is recorded in the audit trail.
+
 
 
 **Purchase history** (purchasing, finance, and anyone with `costs.view`) lists every posted receipt line of the

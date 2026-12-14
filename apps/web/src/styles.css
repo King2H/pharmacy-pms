@@ -866,3 +866,101 @@ td.number {
   letter-spacing: 0.08em;
   user-select: all;
 }
+
+/* Receipts (#90): drawn at the printable width of a 58 mm or 80 mm roll, printed alone on a page of the roll. */
+.receipt {
+  font-family: 'Noto Sans Ethiopic', 'Nyala', system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #000;
+  background: #fff;
+  padding: 2mm;
+  border: 1px dashed #bbb;
+  margin-block: 1rem;
+}
+
+.receipt-58 {
+  width: 48mm;
+  page: receipt-58;
+}
+
+.receipt-80 {
+  width: 72mm;
+  page: receipt-80;
+}
+
+.receipt header,
+.receipt-label,
+.receipt-copy,
+.receipt-thanks,
+.receipt-barcode {
+  text-align: center;
+}
+
+.receipt-copy {
+  font-size: 1.6em;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  border: 2px solid #000;
+}
+
+.receipt table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.receipt td {
+  vertical-align: top;
+  padding: 1px 0;
+}
+
+.receipt .amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt-detail {
+  font-size: 0.9em;
+}
+
+.receipt-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+  border-top: 1px dashed #000;
+}
+
+.receipt-totals dd {
+  margin: 0;
+  text-align: right;
+}
+
+.receipt-barcode .barcode {
+  width: 100%;
+  height: auto;
+}
+
+.inline-options {
+  display: inline-flex;
+  gap: 1rem;
+  border: none;
+  padding: 0;
+  margin-inline-end: 2rem;
+}
+
+@media print {
+  @page receipt-58 {
+    size: 58mm 297mm;
+    margin: 0;
+  }
+
+  @page receipt-80 {
+    size: 80mm 297mm;
+    margin: 0;
+  }
+
+  .receipt-page .receipt {
+    border: none;
+    margin: 0;
+  }
+}

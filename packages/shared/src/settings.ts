@@ -99,6 +99,13 @@ export const SETTINGS = {
     default: null,
     branchOverride: true,
   }),
+  'pos.receipt_width': define({
+    description:
+      'The width of the receipt printer, in millimetres: 58 or 80. A receipt can still be printed at the other.',
+    schema: z.enum(['58', '80']),
+    default: '80',
+    branchOverride: true,
+  }),
   'pricing.markup_cap_mode': define({
     description:
       "A selling price above its category's maximum markup over cost: warn (it is saved with a warning) or block (it is refused).",

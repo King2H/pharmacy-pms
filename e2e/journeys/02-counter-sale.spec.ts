@@ -6,10 +6,20 @@ import { addUser, choosePassword, signIn } from '../support/ui.js';
 /**
  * The counter (#88): an owner sets up a product with a barcode, a price and opening stock, opens a shift, and
  * sells three items for cash from the keyboard alone: scan, change the quantity, pay, get the change. Then a
- * discounted sale (#89): a percent off the line and an amount off the sale, within the owner's limit (none).
+ * discounted sale (#89): a percent off the line and an amount off the sale, within the owner's limit (none). The
+ * first sale's receipt (#90) prints with F9, labelled internal; printing it again makes a COPY.
  * Follows the first-installation journey, whose administrator is already set up.
  */
 test('counter: a three-item cash sale by keyboard', async ({ page }) => {
+  // The browser's print dialog is counted instead of opened.
+  await page.addInitScript(() => {
+    const counted = window as unknown as { printed: number };
+    counted.printed = 0;
+    window.print = () => {
+      counted.printed += 1;
+    };
+  });
+  const printed = () => page.evaluate(() => (window as unknown as { printed: number }).printed);
   // The administrator (separation of duties: no selling) adds the owner on the Users page.
   await page.goto('/');
   await signIn(page, 'admin', 'administrator password 2026');
@@ -79,6 +89,20 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
     'ETB 29.00, change ETB 21.00',
   );
   expect(Date.now() - started, 'a three-item sale takes under 15 seconds').toBeLessThan(15_000);
+  await expect(find).toBeFocused();
+
+  // F9: its receipt prints at once, at the branch's 80 mm, in the language of printed documents (Amharic by
+  // default), labelled as an internal receipt.
+  await page.keyboard.press('F9');
+  const receipt = page.getByRole('region', { name: am.receipts.printedLabel });
+  await expect(receipt).toHaveClass(/receipt-80/);
+  await expect(receipt).toContainText(am.receipts.internal);
+  await expect.poll(printed).toBe(1);
+  await expect(receipt).not.toContainText(am.receipts.copy);
+  await page.getByRole('button', { name: en.receipts.printCopy }).click();
+  await expect(receipt).toContainText(am.receipts.copy);
+  await expect.poll(printed).toBe(2);
+  await page.getByRole('link', { name: en.receipts.backToCounter }).click();
   await expect(find).toBeFocused();
 
   // A strip at 10% off (F6), and 1 birr off the sale (F7): 24 − 2.40 − 1 = 20.60.

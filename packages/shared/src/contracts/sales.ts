@@ -159,6 +159,56 @@ export const SaleSchema = z
   })
   .meta({ id: 'Sale' });
 
+export const RECEIPT_WIDTHS = ['58', '80'] as const;
+export const RECEIPT_LANGUAGES = ['am', 'en'] as const;
+
+/**
+ * `GET /sales/{id}/receipt` (#90, FR-POS-7): what the receipt prints. The sale (without costs), the pharmacy and branch
+ * as the letterhead names them, and how the receipt was issued: `internal` (V1, "not a tax receipt") or, once an
+ * adapter is active, fiscal with its registration number and QR code (ADR-0006, ADR-0013). `prints` is how many times
+ * it was printed: printing it again makes a COPY.
+ */
+export const ReceiptSchema = z
+  .object({
+    sale: SaleSchema,
+    pharmacy: z.object({
+      nameEn: z.string(),
+      nameAm: z.string(),
+      tin: z.string().nullable(),
+      licenceNo: z.string().nullable(),
+      vatRegistered: z.boolean(),
+    }),
+    branch: z.object({
+      nameEn: z.string(),
+      nameAm: z.string(),
+      address: z.string().nullable(),
+      phone: z.string().nullable(),
+    }),
+    issuer: z.enum(['internal']).meta({ description: 'internal: printed by the pharmacy, not a tax receipt.' }),
+    fiscalNumber: z.string().nullable(),
+    fiscalQr: z.string().nullable(),
+    issuedAt: z.iso.datetime({ offset: true }),
+    prints: z.number().int().meta({ description: 'Times printed so far; the next print is a COPY if it is not 0.' }),
+    width: z.enum(RECEIPT_WIDTHS).meta({ description: "The branch's receipt printer width (pos.receipt_width)." }),
+    language: z
+      .enum(RECEIPT_LANGUAGES)
+      .meta({ description: 'The language of printed documents (ui.default_language).' }),
+  })
+  .meta({ id: 'Receipt' });
+
+/** `POST /sales/{id}/receipt/prints`: records a print before the browser prints it. */
+export const ReceiptPrintRequestSchema = z.object({
+  width: z.enum(RECEIPT_WIDTHS),
+  language: z.enum(RECEIPT_LANGUAGES),
+});
+
+export const ReceiptPrintSchema = z
+  .object({
+    printNo: z.number().int().meta({ description: 'Counted from 1: the first print is the original.' }),
+    copy: z.boolean().meta({ description: 'Whether this print is a COPY: every print after the first.' }),
+  })
+  .meta({ id: 'ReceiptPrint' });
+
 /** `GET /counter/settings`: what the counter needs to show the same total the sale will record. */
 export const CounterSettingsSchema = z
   .object({
@@ -205,4 +255,7 @@ export type SaleLine = z.infer<typeof SaleLineSchema>;
 export type SalePayment = z.infer<typeof SalePaymentSchema>;
 export type Sale = z.infer<typeof SaleSchema>;
 export type CounterSettings = z.infer<typeof CounterSettingsSchema>;
+export type Receipt = z.infer<typeof ReceiptSchema>;
+export type ReceiptPrintRequest = z.infer<typeof ReceiptPrintRequestSchema>;
+export type ReceiptPrint = z.infer<typeof ReceiptPrintSchema>;
 export type CounterProduct = z.infer<typeof CounterProductSchema>;
