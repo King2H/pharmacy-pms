@@ -62,6 +62,12 @@ import {
 } from '../features/purchasing/index.js';
 import { CustomerFormPage, CustomerStatementPage, CustomersPage } from '../features/customers/index.js';
 import { PatientFormPage, PatientsPage } from '../features/patients/index.js';
+import {
+  FacilitiesPage,
+  FacilityFormPage,
+  PrescriberFormPage,
+  PrescribersPage,
+} from '../features/prescribers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
 import { CounterPage, DayClosePage, ReceiptPage, SaleReturnsPage } from '../features/sales/index.js';
 import { CashDrawersPage, MyShiftPage, ShiftPage, ShiftsPage } from '../features/shifts/index.js';
@@ -427,6 +433,64 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/patients/:id/edit">
                 <PatientFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'prescribers',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/prescribers">
+                <PrescribersPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/prescribers/new">
+                <PrescriberFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/prescribers/:id/edit">
+                <PrescriberFormPage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'facilities',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/facilities">
+                <FacilitiesPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/facilities/new">
+                <FacilityFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Guarded path="/facilities/:id/edit">
+                <FacilityFormPage />
               </Guarded>
             ),
           },

@@ -26,6 +26,7 @@ import { goodsReceiptRefs, purchasingRoutes, supplierReturnRefs } from './module
 import { suppliersRoutes } from './modules/suppliers/index.js';
 import { customersRoutes } from './modules/customers/index.js';
 import { patientsRoutes } from './modules/patients/index.js';
+import { prescribersRoutes } from './modules/prescribers/index.js';
 import { financeRoutes } from './modules/finance/index.js';
 import { saleReturnRefs, saleVoidRefs, salesRoutes } from './modules/sales/index.js';
 import { shiftsRoutes } from './modules/shifts/index.js';
@@ -111,6 +112,7 @@ export function createApp({
   api.use(suppliersRoutes(db, guard));
   api.use(customersRoutes(db, guard));
   api.use(patientsRoutes(db, guard));
+  api.use(prescribersRoutes(db, guard));
   api.use(financeRoutes(db, guard));
   api.use(shiftsRoutes(db, guard));
   api.use(salesRoutes(db, guard, limiter));

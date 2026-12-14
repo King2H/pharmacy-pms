@@ -388,6 +388,20 @@ export interface GoodsReceiptLine {
   unit_cost: Numeric;
 }
 
+export interface HealthFacility {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  kind: string;
+  name: string;
+  phone: string | null;
+  search_text: Generated<string | null>;
+  town: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface HeldSale {
   branch_id: string;
   discount_amount: Numeric | null;
@@ -545,6 +559,24 @@ export interface PaymentMethod {
 export interface Permission {
   code: string;
   description: string;
+}
+
+export interface Prescriber {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  facility_id: string | null;
+  full_name: string;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  /**
+   * Professional licence; required on controlled prescriptions (R4).
+   */
+  licence_number: string | null;
+  phone: string | null;
+  profession: string;
+  search_text: Generated<string | null>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface PriceReview {
@@ -1276,6 +1308,7 @@ export interface DB {
   generic: Generic;
   goods_receipt: GoodsReceipt;
   goods_receipt_line: GoodsReceiptLine;
+  health_facility: HealthFacility;
   held_sale: HeldSale;
   held_sale_line: HeldSaleLine;
   location: Location;
@@ -1288,6 +1321,7 @@ export interface DB {
   patient: Patient;
   payment_method: PaymentMethod;
   permission: Permission;
+  prescriber: Prescriber;
   price_review: PriceReview;
   product: Product;
   product_barcode: ProductBarcode;
