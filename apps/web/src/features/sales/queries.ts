@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CloseDayRequest, ReceiptPrintRequest, SaleReturnRequest, VoidSaleRequest } from '@pms/shared';
-import { salesApi, type SaleRequest } from './api.js';
+import { salesApi, type OrderListQuery, type OrderPaymentRequest, type OrderRequest, type SaleRequest } from './api.js';
 
 export const salesKeys = {
   all: ['sales'] as const,
@@ -11,6 +11,9 @@ export const salesKeys = {
   heldFound: (search: string) => [...salesKeys.held(), search.trim()] as const,
   byNumber: (number: string) => [...salesKeys.all, 'by-number', number.trim().toUpperCase()] as const,
   day: (date: string | null) => [...salesKeys.all, 'day', date ?? 'today'] as const,
+  orders: () => [...salesKeys.all, 'orders'] as const,
+  orderList: (query: OrderListQuery) => [...salesKeys.orders(), 'list', query] as const,
+  order: (id: string) => [...salesKeys.orders(), id] as const,
 };
 
 export const useCounterSettings = () =>
@@ -103,5 +106,46 @@ export function useCloseDay() {
   return useMutation({
     mutationFn: (body: CloseDayRequest) => salesApi.closeDay(body),
     onSuccess: () => client.invalidateQueries({ queryKey: [...salesKeys.all, 'day'] }),
+  });
+}
+
+/** The branch's dispensing orders (#113): others prepare, verify and pay them, so they are read fresh. */
+export const useDispensingOrders = (query: OrderListQuery) =>
+  useQuery({
+    queryKey: salesKeys.orderList(query),
+    queryFn: ({ signal }) => salesApi.orders(query, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+
+export const dispensingOrderQuery = (id: string) => ({
+  queryKey: salesKeys.order(id),
+  queryFn: ({ signal }: { signal?: AbortSignal }) => salesApi.order(id, signal),
+  staleTime: 0,
+});
+
+export const useDispensingOrder = (id: string | undefined) =>
+  useQuery({ ...dispensingOrderQuery(id ?? ''), enabled: id !== undefined });
+
+/** Preparing, verifying and cancelling an order change the lists. */
+function useOrderChange<T, R>(mutationFn: (input: T) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => client.invalidateQueries({ queryKey: salesKeys.orders() }) });
+}
+
+export const usePrepareOrder = () => useOrderChange((body: OrderRequest) => salesApi.prepareOrder(body));
+export const useVerifyOrder = () =>
+  useOrderChange(({ id, counsellingNote }: { id: string; counsellingNote: string }) =>
+    salesApi.verifyOrder(id, counsellingNote),
+  );
+export const useCancelOrder = () =>
+  useOrderChange(({ id, reason }: { id: string; reason: string }) => salesApi.cancelOrder(id, reason));
+
+/** Paying an order completes a sale: stock, the shift's cash and the orders are read again. */
+export function usePayOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: OrderPaymentRequest }) => salesApi.payOrder(id, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: salesKeys.all }),
   });
 }

@@ -1,24 +1,19 @@
 import type { Prescription } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
-import { baseQuantity, type CartLine, type LineDispensing } from './cart.js';
 
 /**
- * The prescription being dispensed at the counter (#112): who it is for, their allergies first, and what is left on
- * each item against what this sale gives of it.
+ * The prescription being dispensed at the counter (#112) or on a dispensing order (#113): who it is for, their
+ * allergies first, and what is left on each item against what the sale or order gives of it (`onSale`, in base units).
  */
 export function DispensingPanel({
   prescription,
-  lines,
-  links,
+  onSale,
 }: {
   prescription: Prescription;
-  lines: readonly CartLine[];
-  links: readonly LineDispensing[];
+  onSale: (itemId: string) => number;
 }) {
   const { t } = useTranslation();
-  const onSale = (itemId: string) =>
-    lines.reduce((sum, line, index) => (links[index]?.item?.id === itemId ? sum + baseQuantity(line) : sum), 0);
   return (
     <div className="dispensing-panel">
       <dl className="details">

@@ -261,6 +261,41 @@ export interface DayClose {
   note: string | null;
 }
 
+export interface DispensingOrder {
+  branch_id: string;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  counselling_note: string | null;
+  id: Generated<string>;
+  note: Generated<string>;
+  number: string;
+  prepared_at: Generated<Timestamp>;
+  prepared_by: string;
+  /**
+   * The prescription the order dispenses, if any; and so the patient.
+   */
+  prescription_id: string | null;
+  /**
+   * The sale its payment completed.
+   */
+  sale_id: string | null;
+  status: Generated<string>;
+  verified_at: Timestamp | null;
+  /**
+   * The pharmacist who verified it; only an order that dispenses a prescription is.
+   */
+  verified_by: string | null;
+}
+
+export interface DispensingOrderLine {
+  dispensing_order_id: string;
+  line_no: number;
+  prescription_item_id: string | null;
+  product_unit_id: string;
+  quantity: number;
+}
+
 export interface Disposal {
   authority_reference: string | null;
   branch_id: string;
@@ -1379,6 +1414,8 @@ export interface DB {
   customer: Customer;
   customer_credit_entry: CustomerCreditEntry;
   day_close: DayClose;
+  dispensing_order: DispensingOrder;
+  dispensing_order_line: DispensingOrderLine;
   disposal: Disposal;
   disposal_line: DisposalLine;
   document_sequence: DocumentSequence;

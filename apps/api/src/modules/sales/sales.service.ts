@@ -29,7 +29,7 @@ import { findPaymentMethod } from '../finance/index.js';
 import { allocateStockLines, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, isVatRegistered, type BranchRow, postingDate } from '../organization/index.js';
-import { dispense, verifyingPermission } from '../prescriptions/index.js';
+import { dispense, verifyingPermission, type DispensingLine } from '../prescriptions/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
@@ -157,7 +157,7 @@ async function approveDiscount(
 }
 
 /** Who verified a sale that dispenses a prescription: the seller, or a second user whose approval records it. */
-interface Verification {
+export interface Verification {
   verifierId: string;
   approval: VerifiedApproval | null;
 }
@@ -176,6 +176,12 @@ async function verifyDispensing(
   input: CompleteSaleRequest,
 ): Promise<Verification | null> {
   if (input.prescriptionId === null || (await findSaleByKey(db, input.idempotencyKey))) return null;
+  const mode = await readSetting(db, 'pos.counter_mode', branchId);
+  if (mode === 'two_step') {
+    throw new AppError('COUNTER_MODE', 'A prescription is dispensed through a dispensing order at this branch', {
+      mode,
+    });
+  }
   const units = await saleUnitsByIds(
     db,
     input.lines.map((line) => line.unitId),
@@ -233,8 +239,13 @@ const PAYMENT_MESSAGES: Record<PaymentProblem, { field: string; message: string 
   tendered_too_little: { field: 'tendered', message: 'Less than the amount paid in cash' },
 };
 
+/** The lines of a sale or a dispensing order (#113), as far as their units and prescription items go. */
+interface UnitLines {
+  lines: readonly { unitId: string; quantity: number; prescriptionItemId: string | null }[];
+}
+
 /** The units of the lines, each sellable at a price in force. */
-async function pricedUnits(tx: Queryable, input: CompleteSaleRequest): Promise<{ unit: SaleUnitRef; price: string }[]> {
+export async function pricedUnits(tx: Queryable, input: UnitLines): Promise<{ unit: SaleUnitRef; price: string }[]> {
   const units = new Map(
     (
       await saleUnitsByIds(
@@ -273,6 +284,37 @@ async function pricedUnits(tx: Queryable, input: CompleteSaleRequest): Promise<{
   });
 }
 
+/** The lines that give items of the prescription, as dispensing takes them. */
+export function dispensingLines(input: UnitLines, units: readonly { unit: SaleUnitRef }[]): DispensingLine[] {
+  return input.lines.flatMap((line, index) => {
+    const { unit } = units[index]!;
+    return line.prescriptionItemId === null
+      ? []
+      : [
+          {
+            line: index,
+            productId: unit.productId,
+            genericId: unit.genericId,
+            productClass: unit.productClass,
+            baseQuantity: line.quantity * unit.factor,
+            itemId: line.prescriptionItemId,
+          },
+        ];
+  });
+}
+
+/**
+ * A sale that pays a dispensing order (#113): the order's lines and prescription, verified by the pharmacist who
+ * verified the order. `claim` runs in the sale's transaction once its key is new, and refuses an order no longer
+ * payable; `settle` marks it paid by the sale.
+ */
+export interface OrderPayment {
+  number: string;
+  verification: Verification | null;
+  claim(tx: Queryable): Promise<void>;
+  settle(tx: Queryable, saleId: string): Promise<void>;
+}
+
 /** The payment methods, each able to take its payment. */
 async function payingMethods(tx: Queryable, input: CompleteSaleRequest): Promise<PaymentMethod[]> {
   return Promise.all(
@@ -300,6 +342,9 @@ async function payingMethods(tx: Queryable, input: CompleteSaleRequest): Promise
  * Discounts (#89): a line's own and the sale's, spread over the lines. Above the seller's limit a second user
  * approves them (`approveDiscount`), recorded with the sale. A discounted line below its stock's cost is refused
  * unless pos.allow_below_cost is on.
+ *
+ * Paying a dispensing order (#113) completes a sale the same way, from the order's lines, verified when the order was
+ * (`order`); without one, a sale that dispenses a prescription is refused where the counter works in two steps.
  */
 export async function completeSale(
   db: Queryable,
@@ -307,12 +352,13 @@ export async function completeSale(
   actor: SaleActor,
   branchId: string,
   input: CompleteSaleRequest,
+  order?: OrderPayment,
 ): Promise<{ sale: Sale; replayed: boolean }> {
   const requestHash = fingerprint(input);
   const withCost = actor.permissions.includes('costs.view');
   const limit = await discountLimit(db, actor.userId);
   const approval = await approveDiscount(db, context, actor, branchId, input, limit);
-  const verification = await verifyDispensing(db, context, actor, branchId, input);
+  const verification = order ? order.verification : await verifyDispensing(db, context, actor, branchId, input);
   return withTransaction(db, async (tx) => {
     await lockIdempotencyKey(tx, input.idempotencyKey);
     const earlier = await findSaleByKey(tx, input.idempotencyKey);
@@ -323,6 +369,7 @@ export async function completeSale(
       return { sale: await getSale(tx, branchId, earlier.id, withCost), replayed: true };
     }
 
+    await order?.claim(tx);
     const shift = await requireOpenShift(tx, branchId, actor.userId);
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch);
@@ -330,25 +377,7 @@ export async function completeSale(
     const prescription =
       input.prescriptionId === null
         ? null
-        : await dispense(tx, {
-            prescriptionId: input.prescriptionId,
-            today,
-            lines: input.lines.flatMap((line, index) => {
-              const { unit } = priced[index]!;
-              return line.prescriptionItemId === null
-                ? []
-                : [
-                    {
-                      line: index,
-                      productId: unit.productId,
-                      genericId: unit.genericId,
-                      productClass: unit.productClass,
-                      baseQuantity: line.quantity * unit.factor,
-                      itemId: line.prescriptionItemId,
-                    },
-                  ];
-            }),
-          });
+        : await dispense(tx, { prescriptionId: input.prescriptionId, today, lines: dispensingLines(input, priced) });
     // Only a sale this key already made skips the verification, and it was returned above.
     if (prescription && !verification) throw new Error('A sale that dispenses a prescription is verified first');
     const methods = await payingMethods(tx, input);
@@ -497,6 +526,7 @@ export async function completeSale(
       lots,
       payments,
     );
+    await order?.settle(tx, saleId);
     await (context.issuer ?? internalReceiptIssuer).issue(tx, { id: saleId, number, total: totals.total.toFixed() });
     await postMovements(
       tx,
@@ -539,6 +569,7 @@ export async function completeSale(
         ...(prescription
           ? { prescription: prescription.number, verifiedBy: verification!.verifierId, verificationApprovalId }
           : {}),
+        ...(order ? { dispensingOrder: order.number } : {}),
         payments: payments.map((payment, index) => ({ method: methods[index]!.code, amount: payment.amount })),
       },
     });

@@ -1,14 +1,19 @@
 import {
+  CancelDispensingOrderRequestSchema,
   CloseDayRequestSchema,
   CompleteSaleRequestSchema,
   CustomerStatementQuerySchema,
   DayReportQuerySchema,
+  DispensingOrderQuerySchema,
   HeldSaleQuerySchema,
   HoldSaleRequestSchema,
   IdParamsSchema,
+  PayDispensingOrderRequestSchema,
+  PrepareDispensingOrderRequestSchema,
   ReceiptPrintRequestSchema,
   SaleNumberParamsSchema,
   SaleReturnRequestSchema,
+  VerifyDispensingOrderRequestSchema,
   VoidSaleRequestSchema,
 } from '@pms/shared';
 import type { Request, Response } from 'express';
@@ -18,6 +23,14 @@ import { auditActor, signedIn } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import { counterProduct, counterSettings } from './counter.service.js';
 import { getCustomerCredit, getCustomerStatement } from './credit.service.js';
+import {
+  cancelDispensingOrder,
+  getDispensingOrder,
+  listDispensingOrders,
+  payDispensingOrder,
+  prepareDispensingOrder,
+  verifyDispensingOrder,
+} from './dispensingOrders.service.js';
 import { discardHeldSale, holdSale, listHeldSales, recallHeldSale, removeStaleHeldSales } from './heldSales.service.js';
 import { getReceipt, printReceipt } from './receipts.service.js';
 import { closeDay, getDayReport } from './dayClose.service.js';
@@ -40,6 +53,12 @@ export const customerCreditSchemas = { params: IdParamsSchema };
 export const dayReportSchemas = { query: DayReportQuerySchema };
 export const closeDaySchemas = { body: CloseDayRequestSchema };
 export const customerStatementSchemas = { params: IdParamsSchema, query: CustomerStatementQuerySchema };
+export const prepareDispensingOrderSchemas = { body: PrepareDispensingOrderRequestSchema };
+export const listDispensingOrdersSchemas = { query: DispensingOrderQuerySchema };
+export const dispensingOrderSchemas = { params: IdParamsSchema };
+export const verifyDispensingOrderSchemas = { params: IdParamsSchema, body: VerifyDispensingOrderRequestSchema };
+export const cancelDispensingOrderSchemas = { params: IdParamsSchema, body: CancelDispensingOrderRequestSchema };
+export const payDispensingOrderSchemas = { params: IdParamsSchema, body: PayDispensingOrderRequestSchema };
 
 export function salesController(db: Queryable, limiter: AttemptLimiter) {
   const branchOf = (req: Request) => signedIn(req).branch.id;
@@ -50,6 +69,39 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
   const withCost = (req: Request) => signedIn(req).permissions.includes('costs.view');
   const clientOf = (req: Request) => ({ ip: req.ip, userAgent: req.get('user-agent') });
   return {
+    async prepareOrder(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, prepareDispensingOrderSchemas);
+      res.status(201).json(await prepareDispensingOrder(db, actorOf(req), branchOf(req), body));
+    },
+
+    async listOrders(req: Request, res: Response): Promise<void> {
+      const { query } = valid(req, listDispensingOrdersSchemas);
+      res.json(await listDispensingOrders(db, actorOf(req), branchOf(req), query));
+    },
+
+    async getOrder(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, dispensingOrderSchemas);
+      res.json(await getDispensingOrder(db, actorOf(req), branchOf(req), params.id));
+    },
+
+    async verifyOrder(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, verifyDispensingOrderSchemas);
+      const actor = { ...actorOf(req), granted: signedIn(req).granted };
+      res.json(await verifyDispensingOrder(db, actor, branchOf(req), params.id, body));
+    },
+
+    async cancelOrder(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, cancelDispensingOrderSchemas);
+      res.json(await cancelDispensingOrder(db, actorOf(req), branchOf(req), params.id, body));
+    },
+
+    async payOrder(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, payDispensingOrderSchemas);
+      const context = { limiter, client: clientOf(req) };
+      const { sale, replayed } = await payDispensingOrder(db, context, actorOf(req), branchOf(req), params.id, body);
+      res.status(replayed ? 200 : 201).json(sale);
+    },
+
     async complete(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, completeSaleSchemas);
       const context = { limiter, client: clientOf(req) };

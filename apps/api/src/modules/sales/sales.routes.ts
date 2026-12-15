@@ -5,22 +5,28 @@ import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
 import {
+  cancelDispensingOrderSchemas,
   closeDaySchemas,
   completeSaleSchemas,
   counterProductSchemas,
   customerCreditSchemas,
   customerStatementSchemas,
   dayReportSchemas,
+  dispensingOrderSchemas,
   getReceiptSchemas,
   getSaleReturnSchemas,
   getSaleSchemas,
   heldSaleSchemas,
   holdSaleSchemas,
+  listDispensingOrdersSchemas,
   listHeldSalesSchemas,
+  payDispensingOrderSchemas,
+  prepareDispensingOrderSchemas,
   printReceiptSchemas,
   returnSaleSchemas,
   saleByNumberSchemas,
   salesController,
+  verifyDispensingOrderSchemas,
   voidSaleSchemas,
 } from './sales.controller.js';
 
@@ -34,11 +40,16 @@ import {
  * A credit customer's balance and what they may still take (#93) are read by the counter and by finance; their
  * statement by finance and report readers. A manager closes the business day with `day.close` (#94), once its shifts
  * are closed; its report is read by managers, finance and report readers.
+ *
+ * Dispensing orders (#113), where the counter works in two steps: anyone who may sell prepares one and takes payment
+ * for it in their open shift; a pharmacist (rx.dispense, or rx.controlled) verifies it; sellers and pharmacists read
+ * and cancel them.
  */
 export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter): Router {
   const sales = salesController(db, limiter);
   const sell = authorize('pos.sell');
   const readSales = authorize('pos.sell', 'pos.void', 'pos.return', 'reports.all');
+  const orders = authorize('pos.sell', 'rx.dispense', 'rx.controlled');
   return Router()
     .get('/counter/settings', guard(), sell, sales.counterSettings)
     .get('/counter/products/:id', guard(), sell, validate(counterProductSchemas), sales.counterProduct)
@@ -72,6 +83,18 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
       sales.dayReport,
     )
     .post('/day-close', guard(), authorize('day.close'), validate(closeDaySchemas), sales.closeDay)
+    .post('/dispensing-orders', guard(), sell, validate(prepareDispensingOrderSchemas), sales.prepareOrder)
+    .get('/dispensing-orders', guard(), orders, validate(listDispensingOrdersSchemas), sales.listOrders)
+    .get('/dispensing-orders/:id', guard(), orders, validate(dispensingOrderSchemas), sales.getOrder)
+    .post(
+      '/dispensing-orders/:id/verify',
+      guard(),
+      authorize('rx.dispense', 'rx.controlled'),
+      validate(verifyDispensingOrderSchemas),
+      sales.verifyOrder,
+    )
+    .post('/dispensing-orders/:id/cancel', guard(), orders, validate(cancelDispensingOrderSchemas), sales.cancelOrder)
+    .post('/dispensing-orders/:id/pay', guard(), sell, validate(payDispensingOrderSchemas), sales.payOrder)
     .post('/held-sales', guard(), sell, validate(holdSaleSchemas), sales.hold)
     .get('/held-sales', guard(), sell, validate(listHeldSalesSchemas), sales.listHeld)
     .post('/held-sales/remove-stale', guard(), sell, sales.removeStaleHeld)

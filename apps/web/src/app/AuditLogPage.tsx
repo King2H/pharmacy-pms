@@ -25,6 +25,7 @@ const RECORD_PAGES: Readonly<Record<string, string>> = {
   health_facility: '/facilities/:id/edit',
   prescriber: '/prescribers/:id/edit',
   prescription: '/prescriptions/:id',
+  dispensing_order: '/dispensing-orders/:id',
 };
 
 /** The audit log, linking each record to its page where this user may open it (the app knows the pages). */

@@ -1334,7 +1334,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1468,7 +1468,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1643,7 +1643,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1773,7 +1773,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2226,7 +2226,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2502,7 +2502,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2931,7 +2931,943 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dispensing-orders": {
+      "get": {
+        "operationId": "listDispensingOrders",
+        "summary": "The branch's dispensing orders, newest first, found by search and status",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Words, each found in part of the order's or the prescription's number, the note, who prepared it, or the patient's name or code (the patient only for a reader with patients.view).",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "verified",
+                "paid",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "payable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "true: only the orders the cash desk may take payment for (verified, or open with no prescription); false: the others.",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "x-permission": "pos.sell or rx.dispense or rx.controlled",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispensingOrderList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "prepareDispensingOrder",
+        "summary": "Prepares a dispensing order where the counter works in two steps, checked as a sale is; it reserves nothing",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "unitId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The sellable unit (tablet, strip, box…) sold."
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000,
+                          "description": "How many of the unit."
+                        },
+                        "prescriptionItemId": {
+                          "description": "The item of the sale's prescription this line dispenses (#112): required for a prescription or controlled medicine (PRESCRIPTION_REQUIRED without it), the medicine prescribed (its product, or a brand of its generic), and at most the item's balance in base units (PRESCRIPTION_BALANCE_EXCEEDED).",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "unitId",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "prescriptionId": {
+                    "description": "The prescription the order dispenses, with at least one line naming one of its items; the rules of a sale that dispenses one apply (#112).",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "default": "",
+                    "description": "For the pharmacist and the cashier (\"waiting outside\"); may be empty.",
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The order, open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispensingOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dispensing-orders/{id}": {
+      "get": {
+        "operationId": "getDispensingOrder",
+        "summary": "A dispensing order with its lines; the patient only for a reader with patients.view",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "x-permission": "pos.sell or rx.dispense or rx.controlled",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispensingOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dispensing-orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelDispensingOrder",
+        "summary": "Cancels a dispensing order not yet paid, with a reason (audited)",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "pos.sell or rx.dispense or rx.controlled",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order, cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispensingOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dispensing-orders/{id}/pay": {
+      "post": {
+        "operationId": "payDispensingOrder",
+        "summary": "Takes payment for a dispensing order in the cashier's open shift: completes the sale with its lines, verified when the order was, and dispenses the prescription",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idempotencyKey": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Made by the cash desk once per payment; sending it again returns the same sale."
+                  },
+                  "payments": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "methodId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^-?\\d{1,12}(\\.\\d{1,2})?$",
+                          "description": "What this method pays of the total."
+                        },
+                        "reference": {
+                          "description": "The transaction id, where the method requires one.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tendered": {
+                          "description": "Cash only: what the customer handed over; the change is worked out from it.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,12}(\\.\\d{1,2})?$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "methodId",
+                        "amount"
+                      ]
+                    }
+                  },
+                  "discount": {
+                    "description": "A discount off the whole sale, as at the counter.",
+                    "$ref": "#/components/schemas/Discount"
+                  },
+                  "approval": {
+                    "description": "A second user's approval of a discount above the cashier's limit (APPROVAL_REQUIRED without it).",
+                    "type": "object",
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+                      },
+                      "pin": {
+                        "type": "string",
+                        "pattern": "^\\d{4,8}$"
+                      },
+                      "password": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "username",
+                      "reason"
+                    ]
+                  },
+                  "customerId": {
+                    "description": "The credit customer, required with the credit method (#93).",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "idempotencyKey",
+                  "payments"
+                ]
+              }
+            }
+          }
+        },
+        "x-permission": "pos.sell",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sale this idempotency key already made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The sale",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sale"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dispensing-orders/{id}/verify": {
+      "post": {
+        "operationId": "verifyDispensingOrder",
+        "summary": "The signed-in pharmacist verifies an open order: rx.controlled for a controlled medicine, rx.dispense otherwise",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "counsellingNote": {
+                    "description": "What the patient was told about taking the medicines (Phase 1 §5.3); optional.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "rx.dispense or rx.controlled",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order, verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispensingOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: `NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error: `MARKUP_ABOVE_CAP`, `STOCK_TRANSFER_NOT_VALID`, `GOODS_RECEIPT_NOT_VALID`, `STOCK_COUNT_NOT_VALID`, `VARIANCE_NOTE_REQUIRED`, `BELOW_COST`, `PAYMENT_MISMATCH`, `IMPORT_NOT_VALID`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3256,7 +4192,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3792,7 +4728,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4044,7 +4980,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4282,7 +5218,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4429,7 +5365,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5161,7 +6097,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5291,7 +6227,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5418,7 +6354,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6382,7 +7318,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6664,7 +7600,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7444,7 +8380,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7751,7 +8687,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8088,7 +9024,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8237,7 +9173,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8577,7 +9513,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8842,7 +9778,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9262,7 +10198,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9650,7 +10586,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9811,7 +10747,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10079,7 +11015,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10597,7 +11533,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -11203,7 +12139,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -11422,7 +12358,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -12079,7 +13015,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -12380,7 +13316,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -12630,7 +13566,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -13357,7 +14293,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -13487,7 +14423,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -13597,7 +14533,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -13707,7 +14643,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -14431,7 +15367,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -14936,7 +15872,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -15129,7 +16065,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -15328,7 +16264,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -15737,7 +16673,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -16233,7 +17169,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -16976,7 +17912,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -17218,7 +18154,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -17357,7 +18293,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -17781,7 +18717,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18146,7 +19082,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18375,7 +19311,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18702,7 +19638,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18812,7 +19748,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18952,7 +19888,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -19062,7 +19998,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -19608,7 +20544,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -19738,7 +20674,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -19848,7 +20784,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -20247,7 +21183,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -20377,7 +21313,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -20911,7 +21847,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -21140,7 +22076,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -21432,7 +22368,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -21929,7 +22865,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -22228,7 +23164,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -22510,7 +23446,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -22683,7 +23619,7 @@
             }
           },
           "409": {
-            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
+            "description": "Error: `ALREADY_SET_UP`, `ALREADY_EXISTS`, `PRICE_IN_FORCE`, `COST_CHANGED`, `UNIT_NOT_SELLABLE`, `PURCHASE_ORDER_STATUS`, `BATCH_STATUS`, `STOCK_TRANSFER_STATUS`, `GOODS_RECEIPT_STATUS`, `GOODS_RECEIPT_WARNINGS`, `SUPPLIER_PAYMENT_STATUS`, `SUPPLIER_CREDIT_NOTE_STATUS`, `INVOICE_BALANCE_EXCEEDED`, `STOCK_COUNT_STATUS`, `STOCK_COUNT_OVERLAP`, `SHIFT_NOT_OPEN`, `SHIFT_ALREADY_OPEN`, `CASH_INSUFFICIENT`, `INSUFFICIENT_STOCK`, `LOT_NOT_SELLABLE`, `PRESCRIPTION_REQUIRED`, `PRICE_MISSING`, `IDEMPOTENCY_KEY_REUSED`, `SALE_NOT_VOIDABLE`, `SALE_VOIDED`, `DAY_CLOSED`, `DAY_NOT_CLOSABLE`, `CREDIT_LIMIT_EXCEEDED`, `PRESCRIPTION_STATUS`, `PRESCRIPTION_BALANCE_EXCEEDED`, `CONTROLLED_DETAILS_MISSING`, `COUNTER_MODE`, `DISPENSING_ORDER_STATUS`, `ATTACHMENT_LIMIT`, `LAST_ADMINISTRATOR`",
             "content": {
               "application/json": {
                 "schema": {
@@ -23986,6 +24922,14 @@
             ],
             "description": "Cash totals round to this increment (pos.cash_rounding); null: no rounding."
           },
+          "counterMode": {
+            "type": "string",
+            "enum": [
+              "single_step",
+              "two_step"
+            ],
+            "description": "pos.counter_mode at the branch: two_step prepares dispensing orders (#113), paid at the cash desk; a sale that dispenses a prescription is then refused at the counter (COUNTER_MODE)."
+          },
           "discountLimitPercent": {
             "description": "The share of a line's price the signed-in seller may take off without approval, in percent; null: no limit.",
             "type": [
@@ -23996,6 +24940,7 @@
         },
         "required": [
           "cashRounding",
+          "counterMode",
           "discountLimitPercent"
         ],
         "additionalProperties": false
@@ -24698,6 +25643,656 @@
           }
         ],
         "description": "A percent of the price, or an amount in birr off it."
+      },
+      "DispensingOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "B01-DO-2026-000001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "verified",
+              "paid",
+              "cancelled"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "prescription": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "controlled"
+                    ]
+                  },
+                  "serialNumber": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "kind",
+                  "serialNumber"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "fullName"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The prescription's patient; null without one, or for a reader without patients.view."
+          },
+          "controlled": {
+            "type": "boolean",
+            "description": "Whether a line is a controlled medicine: verified with rx.controlled."
+          },
+          "lineCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "preparedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "verifiedBy": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelled": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by",
+                  "at",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "number"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sale that paid it."
+          },
+          "counsellingNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lineNo": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "product": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "internalCode": {
+                      "type": "string"
+                    },
+                    "brandName": {
+                      "type": "string"
+                    },
+                    "productClass": {
+                      "type": "string",
+                      "enum": [
+                        "otc",
+                        "rx",
+                        "controlled"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "internalCode",
+                    "brandName",
+                    "productClass"
+                  ],
+                  "additionalProperties": false
+                },
+                "unit": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "nameEn": {
+                      "type": "string"
+                    },
+                    "nameAm": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "nameEn",
+                    "nameAm"
+                  ],
+                  "additionalProperties": false
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "baseQuantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "The quantity in base units (tablets, ml…)."
+                },
+                "prescriptionItem": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "lineNo": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "lineNo"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "lineNo",
+                "product",
+                "unit",
+                "quantity",
+                "baseQuantity",
+                "prescriptionItem"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "note",
+          "prescription",
+          "patient",
+          "controlled",
+          "lineCount",
+          "preparedBy",
+          "preparedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "cancelled",
+          "sale",
+          "counsellingNote",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "DispensingOrderList": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DispensingOrderSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Orders found, on every page."
+          }
+        },
+        "required": [
+          "orders",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "DispensingOrderSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "B01-DO-2026-000001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "verified",
+              "paid",
+              "cancelled"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "prescription": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "controlled"
+                    ]
+                  },
+                  "serialNumber": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "kind",
+                  "serialNumber"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "fullName"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The prescription's patient; null without one, or for a reader without patients.view."
+          },
+          "controlled": {
+            "type": "boolean",
+            "description": "Whether a line is a controlled medicine: verified with rx.controlled."
+          },
+          "lineCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "preparedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "verifiedBy": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelled": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by",
+                  "at",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "number"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sale that paid it."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "note",
+          "prescription",
+          "patient",
+          "controlled",
+          "lineCount",
+          "preparedBy",
+          "preparedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "cancelled",
+          "sale"
+        ],
+        "additionalProperties": false
       },
       "Disposal": {
         "type": "object",

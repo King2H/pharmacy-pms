@@ -250,6 +250,27 @@ Prescriptions are found at the counter only by someone who may read them (`patie
 technician roles do); a cashier rings up over-the-counter goods. A held sale keeps its lines but not the
 prescription: find it again with F5 when the sale is recalled.
 
+### Two-step counter
+
+A branch whose setting *pos.counter_mode* is **two_step** (single_step by default; set per branch under Settings)
+separates the work (#113, Phase 1 §5.3, ADR-0007). A technician or druggist **prepares a dispensing order** under
+**Sales → Dispensing orders → Prepare an order**: the medicines rung up as at the counter, F5 for the prescription,
+each line given from its item, and a note for whoever comes next ("waiting outside"). No shift is needed: no money is
+taken. A **pharmacist verifies** it on the order's page, signed in as themselves (`rx.dispense`, `rx.controlled` for
+a controlled medicine, by qualification as at the counter: no approval is recorded, the verifier is the signed-in
+user), after checking the patient's allergies and what is left on each item, and may add a **counselling note**
+(what the patient was told). The **cash desk** then takes payment at the counter: F5 finds the order to pay (scan or
+type its number), its lines come as verified and cannot be changed, and the cashier enters only a sale discount and
+the payment. Payment completes the sale in the same transaction that marks the order paid, so an order is paid once.
+
+An order **reserves nothing**: stock and the prescription's balance are checked when it is prepared, again when it
+is verified and again when it is paid, so two orders for the same prescription cannot together give more than it
+allows. An order with no prescription (over-the-counter goods only) needs no verification and goes straight to the
+cash desk. Orders are not edited: cancel one, with a reason, until it is paid, and prepare it again. In two-step
+mode the counter still sells over-the-counter goods directly, but refuses to dispense a prescription
+(`COUNTER_MODE`). The order list and its search show the patient only to whoever may read patient records
+(`patients.view`). Orders prepared before a branch goes back to one step can still be verified and paid.
+
 ### Cash drawers and shifts
 
 A manager (who may *close the business day*) adds the branch's **Cash drawers**. Nobody sells without an open

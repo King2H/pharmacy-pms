@@ -173,7 +173,12 @@ export function holdRequest(lines: readonly CartLine[], saleDiscount: string, no
  * or has no price is left out, by product name.
  */
 export function recalledCart(
-  held: HeldSale,
+  held: {
+    lines: readonly (Pick<HeldSale['lines'][number], 'product' | 'unit' | 'quantity'> & {
+      discount?: Discount | null;
+    })[];
+    discount?: Discount | null;
+  },
   products: ReadonlyMap<string, CounterProduct | null>,
 ): { lines: CartLine[]; saleDiscount: string; dropped: string[] } {
   const lines: CartLine[] = [];
@@ -181,10 +186,15 @@ export function recalledCart(
   for (const line of held.lines) {
     const product = products.get(line.product.id);
     if (product?.units.some((unit) => unit.id === line.unit.id)) {
-      lines.push({ product, unitId: line.unit.id, quantity: line.quantity, discount: discountText(line.discount) });
+      lines.push({
+        product,
+        unitId: line.unit.id,
+        quantity: line.quantity,
+        discount: discountText(line.discount ?? null),
+      });
     } else dropped.push(line.product.brandName);
   }
-  return { lines, saleDiscount: discountText(held.discount), dropped };
+  return { lines, saleDiscount: discountText(held.discount ?? null), dropped };
 }
 
 /** A payment being taken: amounts as typed. */

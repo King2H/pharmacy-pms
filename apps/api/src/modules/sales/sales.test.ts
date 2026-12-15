@@ -547,12 +547,14 @@ describe('the counter', () => {
   it("tells the counter how cash totals round, and the seller's discount limit", async () => {
     expect((await as(app, almaz, 'get', '/counter/settings')).body).toEqual({
       cashRounding: null,
+      counterMode: 'single_step',
       discountLimitPercent: '0',
     });
     await writeSetting(db, { actor: SYSTEM_ACTOR, key: 'pos.cash_rounding', value: '0.50', branchId: null });
     await addStaff(db, 'cashier', { branchIds: [branchId], roles: ['cashier'] });
     expect((await as(app, await signIn(app, 'cashier'), 'get', '/counter/settings')).body).toEqual({
       cashRounding: '0.50',
+      counterMode: 'single_step',
       discountLimitPercent: '5.00',
     });
   });

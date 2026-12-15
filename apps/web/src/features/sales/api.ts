@@ -5,9 +5,14 @@ import type {
   CounterSettings,
   DayReport,
   Discount,
+  DispensingOrder,
+  DispensingOrderList,
+  DispensingOrderQuery,
   HeldSale,
   HeldSaleList,
   HoldSaleRequest,
+  PayDispensingOrderRequest,
+  PrepareDispensingOrderRequest,
   Receipt,
   ReceiptPrint,
   ReceiptPrintRequest,
@@ -19,6 +24,21 @@ import type {
   VoidSaleRequest,
 } from '@pms/shared';
 import { api } from '../../lib/api.js';
+
+/** A dispensing order as the screen sends it (#113): what the schema fills in may be left out. */
+export type OrderRequest = Omit<PrepareDispensingOrderRequest, 'prescriptionId' | 'note' | 'lines'> & {
+  prescriptionId?: string | null;
+  note?: string;
+  lines: { unitId: string; quantity: number; prescriptionItemId?: string }[];
+};
+
+/** A payment of an order as the cash desk sends it. */
+export type OrderPaymentRequest = Omit<PayDispensingOrderRequest, 'payments' | 'customerId'> & {
+  customerId?: string | null;
+  payments: SalePaymentRequest[];
+};
+
+export type OrderListQuery = Partial<Omit<DispensingOrderQuery, 'payable'>> & { payable?: boolean };
 
 /** A sale as the counter sends it: payments may leave out what the schema fills in. */
 export type SaleRequest = Omit<CompleteSaleRequest, 'payments' | 'lines' | 'customerId' | 'prescriptionId'> & {
@@ -47,4 +67,15 @@ export const salesApi = {
   day: (date: string | null, signal?: AbortSignal) =>
     api.get<DayReport>('/day-close', { query: { date: date ?? undefined }, signal }),
   closeDay: (body: CloseDayRequest) => api.post<DayReport>('/day-close', body),
+  orders: (query: OrderListQuery, signal?: AbortSignal) =>
+    api.get<DispensingOrderList>('/dispensing-orders', {
+      query: { ...query, payable: query.payable === undefined ? undefined : String(query.payable) },
+      signal,
+    }),
+  order: (id: string, signal?: AbortSignal) => api.get<DispensingOrder>(`/dispensing-orders/${id}`, { signal }),
+  prepareOrder: (body: OrderRequest) => api.post<DispensingOrder>('/dispensing-orders', body),
+  verifyOrder: (id: string, counsellingNote: string) =>
+    api.post<DispensingOrder>(`/dispensing-orders/${id}/verify`, { counsellingNote }),
+  cancelOrder: (id: string, reason: string) => api.post<DispensingOrder>(`/dispensing-orders/${id}/cancel`, { reason }),
+  payOrder: (id: string, body: OrderPaymentRequest) => api.post<Sale>(`/dispensing-orders/${id}/pay`, body),
 };

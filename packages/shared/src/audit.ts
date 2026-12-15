@@ -173,6 +173,18 @@ export const AUDIT_ACTIONS = {
   'sale.returned': { entity: 'sale_return', description: 'Part or all of a sale was returned and refunded' },
   'day.closed': { entity: 'day_close', description: 'A business day was closed and locked' },
   'sale.held_discarded': { entity: 'held_sale', description: 'A held sale was removed without being recalled' },
+  'dispensing_order.prepared': {
+    entity: 'dispensing_order',
+    description: 'A dispensing order was prepared, to be verified and paid at the cash desk',
+  },
+  'dispensing_order.verified': {
+    entity: 'dispensing_order',
+    description: 'A pharmacist verified a dispensing order',
+  },
+  'dispensing_order.cancelled': {
+    entity: 'dispensing_order',
+    description: 'A dispensing order was cancelled before it was paid, with a reason',
+  },
   'sale.receipt_reprinted': { entity: 'sale', description: "A sale's receipt was printed again, marked COPY" },
   'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },
   'supplier_return.posted': {

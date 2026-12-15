@@ -103,20 +103,45 @@ export const VerificationInputSchema = z
   })
   .meta({ id: 'VerificationInput' });
 
+/**
+ * A line names an item of the prescription its sale (or dispensing order, #113) dispenses, so it needs one; and a
+ * prescription named is dispensed from by a line.
+ */
+export function checkPrescriptionLinks(
+  request: { prescriptionId: string | null; lines: readonly { prescriptionItemId: string | null }[] },
+  context: z.RefinementCtx,
+): void {
+  request.lines.forEach((line, index) => {
+    if (line.prescriptionItemId !== null && request.prescriptionId === null) {
+      context.addIssue({
+        code: 'custom',
+        path: ['lines', index, 'prescriptionItemId'],
+        message: 'Choose the prescription first',
+      });
+    }
+  });
+  if (request.prescriptionId !== null && request.lines.every((line) => line.prescriptionItemId === null)) {
+    context.addIssue({ code: 'custom', path: ['prescriptionId'], message: 'No line is dispensed from it' });
+  }
+}
+
+/** The payments of a sale: each method once. */
+export const SalePaymentsSchema = z
+  .array(SalePaymentRequestSchema)
+  .min(1)
+  .max(10)
+  .refine(
+    (payments) => new Set(payments.map((payment) => payment.methodId)).size === payments.length,
+    'Each method once',
+  );
+
 export const CompleteSaleRequestSchema = z
   .object({
     idempotencyKey: z.uuid().meta({
       description: 'Made by the counter once per sale; sending the sale again with it returns the same sale.',
     }),
     lines: z.array(SaleLineRequestSchema).min(1).max(100),
-    payments: z
-      .array(SalePaymentRequestSchema)
-      .min(1)
-      .max(10)
-      .refine(
-        (payments) => new Set(payments.map((payment) => payment.methodId)).size === payments.length,
-        'Each method once',
-      ),
+    payments: SalePaymentsSchema,
     discount: DiscountSchema.optional().meta({
       description: "A discount off the whole sale, after the lines' own: spread over the lines in proportion to them.",
     }),
@@ -152,20 +177,7 @@ export const CompleteSaleRequestSchema = z
         '(VERIFICATION_REQUIRED without them). Not part of the request the idempotency key stands for.',
     }),
   })
-  .superRefine((sale, context) => {
-    sale.lines.forEach((line, index) => {
-      if (line.prescriptionItemId !== null && sale.prescriptionId === null) {
-        context.addIssue({
-          code: 'custom',
-          path: ['lines', index, 'prescriptionItemId'],
-          message: 'Choose the prescription first',
-        });
-      }
-    });
-    if (sale.prescriptionId !== null && sale.lines.every((line) => line.prescriptionItemId === null)) {
-      context.addIssue({ code: 'custom', path: ['prescriptionId'], message: 'No line is dispensed from it' });
-    }
-  });
+  .superRefine(checkPrescriptionLinks);
 
 const unitCost = z.string().nullable().meta({ description: 'Cost of one base unit; null without costs.view.' });
 
@@ -423,6 +435,11 @@ export const CounterSettingsSchema = z
       .enum(['0.50', '1.00'])
       .nullable()
       .meta({ description: 'Cash totals round to this increment (pos.cash_rounding); null: no rounding.' }),
+    counterMode: z.enum(['single_step', 'two_step']).meta({
+      description:
+        'pos.counter_mode at the branch: two_step prepares dispensing orders (#113), paid at the cash desk; a sale ' +
+        'that dispenses a prescription is then refused at the counter (COUNTER_MODE).',
+    }),
     discountLimitPercent: z.string().nullable().meta({
       description:
         "The share of a line's price the signed-in seller may take off without approval, in percent; null: no limit.",
