@@ -10,6 +10,7 @@ import { unitName } from '../catalogue/index.js';
 import { usePrescription } from '../prescriptions/index.js';
 import { DispensingPanel } from './DispensingPanel.js';
 import { OrderStatusBadge } from './DispensingOrdersPage.js';
+import { canPrintLabels } from './DispensingLabelsPage.js';
 import { useCancelOrder, useDispensingOrder, useVerifyOrder } from './queries.js';
 
 /**
@@ -43,6 +44,10 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
   const payable = order.status === 'verified' || (order.status === 'open' && order.prescription === null);
   const canPay = payable && permissions.includes('pos.sell');
   const canCancel = order.status === 'open' || order.status === 'verified';
+  const labels =
+    order.prescription !== null &&
+    (order.status === 'verified' || order.status === 'paid') &&
+    canPrintLabels(permissions);
   const given = (itemId: string) =>
     order.lines.reduce((sum, line) => (line.prescriptionItem?.id === itemId ? sum + line.baseQuantity : sum), 0);
 
@@ -190,6 +195,7 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
             {t('orders.takePayment')}
           </Link>
         )}
+        {labels && <Link to={`/dispensing-orders/${order.id}/labels`}>{t('orders.labels')}</Link>}
         {canCancel && !cancelling && (
           <button type="button" onClick={() => setCancelling(true)}>
             {t('orders.cancel')}

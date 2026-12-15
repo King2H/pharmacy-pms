@@ -217,6 +217,7 @@ describe('two-step counter (#113)', () => {
     const user = userEvent.setup();
     expect(await screen.findByRole('note')).toHaveTextContent('Allergies: Penicillin rash as a child');
     const form = screen.getByRole('form', { name: "Pharmacist's verification" });
+    expect(screen.queryByRole('link', { name: 'Dispensing labels' })).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText('Counselling note'), 'With food');
     await user.click(within(form).getByRole('button', { name: 'Verify' }));
     await waitFor(() =>
@@ -225,6 +226,10 @@ describe('two-step counter (#113)', () => {
     expect(body(calls, `/dispensing-orders/${current.id}/verify`)).toEqual([{ counsellingNote: 'With food' }]);
     expect(screen.getByText(/Pharmacist Hana/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Take payment' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dispensing labels' })).toHaveAttribute(
+      'href',
+      `/dispensing-orders/${current.id}/labels`,
+    );
     unmount();
 
     twoSteps(['pos.sell'], on('GET', `/dispensing-orders/${verified.id}`, ok({ ...verified, patient: null })));

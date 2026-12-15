@@ -16,12 +16,14 @@ import {
   getReceiptSchemas,
   getSaleReturnSchemas,
   getSaleSchemas,
+  labelsSchemas,
   heldSaleSchemas,
   holdSaleSchemas,
   listDispensingOrdersSchemas,
   listHeldSalesSchemas,
   payDispensingOrderSchemas,
   prepareDispensingOrderSchemas,
+  printLabelsSchemas,
   printReceiptSchemas,
   returnSaleSchemas,
   saleByNumberSchemas,
@@ -44,6 +46,9 @@ import {
  * Dispensing orders (#113), where the counter works in two steps: anyone who may sell prepares one and takes payment
  * for it in their open shift; a pharmacist (rx.dispense, or rx.controlled) verifies it; sellers and pharmacists read
  * and cancel them.
+ *
+ * Dispensing labels (#115) of a sale or a verified dispensing order are read and printed by sellers and pharmacists
+ * alike: whoever hands the medicine over sticks them on. A reprint is audited.
  */
 export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter): Router {
   const sales = salesController(db, limiter);
@@ -59,6 +64,8 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
     .post('/sales/:id/void', guard(), authorize('pos.void'), validate(voidSaleSchemas), sales.void)
     .get('/sales/:id/receipt', guard(), readSales, validate(getReceiptSchemas), sales.receipt)
     .post('/sales/:id/receipt/prints', guard(), sell, validate(printReceiptSchemas), sales.printReceipt)
+    .get('/sales/:id/labels', guard(), orders, validate(labelsSchemas), sales.saleLabels)
+    .post('/sales/:id/labels/prints', guard(), orders, validate(printLabelsSchemas), sales.printSaleLabels)
     .post('/sale-returns', guard(), authorize('pos.return'), validate(returnSaleSchemas), sales.return)
     .get('/sale-returns/:id', guard(), readSales, validate(getSaleReturnSchemas), sales.getReturn)
     .get(
@@ -95,6 +102,8 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
     )
     .post('/dispensing-orders/:id/cancel', guard(), orders, validate(cancelDispensingOrderSchemas), sales.cancelOrder)
     .post('/dispensing-orders/:id/pay', guard(), sell, validate(payDispensingOrderSchemas), sales.payOrder)
+    .get('/dispensing-orders/:id/labels', guard(), orders, validate(labelsSchemas), sales.orderLabels)
+    .post('/dispensing-orders/:id/labels/prints', guard(), orders, validate(printLabelsSchemas), sales.printOrderLabels)
     .post('/held-sales', guard(), sell, validate(holdSaleSchemas), sales.hold)
     .get('/held-sales', guard(), sell, validate(listHeldSalesSchemas), sales.listHeld)
     .post('/held-sales/remove-stale', guard(), sell, sales.removeStaleHeld)

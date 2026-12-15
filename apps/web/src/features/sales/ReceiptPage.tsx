@@ -8,7 +8,9 @@ import { QueryState } from '../../components/QueryState.js';
 import { useCalendar } from '../../components/useCalendar.js';
 import { formatDateTime } from '../../lib/dates.js';
 import { errorMessage } from '../../lib/errors.js';
+import { useSignedIn } from '../auth/index.js';
 import { unitName } from '../catalogue/index.js';
+import { canPrintLabels } from './DispensingLabelsPage.js';
 import { usePrintReceipt, useReceipt } from './queries.js';
 
 type Width = Receipt['width'];
@@ -28,6 +30,7 @@ export function ReceiptPage() {
 
 function ReceiptView({ receipt }: { receipt: Receipt }) {
   const { t } = useTranslation();
+  const { permissions } = useSignedIn();
   const [params] = useSearchParams();
   const [width, setWidth] = useState<Width>(receipt.width);
   const [language, setLanguage] = useState<Language>(receipt.language);
@@ -60,6 +63,12 @@ function ReceiptView({ receipt }: { receipt: Receipt }) {
         <h1 id="page-title">{t('receipts.title', { number: receipt.sale.number })}</h1>
         <p>
           <Link to="/counter">{t('receipts.backToCounter')}</Link>
+          {receipt.sale.dispensing && !receipt.sale.voided && canPrintLabels(permissions) && (
+            <>
+              {' · '}
+              <Link to={`/sales/${receipt.sale.id}/labels`}>{t('receipts.labels')}</Link>
+            </>
+          )}
         </p>
         <fieldset className="inline-options">
           <legend>{t('receipts.width')}</legend>

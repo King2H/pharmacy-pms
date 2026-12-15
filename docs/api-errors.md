@@ -101,6 +101,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `COUNTER_MODE` | Not done in the branch's counter mode (`details.mode`, pos.counter_mode): in `two_step` a prescription is dispensed through a dispensing order, in `single_step` there are no dispensing orders. |
 | 409 | `DISPENSING_ORDER_STATUS` | The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid. |
 | 409 | `CONTROLLED_SIGN_OFF_REQUIRED` | A count that holds controlled medicines is posted only once a pharmacist (rx.controlled) has signed them off (R4); `details.lines` counts its controlled lines. |
+| 409 | `LABELS_UNAVAILABLE` | Dispensing labels cannot be printed (`details.reason`): `voided` sale, `cancelled` order, order `not_verified` yet, or `nothing` to label (no line gives a prescription item). |
 | 409 | `ATTACHMENT_LIMIT` | The record already has as many attachments as it may (`details.limit`). |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |

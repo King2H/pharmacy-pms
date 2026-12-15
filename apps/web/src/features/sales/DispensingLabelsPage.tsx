@@ -1,0 +1,162 @@
+import { formatExpiry, type DispensingLabel, type DispensingLabelSheet } from '@pms/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { DateText } from '../../components/DateText.js';
+import { QueryState } from '../../components/QueryState.js';
+import { errorMessage } from '../../lib/errors.js';
+import type { LabelDocument } from './api.js';
+import { useLabels, usePrintLabels } from './queries.js';
+
+/**
+ * `/sales/:id/labels` and `/dispensing-orders/:id/labels` (#115, FR-RX-6): a dispensing label for each prescription
+ * item given, to stick on the pack. Every label carries its captions and directions in both Amharic and English,
+ * whatever the screen's language, as a patient may read either. Choose the labels, then print: the print is recorded
+ * first, and any print after the first of the dispensing (its order and its sale together) is a reprint, audited.
+ */
+/** Who may print labels: whoever hands the medicine over (the API's rule for the labels routes). */
+export const LABEL_PRINTERS = ['pos.sell', 'rx.dispense', 'rx.controlled'];
+
+export const canPrintLabels = (permissions: readonly string[]) =>
+  LABEL_PRINTERS.some((permission) => permissions.includes(permission));
+
+export function DispensingLabelsPage({ type }: { type: LabelDocument['type'] }) {
+  const { id = '' } = useParams();
+  const document = { type, id };
+  const sheet = useLabels(document);
+  return <QueryState query={sheet}>{(read) => <LabelsView key={read.document.id} sheet={read} />}</QueryState>;
+}
+
+function LabelsView({ sheet }: { sheet: DispensingLabelSheet }) {
+  const { t } = useTranslation();
+  const { type, id, number } = sheet.document;
+  const record = usePrintLabels({ type, id });
+  const [chosen, setChosen] = useState<Set<number>>(() => new Set(sheet.labels.map((label) => label.lineNo)));
+  const back = type === 'sale' ? `/sales/${id}/receipt` : `/dispensing-orders/${id}`;
+  const toggle = (lineNo: number) =>
+    setChosen((current) => {
+      const next = new Set(current);
+      if (next.has(lineNo)) next.delete(lineNo);
+      else next.add(lineNo);
+      return next;
+    });
+  const print = () => {
+    if (record.isPending || chosen.size === 0) return;
+    const lineNos = [...chosen].sort((a, b) => a - b);
+    // Labels not chosen stay off the printed page.
+    record.mutate(lineNos, { onSuccess: () => window.print() });
+  };
+  return (
+    <article aria-labelledby="page-title" className="labels-page">
+      <div className="no-print">
+        <h1 id="page-title">{t('dispensingLabels.title', { number })}</h1>
+        <p>
+          <Link to={back}>
+            {t(type === 'sale' ? 'dispensingLabels.backToReceipt' : 'dispensingLabels.backToOrder')}
+          </Link>
+        </p>
+        <p className="muted">
+          {sheet.prints === 0
+            ? t('dispensingLabels.notPrinted')
+            : t('dispensingLabels.printed', { count: sheet.prints })}
+        </p>
+        <fieldset className="inline-options">
+          <legend>{t('dispensingLabels.choose')}</legend>
+          {sheet.labels.map((label) => (
+            <label key={label.lineNo}>
+              <input type="checkbox" checked={chosen.has(label.lineNo)} onChange={() => toggle(label.lineNo)} />
+              {label.product.brandName}
+            </label>
+          ))}
+        </fieldset>
+        <button type="button" className="primary" onClick={print} disabled={record.isPending || chosen.size === 0}>
+          {t(sheet.prints === 0 ? 'dispensingLabels.print' : 'dispensingLabels.reprint', { count: chosen.size })}
+        </button>
+        {record.error && (
+          <p role="alert" className="form-error">
+            {errorMessage(t, record.error)}
+          </p>
+        )}
+      </div>
+      <div className="dispensing-labels">
+        {sheet.labels.map((label) => (
+          <PrintedLabel key={label.lineNo} sheet={sheet} label={label} hidden={!chosen.has(label.lineNo)} />
+        ))}
+      </div>
+    </article>
+  );
+}
+
+/** One label as it prints: every caption in English and Amharic. */
+function PrintedLabel({
+  sheet,
+  label,
+  hidden,
+}: {
+  sheet: DispensingLabelSheet;
+  label: DispensingLabel;
+  hidden: boolean;
+}) {
+  const { t } = useTranslation();
+  const both = (key: string) =>
+    `${t(`dispensingLabels.caption.${key}`, { lng: 'en' })} · ${t(`dispensingLabels.caption.${key}`, { lng: 'am' })}`;
+  const named = (value: { nameEn: string; nameAm: string | null }) =>
+    value.nameAm && value.nameAm !== value.nameEn ? `${value.nameEn} · ${value.nameAm}` : value.nameEn;
+  const row = (key: string, value: string | null) =>
+    value ? (
+      <div>
+        <dt>{both(key)}</dt>
+        <dd>{value}</dd>
+      </div>
+    ) : null;
+  const frequency = label.frequency
+    ? label.frequencyText
+      ? `${label.frequency}: ${label.frequencyText.en} · ${label.frequencyText.am}`
+      : label.frequency
+    : null;
+  return (
+    <section
+      className={hidden ? 'dispensing-label no-print' : 'dispensing-label'}
+      aria-label={t('dispensingLabels.labelOf', { name: label.product.brandName })}
+    >
+      <header>
+        <strong>{named({ nameEn: sheet.pharmacy.nameEn, nameAm: sheet.pharmacy.nameAm })}</strong>
+        <div>
+          {named(sheet.branch)}
+          {sheet.branch.phone && ` · ${sheet.branch.phone}`}
+        </div>
+      </header>
+      <p className="label-patient">
+        <strong>{sheet.patient.fullName}</strong> <span>({sheet.patient.code})</span> <DateText value={sheet.date} />
+      </p>
+      <p className="label-medicine">
+        <strong>
+          {label.product.brandName}
+          {label.product.strength && ` ${label.product.strength}`}
+        </strong>
+        {label.product.genericName && ` (${label.product.genericName})`} · {`${label.quantity} ${named(label.unit)}`}
+      </p>
+      <dl>
+        {row('dose', label.dose)}
+        {row('frequency', frequency)}
+        {row('duration', label.duration)}
+        {row('route', label.route && named(label.route))}
+        {row('instructions', label.instructions)}
+        {row('storage', label.storage && named(label.storage))}
+        {row(
+          'batch',
+          label.batches
+            .map(
+              (batch) =>
+                `${batch.batchNo} (${formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })})`,
+            )
+            .join(', ') || null,
+        )}
+      </dl>
+      <footer>
+        {both('prescription')}: {sheet.prescription.number} · {both('pharmacist')}: {sheet.pharmacist.name}
+        <div>{both('keepAway')}</div>
+      </footer>
+    </section>
+  );
+}

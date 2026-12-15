@@ -273,6 +273,23 @@ export interface DayClose {
   note: string | null;
 }
 
+export interface DispensingLabelPrint {
+  branch_id: string;
+  dispensing_order_id: string | null;
+  id: Generated<string>;
+  /**
+   * The lines of the document whose labels were printed.
+   */
+  line_nos: number[];
+  /**
+   * Counted from 1 per dispensing (an order and its sale together): 1 is the original, any later print a reprint.
+   */
+  print_no: number;
+  printed_at: Generated<Timestamp>;
+  printed_by: string;
+  sale_id: string | null;
+}
+
 export interface DispensingOrder {
   branch_id: string;
   cancel_reason: string | null;
@@ -1436,6 +1453,7 @@ export interface DB {
   customer: Customer;
   customer_credit_entry: CustomerCreditEntry;
   day_close: DayClose;
+  dispensing_label_print: DispensingLabelPrint;
   dispensing_order: DispensingOrder;
   dispensing_order_line: DispensingOrderLine;
   disposal: Disposal;

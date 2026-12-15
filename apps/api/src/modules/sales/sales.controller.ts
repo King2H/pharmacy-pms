@@ -11,6 +11,7 @@ import {
   PayDispensingOrderRequestSchema,
   PrepareDispensingOrderRequestSchema,
   ReceiptPrintRequestSchema,
+  DispensingLabelPrintRequestSchema,
   SaleNumberParamsSchema,
   SaleReturnRequestSchema,
   VerifyDispensingOrderRequestSchema,
@@ -32,6 +33,7 @@ import {
   verifyDispensingOrder,
 } from './dispensingOrders.service.js';
 import { discardHeldSale, holdSale, listHeldSales, recallHeldSale, removeStaleHeldSales } from './heldSales.service.js';
+import { getLabels, printLabels, type LabelDocument } from './labels.service.js';
 import { getReceipt, printReceipt } from './receipts.service.js';
 import { closeDay, getDayReport } from './dayClose.service.js';
 import { findSaleByNumber, getSaleReturn, returnSale, voidSale } from './returns.service.js';
@@ -42,6 +44,8 @@ export const getSaleSchemas = { params: IdParamsSchema };
 export const counterProductSchemas = { params: IdParamsSchema };
 export const getReceiptSchemas = { params: IdParamsSchema };
 export const printReceiptSchemas = { params: IdParamsSchema, body: ReceiptPrintRequestSchema };
+export const labelsSchemas = { params: IdParamsSchema };
+export const printLabelsSchemas = { params: IdParamsSchema, body: DispensingLabelPrintRequestSchema };
 export const holdSaleSchemas = { body: HoldSaleRequestSchema };
 export const listHeldSalesSchemas = { query: HeldSaleQuerySchema };
 export const heldSaleSchemas = { params: IdParamsSchema };
@@ -62,6 +66,17 @@ export const payDispensingOrderSchemas = { params: IdParamsSchema, body: PayDisp
 
 export function salesController(db: Queryable, limiter: AttemptLimiter) {
   const branchOf = (req: Request) => signedIn(req).branch.id;
+  /** Dispensing labels (#115) are printed from a sale or from a dispensing order. */
+  const labelHandlers = (type: LabelDocument['type']) => ({
+    async read(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, labelsSchemas);
+      res.json(await getLabels(db, branchOf(req), { type, id: params.id }));
+    },
+    async print(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, printLabelsSchemas);
+      res.status(201).json(await printLabels(db, actorOf(req), branchOf(req), { type, id: params.id }, body));
+    },
+  });
   const actorOf = (req: Request): SaleActor => {
     const { permissions, user } = signedIn(req);
     return { ...auditActor(req), userId: user.id, permissions };
@@ -145,6 +160,11 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
       const { params, body } = valid(req, printReceiptSchemas);
       res.status(201).json(await printReceipt(db, actorOf(req), branchOf(req), params.id, body));
     },
+
+    saleLabels: labelHandlers('sale').read,
+    printSaleLabels: labelHandlers('sale').print,
+    orderLabels: labelHandlers('dispensing_order').read,
+    printOrderLabels: labelHandlers('dispensing_order').print,
 
     async hold(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, holdSaleSchemas);

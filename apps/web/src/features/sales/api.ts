@@ -16,6 +16,8 @@ import type {
   Receipt,
   ReceiptPrint,
   ReceiptPrintRequest,
+  DispensingLabelPrint,
+  DispensingLabelSheet,
   Sale,
   SalePaymentRequest,
   SaleReturn,
@@ -48,12 +50,24 @@ export type SaleRequest = Omit<CompleteSaleRequest, 'payments' | 'lines' | 'cust
   payments: SalePaymentRequest[];
 };
 
+/** Where dispensing labels are printed from: a sale, or a verified dispensing order. */
+export interface LabelDocument {
+  type: 'sale' | 'dispensing_order';
+  id: string;
+}
+const labelPath = ({ type, id }: LabelDocument) => (type === 'sale' ? `/sales/${id}` : `/dispensing-orders/${id}`);
+
 export const salesApi = {
   settings: (signal?: AbortSignal) => api.get<CounterSettings>('/counter/settings', { signal }),
   product: (id: string, signal?: AbortSignal) => api.get<CounterProduct>(`/counter/products/${id}`, { signal }),
   complete: (body: SaleRequest) => api.post<Sale>('/sales', body),
   receipt: (id: string, signal?: AbortSignal) => api.get<Receipt>(`/sales/${id}/receipt`, { signal }),
   printReceipt: (id: string, body: ReceiptPrintRequest) => api.post<ReceiptPrint>(`/sales/${id}/receipt/prints`, body),
+  /** Dispensing labels (#115) of a sale or of a dispensing order. */
+  labels: (document: LabelDocument, signal?: AbortSignal) =>
+    api.get<DispensingLabelSheet>(`${labelPath(document)}/labels`, { signal }),
+  printLabels: (document: LabelDocument, lineNos: number[]) =>
+    api.post<DispensingLabelPrint>(`${labelPath(document)}/labels/prints`, { lineNos }),
   hold: (body: HoldSaleRequest) => api.post<HeldSale>('/held-sales', body),
   held: (search: string, signal?: AbortSignal) =>
     api.get<HeldSaleList>('/held-sales', { query: { search: search.trim() || undefined }, signal }),
