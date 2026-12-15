@@ -248,6 +248,11 @@ export const ERROR_CODES = {
     description:
       'A count that holds controlled medicines is posted only once a pharmacist (rx.controlled) has signed them off (R4); `details.lines` counts its controlled lines.',
   },
+  LABELS_UNAVAILABLE: {
+    status: 409,
+    description:
+      'Dispensing labels cannot be printed (`details.reason`): `voided` sale, `cancelled` order, order `not_verified` yet, or `nothing` to label (no line gives a prescription item).',
+  },
   ATTACHMENT_LIMIT: {
     status: 409,
     description: 'The record already has as many attachments as it may (`details.limit`).',

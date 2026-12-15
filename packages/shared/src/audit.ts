@@ -190,6 +190,14 @@ export const AUDIT_ACTIONS = {
     description: 'A dispensing order was cancelled before it was paid, with a reason',
   },
   'sale.receipt_reprinted': { entity: 'sale', description: "A sale's receipt was printed again, marked COPY" },
+  'sale.labels_reprinted': {
+    entity: 'sale',
+    description: 'Dispensing labels of a sale were printed again',
+  },
+  'dispensing_order.labels_reprinted': {
+    entity: 'dispensing_order',
+    description: 'Dispensing labels of a dispensing order were printed again',
+  },
   'disposal.posted': { entity: 'disposal', description: 'Stock in Quarantine was disposed of, with witnesses' },
   'supplier_return.posted': {
     entity: 'supplier_return',

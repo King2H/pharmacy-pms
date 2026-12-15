@@ -271,6 +271,23 @@ mode the counter still sells over-the-counter goods directly, but refuses to dis
 (`COUNTER_MODE`). The order list and its search show the patient only to whoever may read patient records
 (`patients.view`). Orders prepared before a branch goes back to one step can still be verified and paid.
 
+### Dispensing labels
+
+Every medicine given against a prescription gets a **dispensing label** to stick on its pack (#115, FR-RX-6, Phase 1
+§5.3): the pharmacy and branch, the patient, the date, the medicine with its strength and generic name, the quantity,
+the dose, how often, for how long, the route, the directions, the storage condition, the batches given, the
+prescription number and the pharmacist. Captions and directions are printed in **English and Amharic** on every
+label, whatever the screen's language; the prescriber's own words are kept, and a common abbreviation (TID, BD,
+Q8H, 1x3, PRN, HS, …) is explained in both languages beside it.
+
+Open them with **Dispensing labels** on a sale's receipt or on a verified or paid dispensing order (`pos.sell`,
+`rx.dispense` or `rx.controlled`: whoever hands the medicine over). Choose which labels to print and print; the
+browser prints only those, one 80 × 50 mm label per page on a label printer. Labels are read from the sale or order
+each time; only the prints are recorded. An order and the sale that paid it are one dispensing: the first print from
+either is the original, and **every later print is a reprint**, recorded in the audit trail. Over-the-counter lines
+get no label, an order must be verified first (its batches show once it is paid), and a voided sale or a cancelled
+order has none (`LABELS_UNAVAILABLE`).
+
 ### Registers
 
 **Clinical → Controlled drug register** (`rx.controlled`, or `reports.all`) is the register of controlled medicines

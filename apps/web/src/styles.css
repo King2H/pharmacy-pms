@@ -1079,3 +1079,84 @@ td.number {
 .rx-item > .rx-item-actions {
   grid-column: 1 / -1;
 }
+
+/*
+ * Dispensing labels (#115): 80 × 50 mm, the common pharmacy label, one after the other so a label printer takes one
+ * per label and an A4 sheet several. Captions are small; the patient, the medicine and its directions are not.
+ */
+.dispensing-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4mm;
+}
+
+.dispensing-label {
+  width: 80mm;
+  min-height: 50mm;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  padding: 2mm 3mm;
+  font-size: 8pt;
+  line-height: 1.25;
+  break-inside: avoid;
+  color: #000;
+  background: #fff;
+}
+
+.dispensing-label header,
+.dispensing-label footer {
+  font-size: 7pt;
+}
+
+.dispensing-label header {
+  border-bottom: 1px solid #000;
+  padding-bottom: 1mm;
+}
+
+.dispensing-label footer {
+  border-top: 1px solid #000;
+  margin-top: 1mm;
+  padding-top: 1mm;
+}
+
+.dispensing-label p {
+  margin: 1mm 0;
+}
+
+.dispensing-label .label-patient,
+.dispensing-label .label-medicine {
+  font-size: 9pt;
+}
+
+.dispensing-label dl {
+  margin: 0;
+}
+
+.dispensing-label dl div {
+  display: flex;
+  gap: 1.5mm;
+}
+
+.dispensing-label dt {
+  font-size: 6.5pt;
+  white-space: nowrap;
+}
+
+.dispensing-label dt::after {
+  content: ':';
+}
+
+.dispensing-label dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media print {
+  .labels-page .dispensing-labels {
+    gap: 0;
+  }
+
+  .labels-page .dispensing-label {
+    break-after: page;
+  }
+}

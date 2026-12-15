@@ -78,6 +78,7 @@ import { PaymentMethodsPage } from '../features/finance/index.js';
 import {
   CounterPage,
   DayClosePage,
+  DispensingLabelsPage,
   DispensingOrderPage,
   DispensingOrdersPage,
   PrepareOrderPage,
@@ -352,6 +353,14 @@ export const routes: RouteObject[] = [
               </Guarded>
             ),
           },
+          {
+            path: ':id/labels',
+            element: (
+              <Guarded path="/dispensing-orders/:id/labels">
+                <DispensingLabelsPage type="dispensing_order" />
+              </Guarded>
+            ),
+          },
         ],
       },
       {
@@ -375,6 +384,14 @@ export const routes: RouteObject[] = [
         element: (
           <Guarded path="/sales/:id/receipt">
             <ReceiptPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'sales/:id/labels',
+        element: (
+          <Guarded path="/sales/:id/labels">
+            <DispensingLabelsPage type="sale" />
           </Guarded>
         ),
       },

@@ -125,6 +125,28 @@ describe('the receipt', () => {
     expect(within(screen.getByRole('region', { name: 'Receipt' })).getByText('COPY')).toBeInTheDocument();
   });
 
+  it('links to the dispensing labels of a sale that dispensed a prescription (#115)', async () => {
+    const dispensed = receipt();
+    dispensed.sale.dispensing = {
+      prescription: { id: uuid(70), number: 'B01-RX-2026-000003', kind: 'normal', serialNumber: null },
+      patient: { id: uuid(71), code: 'P000007', fullName: 'Almaz Kebede' },
+      prescriber: { id: uuid(72), fullName: 'Dr. Dawit Haile', licenceNumber: null },
+      verifiedBy: { id: uuid(73), name: 'Pharmacist Hana' },
+    };
+    serve(() => dispensed, false);
+    const { unmount } = renderApp(path);
+    expect(await screen.findByRole('link', { name: 'Dispensing labels' })).toHaveAttribute(
+      'href',
+      `/sales/${uuid(61)}/labels`,
+    );
+    unmount();
+
+    serve(() => receipt(), false);
+    renderApp(path);
+    await screen.findByRole('region', { name: 'Receipt' });
+    expect(screen.queryByRole('link', { name: 'Dispensing labels' })).not.toBeInTheDocument();
+  });
+
   it('marks a voided sale on every print', async () => {
     const voided = receipt();
     voided.sale.voided = {
