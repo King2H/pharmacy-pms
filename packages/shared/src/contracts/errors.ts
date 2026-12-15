@@ -243,6 +243,11 @@ export const ERROR_CODES = {
     description:
       'The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid.',
   },
+  CONTROLLED_SIGN_OFF_REQUIRED: {
+    status: 409,
+    description:
+      'A count that holds controlled medicines is posted only once a pharmacist (rx.controlled) has signed them off (R4); `details.lines` counts its controlled lines.',
+  },
   ATTACHMENT_LIMIT: {
     status: 409,
     description: 'The record already has as many attachments as it may (`details.limit`).',

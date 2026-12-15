@@ -207,6 +207,18 @@ export interface CategoryMarkupCap {
   updated_by: string | null;
 }
 
+export interface ControlledRegisterEntry {
+  batch_id: string | null;
+  branch_id: string | null;
+  business_date: string | null;
+  created_at: Timestamp | null;
+  created_by: string | null;
+  doc_id: string | null;
+  doc_type: string | null;
+  product_id: string | null;
+  qty: number | null;
+}
+
 export interface Country {
   code: string;
   created_at: Generated<Timestamp>;
@@ -1113,6 +1125,15 @@ export interface StockCount {
    * Only this category's products; null: every product (or those chosen).
    */
   category_id: string | null;
+  /**
+   * Why a controlled line differs from the ledger; required when one does.
+   */
+  controlled_sign_off_note: string | null;
+  controlled_signed_off_at: Timestamp | null;
+  /**
+   * The pharmacist who signed off the controlled medicines of the count (R4); needed before it is posted.
+   */
+  controlled_signed_off_by: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   id: Generated<string>;
@@ -1410,6 +1431,7 @@ export interface DB {
   cash_drawer: CashDrawer;
   cash_movement: CashMovement;
   category_markup_cap: CategoryMarkupCap;
+  controlled_register_entry: ControlledRegisterEntry;
   country: Country;
   customer: Customer;
   customer_credit_entry: CustomerCreditEntry;

@@ -89,6 +89,11 @@ export const StockCountLineQuerySchema = z.object({
   search: z.string().trim().max(100).optional().meta({ description: 'Product name or code, or batch number.' }),
   productId: z.uuid().optional().meta({ description: 'One product (a scanned barcode).' }),
   locationId: z.uuid().optional(),
+  controlled: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional()
+    .meta({ description: 'true: only controlled medicines, the lines a pharmacist signs off (#114).' }),
   show: z
     .enum(STOCK_COUNT_LINE_FILTERS)
     .default('all')
@@ -137,6 +142,22 @@ export const StockCountSchema = StockCountSummarySchema.extend({
     })
     .nullable()
     .meta({ description: 'Once counting is finished, for reviewers (inventory.adjust_approve, reports.stock).' }),
+  controlled: z
+    .object({
+      lines: z.number().int().meta({ description: 'Lines of controlled medicines.' }),
+      variances: z
+        .number()
+        .int()
+        .nullable()
+        .meta({ description: 'Controlled lines that differ from the ledger; null while blind.' }),
+      signOff: z
+        .object({ by: z.string().nullable(), at: z.string(), note: z.string().nullable() })
+        .nullable()
+        .meta({ description: "The pharmacist's sign-off, needed before posting (R4)." }),
+    })
+    .meta({
+      description: 'Controlled medicines in the count (#114): a pharmacist signs them off before it is posted.',
+    }),
 }).meta({ id: 'StockCount' });
 export type StockCount = z.output<typeof StockCountSchema>;
 

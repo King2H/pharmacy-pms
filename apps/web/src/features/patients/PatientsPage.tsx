@@ -97,6 +97,9 @@ export function PatientsPage() {
                       <th scope="col">{t('patients.phone')}</th>
                       <th scope="col">{t('patients.allergies')}</th>
                       <th scope="col">{t('admin.active')}</th>
+                      <th scope="col">
+                        <span className="visually-hidden">{t('patients.history')}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -124,6 +127,14 @@ export function PatientsPage() {
                         <td>{patient.phone ?? t('common.none')}</td>
                         <td>{patient.allergies ?? t('common.none')}</td>
                         <td>{patient.isActive ? t('common.yes') : t('common.no')}</td>
+                        <td>
+                          <Link
+                            to={`/patients/${patient.id}/dispensing`}
+                            aria-label={t('patients.historyOf', { name: patient.fullName })}
+                          >
+                            {t('patients.history')}
+                          </Link>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

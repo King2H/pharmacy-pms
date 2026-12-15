@@ -123,6 +123,10 @@ export const AUDIT_ACTIONS = {
     entity: 'stock_count',
     description: 'A reviewed count was posted: its variances moved stock at lot cost',
   },
+  'stock_count.controlled_signed_off': {
+    entity: 'stock_count',
+    description: 'A pharmacist signed off the controlled medicines of a count, explaining any difference',
+  },
   'stock_count.cancelled': { entity: 'stock_count', description: 'An unfinished count was cancelled, with a reason' },
   'batch.blocked': { entity: 'batch', description: 'A batch was blocked, with a reason: it can no longer be sold' },
   'batch.unblocked': { entity: 'batch', description: 'A blocked batch was released, with a reason' },

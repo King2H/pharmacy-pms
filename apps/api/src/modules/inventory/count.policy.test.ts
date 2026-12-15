@@ -3,6 +3,7 @@ import {
   assertCanCount,
   assertMayCancel,
   assertMayReview,
+  controlledSignOffProblem,
   countKind,
   countMovement,
   maySeeExpected,
@@ -47,6 +48,17 @@ describe('count policy', () => {
     expect(maySeeExpected('submitted', ['inventory.adjust'])).toBe(false);
     expect(maySeeExpected('submitted', ['inventory.adjust_approve'])).toBe(true);
     expect(maySeeExpected('posted', ['reports.stock'])).toBe(true);
+    expect(maySeeExpected('submitted', ['rx.controlled'])).toBe(true);
+  });
+
+  it('has a pharmacist who neither started nor counted sign off the controlled lines, explaining a difference', () => {
+    const count = { signerId: 'p', startedBy: 's', counterIds: ['c'], controlledLines: 2, controlledVariances: 0 };
+    expect(controlledSignOffProblem({ ...count, note: null })).toBeNull();
+    expect(controlledSignOffProblem({ ...count, controlledLines: 0, note: null })?.code).toBe('NOTHING_CONTROLLED');
+    expect(controlledSignOffProblem({ ...count, signerId: 's', note: null })?.code).toBe('STOCK_COUNT_REVIEWER');
+    expect(controlledSignOffProblem({ ...count, signerId: 'c', note: null })?.code).toBe('STOCK_COUNT_REVIEWER');
+    expect(controlledSignOffProblem({ ...count, controlledVariances: 1, note: null })?.code).toBe('NOTE_REQUIRED');
+    expect(controlledSignOffProblem({ ...count, controlledVariances: 1, note: 'Broken' })).toBeNull();
   });
 
   it('calls a count of everything full and anything narrower a cycle count', () => {

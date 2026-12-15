@@ -100,11 +100,16 @@ export const countsApi = {
   list: (query: Partial<StockCountQuery>, signal?: AbortSignal) =>
     api.get<StockCountListResponse>('/stock-counts', { query, signal }),
   one: (id: string, signal?: AbortSignal) => api.get<StockCount>(`/stock-counts/${id}`, { signal }),
-  lines: (id: string, query: Partial<StockCountLineQuery>, signal?: AbortSignal) =>
-    api.get<StockCountLineListResponse>(`/stock-counts/${id}/lines`, { query, signal }),
+  lines: (id: string, { controlled, ...query }: Partial<StockCountLineQuery>, signal?: AbortSignal) =>
+    api.get<StockCountLineListResponse>(`/stock-counts/${id}/lines`, {
+      query: { ...query, controlled: controlled === undefined ? undefined : String(controlled) },
+      signal,
+    }),
   create: (body: CreateStockCountBody) => api.post<StockCount>('/stock-counts', body),
   record: (id: string, body: RecordStockCountRequest) => api.put<StockCount>(`/stock-counts/${id}/lines`, body),
   act: (id: string, action: 'submit' | 'post') => api.post<StockCount>(`/stock-counts/${id}/${action}`),
+  signOff: (id: string, note: string | null) =>
+    api.post<StockCount>(`/stock-counts/${id}/controlled-sign-off`, { note }),
   withReason: (id: string, action: 'reopen' | 'cancel', reason: string) =>
     api.post<StockCount>(`/stock-counts/${id}/${action}`, { reason }),
 };

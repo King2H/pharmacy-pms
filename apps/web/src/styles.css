@@ -605,6 +605,18 @@ table.signatures td {
     border: 1px solid #999;
     padding: 0.2rem 0.4rem;
   }
+
+  /* The controlled drug register prints each product on pages of its own (#114). */
+  .register-page + .register-page {
+    break-before: page;
+  }
+}
+
+/* A list inside a table cell: the medicines of a dispensing (#114). */
+ul.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 /* Wide tables (a goods receipt's lines) scroll sideways on a narrow screen instead of squeezing their inputs. */

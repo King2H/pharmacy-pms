@@ -12,7 +12,10 @@ export interface ChosenProduct {
   productClass: ProductClass | string;
 }
 
-/** An active product chosen for a form field (a prescribed brand), found by part of its name or code. */
+/**
+ * An active product chosen for a form field (a prescribed brand, a register's product), found by part of its name
+ * or code; only of one class when `productClass` is given (the controlled register's controlled medicines).
+ */
 export function ProductChoicePicker({
   label,
   value,
@@ -20,8 +23,10 @@ export function ProductChoicePicker({
   error,
   inputRef,
   onBlur,
+  productClass,
 }: {
   label: string;
+  productClass?: ProductClass;
   value: ChosenProduct | null;
   onChange: (product: ChosenProduct | null) => void;
   error?: string;
@@ -34,9 +39,9 @@ export function ProductChoicePicker({
       label={label}
       value={value}
       onChange={onChange}
-      queryKey={[...catalogueKeys.all, 'product-choice']}
+      queryKey={[...catalogueKeys.all, 'product-choice', productClass ?? 'any']}
       search={async (search, limit, signal) =>
-        (await catalogueApi.products({ search, status: 'active', pageSize: limit }, signal)).products
+        (await catalogueApi.products({ search, status: 'active', pageSize: limit, productClass }, signal)).products
       }
       itemKey={(product) => product.id}
       itemLabel={(product) => product.brandName}

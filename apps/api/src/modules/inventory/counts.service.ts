@@ -22,6 +22,7 @@ import {
   assertMayCancel,
   assertMayReview,
   countKind,
+  controlledSignOffProblem,
   countMovement,
   maySeeExpected,
 } from './count.policy.js';
@@ -32,6 +33,7 @@ import {
   findCountLines,
   findCounters,
   findCounts,
+  findControlledVariances,
   findCountTotals,
   findExistingProducts,
   findLotsInScope,
@@ -40,6 +42,7 @@ import {
   insertCount,
   insertScopeLines,
   lockBranchCounts,
+  markControlledSignedOff,
   markCountCancelled,
   markCountPosted,
   markCountReopened,
@@ -99,10 +102,11 @@ export async function getStockCount(
 ): Promise<StockCount> {
   const header = await headerOf(db, branchId, countId);
   const showReview = maySeeExpected(header.status, permissions);
-  const [chosenProducts, counters, totals] = await Promise.all([
+  const [chosenProducts, counters, totals, controlledVariances] = await Promise.all([
     findChosenProducts(db, countId),
     findCounters(db, countId),
     showReview ? findCountTotals(db, countId) : Promise.resolve(null),
+    showReview && header.controlledLines > 0 ? findControlledVariances(db, countId) : Promise.resolve(null),
   ]);
   const withCost = canSeeCosts(permissions);
   return {
@@ -121,6 +125,14 @@ export async function getStockCount(
       unitsOut: totals.unitsOut,
       valueIn: withCost ? totals.valueIn : null,
       valueOut: withCost ? totals.valueOut : null,
+    },
+    controlled: {
+      lines: header.controlledLines,
+      variances: controlledVariances,
+      signOff:
+        header.controlledSignedOffAt === null
+          ? null
+          : { by: header.controlledSignedOffBy, at: header.controlledSignedOffAt, note: header.controlledSignOffNote },
     },
   };
 }
@@ -326,6 +338,43 @@ export async function reopenStockCount(
 }
 
 /**
+ * Use case: a pharmacist (rx.controlled) signs off the controlled medicines of a submitted count (R4, #114): the
+ * count is posted only then. They neither started nor counted it, and explain any controlled line that differs from
+ * the ledger. Sending the count back for a recount clears the sign-off.
+ */
+export async function signOffControlledCount(
+  db: Queryable,
+  actor: CountActor,
+  branchId: string,
+  countId: string,
+  note: string | null,
+): Promise<StockCount> {
+  await withTransaction(db, async (tx) => {
+    const header = await headerOf(tx, branchId, countId, true);
+    assertCanCount('sign_off', header.status);
+    const [counters, variances] = await Promise.all([findCounters(tx, countId), findControlledVariances(tx, countId)]);
+    const problem = controlledSignOffProblem({
+      signerId: actor.userId,
+      startedBy: header.createdById,
+      counterIds: counters.map((counter) => counter.id),
+      controlledLines: header.controlledLines,
+      controlledVariances: variances,
+      note,
+    });
+    if (problem?.code === 'STOCK_COUNT_REVIEWER') throw new AppError('STOCK_COUNT_REVIEWER', problem.message);
+    if (problem) throw fieldError(problem.message, problem.code === 'NOTE_REQUIRED' ? ['note'] : []);
+    await markControlledSignedOff(tx, countId, { userId: actor.userId, note });
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'stock_count.controlled_signed_off',
+      entityId: countId,
+      data: { number: header.number, lines: header.controlledLines, variances, note },
+    });
+  });
+  return getStockCount(db, branchId, countId, actor.permissions);
+}
+
+/**
  * Use case: post a reviewed count. Someone who neither started nor counted it makes the ledger agree with it: one
  * `count` movement per line that differs, at lot cost, reconciled with what moved since the line was counted (the
  * branch keeps selling during a count). The expected quantities and costs are kept on the lines as posted.
@@ -342,6 +391,13 @@ export async function postStockCount(
   await withTransaction(db, async (tx) => {
     const header = await headerOf(tx, branchId, countId, true);
     assertCanCount('post', header.status);
+    if (header.controlledLines > 0 && header.controlledSignedOffAt === null) {
+      throw new AppError(
+        'CONTROLLED_SIGN_OFF_REQUIRED',
+        'A pharmacist signs off the controlled medicines of this count before it is posted',
+        { lines: header.controlledLines },
+      );
+    }
     const date = await postingDate(tx, branch, now);
     const counters = await findCounters(tx, countId);
     assertMayReview(
