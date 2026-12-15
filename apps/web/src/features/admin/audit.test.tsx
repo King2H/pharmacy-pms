@@ -99,4 +99,31 @@ describe('audit log', () => {
     expect(query(calls).at(-1)?.get('userId')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'User' })).toHaveValue('');
   });
+
+  it('filters by patient number, typed, for a patient asking who saw their record (#117)', async () => {
+    const calls = fakeApi(
+      on('GET', '/auth/session', ok(session({ permissions: ['audit.view'] }))),
+      on(
+        'GET',
+        '/audit-events',
+        ok({
+          events: [event(2, { action: 'patient.viewed', entityType: 'patient', entityId: uuid(9) })],
+          nextBefore: null,
+        }),
+      ),
+    );
+    renderApp('/audit');
+    const user = userEvent.setup();
+    expect(await screen.findByRole('row', { name: /Patient record opened/ })).toBeInTheDocument();
+    const field = screen.getByLabelText('Patient number');
+    expect(field).toHaveAccessibleDescription('Who read or changed this patient’s record and prescriptions');
+    await user.type(field, 'p0000');
+    // Not a whole number yet: nothing asked.
+    expect(query(calls).every((q) => q.get('patient') === null)).toBe(true);
+    await user.type(field, '07');
+    expect(query(calls).at(-1)?.get('patient')).toBe('P000007');
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(field).toHaveValue('');
+    expect(query(calls).at(-1)?.get('patient')).toBeNull();
+  });
 });

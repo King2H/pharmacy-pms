@@ -84,12 +84,62 @@ export async function findEvents(db: Queryable, filter: AuditEventQuery): Promis
   if (filter.branchId) query = query.where('branch_id', '=', filter.branchId);
   if (filter.entityType) query = query.where('entity_type', '=', filter.entityType);
   if (filter.entityId) query = query.where('entity_id', '=', filter.entityId);
+  if (filter.patient) {
+    // Everything about one patient (#117): their record, and their prescriptions, read or changed.
+    const code = filter.patient;
+    query = query.where((eb) =>
+      eb.or([
+        eb.and([
+          eb('entity_type', '=', 'patient'),
+          eb(
+            'entity_id',
+            'in',
+            eb
+              .selectFrom('patient')
+              .select(sql<string>`id::text`.as('id'))
+              .where('code', '=', code),
+          ),
+        ]),
+        eb.and([
+          eb('entity_type', '=', 'prescription'),
+          eb(
+            'entity_id',
+            'in',
+            eb
+              .selectFrom('prescription')
+              .innerJoin('patient', 'patient.id', 'prescription.patient_id')
+              .select(sql<string>`prescription.id::text`.as('id'))
+              .where('patient.code', '=', code),
+          ),
+        ]),
+      ]),
+    );
+  }
   if (filter.action) {
     const action = filter.action;
     const prefix = `${action.replaceAll('_', '\\_')}.%`; // `_` is a LIKE wildcard
     query = query.where((eb) => eb.or([eb('action', '=', action), eb('action', 'like', prefix)]));
   }
   return (await query.execute()) as StoredAuditEvent[];
+}
+
+/** Whether this user's same read (action, record and data) was recorded in the last `minutes`. */
+export async function hasRecentRead(
+  db: Queryable,
+  read: { userId: string | null; action: string; entityId: string | null; data: Record<string, unknown> },
+  minutes: number,
+): Promise<boolean> {
+  const row = await db
+    .selectFrom('audit_event')
+    .select('seq')
+    .where('occurred_at', '>', sql<Date>`now() - make_interval(mins => ${minutes})`)
+    .where(sql<boolean>`user_id IS NOT DISTINCT FROM ${read.userId}`)
+    .where('action', '=', read.action)
+    .where(sql<boolean>`entity_id IS NOT DISTINCT FROM ${read.entityId}`)
+    .where(sql<boolean>`data = ${JSON.stringify(read.data)}::jsonb`)
+    .limit(1)
+    .executeTakeFirst();
+  return row !== undefined;
 }
 
 /** The full names of these users (the audit log shows who, not an id). */

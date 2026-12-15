@@ -15,7 +15,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { recordAuditEvent, recordRead, type AuditActor } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch } from '../organization/index.js';
 import { findPatient } from '../patients/index.js';
@@ -70,12 +70,27 @@ export async function listPrescriptions(
   actor: AuditActor,
   query: PrescriptionQuery,
 ): Promise<PrescriptionListResponse> {
-  return findPrescriptions(db, query, await todayAt(db, actor.branchId));
+  const found = await findPrescriptions(db, query, await todayAt(db, actor.branchId));
+  // One patient's prescriptions are a read of that patient; any other list is a search (#117).
+  const filters = {
+    search: query.search !== undefined && query.search !== '',
+    state: query.state,
+    kind: query.kind ?? null,
+    page: query.page,
+  };
+  await recordRead(
+    db,
+    query.patientId
+      ? { actor, action: 'patient.prescriptions_viewed', entityId: query.patientId, data: filters }
+      : { actor, action: 'prescription.searched', data: filters },
+  );
+  return found;
 }
 
 export async function getPrescription(db: Queryable, actor: AuditActor, id: string): Promise<Prescription> {
   const prescription = await findPrescription(db, id, await todayAt(db, actor.branchId));
   if (!prescription) throw new NotFoundError('No such prescription', { id });
+  await recordRead(db, { actor, action: 'prescription.viewed', entityId: id });
   return prescription;
 }
 
@@ -388,8 +403,9 @@ export async function addAttachment(
 }
 
 /** Use case: one attachment's file, to show or download. */
-export async function getAttachmentContent(db: Queryable, id: string, attachmentId: string) {
+export async function getAttachmentContent(db: Queryable, actor: AuditActor, id: string, attachmentId: string) {
   const file = await findAttachmentContent(db, id, attachmentId);
   if (!file) throw new NotFoundError('No such attachment', { id, attachmentId });
+  await recordRead(db, { actor, action: 'prescription.attachment_viewed', entityId: id, data: { attachmentId } });
   return file;
 }

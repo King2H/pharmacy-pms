@@ -31,6 +31,11 @@ describe('AuditEventQuerySchema', () => {
     );
   });
 
+  it('takes a patient number in any case (#117)', () => {
+    expect(AuditEventQuerySchema.parse({ patient: ' p000007 ' }).patient).toBe('P000007');
+    expect(AuditEventQuerySchema.safeParse({ patient: 'Almaz' }).success).toBe(false);
+  });
+
   it('takes event numbers as digit strings', () => {
     expect(AuditEventQuerySchema.safeParse({ before: '42' }).success).toBe(true);
     expect(AuditEventQuerySchema.safeParse({ before: '0' }).success).toBe(false);

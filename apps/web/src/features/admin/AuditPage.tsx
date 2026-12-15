@@ -56,6 +56,8 @@ const AREAS: Record<string, string> = {
 };
 const AREA_ORDER = ['access', 'sales', 'clinical', 'catalogue', 'purchasing', 'inventory', 'finance', 'other'] as const;
 
+const PATIENT_NUMBER = /^P[0-9]{6,}$/;
+
 export const areaOf = (action: string) => AREAS[action.split('.')[0] ?? ''] ?? 'other';
 
 /** Details shown in a row; the rest wait behind "n more". */
@@ -77,6 +79,8 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
   const events = useAuditEvents(filter);
   // Only those who manage users may search them (to filter by one); the events carry the names anyway.
   const [user, setUser] = useState<User | null>(null);
+  // A patient number (#117): typed, not picked, so whoever reads the log needs no access to patient records.
+  const [patient, setPatient] = useState('');
   const set = (next: AuditFilter) => setFilter((current) => ({ ...current, ...next }));
   const filtered = Object.values(filter).some((value) => value !== undefined);
   return (
@@ -118,6 +122,26 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
             clearable
           />
         )}
+        <div>
+          <label>
+            {t('audit.patient')}
+            <input
+              value={patient}
+              placeholder="P000001"
+              aria-describedby="audit-patient-hint"
+              onChange={(event) => {
+                const typed = event.target.value;
+                setPatient(typed);
+                const code = typed.trim().toUpperCase();
+                if (code === '') set({ patient: undefined });
+                else if (PATIENT_NUMBER.test(code)) set({ patient: code });
+              }}
+            />
+          </label>
+          <small id="audit-patient-hint" className="muted">
+            {t('audit.patientHint')}
+          </small>
+        </div>
         <div className="date-range">
           <DateField
             label={t('audit.from')}
@@ -142,6 +166,7 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
             onClick={() => {
               setFilter({});
               setUser(null);
+              setPatient('');
               setDays({ from: null, to: null });
             }}
           >

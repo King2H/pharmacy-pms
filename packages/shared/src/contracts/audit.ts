@@ -34,6 +34,15 @@ export const AuditEventQuerySchema = z
       .meta({ description: 'An action, or a prefix of whole parts: `auth` matches `auth.login`.' }),
     entityType: z.string().max(40).optional(),
     entityId: z.string().max(100).optional(),
+    patient: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^P[0-9]{6,}$/, 'A patient number')
+      .optional()
+      .meta({
+        description: "A patient number: every event about that patient's record or prescriptions, read or changed.",
+      }),
     before: seq.optional(),
     limit: z.coerce.number().int().min(1).max(500).default(100),
   })

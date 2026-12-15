@@ -6,6 +6,7 @@ import {
   findEvents,
   findEventsAfter,
   findUserNames,
+  hasRecentRead,
   insertAuditEvent,
   lockChainHead,
   type StoredAuditEvent,
@@ -47,6 +48,31 @@ export async function recordAuditEvent(tx: Queryable, input: AuditEventInput): P
     ip: input.actor.ip,
   };
   return insertAuditEvent(tx, { ...event, prevHash, hash: chainHash(prevHash, event) });
+}
+
+/**
+ * A read of a patient's record is recorded once per reader in this window: a screen that refetches, or the same
+ * search page asked for again, adds nothing to who saw what.
+ */
+export const READ_AUDIT_WINDOW_MINUTES = 10;
+
+/**
+ * Records that someone read a patient's record, or a list of patients (#117, R10), in a transaction of its own,
+ * after the read succeeded and before it is answered: if it cannot be recorded, the reader gets an error, not the
+ * record. The same read (user, action, record and data) within READ_AUDIT_WINDOW_MINUTES is recorded once.
+ * `data` must never hold patient details or search text.
+ */
+export async function recordRead(db: Queryable, input: AuditEventInput): Promise<void> {
+  await withTransaction(db, async (tx) => {
+    const read = {
+      userId: input.actor.userId,
+      action: input.action,
+      entityId: input.entityId ?? null,
+      data: input.data ?? {},
+    };
+    if (await hasRecentRead(tx, read, READ_AUDIT_WINDOW_MINUTES)) return;
+    await recordAuditEvent(tx, input);
+  });
 }
 
 /** Use case: read the audit trail, newest first (`GET /audit-events`). */
