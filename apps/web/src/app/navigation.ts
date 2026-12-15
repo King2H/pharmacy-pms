@@ -35,6 +35,8 @@ export interface PageRule {
     | 'customers'
     | 'patients'
     | 'prescriptions'
+    | 'prescriptionRegister'
+    | 'controlledRegister'
     | 'prescribers'
     | 'facilities'
     | 'paymentMethods'
@@ -65,6 +67,11 @@ const SHIFT_READERS = ['shift.own', 'day.close', 'reports.all', 'reports.own_shi
 const CUSTOMER_READERS = ['finance.manage', 'pos.sell', 'reports.all'] as const;
 /** Patient records, prescribers and facilities: an auditor reads them, the counter's clinical staff also keep them. */
 const PATIENT_READERS = ['patients.view', 'patients.manage'] as const;
+/** The registers (#114): pharmacists of controlled medicines and whoever reads every report; dispensers the Rx one. */
+const CONTROLLED_REGISTER_READERS = ['rx.controlled', 'reports.all'] as const;
+const RX_REGISTER_READERS = ['rx.dispense', 'rx.controlled', 'reports.all'] as const;
+/** Stock counts: who counts and reviews them, stock report readers, and the pharmacist who signs off controlled lines. */
+const COUNT_READERS = ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock', 'rx.controlled'] as const;
 /** Disposal documents: who disposes of stock, and who reads stock reports. */
 const DISPOSAL_READERS = ['inventory.dispose', 'reports.stock', 'reports.all'] as const;
 /** Returns to suppliers: buyers, finance (they raise credit notes), and who reads stock reports. */
@@ -167,10 +174,13 @@ export const PAGES: readonly PageRule[] = [
   { path: '/patients', label: 'patients', permission: PATIENT_READERS },
   { path: '/patients/new', label: 'patients', permission: 'patients.manage', inMenu: false },
   { path: '/patients/:id/edit', label: 'patients', permission: 'patients.manage', inMenu: false },
+  { path: '/patients/:id/dispensing', label: 'patients', permission: PATIENT_READERS, inMenu: false },
   { path: '/prescriptions', label: 'prescriptions', permission: PATIENT_READERS },
   { path: '/prescriptions/new', label: 'prescriptions', permission: 'patients.manage', inMenu: false },
   { path: '/prescriptions/:id', label: 'prescriptions', permission: PATIENT_READERS, inMenu: false },
   { path: '/prescriptions/:id/edit', label: 'prescriptions', permission: 'patients.manage', inMenu: false },
+  { path: '/prescription-register', label: 'prescriptionRegister', permission: RX_REGISTER_READERS },
+  { path: '/controlled-register', label: 'controlledRegister', permission: CONTROLLED_REGISTER_READERS },
   { path: '/prescribers', label: 'prescribers', permission: PATIENT_READERS },
   { path: '/prescribers/new', label: 'prescribers', permission: 'patients.manage', inMenu: false },
   { path: '/prescribers/:id/edit', label: 'prescribers', permission: 'patients.manage', inMenu: false },
@@ -201,18 +211,9 @@ export const PAGES: readonly PageRule[] = [
     permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
     inMenu: false,
   },
-  {
-    path: '/stock-counts',
-    label: 'stockCounts',
-    permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
-  },
+  { path: '/stock-counts', label: 'stockCounts', permission: COUNT_READERS },
   { path: '/stock-counts/new', label: 'stockCounts', permission: 'inventory.adjust', inMenu: false },
-  {
-    path: '/stock-counts/:id',
-    label: 'stockCounts',
-    permission: ['inventory.adjust', 'inventory.adjust_approve', 'reports.stock'],
-    inMenu: false,
-  },
+  { path: '/stock-counts/:id', label: 'stockCounts', permission: COUNT_READERS, inMenu: false },
   { path: '/batches', label: 'batches', permission: ['batches.block', 'inventory.adjust', 'reports.stock'] },
   {
     path: '/batches/:id',
@@ -259,7 +260,10 @@ export const SECTIONS = [
     id: 'sales',
     labels: ['counter', 'dispensingOrders', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'],
   },
-  { id: 'clinical', labels: ['prescriptions', 'patients', 'prescribers', 'facilities'] },
+  {
+    id: 'clinical',
+    labels: ['prescriptions', 'patients', 'prescribers', 'facilities', 'prescriptionRegister', 'controlledRegister'],
+  },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
   {

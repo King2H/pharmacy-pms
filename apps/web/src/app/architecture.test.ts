@@ -21,6 +21,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   patients: ['auth'],
   prescribers: ['auth'],
   prescriptions: ['auth', 'catalogue', 'patients', 'prescribers'],
+  registers: ['catalogue', 'patients'],
   finance: ['auth'],
   shifts: ['auth'],
   sales: ['auth', 'catalogue', 'customers', 'finance', 'prescriptions', 'shifts'],

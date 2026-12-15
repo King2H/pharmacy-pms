@@ -25,6 +25,7 @@ import {
   listStockCountsSchemas,
   recordStockCountSchemas,
   stockCountLinesSchemas,
+  controlledSignOffSchemas,
   stockCountReasonSchemas,
   stockCountSchemas,
   stockCountsController,
@@ -79,6 +80,8 @@ export function inventoryRoutes(
   const inventory = inventoryController(db);
   const adjustments = stockAdjustmentsController(db, options.limiter);
   const readAdjustments = authorize('inventory.adjust', 'inventory.adjust_approve', 'reports.stock');
+  // A pharmacist who signs off controlled medicines reads the count they sign (#114).
+  const readCounts = authorize('inventory.adjust', 'inventory.adjust_approve', 'reports.stock', 'rx.controlled');
   const transfers = stockTransfersController(db);
   const readTransfers = authorize('inventory.adjust', 'reports.stock');
   const batches = batchesController(db, options.lookups ?? {});
@@ -137,13 +140,20 @@ export function inventoryRoutes(
     .get('/stock-adjustments', guard(), readAdjustments, validate(listStockAdjustmentsSchemas), adjustments.list)
     .get('/stock-adjustments/:id', guard(), readAdjustments, validate(stockAdjustmentSchemas), adjustments.get)
     .post('/stock-adjustments', guard(), adjust, validate(createStockAdjustmentSchemas), adjustments.create)
-    .get('/stock-counts', guard(), readAdjustments, validate(listStockCountsSchemas), counts.list)
-    .get('/stock-counts/:id', guard(), readAdjustments, validate(stockCountSchemas), counts.get)
-    .get('/stock-counts/:id/lines', guard(), readAdjustments, validate(stockCountLinesSchemas), counts.lines)
+    .get('/stock-counts', guard(), readCounts, validate(listStockCountsSchemas), counts.list)
+    .get('/stock-counts/:id', guard(), readCounts, validate(stockCountSchemas), counts.get)
+    .get('/stock-counts/:id/lines', guard(), readCounts, validate(stockCountLinesSchemas), counts.lines)
     .post('/stock-counts', guard(), adjust, validate(createStockCountSchemas), counts.create)
     .put('/stock-counts/:id/lines', guard(), adjust, validate(recordStockCountSchemas), counts.record)
     .post('/stock-counts/:id/submit', guard(), adjust, validate(stockCountSchemas), counts.submit)
     .post('/stock-counts/:id/reopen', guard(), review, validate(stockCountReasonSchemas), counts.reopen)
+    .post(
+      '/stock-counts/:id/controlled-sign-off',
+      guard(),
+      authorize('rx.controlled'),
+      validate(controlledSignOffSchemas),
+      counts.signOff,
+    )
     .post('/stock-counts/:id/post', guard(), review, validate(stockCountSchemas), counts.post)
     .post(
       '/stock-counts/:id/cancel',

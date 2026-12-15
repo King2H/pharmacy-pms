@@ -52,6 +52,9 @@ Before #83, the reorder suggestions repeated the rule for held-back stock in the
   refunds (`customer_credit_entry`), never kept as a column, so the limit check, the counter and the statement agree.
 - A closed business day (#94) keeps no totals of its own either: its report is read from the day's documents, and
   because nothing can be dated into a locked day, it reads the same every time.
+- The controlled drug register (#114) is not a second book kept beside the ledger, as paper registers are. It is a
+  view of `stock_movement` for controlled products, grouped by document and batch, so its closing balance is what the
+  branch holds and it cannot disagree with the stock. Intra-branch moves net to zero per document and drop out.
 - Reading positions and filtering in TypeScript costs more than one aggregate SQL query. At one pharmacy's volumes
   (thousands of products, a few lots each) this is milliseconds. If it ever is not, a policy-shaped SQL function can
   be generated from the same rules and tested against them.

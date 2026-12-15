@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
@@ -45,7 +46,7 @@ function CountView({ count }: { count: StockCount }) {
   const canReview = permissions.includes('inventory.adjust_approve');
   const open = count.status === 'open';
   const submitted = count.status === 'submitted';
-  const busy = change.act.isPending || change.withReason.isPending;
+  const busy = change.act.isPending || change.withReason.isPending || change.signOff.isPending;
   const failure = [change.act, change.withReason].find((m) => m.error)?.error;
   const stale =
     failure instanceof ApiError && failure.code === 'STOCK_COUNT_NOT_VALID' && count.status === 'submitted'
@@ -217,7 +218,86 @@ function CountView({ count }: { count: StockCount }) {
           {canReview && submitted && <p className="muted">{t('counts.reviewHint')}</p>}
         </>
       )}
+      {count.controlled.lines > 0 && <ControlledSignOff count={count} />}
       <CountSheet count={count} editable={open && canCount} />
+    </section>
+  );
+}
+
+/**
+ * The controlled medicines of a count (#114, R4): a pharmacist (rx.controlled) who neither started nor counted it
+ * signs them off before it is posted, saying why any differs from the ledger. Sending the count back undoes it.
+ */
+function ControlledSignOff({ count }: { count: StockCount }) {
+  const { t } = useTranslation();
+  const { permissions } = useSignedIn();
+  const { signOff } = useChangeStockCount(count.id);
+  const [note, setNote] = useState('');
+  const { lines, variances, signOff: signed } = count.controlled;
+  const canSign = count.status === 'submitted' && signed === null && permissions.includes('rx.controlled');
+  const needsNote = (variances ?? 0) > 0;
+  return (
+    <section className="panel" aria-labelledby="controlled-title">
+      <h2 id="controlled-title">{t('counts.controlled.title')}</h2>
+      <dl className="details">
+        <div>
+          <dt>{t('counts.controlled.lines')}</dt>
+          <dd>{lines}</dd>
+        </div>
+        {variances !== null && (
+          <div>
+            <dt>{t('counts.controlled.variances')}</dt>
+            <dd>{variances}</dd>
+          </div>
+        )}
+        <div>
+          <dt>{t('counts.controlled.signOff')}</dt>
+          <dd>
+            {signed ? (
+              <>
+                {t('counts.controlled.signedBy', { name: signed.by ?? t('common.none') })}{' '}
+                <DateText value={signed.at} dateTime />
+                {signed.note && ` · ${signed.note}`}
+              </>
+            ) : (
+              t('counts.controlled.notSigned')
+            )}
+          </dd>
+        </div>
+      </dl>
+      {signed === null && count.status !== 'posted' && count.status !== 'cancelled' && (
+        <p className="muted">{t('counts.controlled.hint')}</p>
+      )}
+      {canSign && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (needsNote && !note.trim()) return;
+            signOff.mutate(note.trim() || null, { onSuccess: () => setNote('') });
+          }}
+        >
+          <div className="field">
+            <label htmlFor="controlled-note">
+              {needsNote ? t('counts.controlled.noteRequired') : t('counts.controlled.note')}
+            </label>
+            <input
+              id="controlled-note"
+              value={note}
+              maxLength={500}
+              required={needsNote}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </div>
+          {signOff.error && (
+            <p role="alert" className="form-error">
+              {errorMessage(t, signOff.error)}
+            </p>
+          )}
+          <button type="submit" className="primary" disabled={signOff.isPending || (needsNote && !note.trim())}>
+            {t('counts.controlled.sign')}
+          </button>
+        </form>
+      )}
     </section>
   );
 }
@@ -294,6 +374,20 @@ function CountSheet({ count, editable }: { count: StockCount; editable: boolean 
             </option>
           ))}
         </SelectField>
+        {count.controlled.lines > 0 && (
+          <div className="field">
+            <label>
+              <input
+                type="checkbox"
+                checked={query.controlled === true}
+                onChange={(event) =>
+                  setQuery((current) => ({ ...current, controlled: event.target.checked || undefined, page: 1 }))
+                }
+              />{' '}
+              {t('counts.controlled.only')}
+            </label>
+          </div>
+        )}
         <button type="submit">{t('counts.find')}</button>
       </form>
       {failure && (

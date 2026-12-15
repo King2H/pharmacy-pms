@@ -69,6 +69,11 @@ import {
   PrescribersPage,
 } from '../features/prescribers/index.js';
 import { PrescriptionFormPage, PrescriptionPage, PrescriptionsPage } from '../features/prescriptions/index.js';
+import {
+  ControlledRegisterPage,
+  DispensingHistoryPage,
+  PrescriptionRegisterPage,
+} from '../features/registers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
 import {
   CounterPage,
@@ -474,7 +479,31 @@ export const routes: RouteObject[] = [
               </Guarded>
             ),
           },
+          {
+            path: ':id/dispensing',
+            element: (
+              <Guarded path="/patients/:id/dispensing">
+                <DispensingHistoryPage />
+              </Guarded>
+            ),
+          },
         ],
+      },
+      {
+        path: 'controlled-register',
+        element: (
+          <Guarded path="/controlled-register">
+            <ControlledRegisterPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'prescription-register',
+        element: (
+          <Guarded path="/prescription-register">
+            <PrescriptionRegisterPage />
+          </Guarded>
+        ),
       },
       {
         path: 'prescriptions',

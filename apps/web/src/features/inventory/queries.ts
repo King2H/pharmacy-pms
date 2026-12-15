@@ -302,6 +302,7 @@ export function useChangeStockCount(id: string) {
         countsApi.withReason(id, action, reason),
       onSuccess: done,
     }),
+    signOff: useMutation({ mutationFn: (note: string | null) => countsApi.signOff(id, note), onSuccess: done }),
   };
 }
 

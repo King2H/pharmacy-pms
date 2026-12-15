@@ -271,6 +271,25 @@ mode the counter still sells over-the-counter goods directly, but refuses to dis
 (`COUNTER_MODE`). The order list and its search show the patient only to whoever may read patient records
 (`patients.view`). Orders prepared before a branch goes back to one step can still be verified and paid.
 
+### Registers
+
+**Clinical → Controlled drug register** (`rx.controlled`, or `reports.all`) is the register of controlled medicines
+of the signed-in branch (#114, FR-RX-5, R4), printed on A4 with each product on pages of its own. It is the stock
+ledger itself, read through the view `controlled_register_entry` (ADR-0016): for each controlled product, the
+balance at the start of the period, every receipt and issue by batch and document (opening stock, receipts, sales,
+voids, returns, adjustments, counts, disposals, returns to suppliers) with the running balance of the product and of
+the batch, and the balance at the end. A dispensing shows the patient with their ID document, the prescriber and
+their licence, the prescription's serial number and the pharmacist who verified it. Moves between the branch's own
+locations (transfers, recalls, quarantine) change no balance and are not listed. The closing balance is what the
+branch holds, by construction (a test checks it against `stock_balance`). Filter by period (this month to today by
+default, at most 366 days, never past today) and by a controlled product found by keyword.
+
+**Clinical → Prescription register** (`rx.dispense`, `rx.controlled` or `reports.all`) lists every sale that
+dispensed a prescription, newest first: the prescription and its kind, the patient, the prescriber, the medicines
+given and who verified it; a voided sale stays, marked. Filter by period, kind and product. A patient's **dispensing
+history** opens from the patients list (`patients.view` or `patients.manage`). Patients appear in both registers only
+to whoever may read patient records (`patients.view`); others see "Patient not shown".
+
 ### Cash drawers and shifts
 
 A manager (who may *close the business day*) adds the branch's **Cash drawers**. Nobody sells without an open
@@ -418,6 +437,12 @@ Counting is blind: nobody sees what the system expects until counting is finishe
 who neither started nor counted it sees what the ledger held and each difference (at cost with `costs.view`), and
 either sends it back for a recount with a reason, or posts it: the ledger is put right at the cost of each lot. An
 unfinished count can be cancelled with a reason; one under review only by a reviewer.
+
+A count that holds **controlled medicines** is posted only once a pharmacist (`rx.controlled`) who neither started
+nor counted it has signed them off (#114, R4: `CONTROLLED_SIGN_OFF_REQUIRED` until then). Under review, the count
+page shows how many controlled lines it has and how many differ from the ledger; *Only controlled medicines* narrows
+the sheet to them. Signing off needs a note when one differs (why: broken, wrongly dispensed, …), and the note is the
+reason the controlled drug register shows for the count. Sending the count back for a recount undoes the sign-off.
 
 ### Expiry
 

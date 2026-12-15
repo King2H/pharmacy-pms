@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BranchLocationEntry, ProductUnit, StockCount, StockCountLine } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
@@ -54,6 +54,7 @@ const count: StockCount = {
   cancelReason: null,
   counters: [],
   review: null,
+  controlled: { lines: 0, variances: null, signOff: null },
 };
 const line: StockCountLine = {
   id: uuid(91),
@@ -215,5 +216,70 @@ describe('stock counts', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Send back for a recount' }));
     expect(screen.getByLabelText('What should be counted again, and why')).toBeInTheDocument();
+  });
+
+  it('has a pharmacist sign off its controlled medicines, explaining a difference, before it is posted (#114)', async () => {
+    const submitted: StockCount = {
+      ...count,
+      status: 'submitted',
+      counted: 1,
+      counters: ['Keeper'],
+      submitted: { name: 'Keeper', at: '2026-12-10T10:00:00Z' },
+      review: null,
+      controlled: { lines: 1, variances: 1, signOff: null },
+    };
+    const signed: StockCount = {
+      ...submitted,
+      controlled: { lines: 1, variances: 1, signOff: { by: 'Pharmacist', at: '2026-12-10T11:00:00Z', note: 'Broken' } },
+    };
+    let current = submitted;
+    const calls = fakeApi(
+      signedIn(['rx.controlled']),
+      on('POST', `/stock-counts/${count.id}/controlled-sign-off`, () => ok((current = signed))),
+      on('GET', `/stock-counts/${count.id}`, () => ok(current)),
+      on('GET', `/stock-counts/${count.id}/lines`, ok({ lines: [line], total: 1 })),
+    );
+    renderApp(`/stock-counts/${count.id}`);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('region', { name: 'Controlled medicines' });
+    expect(within(panel).getByText('Differing from the ledger').nextSibling).toHaveTextContent('1');
+    expect(within(panel).getByText('Not yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Post the count' })).not.toBeInTheDocument();
+    const sign = within(panel).getByRole('button', { name: 'Sign off controlled medicines' });
+    expect(sign).toBeDisabled();
+    await user.type(within(panel).getByLabelText('Why a controlled medicine differs from the ledger'), ' Broken ');
+    await user.click(sign);
+    await waitFor(() =>
+      expect(within(panel).getByText('Signed off').nextSibling).toHaveTextContent(/by Pharmacist,.*Broken/),
+    );
+    expect(within(panel).queryByRole('button', { name: 'Sign off controlled medicines' })).not.toBeInTheDocument();
+    expect(body(calls, 'POST', `/stock-counts/${count.id}/controlled-sign-off`)).toEqual({ note: 'Broken' });
+
+    await user.click(screen.getByLabelText('Only controlled medicines'));
+    await user.click(screen.getByRole('button', { name: 'Find' }));
+    expect(calls.some((call) => call.path.includes('/lines?') && call.path.includes('controlled=true'))).toBe(true);
+  });
+
+  it('tells a reviewer that the controlled medicines are not signed off yet', async () => {
+    const submitted: StockCount = {
+      ...count,
+      status: 'submitted',
+      submitted: { name: 'Keeper', at: '2026-12-10T10:00:00Z' },
+      review: { variances: 0, unitsIn: 0, unitsOut: 0, valueIn: null, valueOut: null },
+      controlled: { lines: 2, variances: 0, signOff: null },
+    };
+    fakeApi(
+      signedIn(['inventory.adjust_approve']),
+      on('GET', `/stock-counts/${count.id}`, ok(submitted)),
+      on('GET', `/stock-counts/${count.id}/lines`, ok({ lines: [line], total: 1 })),
+      on('POST', `/stock-counts/${count.id}/post`, fail(409, 'CONTROLLED_SIGN_OFF_REQUIRED', { lines: 2 })),
+    );
+    renderApp(`/stock-counts/${count.id}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Post the count' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A pharmacist must sign off the controlled medicines of this count before it is posted.',
+    );
+    expect(screen.queryByRole('button', { name: 'Sign off controlled medicines' })).not.toBeInTheDocument();
   });
 });

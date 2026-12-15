@@ -158,6 +158,11 @@ export interface CountHeader {
   cancelledBy: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  controlledLines: number;
+  controlledSignedOffBy: string | null;
+  controlledSignedOffById: string | null;
+  controlledSignedOffAt: string | null;
+  controlledSignOffNote: string | null;
 }
 
 const header = sql<CountHeader>`
@@ -176,7 +181,13 @@ const header = sql<CountHeader>`
   c.reopen_reason AS "reopenReason",
   poster.full_name AS "postedBy", to_json(c.posted_at)#>>'{}' AS "postedAt", c.posted_date::text AS "postedDate",
   canceller.full_name AS "cancelledBy", to_json(c.cancelled_at)#>>'{}' AS "cancelledAt",
-  c.cancel_reason AS "cancelReason"`;
+  c.cancel_reason AS "cancelReason",
+  (SELECT count(*)::int FROM stock_count_line cl JOIN lot l ON l.id = cl.lot_id JOIN batch b ON b.id = l.batch_id
+    JOIN product p ON p.id = b.product_id WHERE cl.stock_count_id = c.id AND p.product_class = 'controlled')
+    AS "controlledLines",
+  signer.full_name AS "controlledSignedOffBy", c.controlled_signed_off_by AS "controlledSignedOffById",
+  to_json(c.controlled_signed_off_at)#>>'{}' AS "controlledSignedOffAt",
+  c.controlled_sign_off_note AS "controlledSignOffNote"`;
 
 const headerJoins = sql`
   LEFT JOIN location loc ON loc.id = c.location_id
@@ -184,7 +195,8 @@ const headerJoins = sql`
   LEFT JOIN app_user creator ON creator.id = c.created_by
   LEFT JOIN app_user submitter ON submitter.id = c.submitted_by
   LEFT JOIN app_user poster ON poster.id = c.posted_by
-  LEFT JOIN app_user canceller ON canceller.id = c.cancelled_by`;
+  LEFT JOIN app_user canceller ON canceller.id = c.cancelled_by
+  LEFT JOIN app_user signer ON signer.id = c.controlled_signed_off_by`;
 
 /** The count, only if it belongs to the branch. `lock`: for the transaction that changes it. */
 export async function findCountHeader(
@@ -269,6 +281,8 @@ export async function findCountLines(
     ${like ? sql`AND (p.brand_name ILIKE ${like} OR p.internal_code ILIKE ${like} OR b.batch_no ILIKE ${like})` : sql``}
     ${query.productId ? sql`AND p.id = ${query.productId}` : sql``}
     ${query.locationId ? sql`AND f.location_id = ${query.locationId}` : sql``}
+    ${query.controlled === true ? sql`AND p.product_class = 'controlled'` : sql``}
+    ${query.controlled === false ? sql`AND p.product_class <> 'controlled'` : sql``}
     ${query.show === 'uncounted' ? sql`AND f.counted_qty IS NULL` : sql``}
     ${query.show === 'counted' ? sql`AND f.counted_qty IS NOT NULL` : sql``}
     ${query.show === 'variance' ? sql`AND f.counted_qty IS DISTINCT FROM f.expected` : sql``}`;
@@ -321,6 +335,35 @@ export async function findCountTotals(db: Queryable, countId: string): Promise<C
   return rows.rows[0] as CountTotals;
 }
 
+/** Lines of controlled medicines whose count differs from what the ledger held when they were counted. */
+export async function findControlledVariances(db: Queryable, countId: string): Promise<number> {
+  const rows = await sql<{ variances: number }>`
+    SELECT count(*)::int AS variances
+    FROM (${lineFacts}) f
+    JOIN lot l ON l.id = f.lot_id
+    JOIN batch b ON b.id = l.batch_id
+    JOIN product p ON p.id = b.product_id
+    WHERE f.stock_count_id = ${countId} AND p.product_class = 'controlled'
+      AND f.counted_qty IS DISTINCT FROM f.expected`.execute(db);
+  return rows.rows[0]?.variances ?? 0;
+}
+
+export async function markControlledSignedOff(
+  db: Queryable,
+  countId: string,
+  signOff: { userId: string; note: string | null },
+): Promise<void> {
+  await db
+    .updateTable('stock_count')
+    .set({
+      controlled_signed_off_by: signOff.userId,
+      controlled_signed_off_at: sql`now()`,
+      controlled_sign_off_note: signOff.note,
+    })
+    .where('id', '=', countId)
+    .execute();
+}
+
 export interface PostingLine {
   id: string;
   lotId: string;
@@ -366,7 +409,16 @@ export async function markCountSubmitted(db: Queryable, countId: string, userId:
 export async function markCountReopened(db: Queryable, countId: string, reason: string): Promise<void> {
   await db
     .updateTable('stock_count')
-    .set({ status: 'open', reopen_reason: reason, submitted_by: null, submitted_at: null })
+    .set({
+      status: 'open',
+      reopen_reason: reason,
+      submitted_by: null,
+      submitted_at: null,
+      // A recount is signed off again.
+      controlled_signed_off_by: null,
+      controlled_signed_off_at: null,
+      controlled_sign_off_note: null,
+    })
     .where('id', '=', countId)
     .execute();
 }

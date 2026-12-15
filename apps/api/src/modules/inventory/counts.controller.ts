@@ -1,4 +1,5 @@
 import {
+  ControlledSignOffRequestSchema,
   CreateStockCountRequestSchema,
   IdParamsSchema,
   RecordStockCountRequestSchema,
@@ -19,6 +20,7 @@ import {
   postStockCount,
   recordStockCount,
   reopenStockCount,
+  signOffControlledCount,
   submitStockCount,
   type CountActor,
 } from './counts.service.js';
@@ -29,6 +31,7 @@ export const stockCountLinesSchemas = { params: IdParamsSchema, query: StockCoun
 export const createStockCountSchemas = { body: CreateStockCountRequestSchema };
 export const recordStockCountSchemas = { params: IdParamsSchema, body: RecordStockCountRequestSchema };
 export const stockCountReasonSchemas = { params: IdParamsSchema, body: StockCountReasonRequestSchema };
+export const controlledSignOffSchemas = { params: IdParamsSchema, body: ControlledSignOffRequestSchema };
 
 export function stockCountsController(db: Queryable) {
   const branchOf = (req: Request) => signedIn(req).branch.id;
@@ -72,6 +75,11 @@ export function stockCountsController(db: Queryable) {
     async reopen(req: Request, res: Response): Promise<void> {
       const { params, body } = valid(req, stockCountReasonSchemas);
       res.json(await reopenStockCount(db, actorOf(req), branchOf(req), params.id, body.reason));
+    },
+
+    async signOff(req: Request, res: Response): Promise<void> {
+      const { params, body } = valid(req, controlledSignOffSchemas);
+      res.json(await signOffControlledCount(db, actorOf(req), branchOf(req), params.id, body.note));
     },
 
     async post(req: Request, res: Response): Promise<void> {
