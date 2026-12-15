@@ -98,6 +98,8 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `PRESCRIPTION_STATUS` | The prescription cannot be changed or dispensed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left on it), `expired` (past its last valid day) or `dispensing_started` (something was given, so its items are kept as they are). |
 | 409 | `PRESCRIPTION_BALANCE_EXCEEDED` | A line asks for more than is left on its prescription item: `details` gives the `line` and the `balance` in base units. |
 | 409 | `CONTROLLED_DETAILS_MISSING` | A controlled medicine is dispensed only with the details R4 asks for: `details.missing` lists `prescriberLicence` and/or `patientIdDocument`. |
+| 409 | `COUNTER_MODE` | Not done in the branch's counter mode (`details.mode`, pos.counter_mode): in `two_step` a prescription is dispensed through a dispensing order, in `single_step` there are no dispensing orders. |
+| 409 | `DISPENSING_ORDER_STATUS` | The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid. |
 | 409 | `ATTACHMENT_LIMIT` | The record already has as many attachments as it may (`details.limit`). |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |

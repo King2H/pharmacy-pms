@@ -12,13 +12,13 @@ const saleFieldError = (path: (string | number)[], message: string) =>
   new ValidationError(message, { issues: [{ path: ['body', ...path], message, code: 'custom' }] });
 
 /**
- * Dispenses lines of a sale from a prescription (#112, FR-RX-4), in the sale's transaction: the prescription is
- * locked, must be open or partly dispensed on `today` (PRESCRIPTION_STATUS), each line must be the medicine of one
- * of its items within the item's balance (PRESCRIPTION_BALANCE_EXCEEDED), and a controlled medicine needs a
- * controlled prescription with the details R4 asks for (CONTROLLED_DETAILS_MISSING). What each item gave is added
- * to its `dispensed_quantity`.
+ * Checks that lines may be dispensed from a prescription (#112, FR-RX-4), giving nothing: the prescription is locked,
+ * must be open or partly dispensed on `today` (PRESCRIPTION_STATUS), each line must be the medicine of one of its
+ * items within the item's balance (PRESCRIPTION_BALANCE_EXCEEDED), and a controlled medicine needs a controlled
+ * prescription with the details R4 asks for (CONTROLLED_DETAILS_MISSING). A dispensing order (#113) is checked so
+ * when it is prepared and verified; it is dispensed when it is paid.
  */
-export async function dispense(
+export async function checkDispensing(
   tx: Queryable,
   request: { prescriptionId: string; today: string; lines: readonly DispensingLine[] },
 ): Promise<{ id: string; number: string; kind: PrescriptionKind }> {
@@ -63,10 +63,22 @@ export async function dispense(
     }
   }
 
+  return { id: prescription.id, number: prescription.number, kind: prescription.kind };
+}
+
+/**
+ * Dispenses lines of a sale from a prescription, in the sale's transaction: checked as `checkDispensing` does, then
+ * what each item gave is added to its `dispensed_quantity`.
+ */
+export async function dispense(
+  tx: Queryable,
+  request: { prescriptionId: string; today: string; lines: readonly DispensingLine[] },
+): Promise<{ id: string; number: string; kind: PrescriptionKind }> {
+  const prescription = await checkDispensing(tx, request);
   const given = new Map<string, number>();
   for (const line of request.lines) given.set(line.itemId, (given.get(line.itemId) ?? 0) + line.baseQuantity);
   for (const [itemId, quantity] of given) await addDispensed(tx, itemId, quantity);
-  return { id: prescription.id, number: prescription.number, kind: prescription.kind };
+  return prescription;
 }
 
 /** Gives back what a voided sale dispensed (#92, #112): the items' balances are as before the sale. */

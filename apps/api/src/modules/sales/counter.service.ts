@@ -15,6 +15,7 @@ import { readSetting } from '../settings/index.js';
 export async function counterSettings(db: Queryable, branchId: string, userId: string): Promise<CounterSettings> {
   return {
     cashRounding: await readSetting(db, 'pos.cash_rounding', branchId),
+    counterMode: await readSetting(db, 'pos.counter_mode', branchId),
     discountLimitPercent: await discountLimit(db, userId),
   };
 }

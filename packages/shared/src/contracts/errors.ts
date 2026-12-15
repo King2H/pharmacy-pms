@@ -233,6 +233,16 @@ export const ERROR_CODES = {
     description:
       'A controlled medicine is dispensed only with the details R4 asks for: `details.missing` lists `prescriberLicence` and/or `patientIdDocument`.',
   },
+  COUNTER_MODE: {
+    status: 409,
+    description:
+      "Not done in the branch's counter mode (`details.mode`, pos.counter_mode): in `two_step` a prescription is dispensed through a dispensing order, in `single_step` there are no dispensing orders.",
+  },
+  DISPENSING_ORDER_STATUS: {
+    status: 409,
+    description:
+      'The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid.',
+  },
   ATTACHMENT_LIMIT: {
     status: 409,
     description: 'The record already has as many attachments as it may (`details.limit`).',

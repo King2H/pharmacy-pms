@@ -341,7 +341,8 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
   one component: a keyboard combobox that asks the server for one page (`limit`) of what is typed and offers no
   whole list; `SupplierPicker`, `ReferencePicker` (categories and the other reference lists), `GenericPicker`,
   `PatientPicker`, `FacilityPicker`, `PrescriberPicker`, `ProductChoicePicker` (a product as a form field),
-  `PrescriptionPicker` (prescriptions that may still be dispensed, for the counter) and the audit log's user filter
+  `PrescriptionPicker` (prescriptions that may still be dispensed, for the counter), `DispensingOrderPicker` (orders
+  the cash desk may take payment for) and the audit log's user filter
   are built on it
   (`ProductPicker` and `CustomerPicker` add their own keys). A list endpoint a picker uses takes `search` and a
   page size (`GET /reference/:kind` and `GET /generics` take `PickListQuery`).

@@ -52,6 +52,17 @@ primitive and recorded as an approval of the sale. A controlled line needs a con
 licence number and the patient's ID document (R4). What an item gave is kept on it (`dispensed_quantity`) and changed
 only in the sale's or the void's transaction, under a lock on the prescription. Two-step mode (point 1) comes later.
 
+### Implementation note (#113)
+
+Point 1, two-step mode (`pos.counter_mode`, per branch): a dispensing order (`dispensing_order`, numbered `DO`) holds
+the lines and their prescription items, and moves open → verified → paid, or cancelled until it is paid. The rules of
+point 2 are checked when it is prepared, verified and paid, by the same code as the single-step sale, since an order
+reserves nothing. The pharmacist verifies it signed in (the effective permission, so a druggist granted
+`rx.dispense` by a role is still refused), and the sale paid for it records that pharmacist as its verifier with no
+approval. Payment is the single-step sale's transaction with the order claimed under a lock first, so an order is
+paid once and the sale and the order's status cannot disagree. In two-step mode the counter refuses to dispense a
+prescription itself (`COUNTER_MODE`); over-the-counter sales are unchanged.
+
 ## Consequences
 
 **Positive**

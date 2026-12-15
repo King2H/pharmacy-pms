@@ -3,6 +3,7 @@ import {
   Money,
   type CounterProduct,
   type Customer,
+  type DispensingOrder,
   type HeldSale,
   type PaymentMethod,
   type PrescriptionSummary,
@@ -11,7 +12,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ApiError } from '../../lib/api.js';
@@ -25,6 +26,7 @@ import { useBirr, useCurrentShift } from '../shifts/index.js';
 import {
   addProduct,
   amountOf,
+  baseQuantity,
   cartTotals,
   changeFor,
   discountIssues,
@@ -48,9 +50,18 @@ import {
   verificationInput,
   verificationIssues,
 } from './ApprovalFields.js';
+import { DispensingOrderPicker } from './DispensingOrderPicker.js';
 import { DispensingPanel } from './DispensingPanel.js';
 import { HeldSales } from './HeldSales.js';
-import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, useRecallSale } from './queries.js';
+import {
+  counterProductQuery,
+  dispensingOrderQuery,
+  useCompleteSale,
+  useCounterSettings,
+  useHoldSale,
+  usePayOrder,
+  useRecallSale,
+} from './queries.js';
 
 /**
  * `/counter`: ring up a sale and take payment (#88, Phase 1 §5.2), keyboard first. F2 finds a product (a scanned
@@ -68,6 +79,10 @@ import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, 
  * line is given from the item that prescribes its product (the brand, or any brand of the generic) while the item
  * has enough left. A seller who is not a pharmacist allowed to dispense it has a pharmacist type their username and
  * PIN or password to verify it. Only someone who may read prescriptions (patients.view) finds them here.
+ *
+ * Where the counter works in two steps (#113), a prescription is dispensed through a dispensing order, prepared and
+ * verified elsewhere: here F5 finds an order to pay (or `?order=` brings one from its page), whose lines are taken as
+ * they were verified. Only the sale's own discount and the payment are entered; payment completes the sale.
  */
 export function CounterPage() {
   const { t } = useTranslation();
@@ -98,11 +113,12 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
     <>
       <p className="muted">{t('counter.shift', { number: shiftNumber, drawer })}</p>
       <QueryState query={settings}>
-        {({ cashRounding, discountLimitPercent }) => (
+        {({ cashRounding, counterMode, discountLimitPercent }) => (
           <QueryState query={methods}>
             {({ paymentMethods: list }) => (
               <Counter
                 cashRounding={cashRounding}
+                twoSteps={counterMode === 'two_step'}
                 discountLimit={discountLimitPercent}
                 methods={list.filter((method) => method.isActive)}
               />
@@ -118,17 +134,20 @@ const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', ref
 
 function Counter({
   cashRounding,
+  twoSteps,
   discountLimit,
   methods,
 }: {
   cashRounding: string | null;
+  twoSteps: boolean;
   discountLimit: string | null;
   methods: PaymentMethod[];
 }) {
   const { t, i18n } = useTranslation();
   const birr = useBirr();
   const client = useQueryClient();
-  const complete = useCompleteSale();
+  const completeSale = useCompleteSale();
+  const payOrder = usePayOrder();
   const holdSale = useHoldSale();
   const recall = useRecallSale();
   const navigate = useNavigate();
@@ -149,6 +168,11 @@ function Counter({
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [picked, setPicked] = useState<PrescriptionSummary | null>(null);
   const [verifier, setVerifier] = useState(noApproval);
+  const [paying, setPaying] = useState<DispensingOrder | null>(null);
+  const [params, setParams] = useSearchParams();
+  const orderParam = params.get('order');
+  // Whichever is sending: the sale rung up, or the payment of a dispensing order.
+  const complete = paying ? payOrder : completeSale;
   const session = useSignedIn();
   const prescription = usePrescription(picked?.id);
   const prescriptionRef = useRef<HTMLInputElement>(null);
@@ -161,6 +185,7 @@ function Counter({
   const noteRef = useRef<HTMLInputElement>(null);
   const heldSearchRef = useRef<HTMLInputElement>(null);
   const hasLines = lines.length > 0;
+  const canHold = hasLines && !paying;
 
   const receiptOf = done ? `/sales/${done.id}/receipt` : null;
   useEffect(() => {
@@ -196,7 +221,7 @@ function Counter({
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'F10' && hasLines) {
+      if (event.key === 'F10' && canHold) {
         event.preventDefault();
         setHolding(true);
         setShowHeld(false);
@@ -210,7 +235,7 @@ function Counter({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hasLines]);
+  }, [canHold]);
 
   const name = (entry: { nameEn: string; nameAm: string | null }) => unitName(entry, i18n.language);
   const paysCash = rows.some((row) => row.method.kind === 'cash');
@@ -235,7 +260,8 @@ function Counter({
     session.permissions.includes(code),
   );
   const items = picked ? (prescription.data?.items ?? []) : [];
-  const links = dispensing(lines, items);
+  // An order's lines were linked when it was prepared and verified: they are taken as they are.
+  const links = paying ? lines.map(() => ({ item: null, issue: null })) : dispensing(lines, items);
   const dispenses = picked !== null && links.some((link) => link.item !== null);
   const verifyWith: 'rx.controlled' | 'rx.dispense' = lines.some((line) => line.product.productClass === 'controlled')
     ? 'rx.controlled'
@@ -291,7 +317,34 @@ function Counter({
       const discount = parseDiscount(text);
       return discount && discount !== 'invalid' ? { discount } : {};
     };
-    complete.mutate(
+    const payments = rows.map((row, index) => ({
+      methodId: row.method.id,
+      amount: (amounts[index] as Money).toFixed(),
+      reference: row.reference.trim() || null,
+      tendered: row.method.kind === 'cash' ? (amountOf(row.tendered)?.toFixed() ?? null) : null,
+    }));
+    const onSuccess = (sale: Sale) => {
+      if (sale.dispensing) void client.invalidateQueries({ queryKey: prescriptionKeys.all });
+      clearSale();
+      setDone(sale);
+    };
+    if (paying) {
+      payOrder.mutate(
+        {
+          id: paying.id,
+          body: {
+            idempotencyKey: key,
+            ...discountOf(saleDiscount),
+            ...(approving ? { approval: approvalInput(approval) } : {}),
+            ...(paysCredit && customer ? { customerId: customer.id } : {}),
+            payments,
+          },
+        },
+        { onSuccess },
+      );
+      return;
+    }
+    completeSale.mutate(
       {
         idempotencyKey: key,
         ...discountOf(saleDiscount),
@@ -305,20 +358,9 @@ function Counter({
           ...discountOf(line.discount),
           ...(dispenses && links[index]?.item ? { prescriptionItemId: links[index].item.id } : {}),
         })),
-        payments: rows.map((row, index) => ({
-          methodId: row.method.id,
-          amount: (amounts[index] as Money).toFixed(),
-          reference: row.reference.trim() || null,
-          tendered: row.method.kind === 'cash' ? (amountOf(row.tendered)?.toFixed() ?? null) : null,
-        })),
+        payments,
       },
-      {
-        onSuccess: (sale) => {
-          if (sale.dispensing) void client.invalidateQueries({ queryKey: prescriptionKeys.all });
-          clearSale();
-          setDone(sale);
-        },
-      },
+      { onSuccess },
     );
   };
   /** A fresh sale: what was rung up was sold or held. */
@@ -328,6 +370,7 @@ function Counter({
     setSaleDiscount('');
     setCustomer(null);
     setPicked(null);
+    setPaying(null);
     setVerifier(noApproval);
     setApproval(noApproval);
     setChecked(false);
@@ -335,9 +378,48 @@ function Counter({
     setDone(null);
     setNotice(null);
     setHeldNotice(null);
-    complete.reset();
+    completeSale.reset();
+    payOrder.reset();
     searchRef.current?.focus();
   }
+
+  /** Takes a dispensing order to pay (#113): its lines as verified, priced and checked for stock now. */
+  const loadOrder = async (order: DispensingOrder) => {
+    const payable = order.status === 'verified' || (order.status === 'open' && order.prescription === null);
+    if (!payable) {
+      setNotice(t(`counter.order.notPayable.${order.status}`, { number: order.number }));
+      return;
+    }
+    const ids = [...new Set(order.lines.map((line) => line.product.id))];
+    const products = new Map<string, CounterProduct | null>(
+      await Promise.all(
+        ids.map(async (id) => [id, await client.fetchQuery(counterProductQuery(id)).catch(() => null)] as const),
+      ),
+    );
+    const cart = recalledCart(order, products);
+    clearSale();
+    if (cart.dropped.length > 0) {
+      setNotice(t('counter.order.dropped', { number: order.number, products: cart.dropped.join(', ') }));
+      return;
+    }
+    setLines(cart.lines);
+    setPaying(order);
+    payRef.current?.focus();
+  };
+  const takeOrder = (orderId: string) =>
+    client.fetchQuery(dispensingOrderQuery(orderId)).then(loadOrder, (error: unknown) => {
+      setNotice(errorMessage(t, error));
+    });
+  // An order brought from its page (`?order=`) is taken once, and the address cleared. The address changes only
+  // once the router commits, after more renders: without the ref each of them would take the order again, and a late
+  // answer would put a paid order back on the counter.
+  const takenParam = useRef<string | null>(null);
+  useEffect(() => {
+    if (!orderParam || takenParam.current === orderParam) return;
+    takenParam.current = orderParam;
+    setParams({}, { replace: true });
+    void takeOrder(orderParam);
+  });
 
   const hold = () => {
     const request = holdRequest(lines, saleDiscount, note);
@@ -400,7 +482,7 @@ function Counter({
       <div className="actions">
         <button
           type="button"
-          disabled={!hasLines}
+          disabled={!canHold}
           onClick={() => {
             setHolding(true);
             setShowHeld(false);
@@ -412,7 +494,7 @@ function Counter({
           {t('counter.heldSales')}
         </button>
       </div>
-      {holding && hasLines && (
+      {holding && canHold && (
         <form
           className="hold-form"
           aria-labelledby="hold-title"
@@ -461,7 +543,7 @@ function Counter({
           )}
           <HeldSales
             searchRef={heldSearchRef}
-            canRecall={!hasLines}
+            canRecall={!hasLines && !paying}
             recalling={recall.isPending}
             onRecall={recallSale}
             onClose={() => {
@@ -471,7 +553,29 @@ function Counter({
           />
         </>
       )}
-      {canDispense && (
+      {twoSteps && (
+        <section className="dispensing" aria-label={t('counter.order.title')}>
+          {paying ? (
+            <p role="status" className="notice">
+              {t(paying.prescription ? 'counter.order.paying' : 'counter.order.payingPlain', {
+                number: paying.number,
+                prescription: paying.prescription?.number,
+                pharmacist: paying.verifiedBy?.name,
+              })}{' '}
+              <button type="button" onClick={clearSale}>
+                {t('counter.order.putBack')}
+              </button>
+            </p>
+          ) : (
+            <DispensingOrderPicker
+              label={t('counter.order.find')}
+              onPick={(order) => void takeOrder(order.id)}
+              inputRef={prescriptionRef}
+            />
+          )}
+        </section>
+      )}
+      {canDispense && !twoSteps && (
         <section className="dispensing" aria-label={t('counter.rx.title')}>
           <PrescriptionPicker
             label={t('counter.rx.find')}
@@ -485,12 +589,24 @@ function Counter({
           />
           {picked && (
             <QueryState query={prescription}>
-              {(loaded) => <DispensingPanel prescription={loaded} lines={lines} links={links} />}
+              {(loaded) => (
+                <DispensingPanel
+                  prescription={loaded}
+                  onSale={(itemId) =>
+                    lines.reduce(
+                      (sum, line, index) => (links[index]?.item?.id === itemId ? sum + baseQuantity(line) : sum),
+                      0,
+                    )
+                  }
+                />
+              )}
             </QueryState>
           )}
         </section>
       )}
-      <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
+      {!paying && (
+        <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
+      )}
       {notice && (
         <p role="alert" className="form-error">
           {notice}
@@ -531,6 +647,12 @@ function Counter({
                     {dispenses && links[index]?.item && links[index].issue === null && (
                       <span className="muted"> {t('counter.rx.fromItem', { line: links[index].item.lineNo })}</span>
                     )}
+                    {paying?.lines[index]?.prescriptionItem && (
+                      <span className="muted">
+                        {' '}
+                        {t('counter.rx.fromItem', { line: paying.lines[index].prescriptionItem.lineNo })}
+                      </span>
+                    )}
                     {links[index]?.issue && (
                       <span className="form-error" role="alert">
                         {' '}
@@ -543,6 +665,7 @@ function Counter({
                       aria-label={t('counter.unitOf', { product })}
                       ref={index === last ? unitRef : undefined}
                       value={line.unitId}
+                      disabled={paying !== null}
                       onChange={(event) => updateLine(index, { unitId: event.target.value })}
                       onKeyDown={backToSearch}
                     >
@@ -562,6 +685,7 @@ function Counter({
                       step={1}
                       inputMode="numeric"
                       value={line.quantity}
+                      disabled={paying !== null}
                       onChange={(event) => {
                         const quantity = Number(event.target.value);
                         if (Number.isInteger(quantity) && quantity >= 1) updateLine(index, { quantity });
@@ -576,6 +700,7 @@ function Counter({
                       ref={index === last ? discountRef : undefined}
                       className="discount"
                       value={line.discount}
+                      disabled={paying !== null}
                       placeholder={t('counter.discountHint')}
                       aria-invalid={discounts.lines[index]}
                       onChange={(event) => updateLine(index, { discount: event.target.value })}
@@ -592,6 +717,7 @@ function Counter({
                   <td>
                     <button
                       type="button"
+                      disabled={paying !== null}
                       onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
                       aria-label={t('counter.removeLine', { product })}
                     >

@@ -51,6 +51,7 @@ const AREAS: Record<string, string> = {
   cash_drawer: 'sales',
   shift: 'sales',
   sale: 'sales',
+  dispensing_order: 'sales',
   day: 'sales',
 };
 const AREA_ORDER = ['access', 'sales', 'clinical', 'catalogue', 'purchasing', 'inventory', 'finance', 'other'] as const;

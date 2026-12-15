@@ -39,6 +39,7 @@ export interface PageRule {
     | 'facilities'
     | 'paymentMethods'
     | 'counter'
+    | 'dispensingOrders'
     | 'myShift'
     | 'saleReturns'
     | 'shifts'
@@ -56,6 +57,8 @@ export interface PageRule {
 
 /** Expiry reports: whoever acts on stock or reads its reports. */
 const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'batches.block'] as const;
+/** Dispensing orders (#113): who prepares and pays them, and the pharmacists who verify them. */
+const ORDER_READERS = ['pos.sell', 'rx.dispense', 'rx.controlled'] as const;
 /** Shift reports: a cashier their own, whoever closes the day or reads all reports every shift. */
 const SHIFT_READERS = ['shift.own', 'day.close', 'reports.all', 'reports.own_shift'] as const;
 /** Credit customers: finance keeps them, the counter looks them up, report readers read them. */
@@ -137,6 +140,9 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
+  { path: '/dispensing-orders', label: 'dispensingOrders', permission: ORDER_READERS },
+  { path: '/dispensing-orders/new', label: 'dispensingOrders', permission: 'pos.sell', inMenu: false },
+  { path: '/dispensing-orders/:id', label: 'dispensingOrders', permission: ORDER_READERS, inMenu: false },
   {
     path: '/sales/:id/receipt',
     label: 'counter',
@@ -249,7 +255,10 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
  * page listed in the sidebar belongs to exactly one section (a test checks).
  */
 export const SECTIONS = [
-  { id: 'sales', labels: ['counter', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'] },
+  {
+    id: 'sales',
+    labels: ['counter', 'dispensingOrders', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'],
+  },
   { id: 'clinical', labels: ['prescriptions', 'patients', 'prescribers', 'facilities'] },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
   { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
