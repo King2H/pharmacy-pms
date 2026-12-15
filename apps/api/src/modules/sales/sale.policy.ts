@@ -16,11 +16,11 @@ export type LineProblem = 'unit_not_sellable' | 'prescription_required' | 'price
 
 /**
  * Why a line cannot be sold, if it cannot: the product or unit is switched off or not sold by that unit, the product
- * needs a prescription (dispensing comes with M5), or the unit has no price in force.
+ * needs a prescription and the line dispenses none (#112), or the unit has no price in force.
  */
-export function lineProblem(unit: SellableUnit, price: string | undefined): LineProblem | null {
+export function lineProblem(unit: SellableUnit, price: string | undefined, dispensed: boolean): LineProblem | null {
   if (!unit.productActive || !unit.unitActive || !unit.unitSellable) return 'unit_not_sellable';
-  if (unit.productClass !== 'otc') return 'prescription_required';
+  if (unit.productClass !== 'otc' && !dispensed) return 'prescription_required';
   return price === undefined ? 'price_missing' : null;
 }
 

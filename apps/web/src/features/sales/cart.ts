@@ -9,6 +9,7 @@ import {
   type HeldSale,
   type HoldSaleRequest,
   type PaymentMethod,
+  type PrescriptionItem,
   type SaleTotals,
 } from '@pms/shared';
 
@@ -64,6 +65,37 @@ export function addProduct(
   if (index >= 0)
     return lines.map((line, i) => (i === index ? { ...line, product, quantity: line.quantity + 1 } : line));
   return [...lines, { product, unitId: unit.id, quantity: 1, discount: '' }];
+}
+
+/** How a line stands against the sale's prescription (#112): the item it dispenses, or why it cannot be sold. */
+export interface LineDispensing {
+  item: PrescriptionItem | null;
+  /** `prescription`: an Rx or controlled line with no item to give it from; `balance`: more than its item has left. */
+  issue: 'prescription' | 'balance' | null;
+}
+
+const prescribes = (item: PrescriptionItem, product: CounterProduct) =>
+  item.product ? item.product.id === product.id : item.generic?.id === product.genericId;
+
+/**
+ * Links each line to an item of the prescription that prescribes its product (the product itself, or a brand of the
+ * generic), in line order, taking from the first item with enough left. Any line may dispense an item; an Rx or
+ * controlled one must, so it is sold only on a prescription.
+ */
+export function dispensing(lines: readonly CartLine[], items: readonly PrescriptionItem[]): LineDispensing[] {
+  const left = new Map(items.map((item) => [item.id, item.balance]));
+  return lines.map((line) => {
+    const quantity = baseQuantity(line);
+    const candidates = items.filter((item) => prescribes(item, line.product));
+    const item = candidates.find((candidate) => (left.get(candidate.id) ?? 0) >= quantity);
+    if (item) {
+      left.set(item.id, (left.get(item.id) ?? 0) - quantity);
+      return { item, issue: null };
+    }
+    const first = candidates[0];
+    if (first) return { item: first, issue: 'balance' };
+    return { item: null, issue: line.product.productClass === 'otc' ? null : 'prescription' };
+  });
 }
 
 /** What is left to sell of the line's product once every line of that product is taken, in base units. */

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { AMOUNT_PATTERN, Money } from '../money.js';
 import { ApprovalInputSchema } from './access.js';
+import { PIN_PATTERN, UsernameSchema } from './auth.js';
+import { PRESCRIPTION_KINDS } from './prescriptions.js';
 import { PAYMENT_METHOD_KINDS } from './paymentMethods.js';
 import { PRODUCT_CLASSES, TAX_CATEGORIES } from './products.js';
 
@@ -57,6 +59,16 @@ export const SaleLineRequestSchema = z.object({
         "FEFO's needs inventory.fefo_override and a reason.",
     }),
   discount: DiscountSchema.optional().meta({ description: "The line's own discount, off quantity × price." }),
+  prescriptionItemId: z
+    .uuid()
+    .nullish()
+    .transform((value) => value ?? null)
+    .meta({
+      description:
+        "The item of the sale's prescription this line dispenses (#112): required for a prescription or controlled " +
+        'medicine (PRESCRIPTION_REQUIRED without it), the medicine prescribed (its product, or a brand of its ' +
+        "generic), and at most the item's balance in base units (PRESCRIPTION_BALANCE_EXCEEDED).",
+    }),
 });
 
 export const SalePaymentRequestSchema = z.object({
@@ -75,37 +87,85 @@ export const SalePaymentRequestSchema = z.object({
     .meta({ description: 'Cash only: what the customer handed over; the change is worked out from it.' }),
 });
 
-export const CompleteSaleRequestSchema = z.object({
-  idempotencyKey: z.uuid().meta({
-    description: 'Made by the counter once per sale; sending the sale again with it returns the same sale.',
-  }),
-  lines: z.array(SaleLineRequestSchema).min(1).max(100),
-  payments: z
-    .array(SalePaymentRequestSchema)
-    .min(1)
-    .max(10)
-    .refine(
-      (payments) => new Set(payments.map((payment) => payment.methodId)).size === payments.length,
-      'Each method once',
-    ),
-  discount: DiscountSchema.optional().meta({
-    description: "A discount off the whole sale, after the lines' own: spread over the lines in proportion to them.",
-  }),
-  approval: ApprovalInputSchema.optional().meta({
-    description:
-      "A second user's approval of a discount above the seller's limit (APPROVAL_REQUIRED without it). Not part " +
-      'of the request the idempotency key stands for.',
-  }),
-  customerId: z
-    .uuid()
-    .nullish()
-    .transform((value) => value ?? null)
-    .meta({
-      description:
-        'The active credit customer the sale is made to (#93): required with the credit method, whose amount must ' +
-        'stay within what the customer may still owe (CREDIT_LIMIT_EXCEEDED).',
+/**
+ * A pharmacist's credentials typed at the counter to verify a prescription (#112): like an approval, without a
+ * reason, since what is verified is the sale.
+ */
+export const VerificationInputSchema = z
+  .object({
+    username: UsernameSchema,
+    pin: z.string().regex(PIN_PATTERN, 'A PIN is 4 to 8 digits').optional(),
+    password: z.string().min(1).max(128).optional(),
+  })
+  .refine((a) => (a.pin === undefined) !== (a.password === undefined), {
+    path: ['pin'],
+    message: 'Give the PIN or the password, not both',
+  })
+  .meta({ id: 'VerificationInput' });
+
+export const CompleteSaleRequestSchema = z
+  .object({
+    idempotencyKey: z.uuid().meta({
+      description: 'Made by the counter once per sale; sending the sale again with it returns the same sale.',
     }),
-});
+    lines: z.array(SaleLineRequestSchema).min(1).max(100),
+    payments: z
+      .array(SalePaymentRequestSchema)
+      .min(1)
+      .max(10)
+      .refine(
+        (payments) => new Set(payments.map((payment) => payment.methodId)).size === payments.length,
+        'Each method once',
+      ),
+    discount: DiscountSchema.optional().meta({
+      description: "A discount off the whole sale, after the lines' own: spread over the lines in proportion to them.",
+    }),
+    approval: ApprovalInputSchema.optional().meta({
+      description:
+        "A second user's approval of a discount above the seller's limit (APPROVAL_REQUIRED without it). Not part " +
+        'of the request the idempotency key stands for.',
+    }),
+    customerId: z
+      .uuid()
+      .nullish()
+      .transform((value) => value ?? null)
+      .meta({
+        description:
+          'The active credit customer the sale is made to (#93): required with the credit method, whose amount must ' +
+          'stay within what the customer may still owe (CREDIT_LIMIT_EXCEEDED).',
+      }),
+    prescriptionId: z
+      .uuid()
+      .nullish()
+      .transform((value) => value ?? null)
+      .meta({
+        description:
+          'The prescription the sale dispenses (#112, FR-RX-4): open or partly dispensed (PRESCRIPTION_STATUS ' +
+          'otherwise), with at least one line naming one of its items. A controlled-medicine line needs a ' +
+          'controlled prescription whose prescriber has a licence number and whose patient has an ID document (R4, ' +
+          'CONTROLLED_DETAILS_MISSING).',
+      }),
+    verification: VerificationInputSchema.optional().meta({
+      description:
+        'A pharmacist verifies a sale that dispenses a prescription: the seller, when their qualification grants ' +
+        'rx.dispense (and rx.controlled for a controlled line), or a second user who types their credentials here ' +
+        '(VERIFICATION_REQUIRED without them). Not part of the request the idempotency key stands for.',
+    }),
+  })
+  .superRefine((sale, context) => {
+    sale.lines.forEach((line, index) => {
+      if (line.prescriptionItemId !== null && sale.prescriptionId === null) {
+        context.addIssue({
+          code: 'custom',
+          path: ['lines', index, 'prescriptionItemId'],
+          message: 'Choose the prescription first',
+        });
+      }
+    });
+    if (sale.prescriptionId !== null && sale.lines.every((line) => line.prescriptionItemId === null)) {
+      context.addIssue({ code: 'custom', path: ['prescriptionId'], message: 'No line is dispensed from it' });
+    }
+  });
 
 const unitCost = z.string().nullable().meta({ description: 'Cost of one base unit; null without costs.view.' });
 
@@ -134,6 +194,10 @@ export const SaleLineSchema = z.object({
   fefoOverrideReason: z.string().nullable(),
   returned: z.number().int().meta({ description: 'How many of the unit returns took back so far.' }),
   lots: z.array(SaleLineLotSchema),
+  prescriptionItem: z
+    .object({ id: z.uuid(), lineNo: z.number().int() })
+    .nullable()
+    .meta({ description: 'The prescription item the line dispensed (#112), if any.' }),
 });
 
 export const SalePaymentSchema = z.object({
@@ -170,6 +234,20 @@ export const SaleSchema = z
       .object({ id: z.uuid(), code: z.string(), name: z.string() })
       .nullable()
       .meta({ description: 'The credit customer the sale was made to (#93), if any.' }),
+    dispensing: z
+      .object({
+        prescription: z.object({
+          id: z.uuid(),
+          number: z.string(),
+          kind: z.enum(PRESCRIPTION_KINDS),
+          serialNumber: z.string().nullable(),
+        }),
+        patient: z.object({ id: z.uuid(), code: z.string(), fullName: z.string() }),
+        prescriber: z.object({ id: z.uuid(), fullName: z.string(), licenceNumber: z.string().nullable() }),
+        verifiedBy: z.object({ id: z.uuid(), name: z.string() }),
+      })
+      .nullable()
+      .meta({ description: 'The prescription the sale dispensed and the pharmacist who verified it (#112).' }),
     voided: z
       .object({
         number: z.string().meta({ description: 'B01-VOD-2026-000001' }),
@@ -361,7 +439,12 @@ export const CounterProductSchema = z
     id: z.uuid(),
     internalCode: z.string(),
     brandName: z.string(),
-    productClass: z.enum(PRODUCT_CLASSES).meta({ description: 'rx and controlled are dispensed, not sold here.' }),
+    productClass: z
+      .enum(PRODUCT_CLASSES)
+      .meta({ description: 'rx and controlled are sold only by dispensing a prescription item (#112).' }),
+    genericId: z.uuid().nullable().meta({
+      description: 'The generic it is a brand of: a prescription item naming the generic may be given with it.',
+    }),
     sellable: z.number().int().meta({ description: 'Base units a sale could take now.' }),
     nearestExpiry: z.iso.date().nullable(),
     units: z.array(
@@ -456,6 +539,7 @@ export const StaleHeldSalesRemovedSchema = z
 export type SaleLineRequest = z.input<typeof SaleLineRequestSchema>;
 export type SalePaymentRequest = z.input<typeof SalePaymentRequestSchema>;
 export type CompleteSaleRequest = z.output<typeof CompleteSaleRequestSchema>;
+export type VerificationInput = z.infer<typeof VerificationInputSchema>;
 export type SaleLineLot = z.infer<typeof SaleLineLotSchema>;
 export type SaleLine = z.infer<typeof SaleLineSchema>;
 export type SalePayment = z.infer<typeof SalePaymentSchema>;

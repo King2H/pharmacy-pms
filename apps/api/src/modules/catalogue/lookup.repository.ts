@@ -104,6 +104,8 @@ export interface SaleUnitRef {
   brandName: string;
   productActive: boolean;
   productClass: ProductClass;
+  /** The generic the product is a brand of, if any: a prescription item naming it is dispensed with it (#112). */
+  genericId: string | null;
   taxCategory: TaxCategory;
   unitId: string;
   nameEn: string;
@@ -123,6 +125,7 @@ function saleUnitRefs(db: Queryable) {
       'p.brand_name as brandName',
       'p.is_active as productActive',
       sql<ProductClass>`p.product_class`.as('productClass'),
+      'p.generic_id as genericId',
       sql<TaxCategory>`p.tax_category`.as('taxCategory'),
       'u.id as unitId',
       'u.name_en as nameEn',

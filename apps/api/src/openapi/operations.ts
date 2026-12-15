@@ -1183,7 +1183,7 @@ export const operations: ApiOperation[] = [
     method: 'post',
     path: '/sales',
     summary:
-      "Complete a sale in the seller's open shift: stock by FEFO, paid in full; the same idempotency key returns the same sale",
+      "Complete a sale in the seller's open shift: stock by FEFO, paid in full, a prescription dispensed and verified by a pharmacist; the same idempotency key returns the same sale",
     tag: 'Sales',
     auth: true,
     permission: 'pos.sell',

@@ -53,6 +53,39 @@ describe('CompleteSaleRequestSchema', () => {
     ).toEqual(['payments']);
   });
 
+  it('dispenses lines from the prescription it names, verified by a pharmacist (#112)', () => {
+    const parsed = CompleteSaleRequestSchema.parse(
+      request({
+        prescriptionId: id(6),
+        lines: [
+          { unitId: id(2), quantity: 2, prescriptionItemId: id(7) },
+          { unitId: id(8), quantity: 1, prescriptionItemId: null },
+        ],
+        verification: { username: 'pharmacist', password: 'secret' },
+      }),
+    );
+    expect(parsed.prescriptionId).toBe(id(6));
+    expect(parsed.lines.map((line) => line.prescriptionItemId)).toEqual([id(7), null]);
+    expect(parsed.verification).toEqual({ username: 'pharmacist', password: 'secret' });
+    expect(CompleteSaleRequestSchema.parse(request())).toMatchObject({ prescriptionId: null });
+
+    const issues = (body: unknown) =>
+      CompleteSaleRequestSchema.safeParse(body).error?.issues.map((issue) => [issue.path.join('.'), issue.message]);
+    expect(issues(request({ lines: [{ unitId: id(2), quantity: 1, prescriptionItemId: id(7) }] }))).toEqual([
+      ['lines.0.prescriptionItemId', 'Choose the prescription first'],
+    ]);
+    expect(issues(request({ prescriptionId: id(6) }))).toEqual([['prescriptionId', 'No line is dispensed from it']]);
+    expect(
+      issues(
+        request({
+          prescriptionId: id(6),
+          lines: [{ unitId: id(2), quantity: 1, prescriptionItemId: id(7) }],
+          verification: { username: 'pharmacist', pin: '1234', password: 'secret' },
+        }),
+      ),
+    ).toEqual([['verification.pin', 'Give the PIN or the password, not both']]);
+  });
+
   it('takes a percent or an amount off a line or the sale, and an approval that is not part of the fingerprint', () => {
     const parsed = CompleteSaleRequestSchema.parse(
       request({

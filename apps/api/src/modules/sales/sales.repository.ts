@@ -1,4 +1,4 @@
-import type { PaymentMethodKind, TaxCategory } from '@pms/shared';
+import type { PaymentMethodKind, Sale, TaxCategory } from '@pms/shared';
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
@@ -43,6 +43,9 @@ export interface NewSale {
   discountTotal: string;
   discountApprovalId: string | null;
   customerId: string | null;
+  prescriptionId: string | null;
+  verifiedBy: string | null;
+  verificationApprovalId: string | null;
   idempotencyKey: string;
   requestHash: string;
   userId: string;
@@ -63,6 +66,7 @@ export interface NewSaleLine {
   saleDiscount: string;
   lineTotal: string;
   fefoOverrideReason: string | null;
+  prescriptionItemId: string | null;
 }
 
 export interface NewSaleLineLot {
@@ -104,6 +108,9 @@ export async function insertSale(
       discount_total: sale.discountTotal,
       discount_approval_id: sale.discountApprovalId,
       customer_id: sale.customerId,
+      prescription_id: sale.prescriptionId,
+      verified_by: sale.verifiedBy,
+      verification_approval_id: sale.verificationApprovalId,
       idempotency_key: sale.idempotencyKey,
       request_hash: sale.requestHash,
       created_by: sale.userId,
@@ -128,6 +135,7 @@ export async function insertSale(
         sale_discount: line.saleDiscount,
         line_total: line.lineTotal,
         fefo_override_reason: line.fefoOverrideReason,
+        prescription_item_id: line.prescriptionItemId,
       })),
     )
     .execute();
@@ -171,6 +179,7 @@ export interface SaleHeaderRow {
   rounding: string;
   total: string;
   customer: { id: string; code: string; name: string } | null;
+  dispensing: Sale['dispensing'];
 }
 
 export async function findSaleHeader(db: Queryable, branchId: string, id: string): Promise<SaleHeaderRow | undefined> {
@@ -178,6 +187,10 @@ export async function findSaleHeader(db: Queryable, branchId: string, id: string
     .selectFrom('sale as s')
     .innerJoin('app_user as u', 'u.id', 's.created_by')
     .leftJoin('customer as c', 'c.id', 's.customer_id')
+    .leftJoin('prescription as rx', 'rx.id', 's.prescription_id')
+    .leftJoin('patient as pt', 'pt.id', 'rx.patient_id')
+    .leftJoin('prescriber as pr', 'pr.id', 'rx.prescriber_id')
+    .leftJoin('app_user as vu', 'vu.id', 's.verified_by')
     .select([
       's.id',
       's.number',
@@ -194,6 +207,12 @@ export async function findSaleHeader(db: Queryable, branchId: string, id: string
       text('s.tax_total').as('taxTotal'),
       text('s.rounding').as('rounding'),
       text('s.total').as('total'),
+      sql<Sale['dispensing']>`CASE WHEN rx.id IS NULL THEN NULL ELSE json_build_object(
+        'prescription', json_build_object('id', rx.id, 'number', rx.number, 'kind', rx.kind,
+          'serialNumber', rx.serial_number),
+        'patient', json_build_object('id', pt.id, 'code', pt.code, 'fullName', pt.full_name),
+        'prescriber', json_build_object('id', pr.id, 'fullName', pr.full_name, 'licenceNumber', pr.licence_number),
+        'verifiedBy', json_build_object('id', vu.id, 'name', vu.full_name)) END`.as('dispensing'),
     ])
     .where('s.id', '=', id)
     .where('s.branch_id', '=', branchId)
@@ -220,6 +239,7 @@ export interface SaleLineRow {
   saleDiscount: string;
   lineTotal: string;
   fefoOverrideReason: string | null;
+  prescriptionItem: { id: string; lineNo: number } | null;
 }
 
 export async function findSaleLines(db: Queryable, saleId: string): Promise<SaleLineRow[]> {
@@ -227,6 +247,7 @@ export async function findSaleLines(db: Queryable, saleId: string): Promise<Sale
     .selectFrom('sale_line as l')
     .innerJoin('product as p', 'p.id', 'l.product_id')
     .innerJoin('product_unit as u', 'u.id', 'l.product_unit_id')
+    .leftJoin('prescription_item as pi', 'pi.id', 'l.prescription_item_id')
     .select([
       'l.id',
       'l.line_no as lineNo',
@@ -247,15 +268,20 @@ export async function findSaleLines(db: Queryable, saleId: string): Promise<Sale
       text('l.sale_discount').as('saleDiscount'),
       text('l.line_total').as('lineTotal'),
       'l.fefo_override_reason as fefoOverrideReason',
+      'pi.id as itemId',
+      'pi.line_no as itemLineNo',
     ])
     .where('l.sale_id', '=', saleId)
     .orderBy('l.line_no')
     .execute();
-  return rows.map(({ productId, internalCode, brandName, unitId, nameEn, nameAm, factor, ...line }) => ({
-    ...line,
-    product: { id: productId, internalCode, brandName },
-    unit: { id: unitId, nameEn, nameAm, factor },
-  }));
+  return rows.map(
+    ({ productId, internalCode, brandName, unitId, nameEn, nameAm, factor, itemId, itemLineNo, ...line }) => ({
+      ...line,
+      prescriptionItem: itemId && itemLineNo ? { id: itemId, lineNo: itemLineNo } : null,
+      product: { id: productId, internalCode, brandName },
+      unit: { id: unitId, nameEn, nameAm, factor },
+    }),
+  );
 }
 
 export interface SaleLineLotRow {

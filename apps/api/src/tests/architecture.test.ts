@@ -36,6 +36,7 @@ const ALLOWED: Record<string, readonly string[]> = {
     'inventory',
     'numbering',
     'organization',
+    'prescriptions',
     'pricing',
     'settings',
     'shifts',

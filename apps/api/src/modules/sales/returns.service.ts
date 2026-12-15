@@ -15,6 +15,7 @@ import { findPaymentMethod } from '../finance/index.js';
 import { lotRestriction, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
+import { giveBackDispensed } from '../prescriptions/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift, shiftStaysOpen } from '../shifts/index.js';
 import { giveCreditBack } from './credit.service.js';
@@ -160,6 +161,13 @@ export async function voidSale(
         businessDate: today,
       })),
       actor.userId,
+    );
+    // What the sale dispensed is on the prescription again (#112).
+    await giveBackDispensed(
+      tx,
+      (await findSaleLines(tx, saleId)).flatMap((line) =>
+        line.prescriptionItem ? [{ itemId: line.prescriptionItem.id, baseQuantity: line.baseQuantity }] : [],
+      ),
     );
     const payments = await findSalePayments(tx, saleId);
     await recordShiftCash(tx, {

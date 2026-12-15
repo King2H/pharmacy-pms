@@ -42,6 +42,16 @@ per-customer lock inside the sale's transaction. Only active customers may take 
 A return of a credit sale may be refunded to the account, up to what is still owed on that sale. Customer payments
 and individual patient credit come later (M6).
 
+### Implementation note (#112)
+
+Point 2, in single-step mode: a sale that dispenses names one prescription, and each Rx or controlled line names the
+item of it the line gives (the product prescribed, or a brand of the generic prescribed), within what is left on the
+item. Every such sale is verified by a pharmacist: the seller when their qualification grants `rx.dispense`
+(`rx.controlled` for a controlled line), otherwise a second user at the same terminal, checked with the approval
+primitive and recorded as an approval of the sale. A controlled line needs a controlled prescription, the prescriber's
+licence number and the patient's ID document (R4). What an item gave is kept on it (`dispensed_quantity`) and changed
+only in the sale's or the void's transaction, under a lock on the prescription. Two-step mode (point 1) comes later.
+
 ## Consequences
 
 **Positive**

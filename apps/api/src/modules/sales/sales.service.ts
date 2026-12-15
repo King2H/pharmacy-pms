@@ -4,6 +4,7 @@ import {
   discountPercent,
   Money,
   paymentBalance,
+  requiredQualifications,
   saleTaxRate,
   saleTotals,
   withinDiscountLimit,
@@ -28,6 +29,7 @@ import { findPaymentMethod } from '../finance/index.js';
 import { allocateStockLines, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, isVatRegistered, type BranchRow, postingDate } from '../organization/index.js';
+import { dispense, verifyingPermission } from '../prescriptions/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
@@ -66,10 +68,11 @@ const fieldError = (path: (string | number)[], message: string) =>
   new ValidationError(message, { issues: [{ path: ['body', ...path], message, code: 'custom' }] });
 
 /**
- * The request's fingerprint: the same idempotency key with another request is refused. The approval is left out: the
- * sale sent again after APPROVAL_REQUIRED, or with another approver typing, is still the same sale.
+ * The request's fingerprint: the same idempotency key with another request is refused. The approval and the
+ * verification are left out: the sale sent again after APPROVAL_REQUIRED or VERIFICATION_REQUIRED, or with another
+ * user typing, is still the same sale.
  */
-const fingerprint = ({ approval: _approval, ...input }: CompleteSaleRequest) =>
+const fingerprint = ({ approval: _approval, verification: _verification, ...input }: CompleteSaleRequest) =>
   createHash('sha256').update(JSON.stringify(input)).digest('hex');
 
 const DISCOUNT_APPROVER = 'pos.discount';
@@ -153,6 +156,47 @@ async function approveDiscount(
   });
 }
 
+/** Who verified a sale that dispenses a prescription: the seller, or a second user whose approval records it. */
+interface Verification {
+  verifierId: string;
+  approval: VerifiedApproval | null;
+}
+
+/**
+ * A sale that dispenses a prescription is verified by a pharmacist (#112, R3, ADR-0007 point 2): the seller when
+ * their qualification grants the permission (rx.controlled for a controlled medicine, rx.dispense otherwise), or a
+ * second user who types their credentials at the counter, checked like an approval before the transaction. A sale
+ * this key already made needs none: it is returned.
+ */
+async function verifyDispensing(
+  db: Queryable,
+  context: SaleContext,
+  actor: SaleActor,
+  branchId: string,
+  input: CompleteSaleRequest,
+): Promise<Verification | null> {
+  if (input.prescriptionId === null || (await findSaleByKey(db, input.idempotencyKey))) return null;
+  const units = await saleUnitsByIds(
+    db,
+    input.lines.map((line) => line.unitId),
+  );
+  const permission = verifyingPermission(units.map((unit) => unit.productClass));
+  if (actor.permissions.includes(permission)) return { verifierId: actor.userId, approval: null };
+  if (!input.verification) {
+    throw new AppError('VERIFICATION_REQUIRED', 'A pharmacist verifies the prescription', {
+      permission,
+      qualifications: requiredQualifications(permission),
+    });
+  }
+  const approval = await verifyApproval(db, context.limiter, context.client, {
+    requesterId: actor.userId,
+    branchId,
+    permission,
+    input: { ...input.verification, reason: 'Verified the prescription dispensed' },
+  });
+  return { verifierId: approval.approverId, approval };
+}
+
 /** Use case: one sale of the branch; lot costs only with costs.view. */
 export async function getSale(db: Queryable, branchId: string, saleId: string, withCost: boolean): Promise<Sale> {
   const header = await findSaleHeader(db, branchId, saleId);
@@ -207,7 +251,7 @@ async function pricedUnits(tx: Queryable, input: CompleteSaleRequest): Promise<{
     const unit = units.get(line.unitId);
     if (!unit) throw new NotFoundError('No such unit', { line: index, unitId: line.unitId });
     const price = prices.get(unit.unitId);
-    switch (lineProblem(unit, price)) {
+    switch (lineProblem(unit, price, line.prescriptionItemId !== null)) {
       case 'unit_not_sellable':
         throw new AppError('UNIT_NOT_SELLABLE', `${unit.brandName} is not sold by the ${unit.nameEn}`, {
           line: index,
@@ -268,6 +312,7 @@ export async function completeSale(
   const withCost = actor.permissions.includes('costs.view');
   const limit = await discountLimit(db, actor.userId);
   const approval = await approveDiscount(db, context, actor, branchId, input, limit);
+  const verification = await verifyDispensing(db, context, actor, branchId, input);
   return withTransaction(db, async (tx) => {
     await lockIdempotencyKey(tx, input.idempotencyKey);
     const earlier = await findSaleByKey(tx, input.idempotencyKey);
@@ -282,6 +327,30 @@ export async function completeSale(
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch);
     const priced = await pricedUnits(tx, input);
+    const prescription =
+      input.prescriptionId === null
+        ? null
+        : await dispense(tx, {
+            prescriptionId: input.prescriptionId,
+            today,
+            lines: input.lines.flatMap((line, index) => {
+              const { unit } = priced[index]!;
+              return line.prescriptionItemId === null
+                ? []
+                : [
+                    {
+                      line: index,
+                      productId: unit.productId,
+                      genericId: unit.genericId,
+                      productClass: unit.productClass,
+                      baseQuantity: line.quantity * unit.factor,
+                      itemId: line.prescriptionItemId,
+                    },
+                  ];
+            }),
+          });
+    // Only a sale this key already made skips the verification, and it was returned above.
+    if (prescription && !verification) throw new Error('A sale that dispenses a prescription is verified first');
     const methods = await payingMethods(tx, input);
 
     const vat = {
@@ -358,6 +427,7 @@ export async function completeSale(
         saleDiscount: totals.lines[index]!.saleDiscount.toFixed(),
         lineTotal: totals.lines[index]!.lineTotal.toFixed(),
         fefoOverrideReason: allocated[index]!.overridden ? (line.lot?.reason.trim() ?? null) : null,
+        prescriptionItemId: line.prescriptionItemId,
       };
     });
     const lots: NewSaleLineLot[] = allocated.flatMap(({ allocations }, index) =>
@@ -392,6 +462,15 @@ export async function completeSale(
           ip: actor.ip,
         })
       : null;
+    const verificationApprovalId = verification?.approval
+      ? await recordApproval(tx, verification.approval, {
+          requesterId: actor.userId,
+          branchId,
+          subject: { type: 'sale', id: saleId },
+          details: { number, prescription: prescription?.number },
+          ip: actor.ip,
+        })
+      : null;
     await insertSale(
       tx,
       {
@@ -407,6 +486,9 @@ export async function completeSale(
         discountTotal: discount.discountTotal,
         discountApprovalId: approvalId,
         customerId: customer?.id ?? null,
+        prescriptionId: prescription?.id ?? null,
+        verifiedBy: prescription ? verification!.verifierId : null,
+        verificationApprovalId,
         idempotencyKey: input.idempotencyKey,
         requestHash,
         userId: actor.userId,
@@ -454,6 +536,9 @@ export async function completeSale(
         lines: lines.length,
         ...(totals.discountTotal.isPositive() ? { ...discount, approvalId } : {}),
         ...(customer ? { customer: customer.code } : {}),
+        ...(prescription
+          ? { prescription: prescription.number, verifiedBy: verification!.verifierId, verificationApprovalId }
+          : {}),
         payments: payments.map((payment, index) => ({ method: methods[index]!.code, amount: payment.amount })),
       },
     });

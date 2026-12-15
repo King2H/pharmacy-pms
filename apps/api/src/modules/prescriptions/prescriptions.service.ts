@@ -25,7 +25,7 @@ import {
   attachmentWithHash,
   cancelPrescription,
   countAttachments,
-  dispensedTotal,
+  dispensingStarted,
   findAttachmentContent,
   findItems,
   findPrescription,
@@ -248,7 +248,7 @@ export async function updatePrescriptionEntry(
       const stored = await lockPrescription(tx, id);
       if (!stored) throw new NotFoundError('No such prescription', { id });
       if (stored.cancelledAt) throw statusError(stored.number, 'cancelled');
-      if ((await dispensedTotal(tx, id)) > 0) throw statusError(stored.number, 'dispensing_started');
+      if (await dispensingStarted(tx, id)) throw statusError(stored.number, 'dispensing_started');
       const today = await todayAt(tx, actor.branchId);
       const before = (await findPrescription(tx, id, today)) as Prescription;
       const validUntil = await checkEntry(tx, input, today, {

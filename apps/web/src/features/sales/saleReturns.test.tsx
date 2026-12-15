@@ -36,6 +36,7 @@ const line = (lineNo: number, brandName: string, quantity: number, lineTotal: st
   fefoOverrideReason: null,
   returned,
   lots: [],
+  prescriptionItem: null,
 });
 const sale = (overrides: Partial<Sale> = {}): Sale => ({
   id: uuid(61),
@@ -51,6 +52,7 @@ const sale = (overrides: Partial<Sale> = {}): Sale => ({
   total: '135.00',
   change: '0.00',
   customer: null,
+  dispensing: null,
   voided: null,
   returns: [],
   lines: [line(1, 'Panadol', 2, '90.00'), line(2, 'Amoxil', 1, '45.00')],
