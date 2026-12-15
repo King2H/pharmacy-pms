@@ -1,13 +1,25 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Money, type CounterProduct, type Customer, type HeldSale, type PaymentMethod, type Shift } from '@pms/shared';
+import {
+  Money,
+  type CounterProduct,
+  type Customer,
+  type HeldSale,
+  type PaymentMethod,
+  type PermissionCode,
+  type Prescription,
+  type PrescriptionItem,
+  type Shift,
+} from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
 import {
   addProduct,
   cartTotals,
   discountIssues,
   discountText,
+  dispensing,
   holdRequest,
   needsApproval,
   parseDiscount,
@@ -46,6 +58,7 @@ const panadol: CounterProduct = {
   internalCode: 'P000001',
   brandName: 'Panadol',
   productClass: 'otc',
+  genericId: null,
   sellable: 34,
   nearestExpiry: '2027-01-31',
   units: [tablet, strip],
@@ -68,17 +81,19 @@ const unpriced: CounterProduct = {
 
 const body = (calls: Call[], path: string) =>
   calls.filter((call) => call.method === 'POST' && call.path === path).map((call) => call.body);
-const counter = (...more: Parameters<typeof fakeApi>) =>
+/** The counter for a user with these permissions; the handlers given answer before the usual ones. */
+const counterAs = (permissions: PermissionCode[], ...more: Parameters<typeof fakeApi>) =>
   fakeApi(
-    on('GET', '/auth/session', ok(session({ permissions: ['pos.sell', 'pos.discount', 'shift.own'] }))),
+    on('GET', '/auth/session', ok(session({ permissions }))),
+    ...more,
     on('GET', '/shifts/current', ok({ shift })),
     on('GET', '/counter/settings', ok({ cashRounding: null, discountLimitPercent: '10.00' })),
     on('GET', '/payment-methods', ok({ paymentMethods: [cash, telebirr, credit] })),
     on('GET', `/counter/products/${panadol.id}`, ok(panadol)),
     on('GET', `/counter/products/${amoxil.id}`, ok(amoxil)),
     on('GET', `/counter/products/${unpriced.id}`, ok(unpriced)),
-    ...more,
   );
+const counter = (...more: Parameters<typeof fakeApi>) => counterAs(['pos.sell', 'pos.discount', 'shift.own'], ...more);
 const search = (product: CounterProduct, unitId: string | null) =>
   on(
     'GET',
@@ -309,9 +324,10 @@ describe('the counter', () => {
     await user.type(find, 'amox{Enter}');
     const row = (await screen.findByLabelText('Unit of Amoxil')).closest('tr') as HTMLElement;
     expect(within(row).getByText('Rx')).toBeInTheDocument();
+    expect(within(row).getByRole('alert')).toHaveTextContent('needs a prescription: find it with F5');
     found = unpriced;
     await user.type(find, 'vita{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Vitamin C has no priced unit to sell.');
+    expect(await screen.findByText('Vitamin C has no priced unit to sell.')).toHaveAttribute('role', 'alert');
     expect(screen.queryByLabelText('Unit of Vitamin C')).not.toBeInTheDocument();
   });
 
@@ -538,5 +554,134 @@ describe('held sales', () => {
     await waitFor(() => expect(calls.some((call) => call.path === '/held-sales?search=cap')).toBe(true));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('table', { name: 'Held sales' })).not.toBeInTheDocument();
+  });
+});
+
+describe('dispensing a prescription (#112)', () => {
+  const amoxicillin = uuid(81);
+  const generic = (balance: number, lineNo = 1): PrescriptionItem => ({
+    id: uuid(90 + lineNo),
+    lineNo,
+    generic: { id: amoxicillin, innName: 'Amoxicillin' },
+    product: null,
+    dose: '500 mg',
+    frequency: 'Three times a day',
+    duration: '7 days',
+    route: null,
+    quantity: balance,
+    refills: 0,
+    dispensedQuantity: 0,
+    balance,
+    instructions: null,
+  });
+  const brand: CounterProduct = { ...amoxil, genericId: amoxicillin };
+  const cartLine = (product: CounterProduct, quantity: number): CartLine => ({
+    product,
+    unitId: product.units[0]!.id,
+    quantity,
+    discount: '',
+  });
+
+  it('gives each line from the item that prescribes it while the item has enough left', () => {
+    const items = [generic(10), { ...generic(20, 2), generic: null, product: { id: panadol.id } } as PrescriptionItem];
+    expect(dispensing([cartLine(brand, 6), cartLine(brand, 4), cartLine(panadol, 3)], items)).toEqual([
+      { item: items[0], issue: null },
+      { item: items[0], issue: null },
+      { item: items[1], issue: null },
+    ]);
+    expect(dispensing([cartLine(brand, 11)], items)).toEqual([{ item: items[0], issue: 'balance' }]);
+    expect(dispensing([cartLine(amoxil, 1), cartLine(panadol, 1)], items.slice(0, 1))).toEqual([
+      { item: null, issue: 'prescription' },
+      { item: null, issue: null },
+    ]);
+  });
+
+  const prescription: Prescription = {
+    id: uuid(80),
+    number: 'B01-RX-2026-000001',
+    branch: { id: uuid(1), code: 'B01', nameEn: 'Main', nameAm: 'ዋና' },
+    patient: {
+      id: uuid(82),
+      code: 'P000007',
+      fullName: 'Almaz Kebede',
+      sex: 'female',
+      birthDate: '1990-01-01',
+      allergies: 'Penicillin rash as a child',
+    },
+    prescriber: { id: uuid(83), fullName: 'Dr Dawit Haile', licenceNumber: 'MD-1234' },
+    facility: null,
+    issueDate: '2026-12-14',
+    kind: 'normal',
+    serialNumber: null,
+    validUntil: '2027-01-13',
+    notes: null,
+    state: 'open',
+    cancellation: null,
+    items: [generic(21)],
+    attachments: [],
+    createdAt: '2026-12-14T08:00:00.000Z',
+    createdBy: 'tech Bekele',
+  };
+  const summary: Partial<typeof prescription> = { ...prescription };
+  delete summary.items;
+  delete summary.attachments;
+  delete summary.branch;
+  const dispensingCounter = (permissions: PermissionCode[]) =>
+    counterAs(
+      permissions,
+      on('GET', `/counter/products/${brand.id}`, ok(brand)),
+      search(brand, null),
+      on('GET', '/prescriptions', ok({ prescriptions: [{ ...summary, itemCount: 1 }], total: 1 })),
+      on('GET', `/prescriptions/${prescription.id}`, ok(prescription)),
+      on('POST', '/sales', sale('2.50', '0.00')),
+    );
+
+  it("finds the prescription, shows the patient's allergies and has a pharmacist verify it", async () => {
+    const calls = dispensingCounter(['pos.sell', 'shift.own', 'patients.view']);
+    renderApp('/counter');
+    const user = userEvent.setup();
+    await pick(user, 'Prescription to dispense (F5)', 'almaz', /B01-RX-2026-000001/);
+    expect(await screen.findByRole('note')).toHaveTextContent('Allergies: Penicillin rash as a child');
+    const items = screen.getByRole('table', { name: 'Prescribed items' });
+    expect(within(items).getByRole('row', { name: /Amoxicillin/ })).toHaveTextContent('21 base units');
+
+    await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox{Enter}');
+    const row = (await screen.findByLabelText('Unit of Amoxil')).closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent('item 1 of the prescription');
+    expect(within(items).getByRole('row', { name: /Amoxicillin/ })).toHaveTextContent('1 base unit');
+
+    const verify = screen.getByRole('group', { name: "Pharmacist's verification" });
+    await user.type(within(verify).getByLabelText('Pharmacist (username)'), 'pharmacist');
+    await user.type(within(verify).getByLabelText("Approver's PIN"), '4821');
+    expect(within(verify).queryByLabelText('Why it is approved')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    await screen.findByText(/B01-SAL-2026-000001/);
+    expect(body(calls, '/sales')).toMatchObject([
+      {
+        prescriptionId: prescription.id,
+        verification: { username: 'pharmacist', pin: '4821' },
+        lines: [{ unitId: brand.units[0]!.id, quantity: 1, prescriptionItemId: prescription.items[0]!.id }],
+      },
+    ]);
+  });
+
+  it('lets a pharmacist dispense without a second user, and hides prescriptions from whoever may not read them', async () => {
+    const calls = dispensingCounter(['pos.sell', 'shift.own', 'patients.view', 'rx.dispense']);
+    const { unmount } = renderApp('/counter');
+    const user = userEvent.setup();
+    await pick(user, 'Prescription to dispense (F5)', 'almaz', /B01-RX-2026-000001/);
+    await screen.findByRole('table', { name: 'Prescribed items' });
+    await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox{Enter}');
+    await screen.findByLabelText('Unit of Amoxil');
+    expect(screen.queryByRole('group', { name: "Pharmacist's verification" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    await screen.findByText(/B01-SAL-2026-000001/);
+    expect(body(calls, '/sales')[0]).not.toHaveProperty('verification');
+    unmount();
+
+    dispensingCounter(['pos.sell', 'shift.own']);
+    renderApp('/counter');
+    await screen.findByLabelText('Add a product (name, code or barcode)');
+    expect(screen.queryByLabelText('Prescription to dispense (F5)')).not.toBeInTheDocument();
   });
 });

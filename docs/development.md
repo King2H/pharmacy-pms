@@ -217,8 +217,7 @@ date it was written and its kind. A **controlled-medicine** prescription needs t
 prescribed as a generic (any brand may be given) or as a brand, with the quantity in base units, refills, dose,
 frequency, duration, route and instructions. A prescription is numbered at the branch (`B01-RX-2026-000001`) and is
 valid for *rx.validity_days* (30) or *rx.controlled_validity_days* (7) from its issue date; both are to be confirmed
-by a pharmacist (#23). Its state is worked out: open, partly dispensed, dispensed, expired or cancelled. Dispensing
-against it, and so partial fills, come with the sale (#112).
+by a pharmacist (#23). Its state is worked out: open, partly dispensed, dispensed, expired or cancelled.
 
 On the prescription's page, **attach a photo or scan** of the paper (JPEG, PNG, WebP or PDF, up to 5 MB, 10 per
 prescription; on a tablet the camera opens). The file is kept in the database with the prescription (ADR-0017), is
@@ -226,6 +225,30 @@ checked to be what it says it is, and is never cached by the browser. A prescrip
 nothing was dispensed on it, and **cancelled** with a reason (once part was given, what is left is cancelled). The
 **register** finds prescriptions by number, serial number, patient or prescriber, and by state and kind. Entering,
 correcting and cancelling need `patients.manage`; `patients.view` reads them.
+
+### Dispensing at the counter
+
+A prescription (Rx) or controlled medicine is sold only by **dispensing a prescription** (#112, FR-RX-4, R3–R4). At the
+counter, **F5** finds the prescription (open or partly dispensed) by its number, serial number, patient or prescriber;
+the counter shows the patient, their **allergies**, the prescriber and what is left on each item. Each line rung up is
+given from the item that prescribes its product (that brand, or any brand of the prescribed generic) while the item
+has enough left, and the line says which; an Rx or controlled line with no item to give it from cannot be sold. One
+sale dispenses one prescription; a prescription is dispensed over as many sales as it takes (partial fills and
+refills), and what each item gave is counted in the sale's transaction, so two counters cannot together give more
+than it allows.
+
+A **pharmacist verifies** every sale that dispenses a prescription: the seller, when their qualification grants
+`rx.dispense` (`rx.controlled` for a controlled medicine), or a pharmacist who types their username and PIN or
+password at the counter (recorded as an approval of the sale). A druggist or a cashier granted the permission by a
+role still cannot verify (ADR-0007). A **controlled medicine** is given only on a controlled-medicine prescription,
+whose serial number is always there, with the prescriber's licence number and the patient's ID document on their
+records (R4; decided on #109 until a pharmacist confirms the R4 fields, #23). The sale records the prescription, and
+with it the patient, and who verified it. A **void** gives back what the sale dispensed; a **return** does not, since
+what was dispensed was given. A prescription that dispensing ever started on is no longer corrected, only cancelled.
+
+Prescriptions are found at the counter only by someone who may read them (`patients.view`, as the pharmacist and
+technician roles do); a cashier rings up over-the-counter goods. A held sale keeps its lines but not the
+prescription: find it again with F5 when the sale is recalled.
 
 ### Cash drawers and shifts
 

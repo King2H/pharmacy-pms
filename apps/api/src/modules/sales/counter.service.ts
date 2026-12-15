@@ -41,6 +41,7 @@ export async function counterProduct(db: Queryable, branchId: string, productId:
     internalCode: product.internalCode,
     brandName: product.brandName,
     productClass: product.productClass,
+    genericId: product.genericId,
     sellable: stock.sellable,
     nearestExpiry: stock.nearestExpiry,
     units: units

@@ -23,7 +23,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   prescriptions: ['auth', 'catalogue', 'patients', 'prescribers'],
   finance: ['auth'],
   shifts: ['auth'],
-  sales: ['auth', 'catalogue', 'customers', 'finance', 'shifts'],
+  sales: ['auth', 'catalogue', 'customers', 'finance', 'prescriptions', 'shifts'],
 };
 
 const featuresDir = resolve(__dirname, '../features');

@@ -5,6 +5,7 @@ import {
   type Customer,
   type HeldSale,
   type PaymentMethod,
+  type PrescriptionSummary,
   type Sale,
 } from '@pms/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,9 +16,11 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
+import { useSignedIn } from '../auth/index.js';
 import { ProductPicker, unitName, type PickedProduct } from '../catalogue/index.js';
 import { CustomerPicker, useCustomerCredit } from '../customers/index.js';
 import { usePaymentMethods } from '../finance/index.js';
+import { PrescriptionPicker, prescriptionKeys, usePrescription } from '../prescriptions/index.js';
 import { useBirr, useCurrentShift } from '../shifts/index.js';
 import {
   addProduct,
@@ -25,6 +28,7 @@ import {
   cartTotals,
   changeFor,
   discountIssues,
+  dispensing,
   holdRequest,
   needsApproval,
   parseDiscount,
@@ -36,7 +40,15 @@ import {
   type CartLine,
   type PaymentRow,
 } from './cart.js';
-import { ApprovalFields, approvalInput, approvalIssues, noApproval } from './ApprovalFields.js';
+import {
+  ApprovalFields,
+  approvalInput,
+  approvalIssues,
+  noApproval,
+  verificationInput,
+  verificationIssues,
+} from './ApprovalFields.js';
+import { DispensingPanel } from './DispensingPanel.js';
 import { HeldSales } from './HeldSales.js';
 import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, useRecallSale } from './queries.js';
 
@@ -50,6 +62,12 @@ import { counterProductQuery, useCompleteSale, useCounterSettings, useHoldSale, 
  * sale has its own idempotency key, kept until the sale is made, so a double press or a retry after a timeout cannot
  * sell twice. Selling needs an open shift. Paying part or all on credit (#93) asks for the credit customer, found by a
  * search box, and shows what they may still take; the server checks the limit again inside the sale.
+ *
+ * A prescription or controlled medicine is sold only by dispensing a prescription (#112): F5 finds it (open or
+ * partly dispensed, by number, serial number, patient or prescriber), the patient's allergies are shown, and each
+ * line is given from the item that prescribes its product (the brand, or any brand of the generic) while the item
+ * has enough left. A seller who is not a pharmacist allowed to dispense it has a pharmacist type their username and
+ * PIN or password to verify it. Only someone who may read prescriptions (patients.view) finds them here.
  */
 export function CounterPage() {
   const { t } = useTranslation();
@@ -129,6 +147,11 @@ function Counter({
   const [showHeld, setShowHeld] = useState(false);
   const [heldNotice, setHeldNotice] = useState<string | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [picked, setPicked] = useState<PrescriptionSummary | null>(null);
+  const [verifier, setVerifier] = useState(noApproval);
+  const session = useSignedIn();
+  const prescription = usePrescription(picked?.id);
+  const prescriptionRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const quantityRef = useRef<HTMLInputElement>(null);
   const unitRef = useRef<HTMLSelectElement>(null);
@@ -156,6 +179,7 @@ function Counter({
       const target = {
         F2: searchRef,
         F3: quantityRef,
+        F5: prescriptionRef,
         F4: unitRef,
         F6: discountRef,
         F7: saleDiscountRef,
@@ -207,6 +231,21 @@ function Counter({
       : credit.data && onCredit.greaterThan(Money.of(credit.data.available))
         ? 'creditLimit'
         : null;
+  const canDispense = (['patients.view', 'patients.manage'] as const).some((code) =>
+    session.permissions.includes(code),
+  );
+  const items = picked ? (prescription.data?.items ?? []) : [];
+  const links = dispensing(lines, items);
+  const dispenses = picked !== null && links.some((link) => link.item !== null);
+  const verifyWith: 'rx.controlled' | 'rx.dispense' = lines.some((line) => line.product.productClass === 'controlled')
+    ? 'rx.controlled'
+    : 'rx.dispense';
+  const askedToVerify = complete.error instanceof ApiError && complete.error.code === 'VERIFICATION_REQUIRED';
+  const verifying = dispenses && (!session.permissions.includes(verifyWith) || askedToVerify);
+  const readyToDispense =
+    links.every((link) => link.issue === null) &&
+    (!picked || prescription.data !== undefined) &&
+    (!verifying || !Object.values(verificationIssues(verifier)).some(Boolean));
   // The server asks too when the seller's limit changed since the counter read it.
   const asked = complete.error instanceof ApiError && complete.error.code === 'APPROVAL_REQUIRED';
   const approving = needsApproval(totals, discountLimit) || (asked && totals.discountTotal.isPositive());
@@ -218,11 +257,13 @@ function Counter({
     !discounts.sale &&
     creditIssue === null &&
     !discounts.lines.some(Boolean) &&
+    readyToDispense &&
     (!approving || !Object.values(approvalIssues(approval)).some(Boolean));
   const refusal =
     complete.error instanceof ApiError && complete.error.code === 'APPROVAL_FAILED'
       ? String(complete.error.details.reason ?? '')
       : null;
+  const refusedKey = verifying && !approving ? 'counter.rx.refused' : 'counter.refused';
 
   const pick = async (picked: PickedProduct, unitId: string | null) => {
     setNotice(null);
@@ -256,7 +297,14 @@ function Counter({
         ...discountOf(saleDiscount),
         ...(approving ? { approval: approvalInput(approval) } : {}),
         ...(paysCredit && customer ? { customerId: customer.id } : {}),
-        lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity, ...discountOf(line.discount) })),
+        ...(dispenses && picked ? { prescriptionId: picked.id } : {}),
+        ...(verifying ? { verification: verificationInput(verifier) } : {}),
+        lines: lines.map((line, index) => ({
+          unitId: line.unitId,
+          quantity: line.quantity,
+          ...discountOf(line.discount),
+          ...(dispenses && links[index]?.item ? { prescriptionItemId: links[index].item.id } : {}),
+        })),
         payments: rows.map((row, index) => ({
           methodId: row.method.id,
           amount: (amounts[index] as Money).toFixed(),
@@ -266,6 +314,7 @@ function Counter({
       },
       {
         onSuccess: (sale) => {
+          if (sale.dispensing) void client.invalidateQueries({ queryKey: prescriptionKeys.all });
           clearSale();
           setDone(sale);
         },
@@ -278,6 +327,8 @@ function Counter({
     setRows(startRows());
     setSaleDiscount('');
     setCustomer(null);
+    setPicked(null);
+    setVerifier(noApproval);
     setApproval(noApproval);
     setChecked(false);
     setKey(crypto.randomUUID());
@@ -420,6 +471,25 @@ function Counter({
           />
         </>
       )}
+      {canDispense && (
+        <section className="dispensing" aria-label={t('counter.rx.title')}>
+          <PrescriptionPicker
+            label={t('counter.rx.find')}
+            value={picked}
+            onChange={(next) => {
+              setPicked(next);
+              setVerifier(noApproval);
+              if (next) searchRef.current?.focus();
+            }}
+            inputRef={prescriptionRef}
+          />
+          {picked && (
+            <QueryState query={prescription}>
+              {(loaded) => <DispensingPanel prescription={loaded} lines={lines} links={links} />}
+            </QueryState>
+          )}
+        </section>
+      )}
       <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
       {notice && (
         <p role="alert" className="form-error">
@@ -457,6 +527,15 @@ function Counter({
                     {product}{' '}
                     {line.product.productClass !== 'otc' && (
                       <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
+                    )}
+                    {dispenses && links[index]?.item && links[index].issue === null && (
+                      <span className="muted"> {t('counter.rx.fromItem', { line: links[index].item.lineNo })}</span>
+                    )}
+                    {links[index]?.issue && (
+                      <span className="form-error" role="alert">
+                        {' '}
+                        {t(`counter.rx.issues.${links[index].issue}`)}
+                      </span>
                     )}
                   </th>
                   <td>
@@ -675,6 +754,17 @@ function Counter({
               </button>
             ))}
         </div>
+        {verifying && (
+          <ApprovalFields
+            title={t('counter.rx.verifyTitle')}
+            explain={t(verifyWith === 'rx.controlled' ? 'counter.rx.verifyControlled' : 'counter.rx.verifyExplain')}
+            who={t('counter.rx.pharmacist')}
+            approval={verifier}
+            onChange={setVerifier}
+            checked={checked}
+            withReason={false}
+          />
+        )}
         {approving && (
           <ApprovalFields
             title={t('counter.approvalTitle')}
@@ -691,11 +781,9 @@ function Counter({
               : t('counter.overpaid', { amount: birr(left.negate().toFixed()) })}
           </p>
         )}
-        {complete.error && !(asked && approving) && (
+        {complete.error && !(asked && approving) && !(askedToVerify && verifying) && (
           <p role="alert" className="form-error">
-            {refusal
-              ? t(`counter.refused.${refusal}`, errorMessage(t, complete.error))
-              : errorMessage(t, complete.error)}
+            {refusal ? t(`${refusedKey}.${refusal}`, errorMessage(t, complete.error)) : errorMessage(t, complete.error)}
           </p>
         )}
         <button type="submit" disabled={complete.isPending || lines.length === 0}>

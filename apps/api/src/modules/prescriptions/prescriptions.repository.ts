@@ -196,14 +196,66 @@ export async function lockPrescription(db: Queryable, id: string) {
     .executeTakeFirst();
 }
 
-/** Base units given to date over all the prescription's items. */
-export async function dispensedTotal(db: Queryable, prescriptionId: string): Promise<number> {
+/**
+ * Whether anything was ever dispensed on the prescription: something is given, or a sale named one of its items
+ * (a void gives the quantity back, but the sale still names the item).
+ */
+export async function dispensingStarted(db: Queryable, prescriptionId: string): Promise<boolean> {
   const row = await db
-    .selectFrom('prescription_item')
-    .select(sql<number>`coalesce(sum(dispensed_quantity), 0)::int`.as('total'))
-    .where('prescription_id', '=', prescriptionId)
+    .selectFrom('prescription_item as i')
+    .select(
+      sql<boolean>`bool_or(i.dispensed_quantity > 0
+      OR EXISTS (SELECT 1 FROM sale_line l WHERE l.prescription_item_id = i.id))`.as('started'),
+    )
+    .where('i.prescription_id', '=', prescriptionId)
     .executeTakeFirstOrThrow();
-  return row.total;
+  return row.started === true;
+}
+
+/** The facts dispensing checks, with the prescription locked: dispensings of one prescription wait for each other. */
+export async function lockForDispensing(db: Queryable, id: string) {
+  return db
+    .selectFrom('prescription as rx')
+    .innerJoin('patient as pt', 'pt.id', 'rx.patient_id')
+    .innerJoin('prescriber as pr', 'pr.id', 'rx.prescriber_id')
+    .select([
+      'rx.id',
+      'rx.number',
+      sql<PrescriptionKind>`rx.kind`.as('kind'),
+      iso('rx.valid_until').as('validUntil'),
+      'rx.cancelled_at as cancelledAt',
+      'pr.licence_number as prescriberLicence',
+      'pt.id_number as patientIdNumber',
+    ])
+    .where('rx.id', '=', id)
+    .forUpdate('rx')
+    .executeTakeFirst();
+}
+
+/** The prescription's items with what is left to give on each, in base units. */
+export async function itemBalances(
+  db: Queryable,
+  prescriptionId: string,
+): Promise<{ id: string; productId: string | null; genericId: string | null; balance: number }[]> {
+  return db
+    .selectFrom('prescription_item')
+    .select([
+      'id',
+      'product_id as productId',
+      'generic_id as genericId',
+      sql<number>`greatest(0, quantity * (refills + 1) - dispensed_quantity)`.as('balance'),
+    ])
+    .where('prescription_id', '=', prescriptionId)
+    .execute();
+}
+
+/** Adds to what was given on an item (a negative quantity gives it back); the database keeps it within bounds. */
+export async function addDispensed(db: Queryable, itemId: string, baseQuantity: number): Promise<void> {
+  await db
+    .updateTable('prescription_item')
+    .set((eb) => ({ dispensed_quantity: eb('dispensed_quantity', '+', baseQuantity) }))
+    .where('id', '=', itemId)
+    .execute();
 }
 
 /** Another prescription, not cancelled, written on the special form with this serial number. */

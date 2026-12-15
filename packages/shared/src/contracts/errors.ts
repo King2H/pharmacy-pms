@@ -39,6 +39,11 @@ export const ERROR_CODES = {
     description:
       "The action is above the user's limit: send it again with a second user's approval (`details.permission`).",
   },
+  VERIFICATION_REQUIRED: {
+    status: 403,
+    description:
+      'A pharmacist verifies a sale that dispenses a prescription: send it again with the credentials of a user whose qualification grants `details.permission`.',
+  },
   NOT_FOUND: { status: 404, description: 'No such address, or no such record.' },
   ALREADY_SET_UP: {
     status: 409,
@@ -216,7 +221,17 @@ export const ERROR_CODES = {
   PRESCRIPTION_STATUS: {
     status: 409,
     description:
-      'The prescription cannot be changed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left to cancel) or `dispensing_started` (something was given, so its items are kept as they are).',
+      'The prescription cannot be changed or dispensed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left on it), `expired` (past its last valid day) or `dispensing_started` (something was given, so its items are kept as they are).',
+  },
+  PRESCRIPTION_BALANCE_EXCEEDED: {
+    status: 409,
+    description:
+      'A line asks for more than is left on its prescription item: `details` gives the `line` and the `balance` in base units.',
+  },
+  CONTROLLED_DETAILS_MISSING: {
+    status: 409,
+    description:
+      'A controlled medicine is dispensed only with the details R4 asks for: `details.missing` lists `prescriberLicence` and/or `patientIdDocument`.',
   },
   ATTACHMENT_LIMIT: {
     status: 409,

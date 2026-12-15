@@ -822,6 +822,10 @@ export interface Sale {
   idempotency_key: string;
   number: string;
   /**
+   * The prescription the sale dispenses (#112), if any.
+   */
+  prescription_id: string | null;
+  /**
    * SHA-256 of the request: the same key with another request is refused.
    */
   request_hash: string;
@@ -836,6 +840,14 @@ export interface Sale {
   subtotal: Numeric;
   tax_total: Numeric;
   total: Numeric;
+  /**
+   * The approval of a second user who verified it, if not the seller.
+   */
+  verification_approval_id: string | null;
+  /**
+   * The pharmacist who verified the dispensing: the seller or a second user.
+   */
+  verified_by: string | null;
 }
 
 export interface SaleLine {
@@ -848,6 +860,10 @@ export interface SaleLine {
   id: Generated<string>;
   line_no: number;
   line_total: Numeric;
+  /**
+   * The prescription item the line dispenses (#112), if any.
+   */
+  prescription_item_id: string | null;
   product_id: string;
   product_unit_id: string;
   quantity: number;

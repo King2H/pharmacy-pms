@@ -13,22 +13,24 @@ const unit: SellableUnit = { productActive: true, productClass: 'otc', unitActiv
 
 describe('lineProblem', () => {
   it('sells an active OTC unit at its price', () => {
-    expect(lineProblem(unit, '45.00')).toBeNull();
+    expect(lineProblem(unit, '45.00', false)).toBeNull();
   });
 
   it('refuses a switched-off product or unit, or a unit not sold', () => {
-    expect(lineProblem({ ...unit, productActive: false }, '1')).toBe('unit_not_sellable');
-    expect(lineProblem({ ...unit, unitActive: false }, '1')).toBe('unit_not_sellable');
-    expect(lineProblem({ ...unit, unitSellable: false }, '1')).toBe('unit_not_sellable');
+    expect(lineProblem({ ...unit, productActive: false }, '1', false)).toBe('unit_not_sellable');
+    expect(lineProblem({ ...unit, unitActive: false }, '1', false)).toBe('unit_not_sellable');
+    expect(lineProblem({ ...unit, unitSellable: false }, '1', false)).toBe('unit_not_sellable');
   });
 
-  it('leaves prescription and controlled medicines to dispensing', () => {
-    expect(lineProblem({ ...unit, productClass: 'rx' }, '1')).toBe('prescription_required');
-    expect(lineProblem({ ...unit, productClass: 'controlled' }, '1')).toBe('prescription_required');
+  it('sells prescription and controlled medicines only on a line that dispenses a prescription', () => {
+    expect(lineProblem({ ...unit, productClass: 'rx' }, '1', false)).toBe('prescription_required');
+    expect(lineProblem({ ...unit, productClass: 'controlled' }, '1', false)).toBe('prescription_required');
+    expect(lineProblem({ ...unit, productClass: 'rx' }, '1', true)).toBeNull();
+    expect(lineProblem({ ...unit, productClass: 'controlled' }, '1', true)).toBeNull();
   });
 
   it('needs a price in force', () => {
-    expect(lineProblem(unit, undefined)).toBe('price_missing');
+    expect(lineProblem(unit, undefined, false)).toBe('price_missing');
   });
 });
 

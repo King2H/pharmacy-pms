@@ -1,4 +1,4 @@
-import type { ApprovalInput } from '@pms/shared';
+import type { ApprovalInput, VerificationInput } from '@pms/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +19,16 @@ export const approvalIssues = (approval: ApprovalDraft) => ({
   reason: approval.reason.trim().length < 3,
 });
 
+/** The credentials alone, for a verification (#112), which needs no reason. */
+export const verificationInput = (approval: ApprovalDraft): VerificationInput =>
+  ({ username: approval.username.trim(), [approval.secretKind]: approval.secret }) as VerificationInput;
+
+/** Which fields of a verification are still missing. */
+export const verificationIssues = (approval: ApprovalDraft) => {
+  const { username, secret } = approvalIssues(approval);
+  return { username, secret };
+};
+
 export const approvalInput = (approval: ApprovalDraft): ApprovalInput => ({
   username: approval.username.trim(),
   [approval.secretKind]: approval.secret,
@@ -27,7 +37,8 @@ export const approvalInput = (approval: ApprovalDraft): ApprovalInput => ({
 
 /**
  * The approval prompt (ADR-0007): a second user with the permission asked for approves at this terminal, with their
- * username and PIN or password, and says why. Shared by the counter's discounts (#89) and voids (#92).
+ * username and PIN or password, and says why. Shared by the counter's discounts (#89) and voids (#92), and by the
+ * pharmacist's verification of a prescription (#112), which asks no reason (`withReason` false).
  */
 export function ApprovalFields({
   title,
@@ -35,12 +46,17 @@ export function ApprovalFields({
   approval,
   onChange,
   checked,
+  withReason = true,
+  who,
 }: {
   title: string;
   explain: ReactNode;
   approval: ApprovalDraft;
   onChange: (approval: ApprovalDraft) => void;
   checked: boolean;
+  withReason?: boolean;
+  /** The label of the username field, when not the approver's. */
+  who?: string;
 }) {
   const { t } = useTranslation();
   const issues = approvalIssues(approval);
@@ -49,7 +65,7 @@ export function ApprovalFields({
       <legend>{title}</legend>
       <p className="muted">{explain}</p>
       <label>
-        {t('adjustments.approver')}
+        {who ?? t('adjustments.approver')}
         <input
           autoComplete="off"
           value={approval.username}
@@ -80,14 +96,16 @@ export function ApprovalFields({
           onChange={(event) => onChange({ ...approval, secret: event.target.value })}
         />
       </label>
-      <label>
-        {t('adjustments.approvalReason')}
-        <input
-          value={approval.reason}
-          aria-invalid={checked && issues.reason}
-          onChange={(event) => onChange({ ...approval, reason: event.target.value })}
-        />
-      </label>
+      {withReason && (
+        <label>
+          {t('adjustments.approvalReason')}
+          <input
+            value={approval.reason}
+            aria-invalid={checked && issues.reason}
+            onChange={(event) => onChange({ ...approval, reason: event.target.value })}
+          />
+        </label>
+      )}
     </fieldset>
   );
 }

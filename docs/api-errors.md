@@ -56,6 +56,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 403 | `QUALIFICATION_REQUIRED` | A clinical action that needs a professional qualification the user does not have (`details.permission`). |
 | 403 | `APPROVAL_FAILED` | The approval was refused: wrong credentials, the requester approving themselves, or an approver without the permission (`details.reason`). |
 | 403 | `APPROVAL_REQUIRED` | The action is above the user's limit: send it again with a second user's approval (`details.permission`). |
+| 403 | `VERIFICATION_REQUIRED` | A pharmacist verifies a sale that dispenses a prescription: send it again with the credentials of a user whose qualification grants `details.permission`. |
 | 403 | `STOCK_COUNT_REVIEWER` | Someone who started or counted this count cannot post it: another reviewer must. |
 | 404 | `NOT_FOUND` | No such address, or no such record. |
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
@@ -94,7 +95,9 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `DAY_CLOSED` | The business day of the document is closed (#94): nothing more is dated on or before the branch's last closed day. |
 | 409 | `DAY_NOT_CLOSABLE` | The business day cannot be closed (`details.reason`): `open_shifts` (`details.shifts` lists the shifts of that day or before still open), `closed` (that day or a later one is closed already) or `future` (the day has not begun). |
 | 409 | `CREDIT_LIMIT_EXCEEDED` | The credit would take the customer past their limit: `details` gives the `limit`, the `balance` owed and the `credit` asked for. |
-| 409 | `PRESCRIPTION_STATUS` | The prescription cannot be changed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left to cancel) or `dispensing_started` (something was given, so its items are kept as they are). |
+| 409 | `PRESCRIPTION_STATUS` | The prescription cannot be changed or dispensed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left on it), `expired` (past its last valid day) or `dispensing_started` (something was given, so its items are kept as they are). |
+| 409 | `PRESCRIPTION_BALANCE_EXCEEDED` | A line asks for more than is left on its prescription item: `details` gives the `line` and the `balance` in base units. |
+| 409 | `CONTROLLED_DETAILS_MISSING` | A controlled medicine is dispensed only with the details R4 asks for: `details.missing` lists `prescriberLicence` and/or `patientIdDocument`. |
 | 409 | `ATTACHMENT_LIMIT` | The record already has as many attachments as it may (`details.limit`). |
 | 422 | `IMPORT_NOT_VALID` | Some rows of the import have errors, so nothing was imported; `details.report` lists them (as the dry run does). |
 | 409 | `LAST_ADMINISTRATOR` | The change would leave no active user able to manage users and roles. |

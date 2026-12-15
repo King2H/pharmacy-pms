@@ -525,6 +525,7 @@ describe('the counter', () => {
     expect(await read()).toEqual({
       id: panadol.id,
       internalCode: expect.any(String),
+      genericId: null,
       brandName: 'Panadol',
       productClass: 'otc',
       sellable: 34,
