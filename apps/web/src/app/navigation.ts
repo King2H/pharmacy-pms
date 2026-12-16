@@ -38,6 +38,8 @@ export interface PageRule {
     | 'receivables'
     | 'customerPayments'
     | 'takeCustomerPayment'
+    | 'taxSettings'
+    | 'taxSummary'
     | 'customers'
     | 'patients'
     | 'prescriptions'
@@ -176,6 +178,8 @@ export const PAGES: readonly PageRule[] = [
     permission: ['finance.manage', 'reports.all', 'pos.sell'],
     inMenu: false,
   },
+  { path: '/tax-settings', label: 'taxSettings', permission: ['settings.manage', 'finance.manage', 'reports.all'] },
+  { path: '/tax-summary', label: 'taxSummary', permission: ['finance.manage', 'reports.all'] },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
   { path: '/dispensing-orders', label: 'dispensingOrders', permission: ORDER_READERS },
   { path: '/dispensing-orders/new', label: 'dispensingOrders', permission: 'pos.sell', inMenu: false },
@@ -333,6 +337,8 @@ export const SECTIONS = [
       'customerPayments',
       'customers',
       'paymentMethods',
+      'taxSummary',
+      'taxSettings',
     ],
   },
   { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },

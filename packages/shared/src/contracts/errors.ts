@@ -121,6 +121,19 @@ export const ERROR_CODES = {
     description:
       'The payment, or its allocation, is more than the customer owes: `details` gives the `balance` owed (or the sale and what is `owed` on it).',
   },
+  TAX_CHANGE_DATE: {
+    status: 422,
+    description:
+      'A tax change starts after today (`details.earliest`); a regime also on the first day of a Gregorian or Ethiopian month.',
+  },
+  TAX_CHANGE_EXISTS: {
+    status: 409,
+    description: 'A change of the same tax rule already starts that day (`details.effectiveFrom`): withdraw it first.',
+  },
+  TAX_CHANGE_STARTED: {
+    status: 409,
+    description: 'The tax change is already in force (`details.effectiveFrom`): add a later change instead.',
+  },
   EXPENSE_STATUS: {
     status: 409,
     description: 'The expense is already voided (`details.status`).',

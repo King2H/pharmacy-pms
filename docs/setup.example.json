@@ -3,7 +3,7 @@
     "nameEn": "Example Pharmacy",
     "nameAm": "ምሳሌ ፋርማሲ",
     "tin": "0000000000",
-    "vatRegistered": false,
+    "taxRegime": "turnover_tax",
     "licenceNo": "AA-RHB-0000",
     "licenceType": "pharmacy",
     "licenceExpiry": "2027-07-07",

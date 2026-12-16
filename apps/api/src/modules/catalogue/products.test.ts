@@ -1,4 +1,4 @@
-import type { ReferenceKind } from '@pms/shared';
+import { addDays, businessDate, type ReferenceKind } from '@pms/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { openTestDatabases, pgErrorCode, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
@@ -300,7 +300,7 @@ describe('POST /products', () => {
 });
 
 describe('PATCH /products/{id}', () => {
-  it('changes attributes and deactivates, audited with before and after; the code stays', async () => {
+  it('changes attributes and deactivates, audited with before and after; the code and tax category stay', async () => {
     const created = (await as(app, manager, 'post', '/products').send(await amoxicillin())).body;
     const res = await as(app, manager, 'patch', `/products/${created.id}`).send({
       brandName: 'Amoxil Forte',
@@ -312,7 +312,7 @@ describe('PATCH /products/{id}', () => {
     expect(res.body).toMatchObject({
       internalCode: 'P000001',
       brandName: 'Amoxil Forte',
-      taxCategory: 'standard',
+      taxCategory: 'exempt',
       isActive: false,
     });
     const event = (await recorded()).at(-1);
@@ -322,7 +322,7 @@ describe('PATCH /products/{id}', () => {
       data: {
         internalCode: 'P000001',
         before: { brandName: 'Amoxil', taxCategory: 'exempt', isActive: true },
-        after: { brandName: 'Amoxil Forte', taxCategory: 'standard', isActive: false },
+        after: { brandName: 'Amoxil Forte', taxCategory: 'exempt', isActive: false },
       },
     });
   });
@@ -419,5 +419,75 @@ describe('GET /products', () => {
     const one = await as(app, cashier, 'get', `/products/${products[0].id}`);
     expect(one.body).toEqual(products[0]);
     expect((await as(app, cashier, 'get', `/products/${crypto.randomUUID()}`)).status).toBe(404);
+  });
+});
+
+describe('/products/{id}/tax-categories (#129)', () => {
+  const today = () => businessDate(new Date());
+
+  it('keeps the category from creation and schedules a change from a later day, audited', async () => {
+    const created = (await as(app, manager, 'post', '/products').send(await amoxicillin())).body;
+    const path = `/products/${created.id}/tax-categories`;
+    const first = await as(app, cashier, 'get', path);
+    expect(first.body).toMatchObject({
+      today: today(),
+      category: 'exempt',
+      changes: [{ category: 'exempt', effectiveFrom: '2000-01-01', status: 'in_force', reason: null }],
+    });
+
+    const tomorrow = addDays(today(), 1);
+    const res = await as(app, manager, 'post', path).send({
+      category: 'standard',
+      effectiveFrom: tomorrow,
+      reason: 'No longer on the exempt list',
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.category).toBe('exempt');
+    expect(res.body.changes.map((c: { category: string; status: string }) => [c.category, c.status])).toEqual([
+      ['standard', 'scheduled'],
+      ['exempt', 'in_force'],
+    ]);
+    expect((await as(app, cashier, 'get', `/products/${created.id}`)).body.taxCategory).toBe('exempt');
+    expect((await recorded()).at(-1)).toMatchObject({
+      action: 'product.tax_category_scheduled',
+      entity_id: created.id,
+      data: { category: 'standard', effectiveFrom: tomorrow, reason: 'No longer on the exempt list' },
+    });
+
+    const again = await as(app, manager, 'post', path).send({
+      category: 'zero_rated',
+      effectiveFrom: tomorrow,
+      reason: 'Second thoughts',
+    });
+    expect(again.body.error).toMatchObject({ code: 'TAX_CHANGE_EXISTS', details: { effectiveFrom: tomorrow } });
+
+    const scheduled = res.body.changes[0].id as string;
+    const withdrawn = await as(app, manager, 'delete', `${path}/${scheduled}`);
+    expect(withdrawn.status).toBe(200);
+    expect(withdrawn.body.changes).toHaveLength(1);
+    expect((await recorded()).at(-1)).toMatchObject({ action: 'product.tax_category_withdrawn' });
+  });
+
+  it('refuses a change from today or earlier, and never withdraws one in force', async () => {
+    const created = (await as(app, manager, 'post', '/products').send(await amoxicillin())).body;
+    const path = `/products/${created.id}/tax-categories`;
+    const res = await as(app, manager, 'post', path).send({
+      category: 'standard',
+      effectiveFrom: today(),
+      reason: 'Too soon',
+    });
+    expect(res.status).toBe(422);
+    expect(res.body.error).toMatchObject({
+      code: 'TAX_CHANGE_DATE',
+      details: { reason: 'past', earliest: addDays(today(), 1) },
+    });
+    const first = (await as(app, cashier, 'get', path)).body.changes[0].id as string;
+    expect((await as(app, manager, 'delete', `${path}/${first}`)).body.error.code).toBe('TAX_CHANGE_STARTED');
+    // The database refuses it too.
+    expect(await pgErrorCode(owner.db.deleteFrom('product_tax_category').where('id', '=', first).execute())).toBe(
+      '23001',
+    );
+    expect((await as(app, cashier, 'post', path).send({})).body.error.code).toBe('FORBIDDEN');
+    expect((await as(app, cashier, 'get', `/products/${branchId}/tax-categories`)).status).toBe(404);
   });
 });

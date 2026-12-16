@@ -185,8 +185,8 @@ Each module lives in `apps/api/src/modules/<module>/`; `modules/system` is the r
 - Counter sales (#87, `modules/sales`, `SAL`): `POST /sales` completes a sale in one transaction, in the seller's
   open shift (`requireOpenShift`). Lines are in any sellable unit (base quantity = quantity × factor) at the price
   in force; shelf prices include tax, and each line keeps its tax category, rate and the tax it includes
-  (`saleTaxRate`, `saleTotals` in shared: VAT at `tax.vat_rate_percent` on standard-rated goods of a VAT-registered
-  organization, none otherwise). Stock comes from `allocateStockLines` (FEFO, never from lots expiring within
+  (`saleTaxRate`, `saleTotals` in shared: VAT at the rate in force on the business date, `salesTaxOn` in the tax
+  module, on goods standard-rated that day, under the `vat` regime; none otherwise). Stock comes from `allocateStockLines` (FEFO, never from lots expiring within
   `expiry.sale_block_days`; a chosen lot other than FEFO's needs `inventory.fefo_override` and a reason, kept on the
   line). `sale_line_lot` and the `sale` movements are written from the same allocations (a test checks them).
   Payments add up exactly to the total (`PAYMENT_MISMATCH`); cash keeps tendered and change, and with cash among

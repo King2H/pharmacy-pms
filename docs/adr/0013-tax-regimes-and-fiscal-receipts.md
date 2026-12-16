@@ -97,6 +97,26 @@ Addis Ababa first. What is known today (to be confirmed by the tax adviser, #23)
 - Dated rates, the regime from an effective date and the second-person approval of rule 7 come with tax
   configuration (M6), as for withholding.
 
+### Implementation notes (#129)
+
+- Migration 0043 makes the rules dated: `tax_regime` (from a date, with the reason and approval), `tax_rate` (VAT,
+  turnover tax, withholding with its threshold) and `product_tax_category` (`product_tax_category_on(product, day)`).
+  The first rows start on 2000-01-01 and come from what was there: `organization.vat_registered`, the settings
+  `tax.vat_rate_percent`, `payables.withholding_rate_percent` and `payables.withholding_threshold`, and
+  `product.tax_category`, which are then dropped. Rows are never updated; the database refuses to delete one that
+  has started (`current_date`), and the API refuses a change before tomorrow (`TAX_CHANGE_DATE`), a second change
+  of the same kind on the same day (`TAX_CHANGE_EXISTS`) and a withdrawal once started (`TAX_CHANGE_STARTED`).
+- Rule 7: the regime and rates change with `settings.manage` and a second user's approval with a reason
+  (`approval.granted`, `tax.regime_scheduled`, `tax.rate_scheduled`, `tax.change_withdrawn`); a regime starts on the
+  first day of a Gregorian or Ethiopian month. A product's category changes with `catalog.manage` and a reason,
+  without approval (`product.tax_category_scheduled`): it follows the authority's lists rather than a decision.
+- Sales apply the regime, the VAT rate and the categories in force on the business date; the sale line keeps them
+  and returns use them. Payments withhold at the rule in force on the payment date; `payables.withholding_enabled`
+  stays a setting.
+- `GET /tax/summary` (organization-wide) is a working summary for the adviser, not a return: VAT by rate and
+  category, input VAT (supplier invoices less credit notes, plus expenses), turnover tax rounded per day, and sales
+  totals for presumptive taxpayers. Fiscal receipts (rules 3–5) remain to be done.
+
 ## Consequences
 
 **Positive**

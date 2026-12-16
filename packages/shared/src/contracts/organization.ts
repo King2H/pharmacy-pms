@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DEFAULT_TIME_ZONE, isTimeZone } from '../dates.js';
 import { BRANCH_CODE_PATTERN } from '../documentNumber.js';
+import { TaxRegimeSchema } from './tax.js';
 
 const name = z.string().trim().min(1).max(120);
 const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable().optional();
@@ -21,14 +22,16 @@ export const OrganizationInputSchema = z
       .regex(/^\d{10}$/, 'A TIN has 10 digits')
       .nullable()
       .optional(),
-    vatRegistered: z.boolean().default(false),
+    taxRegime: TaxRegimeSchema.meta({
+      description: 'The tax regime from the start (#129); an administrator changes it later from a date.',
+    }),
     licenceNo: optionalText(60),
     licenceType: LicenceTypeSchema,
     licenceExpiry: z.iso.date().nullable().optional(),
     phone: optionalText(40),
     address: optionalText(300),
   })
-  .refine((o) => !o.vatRegistered || Boolean(o.tin), {
+  .refine((o) => o.taxRegime !== 'vat' || Boolean(o.tin), {
     path: ['tin'],
     message: 'A VAT-registered organization needs its TIN',
   });

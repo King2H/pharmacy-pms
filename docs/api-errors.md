@@ -75,6 +75,9 @@ needs is in the OpenAPI document (`x-permission`).
 | 422 | `GOODS_RECEIPT_NOT_VALID` | The goods receipt has errors (`details.issues`), such as an expired line; nothing was posted. |
 | 409 | `GOODS_RECEIPT_WARNINGS` | The goods receipt has warnings (`details.issues`) that were not confirmed; post again with `confirmWarnings`. |
 | 409 | `SUPPLIER_PAYMENT_STATUS` | The supplier payment is already voided (`details.status`). |
+| 422 | `TAX_CHANGE_DATE` | A tax change starts after today (`details.earliest`); a regime also on the first day of a Gregorian or Ethiopian month (`details.reason`: `past` or `period`). |
+| 409 | `TAX_CHANGE_EXISTS` | A change of the same tax rule already starts that day (`details.effectiveFrom`): withdraw it first. |
+| 409 | `TAX_CHANGE_STARTED` | The tax change is already in force (`details.effectiveFrom`): add a later change instead. |
 | 409 | `EXPENSE_STATUS` | The expense is already voided (`details.status`). |
 | 409 | `SUPPLIER_CREDIT_NOTE_STATUS` | The supplier credit note is already voided (`details.status`). |
 | 409 | `INVOICE_BALANCE_EXCEEDED` | More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted. |

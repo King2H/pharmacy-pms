@@ -266,6 +266,26 @@ export const AUDIT_ACTIONS = {
     entity: 'expense_category',
     description: 'An expense category was changed or switched off',
   },
+  'tax.regime_scheduled': {
+    entity: 'tax_regime',
+    description: 'A tax regime was set from a date, with a reason and a second user’s approval',
+  },
+  'tax.rate_scheduled': {
+    entity: 'tax_rate',
+    description: 'A tax rate (VAT, turnover tax or withholding) was set from a date, with a reason and an approval',
+  },
+  'tax.change_withdrawn': {
+    entity: 'tax_change',
+    description: 'A tax regime or rate change was withdrawn before it started, with an approval',
+  },
+  'product.tax_category_scheduled': {
+    entity: 'product',
+    description: "A product's tax category was set from a date, with a reason",
+  },
+  'product.tax_category_withdrawn': {
+    entity: 'product',
+    description: "A product's tax category change was withdrawn before it started",
+  },
   'opening_stock.posted': {
     entity: 'opening_stock',
     description: 'Opening stock was posted: lots with batch, expiry and cost brought into a branch',

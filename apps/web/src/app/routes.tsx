@@ -83,6 +83,7 @@ import {
   CustomerPaymentsPage,
   ReceivablesPage,
 } from '../features/receivables/index.js';
+import { TaxSettingsPage, TaxSummaryPage } from '../features/tax/index.js';
 import {
   CounterPage,
   DayClosePage,
@@ -1019,6 +1020,8 @@ export const routes: RouteObject[] = [
       guarded('/users/:id', <UserFormPage />),
       guarded('/roles', <RolesPage />),
       guarded('/settings', <SettingsPage />),
+      guarded('/tax-settings', <TaxSettingsPage />),
+      guarded('/tax-summary', <TaxSummaryPage />),
       guarded('/audit', <AuditLogPage />),
       { path: '*', element: <NotFound /> },
     ],

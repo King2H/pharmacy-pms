@@ -680,7 +680,6 @@ export interface Organization {
   singleton: Generated<boolean>;
   tin: string | null;
   updated_at: Generated<Timestamp>;
-  vat_registered: Generated<boolean>;
 }
 
 export interface Patient {
@@ -845,7 +844,6 @@ export interface Product {
   strength_text: string | null;
   strength_unit: string | null;
   strength_value: Numeric | null;
-  tax_category: Generated<string>;
   therapeutic_class_id: string | null;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
@@ -886,6 +884,16 @@ export interface ProductPrice {
 export interface ProductSearch {
   product_id: string;
   search_text: string;
+}
+
+export interface ProductTaxCategory {
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  effective_from: string;
+  id: Generated<string>;
+  product_id: string;
+  reason: string | null;
 }
 
 export interface ProductUnit {
@@ -1524,6 +1532,28 @@ export interface SupplierReturnLine {
   unit_cost: Numeric;
 }
 
+export interface TaxRate {
+  approval_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  effective_from: string;
+  id: Generated<string>;
+  kind: string;
+  rate_percent: Numeric;
+  reason: string;
+  threshold: Numeric | null;
+}
+
+export interface TaxRegime {
+  approval_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  effective_from: string;
+  id: Generated<string>;
+  reason: string;
+  regime: string;
+}
+
 export interface TherapeuticClass {
   code: string;
   created_at: Generated<Timestamp>;
@@ -1607,6 +1637,7 @@ export interface DB {
   product_category: ProductCategory;
   product_price: ProductPrice;
   product_search: ProductSearch;
+  product_tax_category: ProductTaxCategory;
   product_unit: ProductUnit;
   purchase_order: PurchaseOrder;
   purchase_order_line: PurchaseOrderLine;
@@ -1643,6 +1674,8 @@ export interface DB {
   supplier_payment_allocation: SupplierPaymentAllocation;
   supplier_return: SupplierReturn;
   supplier_return_line: SupplierReturnLine;
+  tax_rate: TaxRate;
+  tax_regime: TaxRegime;
   therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
   user_role: UserRole;

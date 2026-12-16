@@ -123,7 +123,7 @@ export const ProductSchema = z
     storageCondition: ReferenceSummarySchema.nullable(),
     productClass: ProductClassSchema,
     controlledSchedule: ControlledScheduleSchema.nullable(),
-    taxCategory: TaxCategorySchema,
+    taxCategory: TaxCategorySchema.meta({ description: 'The category in force today (#129).' }),
     efdaRegNo: z.string().nullable(),
     isActive: z.boolean(),
   })
@@ -257,10 +257,13 @@ export const CreateProductRequestSchema = z
       ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
   });
 
-/** The internal code is fixed once created; products are deactivated, never deleted. */
+/**
+ * The internal code is fixed once created; products are deactivated, never deleted. The tax category changes from a
+ * date (`POST /products/:id/tax-categories`, #129), never here.
+ */
 export const UpdateProductRequestSchema = z
   .object({ ...productFields, isActive: z.boolean() })
-  .omit({ internalCode: true })
+  .omit({ internalCode: true, taxCategory: true })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Change at least one field');
 

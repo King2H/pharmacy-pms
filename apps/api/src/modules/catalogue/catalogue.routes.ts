@@ -16,7 +16,9 @@ import {
   getProductSchemas,
   listProductsSchemas,
   productsController,
+  scheduleTaxCategorySchemas,
   updateProductSchemas,
+  withdrawTaxCategorySchemas,
 } from './products.controller.js';
 import {
   addBarcodeSchemas,
@@ -44,6 +46,21 @@ export function catalogueRoutes(db: Queryable, guard: Guard): Router {
     .get('/products/:id', guard(), validate(getProductSchemas), products.get)
     .post('/products', guard(), manage, validate(createProductSchemas), products.create)
     .patch('/products/:id', guard(), manage, validate(updateProductSchemas), products.update)
+    .get('/products/:id/tax-categories', guard(), validate(getProductSchemas), products.taxCategories)
+    .post(
+      '/products/:id/tax-categories',
+      guard(),
+      manage,
+      validate(scheduleTaxCategorySchemas),
+      products.scheduleTaxCategory,
+    )
+    .delete(
+      '/products/:id/tax-categories/:changeId',
+      guard(),
+      manage,
+      validate(withdrawTaxCategorySchemas),
+      products.withdrawTaxCategory,
+    )
     .get('/products/:id/units', guard(), validate(listUnitsSchemas), units.list)
     .post('/products/:id/units', guard(), manage, validate(createUnitSchemas), units.create)
     .patch('/products/:id/units/:unitId', guard(), manage, validate(updateUnitSchemas), units.update)

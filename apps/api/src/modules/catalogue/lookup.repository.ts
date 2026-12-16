@@ -126,7 +126,8 @@ function saleUnitRefs(db: Queryable) {
       'p.is_active as productActive',
       sql<ProductClass>`p.product_class`.as('productClass'),
       'p.generic_id as genericId',
-      sql<TaxCategory>`p.tax_category`.as('taxCategory'),
+      // Today's; a sale applies the one in force on its business date (`taxCategoriesOn`).
+      sql<TaxCategory>`product_tax_category_on(p.id, current_date)`.as('taxCategory'),
       'u.id as unitId',
       'u.name_en as nameEn',
       'u.name_am as nameAm',
@@ -152,4 +153,18 @@ export async function saleUnitsOfProducts(db: Queryable, productIds: readonly st
     .orderBy('p.id')
     .orderBy('u.factor')
     .execute();
+}
+
+/** Each product's tax category in force on `day` (#129): a document applies the one of its business date. */
+export async function taxCategoriesOn(
+  db: Queryable,
+  productIds: readonly string[],
+  day: string,
+): Promise<Map<string, TaxCategory>> {
+  if (productIds.length === 0) return new Map();
+  const { rows } = await sql<{ productId: string; category: TaxCategory }>`
+    SELECT id AS "productId", product_tax_category_on(id, ${day}::date) AS category
+      FROM product WHERE id = any(${[...productIds]}::uuid[])
+  `.execute(db);
+  return new Map(rows.map((row) => [row.productId, row.category]));
 }

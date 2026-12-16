@@ -5,7 +5,6 @@ export {
   findClosedThrough,
   holdBusinessDay,
   findLetterhead,
-  isVatRegistered,
   type BranchLocation,
   type BranchRow,
   type Letterhead,

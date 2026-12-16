@@ -2,8 +2,9 @@ import type { Receipt, ReceiptPrint, ReceiptPrintRequest } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
-import { findLetterhead, isVatRegistered } from '../organization/index.js';
+import { findLetterhead } from '../organization/index.js';
 import { readSetting } from '../settings/index.js';
+import { taxRegimeOn } from '../tax/index.js';
 import { findSaleHeader, findSaleReceipt, insertReceiptPrint } from './sales.repository.js';
 import { getSale } from './sales.service.js';
 
@@ -13,10 +14,11 @@ import { getSale } from './sales.service.js';
  */
 export async function getReceipt(db: Queryable, branchId: string, saleId: string): Promise<Receipt> {
   const sale = await getSale(db, branchId, saleId, false);
-  const [receipt, letterhead, vatRegistered, width, language] = await Promise.all([
+  // The receipt shows VAT under the regime in force on the sale's business date (#129).
+  const [receipt, letterhead, regime, width, language] = await Promise.all([
     findSaleReceipt(db, saleId),
     findLetterhead(db, branchId),
-    isVatRegistered(db),
+    taxRegimeOn(db, sale.businessDate),
     readSetting(db, 'pos.receipt_width', branchId),
     readSetting(db, 'ui.default_language', branchId),
   ]);
@@ -24,7 +26,7 @@ export async function getReceipt(db: Queryable, branchId: string, saleId: string
   const { prints, ...issued } = receipt;
   return {
     sale,
-    pharmacy: { ...letterhead.buyer, vatRegistered },
+    pharmacy: { ...letterhead.buyer, vatRegistered: regime === 'vat' },
     branch: {
       nameEn: letterhead.branch.nameEn,
       nameAm: letterhead.branch.nameAm,
