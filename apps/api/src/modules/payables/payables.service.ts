@@ -23,7 +23,7 @@ import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import type { ApprovalClient } from '../approvals/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
-import { approveReferenceReuse, claimReferences, supplierScope } from '../finance/index.js';
+import { approveReferenceReuse, claimReferences, paidScope } from '../finance/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findClosedThrough, type BranchRow, postingDate } from '../organization/index.js';
 import { readSettings } from '../settings/index.js';
@@ -381,7 +381,7 @@ export async function createSupplierPayment(
   const references =
     input.method === 'cash' || input.reference === null
       ? []
-      : [{ scope: supplierScope(input.method), reference: input.reference, path: ['reference'] }];
+      : [{ scope: paidScope(input.method), reference: input.reference, path: ['reference'] }];
   const referenceApproval = await approveReferenceReuse(
     db,
     { ...context, requesterId: actor.userId as string, branchId },

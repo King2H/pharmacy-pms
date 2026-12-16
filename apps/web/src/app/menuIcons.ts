@@ -48,6 +48,9 @@ import {
   Wallet,
   WalletCards,
   Warehouse,
+  HandCoins,
+  ReceiptText,
+  Shapes,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
 
@@ -77,6 +80,9 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   stockValuation: Coins,
   payables: Receipt,
   supplierPayments: Banknote,
+  expenses: ReceiptText,
+  recordExpense: HandCoins,
+  expenseCategories: Shapes,
   customers: ContactRound,
   patients: HeartPulse,
   prescriptions: ClipboardPlus,

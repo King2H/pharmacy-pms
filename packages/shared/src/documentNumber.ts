@@ -27,6 +27,7 @@ export const DOCUMENT_TYPES = {
   SHF: 'Cash shift',
   VOD: 'Sale void',
   RX: 'Prescription',
+  EXP: 'Expense',
 } as const satisfies Record<string, string>;
 
 export type DocumentType = keyof typeof DOCUMENT_TYPES;

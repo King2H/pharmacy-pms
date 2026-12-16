@@ -35,6 +35,7 @@ import {
   findShift,
   findShifts,
   insertDocumentCash,
+  type DocumentCashKind,
   insertDrawer,
   insertMovement,
   insertShift,
@@ -127,6 +128,7 @@ async function present(db: Queryable, viewer: ShiftViewer, shift: ShiftRow): Pro
     payOuts: money(flows.payOuts),
     cashSales: shown ? money(flows.cashSales) : null,
     cashRefunds: shown ? money(flows.cashRefunds) : null,
+    cashExpenses: shown ? money(flows.cashExpenses) : null,
     expectedCash: shown ? (shift.expectedCash ?? expectedCash(flows).toFixed()) : null,
     movements,
   };
@@ -342,12 +344,12 @@ export async function requireOpenShift(db: Queryable, branchId: string, userId: 
 }
 
 /**
- * For sales and refunds: the cash a document takes into, or pays out of, the drawer of its open shift, recorded in
+ * For sales, refunds and drawer expenses: the cash a document takes into, or pays out of, the drawer of its open shift, recorded in
  * the shift's own cash ledger in the document's transaction (ADR-0016 §5). Nothing is recorded for no cash.
  */
 export async function recordShiftCash(
   db: Queryable,
-  entry: { shiftId: string; kind: 'sale' | 'refund'; amount: Money; docType: string; docId: string; userId: string },
+  entry: { shiftId: string; kind: DocumentCashKind; amount: Money; docType: string; docId: string; userId: string },
 ): Promise<void> {
   if (entry.amount.isZero()) return;
   await insertDocumentCash(db, { ...entry, amount: entry.amount.toFixed() });
@@ -360,4 +362,46 @@ export async function recordShiftCash(
 export async function shiftStaysOpen(db: Queryable, branchId: string, shiftId: string): Promise<boolean> {
   await lockShift(db, shiftId);
   return (await findShift(db, branchId, shiftId))?.status === 'open';
+}
+
+/**
+ * For expenses paid from the counter drawer (#127): the recorder's open shift at the branch, locked so a close waits
+ * for the expense, once it is sure the drawer holds the cash. Record the cash with `recordShiftCash` (`expense`).
+ */
+export async function drawerShiftFor(
+  db: Queryable,
+  entry: { branchId: string; userId: string; amount: Money },
+): Promise<{ id: string }> {
+  const open = await findOpenShiftOf(db, entry.branchId, entry.userId);
+  if (!open) throw new AppError('SHIFT_NOT_OPEN', 'Open a shift to pay from the drawer');
+  await lockShift(db, open.id);
+  const shift = (await findShift(db, entry.branchId, open.id)) as ShiftRow;
+  if (shift.status !== 'open') throw new AppError('SHIFT_NOT_OPEN', `Shift ${shift.number} is closed`);
+  const available = expectedCash(await cashFlows(db, shift));
+  if (entry.amount.greaterThan(available)) {
+    throw new AppError('CASH_INSUFFICIENT', 'The drawer should not hold that much cash', {
+      available: available.toFixed(),
+    });
+  }
+  return { id: shift.id };
+}
+
+/**
+ * For a voided drawer expense (#127): the cash goes back into its shift's drawer while that shift is open. A closed
+ * shift was counted without it, so nothing moves then. Says whether the cash went back.
+ */
+export async function returnToDrawer(
+  db: Queryable,
+  entry: { branchId: string; shiftId: string; userId: string; amount: Money; docType: string; docId: string },
+): Promise<boolean> {
+  if (!(await shiftStaysOpen(db, entry.branchId, entry.shiftId))) return false;
+  await insertDocumentCash(db, {
+    shiftId: entry.shiftId,
+    kind: 'expense_void',
+    amount: entry.amount.toFixed(),
+    docType: entry.docType,
+    docId: entry.docId,
+    userId: entry.userId,
+  });
+  return true;
 }

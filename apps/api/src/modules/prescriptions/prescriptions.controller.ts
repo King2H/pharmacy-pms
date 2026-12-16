@@ -8,6 +8,7 @@ import {
 } from '@pms/shared';
 import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
+import { inlineDisposition } from '../../lib/contentDisposition.js';
 import { auditActor } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import {
@@ -27,12 +28,6 @@ export const updatePrescriptionSchemas = { params: IdParamsSchema, body: Prescri
 export const cancelPrescriptionSchemas = { params: IdParamsSchema, body: CancelPrescriptionRequestSchema };
 export const addAttachmentSchemas = { params: IdParamsSchema, query: AttachmentUploadQuerySchema };
 export const getAttachmentSchemas = { params: AttachmentParamsSchema };
-
-/** `inline; filename="…"; filename*=UTF-8''…`: the name as typed, with a plain fallback for old browsers. */
-function disposition(fileName: string): string {
-  const plain = fileName.replace(/[^\x20-\x7e]|["\\]/g, '_');
-  return `inline; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
-}
 
 export function prescriptionsController(db: Queryable) {
   return {
@@ -69,7 +64,7 @@ export function prescriptionsController(db: Queryable) {
       const { params } = valid(req, getAttachmentSchemas);
       const file = await getAttachmentContent(db, auditActor(req), params.id, params.attachmentId);
       // A patient's document on a shared counter PC: never kept in the browser's cache.
-      res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': disposition(file.fileName) });
+      res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': inlineDisposition(file.fileName) });
       res.type(file.mediaType).send(file.content);
     },
   };

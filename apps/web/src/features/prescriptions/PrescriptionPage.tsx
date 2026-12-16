@@ -1,14 +1,8 @@
-import {
-  ageOn,
-  ATTACHMENT_MEDIA_TYPES,
-  MAX_ATTACHMENT_BYTES,
-  MAX_ATTACHMENTS_PER_RECORD,
-  type Prescription,
-  type PrescriptionItem,
-} from '@pms/shared';
+import { ageOn, type Prescription, type PrescriptionItem } from '@pms/shared';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
+import { AttachmentList } from '../../components/AttachmentList.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { today } from '../../lib/dates.js';
@@ -162,70 +156,25 @@ function ItemsTable({ items }: { items: PrescriptionItem[] }) {
   );
 }
 
-const ACCEPT = ATTACHMENT_MEDIA_TYPES.join(',');
-
 function Attachments({ rx, canAttach }: { rx: Prescription; canAttach: boolean }) {
   const { t } = useTranslation();
-  const inputId = useId();
   const attach = useAttachFile(rx.id);
-  const [tooLarge, setTooLarge] = useState(false);
-  const full = rx.attachments.length >= MAX_ATTACHMENTS_PER_RECORD;
   return (
-    <>
-      <h2 id="attachments-title">{t('prescriptions.attachmentsTitle')}</h2>
-      {rx.attachments.length === 0 ? (
-        <p className="muted">{t('prescriptions.noAttachments')}</p>
-      ) : (
-        <ul className="attachments" aria-labelledby="attachments-title">
-          {rx.attachments.map((file) => {
-            const url = prescriptionsApi.fileUrl(rx.id, file.id);
-            return (
-              <li key={file.id}>
-                <a href={url} target="_blank" rel="noreferrer">
-                  {file.mediaType === 'application/pdf' ? (
-                    file.fileName
-                  ) : (
-                    <img src={url} alt={t('prescriptions.photoOf', { name: file.fileName })} />
-                  )}
-                </a>
-                <div className="muted">
-                  <DateText value={file.createdAt} dateTime />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {canAttach && !full && (
-        <div className="field">
-          <label htmlFor={inputId}>{t('prescriptions.attach')}</label>
-          <input
-            id={inputId}
-            type="file"
-            accept={ACCEPT}
-            capture="environment"
-            aria-describedby={`${inputId}-hint`}
-            disabled={attach.isPending}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (!file) return;
-              setTooLarge(file.size > MAX_ATTACHMENT_BYTES);
-              if (file.size <= MAX_ATTACHMENT_BYTES) attach.mutate(file);
-            }}
-          />
-          <p id={`${inputId}-hint`} className="field-hint">
-            {t('prescriptions.attachHint')}
-          </p>
-          {attach.isPending && <p role="status">{t('prescriptions.uploading')}</p>}
-          {(tooLarge || attach.error != null) && (
-            <p role="alert" className="form-error">
-              {tooLarge ? t('prescriptions.fileTooLarge') : errorMessage(t, attach.error)}
-            </p>
-          )}
-        </div>
-      )}
-    </>
+    <AttachmentList
+      attachments={rx.attachments}
+      fileUrl={(attachmentId) => prescriptionsApi.fileUrl(rx.id, attachmentId)}
+      canAttach={canAttach}
+      upload={attach}
+      texts={{
+        title: t('prescriptions.attachmentsTitle'),
+        none: t('prescriptions.noAttachments'),
+        attach: t('prescriptions.attach'),
+        hint: t('prescriptions.attachHint'),
+        uploading: t('prescriptions.uploading'),
+        tooLarge: t('prescriptions.fileTooLarge'),
+        photoOf: (name) => t('prescriptions.photoOf', { name }),
+      }}
+    />
   );
 }
 

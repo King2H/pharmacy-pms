@@ -18,12 +18,21 @@ describe('Sidebar sections', () => {
     );
   });
 
+  it("gives a cashier who pays from the drawer the expense form beside their shift, not finance's list (#127)", () => {
+    const { sections } = menu(['pos.sell', 'shift.own', 'expenses.record']);
+    const labels = sections.flatMap((section) => section.pages.map((page) => `${section.id}:${page.label}`));
+    expect(labels).toContain('sales:recordExpense');
+    expect(labels).not.toContain('finance:expenses');
+  });
+
   it('knows the section of a page and of the pages under it', () => {
     const { sections } = menu(ALL);
     expect(sectionAt('/stock-counts', sections)).toBe('inventory');
     expect(sectionAt('/stock-counts/123', sections)).toBe('inventory');
     expect(sectionAt('/payables/payments/new', sections)).toBe('finance');
     expect(sectionAt('/', sections)).toBeUndefined();
+    expect(sectionAt('/expenses/new', sections)).toBe('sales');
+    expect(sectionAt('/expenses/123', sections)).toBe('finance');
     // A page the user may not open names no section.
     expect(sectionAt('/users', menu([]).sections)).toBeUndefined();
   });

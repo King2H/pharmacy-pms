@@ -1,7 +1,5 @@
 import {
   searchTokens,
-  type Attachment,
-  type AttachmentMediaType,
   type Prescription,
   type PrescriptionItem,
   type PrescriptionKind,
@@ -11,6 +9,7 @@ import {
 } from '@pms/shared';
 import { sql, type RawBuilder } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
+import { findAttachments } from '../attachments/index.js';
 
 /** `%`, `_` and `\` typed in a search are matched as themselves. */
 const escaped = (text: string) => text.replace(/[\\%_]/g, '\\$&');
@@ -162,27 +161,13 @@ export async function findItems(db: Queryable, prescriptionId: string): Promise<
     .execute();
 }
 
-export async function findAttachments(db: Queryable, prescriptionId: string): Promise<Attachment[]> {
-  return db
-    .selectFrom('attachment')
-    .select([
-      'id',
-      'file_name as fileName',
-      sql<AttachmentMediaType>`media_type`.as('mediaType'),
-      'byte_size as byteSize',
-      instant('created_at').as('createdAt'),
-    ])
-    .where('owner_type', '=', 'prescription')
-    .where('owner_id', '=', prescriptionId)
-    .orderBy('created_at')
-    .orderBy('id')
-    .execute();
-}
-
 export async function findPrescription(db: Queryable, id: string, today: string): Promise<Prescription | undefined> {
   const header = await findHeader(db, id, today);
   if (!header) return undefined;
-  const [items, attachments] = await Promise.all([findItems(db, id), findAttachments(db, id)]);
+  const [items, attachments] = await Promise.all([
+    findItems(db, id),
+    findAttachments(db, { type: 'prescription', id }),
+  ]);
   return { ...header, items, attachments };
 }
 
@@ -409,74 +394,4 @@ export async function cancelPrescription(
     })
     .where('id', '=', id)
     .execute();
-}
-
-// Attachments
-
-export async function countAttachments(db: Queryable, prescriptionId: string): Promise<number> {
-  const row = await db
-    .selectFrom('attachment')
-    .select((eb) => eb.fn.countAll<string>().as('count'))
-    .where('owner_type', '=', 'prescription')
-    .where('owner_id', '=', prescriptionId)
-    .executeTakeFirstOrThrow();
-  return Number(row.count);
-}
-
-export async function attachmentWithHash(
-  db: Queryable,
-  prescriptionId: string,
-  sha256: string,
-): Promise<Attachment | undefined> {
-  const found = await db
-    .selectFrom('attachment')
-    .select('id')
-    .where('owner_type', '=', 'prescription')
-    .where('owner_id', '=', prescriptionId)
-    .where('sha256', '=', sha256)
-    .executeTakeFirst();
-  if (!found) return undefined;
-  return (await findAttachments(db, prescriptionId)).find((attachment) => attachment.id === found.id);
-}
-
-export async function insertAttachment(
-  db: Queryable,
-  input: {
-    prescriptionId: string;
-    fileName: string;
-    mediaType: AttachmentMediaType;
-    sha256: string;
-    content: Buffer;
-    userId: string | null;
-  },
-): Promise<string> {
-  const row = await db
-    .insertInto('attachment')
-    .values({
-      owner_type: 'prescription',
-      owner_id: input.prescriptionId,
-      file_name: input.fileName,
-      media_type: input.mediaType,
-      byte_size: input.content.length,
-      sha256: input.sha256,
-      content: input.content,
-      created_by: input.userId,
-    })
-    .returning('id')
-    .executeTakeFirstOrThrow();
-  return row.id;
-}
-
-export async function findAttachmentContent(
-  db: Queryable,
-  prescriptionId: string,
-  attachmentId: string,
-): Promise<{ fileName: string; mediaType: AttachmentMediaType; content: Buffer } | undefined> {
-  return db
-    .selectFrom('attachment')
-    .select(['file_name as fileName', sql<AttachmentMediaType>`media_type`.as('mediaType'), 'content'])
-    .where('owner_type', '=', 'prescription')
-    .where('owner_id', '=', prescriptionId)
-    .where('id', '=', attachmentId)
-    .executeTakeFirst();
 }

@@ -60,6 +60,12 @@ export function ShiftDetails({ shift }: { shift: Shift }) {
             <th scope="row">{t('shifts.payOuts')}</th>
             <td className="number">{birr(shift.payOuts)}</td>
           </tr>
+          {shift.cashExpenses !== null && (
+            <tr>
+              <th scope="row">{t('shifts.cashExpenses')}</th>
+              <td className="number">{birr(shift.cashExpenses)}</td>
+            </tr>
+          )}
           {shift.expectedCash !== null && (
             <tr>
               <th scope="row">{t('shifts.expectedCash')}</th>

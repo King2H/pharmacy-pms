@@ -112,6 +112,10 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The supplier payment is already voided (`details.status`).',
   },
+  EXPENSE_STATUS: {
+    status: 409,
+    description: 'The expense is already voided (`details.status`).',
+  },
   SUPPLIER_CREDIT_NOTE_STATUS: {
     status: 409,
     description: 'The supplier credit note is already voided (`details.status`).',

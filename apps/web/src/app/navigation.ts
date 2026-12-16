@@ -32,6 +32,9 @@ export interface PageRule {
     | 'stockValuation'
     | 'payables'
     | 'supplierPayments'
+    | 'expenses'
+    | 'recordExpense'
+    | 'expenseCategories'
     | 'customers'
     | 'patients'
     | 'prescriptions'
@@ -146,6 +149,15 @@ export const PAGES: readonly PageRule[] = [
     permission: ['finance.manage', 'reports.all'],
     inMenu: false,
   },
+  { path: '/expenses', label: 'expenses', permission: ['finance.manage', 'reports.all'] },
+  { path: '/expenses/new', label: 'recordExpense', permission: ['finance.manage', 'expenses.record'] },
+  {
+    path: '/expenses/:id',
+    label: 'expenses',
+    permission: ['finance.manage', 'reports.all', 'expenses.record'],
+    inMenu: false,
+  },
+  { path: '/expense-categories', label: 'expenseCategories', permission: 'finance.manage', inMenu: false },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
   { path: '/dispensing-orders', label: 'dispensingOrders', permission: ORDER_READERS },
   { path: '/dispensing-orders/new', label: 'dispensingOrders', permission: 'pos.sell', inMenu: false },
@@ -260,7 +272,16 @@ type MenuLabel = Exclude<PageRule['label'], 'home'>;
 export const SECTIONS = [
   {
     id: 'sales',
-    labels: ['counter', 'dispensingOrders', 'saleReturns', 'myShift', 'shifts', 'dayClose', 'cashDrawers'],
+    labels: [
+      'counter',
+      'dispensingOrders',
+      'saleReturns',
+      'myShift',
+      'recordExpense',
+      'shifts',
+      'dayClose',
+      'cashDrawers',
+    ],
   },
   {
     id: 'clinical',
@@ -283,7 +304,7 @@ export const SECTIONS = [
       'stockValuation',
     ],
   },
-  { id: 'finance', labels: ['payables', 'supplierPayments', 'customers', 'paymentMethods'] },
+  { id: 'finance', labels: ['payables', 'supplierPayments', 'expenses', 'customers', 'paymentMethods'] },
   { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },
 ] as const satisfies readonly { id: string; labels: readonly MenuLabel[] }[];
 

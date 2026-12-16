@@ -243,6 +243,17 @@ export const AUDIT_ACTIONS = {
     entity: 'supplier_credit_note',
     description: 'A supplier credit note was voided, with a reason',
   },
+  'expense.recorded': { entity: 'expense', description: 'An expense was recorded, with how it was paid' },
+  'expense.voided': {
+    entity: 'expense',
+    description: 'An expense was voided, with a reason; drawer cash came back if its shift was still open',
+  },
+  'expense.attachment_added': { entity: 'expense', description: 'A receipt photo or scan was attached to an expense' },
+  'expense_category.created': { entity: 'expense_category', description: 'An expense category was added' },
+  'expense_category.updated': {
+    entity: 'expense_category',
+    description: 'An expense category was changed or switched off',
+  },
   'opening_stock.posted': {
     entity: 'opening_stock',
     description: 'Opening stock was posted: lots with batch, expiry and cost brought into a branch',

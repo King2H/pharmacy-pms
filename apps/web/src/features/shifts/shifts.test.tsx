@@ -23,6 +23,7 @@ const open: Shift = {
   payOuts: '0.00',
   cashSales: null,
   cashRefunds: null,
+  cashExpenses: null,
   expectedCash: null,
   denominations: null,
   varianceNote: null,

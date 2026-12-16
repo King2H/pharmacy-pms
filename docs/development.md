@@ -199,7 +199,9 @@ payment (a bank that reissued a transfer, a customer paid twice on one transacti
 `payments.reuse_reference` (the owner by default, added by migration 0040) approves taking it again at the terminal
 with their PIN or password and a reason. The approval is recorded with the document and in the audit trail. Every
 reference taken stands in one append-only register (`payment_reference`); references used more than once before
-migration 0040 are kept as they were. Customer receivables (when they come) follow the same rule.
+migration 0040 are kept as they were. Customer receivables (when they come) follow the same rule. Supplier payments and
+expenses pay out of the same accounts, so they share one register per method (scope `paid:<method>`, migration 0041):
+a cheque number or transfer id pays one creditor once.
 
 ### Patients
 
@@ -351,6 +353,25 @@ earlier report, and print it on A4. Once every shift of the day is closed, **Clo
 confirmation. From then on nothing (sale, return, goods receipt, adjustment, supplier payment…) can be dated on that
 day or an earlier one: whatever happens after the close, even the same evening, is dated the next day. A supplier
 payment typed with a date in a closed day is refused. A close cannot be undone.
+
+### Expenses
+
+**Expenses** (Finance → Expenses, #127, FR-FIN-3) are the running costs the pharmacy pays: rent, salaries,
+electricity and water, transport, repairs, licences. Each is in a **category**: a starter list comes with every
+install, and finance adds, renames or switches categories off (both languages; the code never changes and a category is
+never deleted). **Record an expense** (`finance.manage`): find the category by typing, then the payee, the amount
+with the VAT the payee's invoice shows, how it was paid (cash, bank transfer, cheque or mobile money) and, for all
+but cash, the cheque number or transaction id, which is taken once like every payment reference. It takes the next
+`EXP` number and is dated today unless an earlier day still open is entered. Attach a photo or scan of the receipt.
+An expense is never edited: **Void** it with a reason (not in a closed day) and record it again.
+
+**Cash from the drawer**: cash paid out of the counter drawer (a water delivery, a taxi) is recorded *from the
+drawer of my open shift*. It leaves that shift: the shift's expected cash and the day close count it, and the drawer
+must hold it (`CASH_INSUFFICIENT`). A cashier with `expenses.record` (cashiers, pharmacists and the owner by default,
+migration 0041) records only that, today, under **Sales → Record an expense**, and sees what they recorded. Voided
+while the shift is still open, the cash goes back into it; once the shift is closed, its count stays as it was. Cash
+paid from the safe has no shift. The list (finance and report readers) filters by period, category, status and
+payee, number or reference, and totals what was spent in each category.
 
 ### Sales
 

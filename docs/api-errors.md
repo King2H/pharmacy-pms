@@ -75,6 +75,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 422 | `GOODS_RECEIPT_NOT_VALID` | The goods receipt has errors (`details.issues`), such as an expired line; nothing was posted. |
 | 409 | `GOODS_RECEIPT_WARNINGS` | The goods receipt has warnings (`details.issues`) that were not confirmed; post again with `confirmWarnings`. |
 | 409 | `SUPPLIER_PAYMENT_STATUS` | The supplier payment is already voided (`details.status`). |
+| 409 | `EXPENSE_STATUS` | The expense is already voided (`details.status`). |
 | 409 | `SUPPLIER_CREDIT_NOTE_STATUS` | The supplier credit note is already voided (`details.status`). |
 | 409 | `INVOICE_BALANCE_EXCEEDED` | More than the open balance of a supplier invoice (`details.invoiceId`, `details.open`); nothing was posted. |
 | 409 | `STOCK_COUNT_STATUS` | The count's status does not allow this (`details.status`, `details.action`). |

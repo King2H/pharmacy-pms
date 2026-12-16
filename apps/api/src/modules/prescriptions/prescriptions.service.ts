@@ -1,12 +1,7 @@
-import { createHash } from 'node:crypto';
 import {
   addDays,
   businessDate,
-  isAttachmentMediaType,
-  MAX_ATTACHMENT_BYTES,
-  MAX_ATTACHMENTS_PER_RECORD,
   type Attachment,
-  type AttachmentMediaType,
   type CancelPrescriptionRequest,
   type Prescription,
   type PrescriptionListResponse,
@@ -15,6 +10,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
+import { checkFile, findAttachmentContent, storeAttachment } from '../attachments/index.js';
 import { recordAuditEvent, recordRead, type AuditActor } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch } from '../organization/index.js';
@@ -22,15 +18,11 @@ import { findPatient } from '../patients/index.js';
 import { findFacility, findPrescriber } from '../prescribers/index.js';
 import { readSetting } from '../settings/index.js';
 import {
-  attachmentWithHash,
   cancelPrescription,
-  countAttachments,
   dispensingStarted,
-  findAttachmentContent,
   findItems,
   findPrescription,
   findPrescriptions,
-  insertAttachment,
   insertPrescription,
   lockPrescription,
   medicineFacts,
@@ -332,26 +324,6 @@ export async function cancelPrescriptionEntry(
   });
 }
 
-/** The first bytes each kind of file starts with: a file must be what it says it is. */
-function looksLike(mediaType: AttachmentMediaType, content: Buffer): boolean {
-  const starts = (...bytes: number[]) => bytes.every((byte, index) => content[index] === byte);
-  switch (mediaType) {
-    case 'image/jpeg':
-      return starts(0xff, 0xd8, 0xff);
-    case 'image/png':
-      return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
-    case 'image/webp':
-      return (
-        content.subarray(0, 4).toString('latin1') === 'RIFF' && content.subarray(8, 12).toString('latin1') === 'WEBP'
-      );
-    case 'application/pdf':
-      return content.subarray(0, 5).toString('latin1') === '%PDF-';
-  }
-}
-
-const fileIssue = (message: string) =>
-  new ValidationError(message, { issues: [{ path: ['body'], message, code: 'custom' }] });
-
 /**
  * Use case: attach a photo or scan of the paper prescription. The same file twice is kept once (the second
  * upload answers with the first).
@@ -362,49 +334,33 @@ export async function addAttachment(
   id: string,
   input: { fileName: string; mediaType: string | undefined; content: unknown },
 ): Promise<{ attachment: Attachment; created: boolean }> {
-  const mediaType = input.mediaType?.split(';')[0]?.trim().toLowerCase() ?? '';
-  if (!isAttachmentMediaType(mediaType)) throw fileIssue('Attach a JPEG, PNG or WebP photo, or a PDF scan');
-  const content = input.content;
-  if (!Buffer.isBuffer(content) || content.length === 0) throw fileIssue('The file is empty');
-  if (content.length > MAX_ATTACHMENT_BYTES) {
-    throw new AppError('PAYLOAD_TOO_LARGE', 'The file is larger than 5 MB');
-  }
-  if (!looksLike(mediaType, content)) throw fileIssue(`The file is not a ${mediaType} file`);
-  const sha256 = createHash('sha256').update(content).digest('hex');
-
+  const file = checkFile(input);
   return withTransaction(db, async (tx) => {
     const stored = await lockPrescription(tx, id);
     if (!stored) throw new NotFoundError('No such prescription', { id });
     if (stored.cancelledAt) throw statusError(stored.number, 'cancelled');
-    const earlier = await attachmentWithHash(tx, id, sha256);
-    if (earlier) return { attachment: earlier, created: false };
-    if ((await countAttachments(tx, id)) >= MAX_ATTACHMENTS_PER_RECORD) {
-      throw new AppError('ATTACHMENT_LIMIT', `A prescription has at most ${MAX_ATTACHMENTS_PER_RECORD} attachments`, {
-        limit: MAX_ATTACHMENTS_PER_RECORD,
+    const kept = await storeAttachment(tx, { type: 'prescription', id }, file, actor.userId);
+    if (kept.created) {
+      await recordAuditEvent(tx, {
+        actor,
+        action: 'prescription.attachment_added',
+        entityId: id,
+        data: {
+          number: stored.number,
+          attachmentId: kept.attachment.id,
+          mediaType: file.mediaType,
+          byteSize: file.content.length,
+          sha256: file.sha256,
+        },
       });
     }
-    const attachmentId = await insertAttachment(tx, {
-      prescriptionId: id,
-      fileName: input.fileName,
-      mediaType,
-      sha256,
-      content,
-      userId: actor.userId,
-    });
-    await recordAuditEvent(tx, {
-      actor,
-      action: 'prescription.attachment_added',
-      entityId: id,
-      data: { number: stored.number, attachmentId, mediaType, byteSize: content.length, sha256 },
-    });
-    const attachment = (await attachmentWithHash(tx, id, sha256)) as Attachment;
-    return { attachment, created: true };
+    return kept;
   });
 }
 
 /** Use case: one attachment's file, to show or download. */
 export async function getAttachmentContent(db: Queryable, actor: AuditActor, id: string, attachmentId: string) {
-  const file = await findAttachmentContent(db, id, attachmentId);
+  const file = await findAttachmentContent(db, { type: 'prescription', id }, attachmentId);
   if (!file) throw new NotFoundError('No such attachment', { id, attachmentId });
   await recordRead(db, { actor, action: 'prescription.attachment_viewed', entityId: id, data: { attachmentId } });
   return file;

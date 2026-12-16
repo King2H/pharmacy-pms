@@ -189,7 +189,7 @@ export interface CashMovement {
   created_at: Generated<Timestamp>;
   created_by: string;
   /**
-   * The sale or refund the cash came with; null for a pay-in or pay-out.
+   * The sale, refund or expense the cash came with (EXP out, EXV back in on a void); null for a pay-in or pay-out.
    */
   doc_id: string | null;
   doc_type: string | null;
@@ -377,6 +377,51 @@ export interface DosageForm {
   is_active: Generated<boolean>;
   name_am: string;
   name_en: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface Expense {
+  /**
+   * What was paid, VAT included.
+   */
+  amount: Numeric;
+  branch_id: string;
+  category_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: string | null;
+  expense_date: string;
+  id: Generated<string>;
+  method: string;
+  number: string;
+  payee: string;
+  reference: string | null;
+  search_text: Generated<string | null>;
+  /**
+   * The shift whose drawer paid it in cash; null when paid otherwise.
+   */
+  shift_id: string | null;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  /**
+   * The VAT on the payee's invoice, as printed on it (0 if none).
+   */
+  vat_amount: Generated<Numeric>;
+  void_reason: string | null;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
+export interface ExpenseCategory {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  name_am: string | null;
+  name_en: string;
+  search_text: Generated<string | null>;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
 }
@@ -650,7 +695,7 @@ export interface PaymentReference {
    */
   reference_key: string;
   /**
-   * Where an id is unique: method:<payment_method id> (sales and refunds) or supplier:<method> (supplier payments).
+   * Where an id is unique: method:<payment_method id> (sales and refunds) or paid:<method> (supplier payments and expenses).
    */
   scope: string;
 }
@@ -1486,6 +1531,8 @@ export interface DB {
   disposal_line: DisposalLine;
   document_sequence: DocumentSequence;
   dosage_form: DosageForm;
+  expense: Expense;
+  expense_category: ExpenseCategory;
   expiry_quarantine: ExpiryQuarantine;
   generic: Generic;
   goods_receipt: GoodsReceipt;

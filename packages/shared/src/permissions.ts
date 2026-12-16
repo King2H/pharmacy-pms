@@ -52,6 +52,10 @@ export const PERMISSIONS = {
     group: 'finance',
     description: 'Accept a payment reference already used (an override)',
   },
+  'expenses.record': {
+    group: 'finance',
+    description: 'Record a cash expense paid from their own shift drawer',
+  },
 
   'reports.all': { group: 'reports', description: 'All reports' },
   'reports.stock': { group: 'reports', description: 'Stock and expiry reports' },
@@ -127,6 +131,7 @@ export const DEFAULT_ROLES: readonly { code: string; nameEn: string; nameAm: str
         'inventory.dispose',
         'reports.stock',
         'reports.own_shift',
+        'expenses.record',
       ],
     },
     {
@@ -147,7 +152,7 @@ export const DEFAULT_ROLES: readonly { code: string; nameEn: string; nameAm: str
       code: 'cashier',
       nameEn: 'Cashier',
       nameAm: 'ገንዘብ ተቀባይ',
-      permissions: ['pos.sell', 'pos.discount', 'pos.void', 'shift.own', 'reports.own_shift'],
+      permissions: ['pos.sell', 'pos.discount', 'pos.void', 'shift.own', 'reports.own_shift', 'expenses.record'],
     },
     {
       code: 'inventory_manager',
