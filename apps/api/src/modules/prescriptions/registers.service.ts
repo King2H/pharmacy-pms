@@ -9,6 +9,7 @@ import {
 } from '@pms/shared';
 import type { Queryable } from '../../db/tx.js';
 import { NotFoundError, ValidationError } from '../../lib/errors.js';
+import { recordRead, type AuditActor } from '../audit/index.js';
 import { findBranch } from '../organization/index.js';
 import {
   findDispensingRecords,
@@ -22,6 +23,8 @@ import {
 export interface RegisterReader {
   branchId: string;
   seesPatients: boolean;
+  /** Who reads: a register that names patients, and a patient's history, are audited (#117). */
+  actor: AuditActor;
 }
 
 const refuse = (field: string, message: string) =>
@@ -67,6 +70,14 @@ export async function controlledRegister(
     findRegisterProducts(db, reader.branchId, filter),
     findRegisterEntries(db, reader.branchId, filter, reader.seesPatients),
   ]);
+  if (reader.seesPatients) {
+    await recordRead(db, {
+      actor: reader.actor,
+      action: 'prescription.register_viewed',
+      entityId: 'controlled',
+      data: { ...period, productId: query.productId ?? null },
+    });
+  }
   return {
     ...period,
     products: products.map((totals) => ({
@@ -92,6 +103,14 @@ export async function prescriptionRegister(
     { ...period, productId: query.productId, kind: query.kind, page: query.page, pageSize: query.pageSize },
     reader.seesPatients,
   );
+  if (reader.seesPatients) {
+    await recordRead(db, {
+      actor: reader.actor,
+      action: 'prescription.register_viewed',
+      entityId: 'prescription',
+      data: { ...period, productId: query.productId ?? null, kind: query.kind ?? null, page: query.page },
+    });
+  }
   return { ...period, ...found };
 }
 
@@ -109,5 +128,11 @@ export async function dispensingHistory(
     { from: null, to: null, patientId, page: query.page, pageSize: query.pageSize },
     reader.seesPatients,
   );
+  await recordRead(db, {
+    actor: reader.actor,
+    action: 'patient.history_viewed',
+    entityId: patientId,
+    data: { page: query.page },
+  });
   return { from: null, to: null, ...found };
 }

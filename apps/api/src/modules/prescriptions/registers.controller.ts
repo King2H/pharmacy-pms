@@ -6,7 +6,7 @@ import {
 } from '@pms/shared';
 import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
-import { signedIn } from '../../middleware/session.js';
+import { auditActor, signedIn } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import {
   controlledRegister,
@@ -24,6 +24,7 @@ function reader(req: Request): RegisterReader {
   return {
     branchId: session.branch.id,
     seesPatients: session.permissions.includes('patients.view') || session.permissions.includes('patients.manage'),
+    actor: auditActor(req),
   };
 }
 

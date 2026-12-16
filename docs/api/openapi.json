@@ -291,6 +291,16 @@
             }
           },
           {
+            "name": "patient",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "A patient number: every event about that patient's record or prescriptions, read or changed.",
+              "type": "string",
+              "pattern": "^P[0-9]{6,}$"
+            }
+          },
+          {
             "name": "before",
             "in": "query",
             "required": false,

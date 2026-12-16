@@ -9,7 +9,7 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
-import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { recordAuditEvent, recordRead, type AuditActor } from '../audit/index.js';
 import { findBranch } from '../organization/index.js';
 import {
   findPatient,
@@ -21,13 +21,26 @@ import {
 } from './patients.repository.js';
 
 /** Use case: patients found by search, a page at a time (never offered as a whole list). */
-export async function listPatients(db: Queryable, query: PatientQuery): Promise<PatientListResponse> {
-  return findPatients(db, query);
+/** Use case: find patients; the search is audited, without its text or the patients found (#117). */
+export async function listPatients(
+  db: Queryable,
+  actor: AuditActor,
+  query: PatientQuery,
+): Promise<PatientListResponse> {
+  const found = await findPatients(db, query);
+  await recordRead(db, {
+    actor,
+    action: 'patient.searched',
+    data: { search: query.search !== undefined && query.search !== '', status: query.status, page: query.page },
+  });
+  return found;
 }
 
-export async function getPatient(db: Queryable, id: string): Promise<Patient> {
+/** Use case: open a patient's record; who opened it is audited (#117). */
+export async function getPatient(db: Queryable, actor: AuditActor, id: string): Promise<Patient> {
   const patient = await findPatient(db, id);
   if (!patient) throw new NotFoundError('No such patient', { id });
+  await recordRead(db, { actor, action: 'patient.viewed', entityId: id });
   return patient;
 }
 

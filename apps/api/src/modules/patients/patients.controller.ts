@@ -19,12 +19,12 @@ export function patientsController(db: Queryable) {
   return {
     async list(req: Request, res: Response): Promise<void> {
       const { query } = valid(req, listPatientsSchemas);
-      res.json(await listPatients(db, query));
+      res.json(await listPatients(db, auditActor(req), query));
     },
 
     async get(req: Request, res: Response): Promise<void> {
       const { params } = valid(req, getPatientSchemas);
-      res.json(await getPatient(db, params.id));
+      res.json(await getPatient(db, auditActor(req), params.id));
     },
 
     async create(req: Request, res: Response): Promise<void> {
