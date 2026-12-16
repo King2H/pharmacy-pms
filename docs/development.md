@@ -215,6 +215,14 @@ auditor reads them (`patients.view`); a cashier does not see them. Patients are 
 trail records who registered or changed which patient and which fields, not the values: patient details are health
 information, and the audit log has readers who may not see patient records.
 
+**Reads are audited too** (#117, R10): opening a patient, one of their prescriptions or its photo, their
+dispensing history or the list of their prescriptions records who read which patient and when; a list or search of
+patients or prescriptions, and a register read with the patients named, records what was asked for (filters and
+page), never the search text or the patients shown. No patient detail goes in the log. The same read by the same
+person within 10 minutes is recorded once, so a screen that refreshes adds nothing. If the read cannot be recorded,
+the record is not shown. When a patient asks who saw their record, type their number in the audit log's **Patient
+number** filter: it lists every event about their record and their prescriptions, read or changed.
+
 ### Prescribers and health facilities
 
 **Prescribers** and **health facilities** (Patients and prescriptions → Prescribers, Health facilities) are who writes

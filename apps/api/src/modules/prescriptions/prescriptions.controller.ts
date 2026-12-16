@@ -67,7 +67,7 @@ export function prescriptionsController(db: Queryable) {
     },
     async getAttachment(req: Request, res: Response): Promise<void> {
       const { params } = valid(req, getAttachmentSchemas);
-      const file = await getAttachmentContent(db, params.id, params.attachmentId);
+      const file = await getAttachmentContent(db, auditActor(req), params.id, params.attachmentId);
       // A patient's document on a shared counter PC: never kept in the browser's cache.
       res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': disposition(file.fileName) });
       res.type(file.mediaType).send(file.content);

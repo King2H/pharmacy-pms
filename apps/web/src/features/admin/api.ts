@@ -13,7 +13,7 @@ import type {
 import { api } from '../../lib/api.js';
 
 /** What the audit log is filtered by. */
-export type AuditFilter = Partial<Pick<AuditEventQuery, 'action' | 'userId' | 'from' | 'to'>>;
+export type AuditFilter = Partial<Pick<AuditEventQuery, 'action' | 'userId' | 'from' | 'to' | 'patient'>>;
 
 export const adminApi = {
   users: (search: string, signal?: AbortSignal, limit?: number) =>

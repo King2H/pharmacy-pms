@@ -166,6 +166,26 @@ export const AUDIT_ACTIONS = {
     entity: 'prescription',
     description: 'A photo or scan was attached to a prescription',
   },
+  'patient.viewed': { entity: 'patient', description: "A patient's record was opened (#117)" },
+  'patient.searched': {
+    entity: 'patient',
+    description: 'Patients were listed or searched; the search text is not kept, only what was asked for',
+  },
+  'patient.history_viewed': { entity: 'patient', description: "A patient's dispensing history was read" },
+  'patient.prescriptions_viewed': { entity: 'patient', description: "A patient's prescriptions were listed" },
+  'prescription.viewed': { entity: 'prescription', description: 'A prescription was opened' },
+  'prescription.searched': {
+    entity: 'prescription',
+    description: 'Prescriptions were listed or searched; the search text is not kept',
+  },
+  'prescription.attachment_viewed': {
+    entity: 'prescription',
+    description: "A prescription's photo or scan was opened",
+  },
+  'prescription.register_viewed': {
+    entity: 'register',
+    description: 'The prescription or controlled drug register was read with the patients named in it',
+  },
   'cash_drawer.created': { entity: 'cash_drawer', description: 'A cash drawer was added' },
   'cash_drawer.updated': { entity: 'cash_drawer', description: 'A cash drawer was renamed or switched off' },
   'shift.opened': { entity: 'shift', description: 'A shift was opened with its float' },
