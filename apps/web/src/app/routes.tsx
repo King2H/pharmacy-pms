@@ -75,6 +75,7 @@ import {
   PrescriptionRegisterPage,
 } from '../features/registers/index.js';
 import { PaymentMethodsPage } from '../features/finance/index.js';
+import { ExpenseCategoriesPage, ExpenseFormPage, ExpensePage, ExpensesPage } from '../features/expenses/index.js';
 import {
   CounterPage,
   DayClosePage,
@@ -622,6 +623,43 @@ export const routes: RouteObject[] = [
         element: (
           <Guarded path="/payment-methods">
             <PaymentMethodsPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'expenses',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/expenses">
+                <ExpensesPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/expenses/new">
+                <ExpenseFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/expenses/:id">
+                <ExpensePage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'expense-categories',
+        element: (
+          <Guarded path="/expense-categories">
+            <ExpenseCategoriesPage />
           </Guarded>
         ),
       },

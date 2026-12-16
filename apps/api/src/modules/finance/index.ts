@@ -4,6 +4,6 @@ export {
   approveReferenceReuse,
   claimReferences,
   methodScope,
-  supplierScope,
+  paidScope,
   type ReferenceClaim,
 } from './paymentReferences.service.js';

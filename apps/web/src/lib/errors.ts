@@ -52,6 +52,8 @@ const TRANSLATED = new Set([
   'ATTACHMENT_LIMIT',
   'PAYLOAD_TOO_LARGE',
   'PAYMENT_REFERENCE_USED',
+  'CASH_INSUFFICIENT',
+  'EXPENSE_STATUS',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

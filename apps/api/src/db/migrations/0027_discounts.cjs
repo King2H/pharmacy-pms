@@ -64,7 +64,9 @@ exports.up = (pgm) => {
     END $$;
   `);
   for (const [code, limit] of Object.entries(DISCOUNT_LIMITS)) {
-    pgm.sql(`UPDATE role SET discount_limit_percent = ${limit === null ? 'NULL' : `'${limit}'`} WHERE code = '${code}'`);
+    pgm.sql(
+      `UPDATE role SET discount_limit_percent = ${limit === null ? 'NULL' : `'${limit}'`} WHERE code = '${code}'`,
+    );
   }
 };
 

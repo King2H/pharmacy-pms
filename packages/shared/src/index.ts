@@ -27,6 +27,7 @@ export * from './contracts/quarantine.js';
 export * from './contracts/purchaseOrders.js';
 export * from './contracts/goodsReceipts.js';
 export * from './contracts/payables.js';
+export * from './contracts/expenses.js';
 export * from './contracts/supplierReturns.js';
 export * from './contracts/suppliers.js';
 export * from './contracts/customers.js';

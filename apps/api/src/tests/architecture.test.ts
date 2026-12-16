@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
  */
 const ALLOWED: Record<string, readonly string[]> = {
   audit: [],
+  attachments: [],
   numbering: [],
   system: [],
   organization: ['audit'],
@@ -24,7 +25,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   customers: ['audit'],
   patients: ['audit', 'organization'],
   prescribers: ['audit'],
-  prescriptions: ['audit', 'numbering', 'organization', 'patients', 'prescribers', 'settings'],
+  prescriptions: ['attachments', 'audit', 'numbering', 'organization', 'patients', 'prescribers', 'settings'],
   finance: ['approvals', 'audit'],
   shifts: ['audit', 'numbering', 'organization', 'settings'],
   sales: [
@@ -41,6 +42,7 @@ const ALLOWED: Record<string, readonly string[]> = {
     'settings',
     'shifts',
   ],
+  expenses: ['approvals', 'attachments', 'audit', 'finance', 'numbering', 'organization', 'shifts'],
   payables: ['approvals', 'audit', 'finance', 'numbering', 'organization', 'settings', 'suppliers'],
   purchasing: [
     'audit',

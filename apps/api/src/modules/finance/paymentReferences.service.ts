@@ -12,13 +12,14 @@ import {
 
 /**
  * Payment references (#122): a transaction id is taken once in its scope (a counter payment method, shared by sales
- * and refunds, or a supplier payment method), compared without case or spacing, voided documents included. Taking
+ * and refunds, or a method of paying out: supplier payments and expenses), compared without case or spacing, voided documents included. Taking
  * one again needs a manager's approval, recorded with the reference.
  */
 export const REFERENCE_OVERRIDE_PERMISSION = 'payments.reuse_reference';
 
 export const methodScope = (methodId: string) => `method:${methodId}`;
-export const supplierScope = (method: string) => `supplier:${method}`;
+/** Money paid out (supplier payments and expenses, #127) by a method: one cheque or transfer pays one creditor. */
+export const paidScope = (method: string) => `paid:${method}`;
 
 /** A reference a document is about to take, and the request field it came in. */
 export interface ReferenceClaim {

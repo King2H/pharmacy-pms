@@ -42,6 +42,8 @@ const AREAS: Record<string, string> = {
   supplier_invoice: 'finance',
   supplier_payment: 'finance',
   supplier_credit_note: 'finance',
+  expense: 'finance',
+  expense_category: 'finance',
   payment_method: 'finance',
   customer: 'finance',
   patient: 'clinical',

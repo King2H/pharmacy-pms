@@ -14,9 +14,30 @@
 /** The methods every installation starts with (the test reset restores them). */
 const seed = [
   { code: 'CASH', nameEn: 'Cash', nameAm: 'ጥሬ ገንዘብ', kind: 'cash', requiresReference: false, sortOrder: 10 },
-  { code: 'TELEBIRR', nameEn: 'telebirr', nameAm: 'ቴሌብር', kind: 'mobile_money', requiresReference: true, sortOrder: 20 },
-  { code: 'CBE-BIRR', nameEn: 'CBE Birr', nameAm: 'ሲቢኢ ብር', kind: 'mobile_money', requiresReference: true, sortOrder: 30 },
-  { code: 'BANK', nameEn: 'Bank transfer', nameAm: 'የባንክ ዝውውር', kind: 'bank_transfer', requiresReference: true, sortOrder: 40 },
+  {
+    code: 'TELEBIRR',
+    nameEn: 'telebirr',
+    nameAm: 'ቴሌብር',
+    kind: 'mobile_money',
+    requiresReference: true,
+    sortOrder: 20,
+  },
+  {
+    code: 'CBE-BIRR',
+    nameEn: 'CBE Birr',
+    nameAm: 'ሲቢኢ ብር',
+    kind: 'mobile_money',
+    requiresReference: true,
+    sortOrder: 30,
+  },
+  {
+    code: 'BANK',
+    nameEn: 'Bank transfer',
+    nameAm: 'የባንክ ዝውውር',
+    kind: 'bank_transfer',
+    requiresReference: true,
+    sortOrder: 40,
+  },
   { code: 'CREDIT', nameEn: 'Customer credit', nameAm: 'ዱቤ', kind: 'credit', requiresReference: false, sortOrder: 90 },
 ];
 exports.seed = seed;

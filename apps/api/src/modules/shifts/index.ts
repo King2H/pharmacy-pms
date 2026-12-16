@@ -1,2 +1,2 @@
-export { recordShiftCash, requireOpenShift, shiftStaysOpen } from './shifts.service.js';
+export { drawerShiftFor, recordShiftCash, requireOpenShift, returnToDrawer, shiftStaysOpen } from './shifts.service.js';
 export { shiftsRoutes } from './shifts.routes.js';
