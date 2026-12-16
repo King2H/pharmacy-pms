@@ -10,6 +10,7 @@ import {
 } from '@pms/shared';
 import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { auditActor, signedIn } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import {
@@ -34,8 +35,9 @@ export const voidSchemas = { params: IdParamsSchema, body: VoidPayableDocumentRe
 export const listCreditNotesSchemas = { query: SupplierCreditNoteQuerySchema };
 export const createCreditNoteSchemas = { body: CreateSupplierCreditNoteRequestSchema };
 
-export function payablesController(db: Queryable) {
+export function payablesController(db: Queryable, limiter: AttemptLimiter) {
   const branchOf = (req: Request) => signedIn(req).branch.id;
+  const clientOf = (req: Request) => ({ ip: req.ip, userAgent: req.get('user-agent') });
   return {
     async payables(req: Request, res: Response): Promise<void> {
       const { query } = valid(req, payablesSchemas);
@@ -64,7 +66,11 @@ export function payablesController(db: Queryable) {
 
     async pay(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, createPaymentSchemas);
-      res.status(201).json(await createSupplierPayment(db, auditActor(req), branchOf(req), body));
+      res
+        .status(201)
+        .json(
+          await createSupplierPayment(db, { limiter, client: clientOf(req) }, auditActor(req), branchOf(req), body),
+        );
     },
 
     async voidPayment(req: Request, res: Response): Promise<void> {

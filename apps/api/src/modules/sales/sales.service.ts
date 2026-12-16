@@ -25,7 +25,13 @@ import {
 } from '../approvals/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
 import { saleUnitsByIds, type SaleUnitRef } from '../catalogue/index.js';
-import { findPaymentMethod } from '../finance/index.js';
+import {
+  approveReferenceReuse,
+  claimReferences,
+  findPaymentMethod,
+  methodScope,
+  type ReferenceClaim,
+} from '../finance/index.js';
 import { allocateStockLines, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, isVatRegistered, type BranchRow, postingDate } from '../organization/index.js';
@@ -72,8 +78,26 @@ const fieldError = (path: (string | number)[], message: string) =>
  * verification are left out: the sale sent again after APPROVAL_REQUIRED or VERIFICATION_REQUIRED, or with another
  * user typing, is still the same sale.
  */
-const fingerprint = ({ approval: _approval, verification: _verification, ...input }: CompleteSaleRequest) =>
-  createHash('sha256').update(JSON.stringify(input)).digest('hex');
+const fingerprint = ({
+  approval: _approval,
+  verification: _verification,
+  referenceApproval: _referenceApproval,
+  ...input
+}: CompleteSaleRequest) => createHash('sha256').update(JSON.stringify(input)).digest('hex');
+
+/** The references the sale's payments take (#122), each in its method's scope. */
+const referenceClaims = (input: CompleteSaleRequest): ReferenceClaim[] =>
+  input.payments.flatMap((payment, index) =>
+    payment.reference === null
+      ? []
+      : [
+          {
+            scope: methodScope(payment.methodId),
+            reference: payment.reference,
+            path: ['payments', index, 'reference'],
+          },
+        ],
+  );
 
 const DISCOUNT_APPROVER = 'pos.discount';
 
@@ -235,6 +259,8 @@ export async function getSale(db: Queryable, branchId: string, saleId: string, w
 const PAYMENT_MESSAGES: Record<PaymentProblem, { field: string; message: string }> = {
   method_inactive: { field: 'methodId', message: 'This payment method is switched off' },
   reference_required: { field: 'reference', message: 'Enter the transaction reference' },
+  reference_not_taken: { field: 'reference', message: 'Cash and credit payments take no reference' },
+  payer_not_taken: { field: 'payer', message: 'Cash and credit payments take no payer' },
   tendered_not_cash: { field: 'tendered', message: 'Only cash is tendered' },
   tendered_too_little: { field: 'tendered', message: 'Less than the amount paid in cash' },
 };
@@ -359,6 +385,16 @@ export async function completeSale(
   const limit = await discountLimit(db, actor.userId);
   const approval = await approveDiscount(db, context, actor, branchId, input, limit);
   const verification = order ? order.verification : await verifyDispensing(db, context, actor, branchId, input);
+  const references = referenceClaims(input);
+  // A sale this key already made took its references: it is returned below, not refused.
+  const referenceApproval = (await findSaleByKey(db, input.idempotencyKey))
+    ? null
+    : await approveReferenceReuse(
+        db,
+        { ...context, requesterId: actor.userId, branchId },
+        references,
+        input.referenceApproval,
+      );
   return withTransaction(db, async (tx) => {
     await lockIdempotencyKey(tx, input.idempotencyKey);
     const earlier = await findSaleByKey(tx, input.idempotencyKey);
@@ -472,6 +508,7 @@ export async function completeSale(
       methodId: payment.methodId,
       amount: Money.of(payment.amount).toFixed(),
       reference: payment.reference,
+      payer: payment.payer,
       tendered: payment.tendered === null ? null : Money.of(payment.tendered).toFixed(),
       change: payment.tendered === null ? null : (changeDue(payment.amount, payment.tendered) as Money).toFixed(),
     }));
@@ -525,6 +562,12 @@ export async function completeSale(
       lines,
       lots,
       payments,
+    );
+    await claimReferences(
+      tx,
+      references,
+      { type: 'sale', id: saleId, number },
+      { approval: referenceApproval, requesterId: actor.userId, branchId, ip: actor.ip },
     );
     await order?.settle(tx, saleId);
     await (context.issuer ?? internalReceiptIssuer).issue(tx, { id: saleId, number, total: totals.total.toFixed() });

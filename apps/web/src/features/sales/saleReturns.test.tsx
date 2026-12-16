@@ -56,7 +56,7 @@ const sale = (overrides: Partial<Sale> = {}): Sale => ({
   voided: null,
   returns: [],
   lines: [line(1, 'Panadol', 2, '90.00'), line(2, 'Amoxil', 1, '45.00')],
-  payments: [{ method: cash, amount: '135.00', reference: null, tendered: null, change: '0.00' }],
+  payments: [{ method: cash, amount: '135.00', reference: null, payer: null, tendered: null, change: '0.00' }],
   ...overrides,
 });
 const made: SaleReturn = {
@@ -154,6 +154,37 @@ describe('returns and voids', () => {
     expect(posted(calls, '/sale-returns')[0]?.body).toMatchObject({
       refund: { methodId: telebirr.id, reference: 'TX123' },
       lines: [{ lineNo: 2, quantity: 1, restock: true }],
+    });
+  });
+
+  it('asks for an approval to refund by a reference already used (#122)', async () => {
+    const calls = serve(
+      ['pos.return', 'shift.own'],
+      () => sale(),
+      on('POST', '/sale-returns', (call) =>
+        (call.body as { referenceApproval?: unknown }).referenceApproval
+          ? { status: 201, body: made }
+          : fail(409, 'PAYMENT_REFERENCE_USED', { reference: 'TX123', document: { type: 'sale', number: NUMBER } }),
+      ),
+    );
+    renderApp(`/sale-returns?sale=${NUMBER}`);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Quantity of Amoxil (Strip) to take back'), '1');
+    await user.type(screen.getByLabelText('Reason'), 'Wrong strength');
+    await user.selectOptions(screen.getByLabelText('Refund by'), 'telebirr');
+    await user.type(screen.getByLabelText('Transaction reference'), 'TX123');
+    await user.click(screen.getByRole('button', { name: 'Take back and refund' }));
+    const prompt = await screen.findByRole('group', { name: 'Take a used reference again' });
+    expect(prompt).toHaveTextContent(`TX123 was already used by ${NUMBER}`);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.type(within(prompt).getByLabelText("Approver's username"), 'owner');
+    await user.type(within(prompt).getByLabelText("Approver's PIN"), '1234');
+    await user.type(within(prompt).getByLabelText('Why it is approved'), 'Refund on the same transfer');
+    await user.click(screen.getByRole('button', { name: 'Take back and refund' }));
+    await screen.findByText(/Return B01-SRT-2026-000001/);
+    expect(posted(calls, '/sale-returns')[1]?.body).toMatchObject({
+      refund: { methodId: telebirr.id, reference: 'TX123' },
+      referenceApproval: { username: 'owner', pin: '1234', reason: 'Refund on the same transfer' },
     });
   });
 

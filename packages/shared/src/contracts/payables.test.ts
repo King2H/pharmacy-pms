@@ -28,6 +28,20 @@ describe('Supplier payment requests', () => {
     });
   });
 
+  it('requires the reference for every method but cash (#122)', () => {
+    const issues = (method: string, reference?: string) =>
+      CreateSupplierPaymentRequestSchema.safeParse({
+        supplierId,
+        method,
+        reference,
+        allocations: [{ invoiceId, amount: '1' }],
+      }).error?.issues.map((issue) => issue.path.join('.'));
+    for (const method of ['bank_transfer', 'cheque', 'mobile_money'])
+      expect(issues(method, ' ')).toEqual(['reference']);
+    expect(issues('cheque', '000123')).toBeUndefined();
+    expect(issues('cash')).toBeUndefined();
+  });
+
   it('refuses an invoice twice, nothing to settle and amounts that are not birr above zero', () => {
     const issues = (allocations: unknown[]) =>
       CreateSupplierPaymentRequestSchema.safeParse({ supplierId, method: 'cash', allocations }).error?.issues;

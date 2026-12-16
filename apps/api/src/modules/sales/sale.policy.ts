@@ -1,4 +1,4 @@
-import { Money, type PaymentMethodKind, type ProductClass } from '@pms/shared';
+import { Money, UNREFERENCED_PAYMENT_METHOD_KINDS, type PaymentMethodKind, type ProductClass } from '@pms/shared';
 
 /**
  * What may be sold and paid at the counter (#87). Pure rules: the service gathers the facts and turns a problem into
@@ -30,19 +30,29 @@ export interface PayingMethod {
   isActive: boolean;
 }
 
-export type PaymentProblem = 'method_inactive' | 'reference_required' | 'tendered_not_cash' | 'tendered_too_little';
+export type PaymentProblem =
+  | 'method_inactive'
+  | 'reference_required'
+  | 'reference_not_taken'
+  | 'payer_not_taken'
+  | 'tendered_not_cash'
+  | 'tendered_too_little';
 
 /**
  * Why a payment cannot be taken, if it cannot. Only cash is tendered, and never less than it pays; a method that
- * requires a reference gets one. Customer credit (#93) is checked against the customer's limit by `creditLeft`.
+ * requires a reference gets one, and cash and credit take none, nor a payer (#122). Customer credit (#93) is checked against the customer's limit by `creditLeft`.
  */
 export function paymentProblem(
   method: PayingMethod,
-  payment: { reference: string | null; tendered: string | null },
+  payment: { reference: string | null; payer?: string | null; tendered: string | null },
   tenderedEnough: boolean,
 ): PaymentProblem | null {
   if (!method.isActive) return 'method_inactive';
   if (method.requiresReference && payment.reference === null) return 'reference_required';
+  if (UNREFERENCED_PAYMENT_METHOD_KINDS.includes(method.kind) && payment.reference !== null)
+    return 'reference_not_taken';
+  if (UNREFERENCED_PAYMENT_METHOD_KINDS.includes(method.kind) && (payment.payer ?? null) !== null)
+    return 'payer_not_taken';
   if (payment.tendered !== null && method.kind !== 'cash') return 'tendered_not_cash';
   if (payment.tendered !== null && !tenderedEnough) return 'tendered_too_little';
   return null;

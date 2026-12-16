@@ -38,7 +38,8 @@ export const approvalInput = (approval: ApprovalDraft): ApprovalInput => ({
 /**
  * The approval prompt (ADR-0007): a second user with the permission asked for approves at this terminal, with their
  * username and PIN or password, and says why. Shared by the counter's discounts (#89) and voids (#92), and by the
- * pharmacist's verification of a prescription (#112), which asks no reason (`withReason` false).
+ * pharmacist's verification of a prescription (#112), which asks no reason (`withReason` false), and by taking a
+ * payment reference again (#122).
  */
 export function ApprovalFields({
   title,

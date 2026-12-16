@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { addDays, businessDate } from '@pms/shared';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { openTestDatabases, pgErrorCode, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
-import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
+import { addStaff, as, signIn, STAFF_PIN, type Signed } from '../../tests/staff.js';
 import { SYSTEM_ACTOR } from '../audit/index.js';
 import { setupInstallation } from '../organization/organization.service.js';
 import { writeSetting } from '../settings/settings.service.js';
@@ -102,8 +103,14 @@ async function receive(
   return { receiptId: created.body.id, invoiceId: invoice?.id };
 }
 
+/** A payment by bank transfer, with a transaction id of its own unless the test gives one (#122). */
 const pay = (body: Record<string, unknown>, who: Signed = finance) =>
-  as(app, who, 'post', '/supplier-payments').send({ supplierId, method: 'bank_transfer', ...body });
+  as(app, who, 'post', '/supplier-payments').send({
+    supplierId,
+    method: 'bank_transfer',
+    reference: `TX-${randomUUID().slice(0, 8)}`,
+    ...body,
+  });
 
 const invoice = async (id: string) => (await as(app, finance, 'get', `/supplier-invoices/${id}`)).body;
 
@@ -360,6 +367,57 @@ describe('supplier payments', () => {
     ).toBe('23001');
     expect(await pgErrorCode(sql`DELETE FROM supplier_payment WHERE id = ${payment.id}`.execute(db))).toBe('42501');
     expect(await pgErrorCode(sql`UPDATE supplier_payment_allocation SET amount = 1`.execute(db))).toBe('42501');
+  });
+});
+
+describe('supplier payment references (#122)', () => {
+  it('needs a reference for every method but cash, taken once per method, voided payments included', async () => {
+    const { invoiceId } = await receive();
+    const part = (amount: string) => [{ invoiceId, amount }];
+
+    const missing = await pay({ method: 'cheque', reference: null, allocations: part('100') });
+    expect([missing.status, missing.body.error?.details?.issues?.[0]?.path]).toEqual([400, ['body', 'reference']]);
+    const cash = await pay({ method: 'cash', reference: null, allocations: part('100') });
+    expect(cash.status, JSON.stringify(cash.body)).toBe(201);
+
+    const first = await pay({ reference: 'FT 2412', allocations: part('100') });
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const reused = await pay({ reference: 'ft2412', allocations: part('100') });
+    expect([reused.status, reused.body.error?.code]).toEqual([409, 'PAYMENT_REFERENCE_USED']);
+    expect(reused.body.error.details).toMatchObject({
+      field: ['body', 'reference'],
+      document: { type: 'supplier_payment', number: first.body.number },
+    });
+    // A cheque numbered the same is another payment method's reference.
+    expect((await pay({ method: 'cheque', reference: 'FT2412', allocations: part('100') })).status).toBe(201);
+
+    expect(
+      (await as(app, finance, 'post', `/supplier-payments/${first.body.id}/void`).send({ reason: 'Entered twice' }))
+        .status,
+    ).toBe(200);
+    expect((await pay({ reference: 'FT2412', allocations: part('100') })).body.error?.code).toBe(
+      'PAYMENT_REFERENCE_USED',
+    );
+
+    // The owner may approve taking it again; the approval is recorded with the payment.
+    await addStaff(db, 'boss', { branchIds: [branchId], roles: ['owner'], pin: true });
+    const approved = await pay({
+      reference: 'FT2412',
+      allocations: part('100'),
+      referenceApproval: { username: 'boss', pin: STAFF_PIN, reason: 'Bank split the transfer' },
+    });
+    expect(approved.status, JSON.stringify(approved.body)).toBe(201);
+    const row = await db
+      .selectFrom('payment_reference')
+      .innerJoin('approval', 'approval.id', 'payment_reference.approval_id')
+      .select(['payment_reference.override', 'approval.subject_id', 'approval.permission_code'])
+      .where('payment_reference.document_id', '=', approved.body.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({
+      override: 'approved',
+      subject_id: approved.body.id,
+      permission_code: 'payments.reuse_reference',
+    });
   });
 });
 

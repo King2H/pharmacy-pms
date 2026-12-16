@@ -166,7 +166,7 @@ payable to the supplier.
 **Payables** (`finance.manage`; auditors with `reports.all` read) shows what each supplier is owed by days past the
 due date (not yet due, 1–30, 31–60, 61–90, over 90). Every posted receipt with something to pay becomes a supplier
 invoice, due after the supplier's payment terms. **Pay a supplier**: choose the supplier, tick the invoices and the
-amount to settle on each (a part is fine), the method and reference. With withholding switched on
+amount to settle on each (a part is fine), the method and its reference (every method but cash, see Payment references below). With withholding switched on
 (`payables.withholding_enabled`, rate `payables.withholding_rate_percent`, threshold
 `payables.withholding_threshold` before VAT; confirm the figures with the tax adviser), the form shows what is
 withheld and what is left to pay; what is withheld settles the invoice too. On an invoice, **Add a credit note**
@@ -182,6 +182,24 @@ reference; rename, reorder or switch one off. Cash is always on and there is one
 **Customers** are the institutions that buy on credit (a clinic, an NGO, a company), each with a credit limit
 (0: no credit). Find one by part of the name, code, TIN or phone; the counter can look them up. What a customer owes
 comes from credit sales and payments (#93), never typed in.
+
+### Payment references
+
+Every payment that is not cash or customer credit carries the **transaction reference** that matches it to the bank
+statement, the wallet's report or the card terminal's slip (#122, FR-FIN-2, FR-FIN-4): a telebirr or CBE Birr
+transaction id, a bank transfer reference, a card slip number, a cheque number. A new card method needs its
+reference unless finance switches that off; supplier payments need one for every method but cash. The counter also
+takes **who paid** (a name or phone, optional) with such a payment, and the day close report lists it beside the
+reference. Cash and credit take neither.
+
+A reference is **taken once**: a sale payment, a refund or a supplier payment that gives one already used with the
+same payment method is refused (`PAYMENT_REFERENCE_USED`, naming the earlier document), compared without case or
+spacing, and a voided document keeps its references. The cashier checks the reference; when it really is another
+payment (a bank that reissued a transfer, a customer paid twice on one transaction), a user with
+`payments.reuse_reference` (the owner by default, added by migration 0040) approves taking it again at the terminal
+with their PIN or password and a reason. The approval is recorded with the document and in the audit trail. Every
+reference taken stands in one append-only register (`payment_reference`); references used more than once before
+migration 0040 are kept as they were. Customer receivables (when they come) follow the same rule.
 
 ### Patients
 

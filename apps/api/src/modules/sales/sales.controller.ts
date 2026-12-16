@@ -142,7 +142,13 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
 
     async return(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, returnSaleSchemas);
-      const { saleReturn, replayed } = await returnSale(db, actorOf(req), branchOf(req), body);
+      const { saleReturn, replayed } = await returnSale(
+        db,
+        { limiter, client: clientOf(req) },
+        actorOf(req),
+        branchOf(req),
+        body,
+      );
       res.status(replayed ? 200 : 201).json(saleReturn);
     },
 

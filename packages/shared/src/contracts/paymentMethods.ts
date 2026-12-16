@@ -58,6 +58,12 @@ const methodFields = {
   sortOrder: z.number().int().min(0).max(999),
 };
 
+/**
+ * A payment reference as it is compared (#122): without case or spacing, so `abc 123` and `ABC123` are one
+ * transaction id. The database computes the same (`payment_reference_key`).
+ */
+export const paymentReferenceKey = (reference: string) => reference.replace(/\s/g, '').toUpperCase();
+
 const noReferenceFor = (body: { kind?: PaymentMethodKind; requiresReference?: boolean }) =>
   !(body.kind && UNREFERENCED_PAYMENT_METHOD_KINDS.includes(body.kind) && body.requiresReference);
 
@@ -72,9 +78,16 @@ export const CreatePaymentMethodRequestSchema = z
     nameEn: methodFields.nameEn,
     nameAm: nameAm.optional().default(null),
     kind: z.enum(PAYMENT_METHOD_KINDS),
-    requiresReference: z.boolean().default(false),
+    requiresReference: z.boolean().optional().meta({
+      description:
+        'Omitted: required for every kind but cash and credit (a card needs its approval code or RRN, #122).',
+    }),
     sortOrder: methodFields.sortOrder.default(100),
   })
+  .transform((body) => ({
+    ...body,
+    requiresReference: body.requiresReference ?? !UNREFERENCED_PAYMENT_METHOD_KINDS.includes(body.kind),
+  }))
   .refine(noReferenceFor, { path: ['requiresReference'], message: 'Cash and credit payments take no reference' });
 
 /** Code and kind are fixed; a method is switched off, never deleted. */

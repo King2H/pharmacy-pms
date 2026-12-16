@@ -48,6 +48,10 @@ export const PERMISSIONS = {
 
   'finance.manage': { group: 'finance', description: 'Supplier payments and expenses' },
   'costs.view': { group: 'finance', description: 'See costs and profit' },
+  'payments.reuse_reference': {
+    group: 'finance',
+    description: 'Accept a payment reference already used (an override)',
+  },
 
   'reports.all': { group: 'reports', description: 'All reports' },
   'reports.stock': { group: 'reports', description: 'Stock and expiry reports' },

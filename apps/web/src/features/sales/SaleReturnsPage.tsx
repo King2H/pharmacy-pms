@@ -6,11 +6,17 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
+import {
+  ReferenceReuseFields,
+  referenceUse,
+  reuseErrorMessage,
+  useReferenceReuse,
+} from '../../components/ReferenceReuse.js';
 import { useSignedIn } from '../auth/index.js';
 import { unitName } from '../catalogue/index.js';
 import { usePaymentMethods } from '../finance/index.js';
 import { useBirr } from '../shifts/index.js';
-import { ApprovalFields, approvalInput, approvalIssues, noApproval } from './ApprovalFields.js';
+import { ApprovalFields, approvalInput, approvalIssues, noApproval } from '../../components/ApprovalFields.js';
 import { useReturnSale, useSaleByNumber, useVoidSale } from './queries.js';
 
 /**
@@ -236,6 +242,7 @@ function ReturnLines({
   const [checked, setChecked] = useState(false);
   const [done, setDone] = useState<SaleReturn | null>(null);
   const method = methods.find((m) => m.id === methodId);
+  const reuse = useReferenceReuse(returning.error);
 
   const chosen = sale.lines
     .map((line) => ({ line, quantity: Number(quantities[line.lineNo] ?? '0') }))
@@ -257,13 +264,14 @@ function ReturnLines({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setChecked(true);
-    if (Object.values(issues).some(Boolean) || returning.isPending) return;
+    if (Object.values(issues).some(Boolean) || !reuse.complete || returning.isPending) return;
     returning.mutate(
       {
         idempotencyKey: key,
         saleId: sale.id,
         reason: reason.trim(),
-        refund: { methodId, reference: reference.trim() || null },
+        refund: { methodId, reference: method?.requiresReference ? reference.trim() || null : null },
+        ...reuse.input(),
         lines: chosen.map(({ line, quantity }) => ({
           lineNo: line.lineNo,
           quantity,
@@ -278,6 +286,7 @@ function ReturnLines({
           setRestock({});
           setReason('');
           setReference('');
+          reuse.reset();
           setChecked(false);
         },
       },
@@ -290,8 +299,8 @@ function ReturnLines({
       ? t('saleReturns.tooMany')
       : fieldIssue(returning.error, 'reference')
         ? t('saleReturns.referenceNeeded')
-        : returning.error
-          ? errorMessage(t, returning.error)
+        : returning.error && !referenceUse(returning.error)
+          ? reuseErrorMessage(t, returning.error)
           : null;
 
   return (
@@ -387,6 +396,7 @@ function ReturnLines({
           />
         </label>
       )}
+      <ReferenceReuseFields reuse={reuse} checked={checked} />
       {estimate && chosen.length > 0 && (
         <p className="muted">{t('saleReturns.estimate', { total: birr(estimate.toFixed()) })}</p>
       )}

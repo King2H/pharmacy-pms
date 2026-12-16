@@ -218,6 +218,7 @@ describe('returns to the supplier', () => {
     const pay = await as(app, finance, 'post', '/supplier-payments').send({
       supplierId,
       method: 'bank_transfer',
+      reference: 'FT-RETURN-1',
       allocations: [{ invoiceId: paid.invoiceId, amount: '4500.00' }],
     });
     expect(pay.status, JSON.stringify(pay.body)).toBe(201);

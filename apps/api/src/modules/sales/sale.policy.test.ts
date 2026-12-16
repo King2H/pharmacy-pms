@@ -51,6 +51,15 @@ describe('paymentProblem', () => {
     expect(paymentProblem(telebirr, { reference: 'TX1', tendered: '50' }, true)).toBe('tendered_not_cash');
   });
 
+  it('takes a reference and a payer on referenced methods only, never on cash or credit (#122)', () => {
+    const credit: PayingMethod = { kind: 'credit', requiresReference: false, isActive: true };
+    expect(paymentProblem(telebirr, { reference: 'TX1', payer: '0911223344', tendered: null }, true)).toBeNull();
+    expect(paymentProblem(cash, { reference: 'R1', tendered: null }, true)).toBe('reference_not_taken');
+    expect(paymentProblem(cash, { reference: null, payer: 'Abebe', tendered: null }, true)).toBe('payer_not_taken');
+    expect(paymentProblem(credit, { reference: 'R1', tendered: null }, true)).toBe('reference_not_taken');
+    expect(paymentProblem(credit, { reference: null, payer: 'Abebe', tendered: null }, true)).toBe('payer_not_taken');
+  });
+
   it('refuses a switched-off method, and takes customer credit like any other method', () => {
     expect(paymentProblem({ ...telebirr, isActive: false }, { reference: 'TX', tendered: null }, true)).toBe(
       'method_inactive',

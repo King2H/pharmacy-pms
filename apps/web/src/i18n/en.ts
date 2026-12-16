@@ -153,6 +153,8 @@ export const en = {
       'No labels to print: the sale was voided, the order was cancelled or is not verified yet, or nothing on it was given for a prescription.',
     ATTACHMENT_LIMIT: 'This record already has as many files as it may.',
     PAYLOAD_TOO_LARGE: 'The file is too large.',
+    PAYMENT_REFERENCE_USED:
+      'Reference {{reference}} was already used by {{number}}: a transaction is taken once. Check the reference, or have it approved.',
     INVOICE_BALANCE_EXCEEDED: 'That is more than is open on the invoice; nothing was saved.',
     COST_CHANGED: 'A newer cost has arrived since; review the prices again.',
     SUPPLIER_PAYMENT_STATUS: 'This payment is already voided.',
@@ -1428,6 +1430,7 @@ export const en = {
     payTitle: 'Payment',
     amount: 'Amount',
     reference: 'Reference',
+    payer: 'Paid by (name or phone)',
     tendered: 'Cash given',
     change: 'Change: {{amount}}',
     addPayment: 'Add {{method}}',
@@ -1570,6 +1573,16 @@ export const en = {
     return: 'Take back and refund',
     done: 'Return {{number}}: refund {{total}} by {{method}}.',
   },
+  referenceReuse: {
+    title: 'Take a used reference again',
+    explain:
+      '{{reference}} was already used by {{number}}. Only if this really is another payment: someone allowed to accept a used reference approves it here, and says why.',
+    refused: {
+      same_user: 'Someone else must approve taking the reference again.',
+      invalid_credentials: 'Wrong approver username, PIN or password.',
+      not_permitted: 'This person may not accept a used reference.',
+    },
+  },
   dayClose: {
     title: 'Business day',
     pickDay: 'Choose the business day',
@@ -1592,6 +1605,7 @@ export const en = {
     noReferences: 'No mobile money, bank or card references this day.',
     document: 'Document',
     reference: 'Reference',
+    payer: 'Paid by',
     amount: 'Amount',
     kinds: { sale: 'Sale', void: 'Void', return: 'Return' },
     shifts: 'Shifts and cash',
@@ -1812,7 +1826,8 @@ export const en = {
     paymentTitle: 'Payment {{number}}',
     voidPayment: 'Void the payment',
     reference: 'Reference',
-    referenceHint: 'Cheque, transfer or mobile money reference',
+    referenceHint: 'Cheque number or transaction id: needed for every method but cash, and taken once',
+    referenceNeeded: 'Enter the cheque number or transaction id.',
     recordedBy: 'Recorded by',
     notes: 'Notes',
     invoicesSettled: 'Invoices settled',

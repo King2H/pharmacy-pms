@@ -25,7 +25,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   patients: ['audit', 'organization'],
   prescribers: ['audit'],
   prescriptions: ['audit', 'numbering', 'organization', 'patients', 'prescribers', 'settings'],
-  finance: ['audit'],
+  finance: ['approvals', 'audit'],
   shifts: ['audit', 'numbering', 'organization', 'settings'],
   sales: [
     'approvals',
@@ -41,7 +41,7 @@ const ALLOWED: Record<string, readonly string[]> = {
     'settings',
     'shifts',
   ],
-  payables: ['audit', 'numbering', 'organization', 'settings', 'suppliers'],
+  payables: ['approvals', 'audit', 'finance', 'numbering', 'organization', 'settings', 'suppliers'],
   purchasing: [
     'audit',
     'catalogue',

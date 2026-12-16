@@ -108,7 +108,7 @@ const openShift = async (who: Signed, drawerName: string) => {
 };
 
 type Line = { unitId: string; quantity: number; lot?: { lotId: string; locationId: string; reason?: string } };
-type Payment = { methodId: string; amount: string; reference?: string; tendered?: string };
+type Payment = { methodId: string; amount: string; reference?: string; payer?: string; tendered?: string };
 const sell = (who: Signed, lines: Line[], payments: Payment[], idempotencyKey: string = randomUUID()) =>
   as(app, who, 'post', '/sales').send({ idempotencyKey, lines, payments });
 const cash = (amount: string, tendered?: string): Payment => ({
@@ -1639,7 +1639,7 @@ describe('business day close', () => {
     const mobile = await sell(
       cashier,
       [{ unitId: panadol.tablet, quantity: 2 }],
-      [{ methodId: methods.TELEBIRR!, amount: '10', reference: 'TX-9' }],
+      [{ methodId: methods.TELEBIRR!, amount: '10', reference: 'TX-9', payer: 'Abebe 0911223344' }],
     );
     const voided = await sell(cashier, [{ unitId: panadol.tablet, quantity: 1 }], [cash('5')]);
     expect(
@@ -1679,8 +1679,15 @@ describe('business day close', () => {
         { method: { code: 'TELEBIRR' }, taken: '10.00', refunded: '5.00', net: '5.00' },
       ],
       references: [
-        { kind: 'sale', number: mobile.body.number, reference: 'TX-9', amount: '10.00', method: { code: 'TELEBIRR' } },
-        { kind: 'return', number: returned.body.number, reference: 'TX-R1', amount: '-5.00' },
+        {
+          kind: 'sale',
+          number: mobile.body.number,
+          reference: 'TX-9',
+          payer: 'Abebe 0911223344',
+          amount: '10.00',
+          method: { code: 'TELEBIRR' },
+        },
+        { kind: 'return', number: returned.body.number, reference: 'TX-R1', payer: null, amount: '-5.00' },
       ],
       shifts: [{ id: shiftId, status: 'closed', expectedCash: '145.00', countedCash: '145.00', variance: '0.00' }],
       cash: { expected: '145.00', counted: '145.00', variance: '0.00' },
@@ -1795,5 +1802,174 @@ describe('migration 0032', () => {
         db.updateTable('day_close').set({ note: 'changed' }).where('branch_id', '=', branchId).execute(),
       ),
     ).toBe('42501');
+  });
+});
+
+describe('payment references (#122)', () => {
+  type Approval = { username: string; pin: string; reason: string };
+  const approval = (username: string): Approval => ({ username, pin: STAFF_PIN, reason: 'Customer paid twice' });
+  const telebirr = (amount: string, reference: string, payer?: string): Payment => ({
+    methodId: methods.TELEBIRR!,
+    amount,
+    reference,
+    ...(payer ? { payer } : {}),
+  });
+  const sellWith = (payments: Payment[], extra: Record<string, unknown> = {}) =>
+    as(app, almaz, 'post', '/sales').send({
+      idempotencyKey: randomUUID(),
+      lines: [{ unitId: panadol.tablet, quantity: 1 }],
+      payments,
+      ...extra,
+    });
+  const registry = () =>
+    db
+      .selectFrom('payment_reference')
+      .select(['scope', 'reference', 'reference_key', 'document_type', 'document_number', 'override', 'approval_id'])
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+
+  beforeEach(async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    await openShift(almaz, 'Till 1');
+  });
+
+  it('takes a reference once per method, without case or spacing, voided sales included', async () => {
+    const first = await sellWith([telebirr('5', 'ck12 ab9', 'Abebe')]);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    expect((first.body as Sale).payments[0]).toMatchObject({ reference: 'ck12 ab9', payer: 'Abebe' });
+
+    const again = await sellWith([telebirr('5', ' CK12AB9 ')]);
+    expect([again.status, again.body.error?.code]).toEqual([409, 'PAYMENT_REFERENCE_USED']);
+    expect(again.body.error.details).toEqual({
+      reference: 'CK12AB9',
+      field: ['body', 'payments', 0, 'reference'],
+      document: { type: 'sale', number: first.body.number },
+      permission: 'payments.reuse_reference',
+    });
+
+    // Another method keeps its own references.
+    const bank = await sellWith([{ methodId: methods.BANK!, amount: '5', reference: 'CK12AB9' }]);
+    expect(bank.status, JSON.stringify(bank.body)).toBe(201);
+
+    // A voided sale keeps its reference.
+    await addStaff(db, 'voider', { branchIds: [branchId], permissions: ['pos.void'] });
+    const voider = await signIn(app, 'voider');
+    expect((await as(app, voider, 'post', `/sales/${first.body.id}/void`).send({ reason: 'Wrong item' })).status).toBe(
+      200,
+    );
+    expect((await sellWith([telebirr('5', 'ck12ab9')])).body.error?.code).toBe('PAYMENT_REFERENCE_USED');
+
+    expect(await registry()).toEqual([
+      expect.objectContaining({
+        reference: 'ck12 ab9',
+        reference_key: 'CK12AB9',
+        document_type: 'sale',
+        override: null,
+      }),
+      expect.objectContaining({ scope: `method:${methods.BANK}`, reference_key: 'CK12AB9', override: null }),
+    ]);
+    expect(await saleCount()).toBe(2);
+  });
+
+  it('takes a used reference again only with the approval of a user who may, recorded with the sale', async () => {
+    await addStaff(db, 'boss', { branchIds: [branchId], roles: ['owner'], pin: true });
+    await addStaff(db, 'deputy', { branchIds: [branchId], permissions: ['pos.discount'], pin: true });
+    const first = await sellWith([telebirr('5', 'TX-1')]);
+    expect(first.status).toBe(201);
+
+    const refused = await sellWith([telebirr('5', 'TX-1')], { referenceApproval: approval('deputy') });
+    expect([refused.status, refused.body.error?.details?.reason]).toEqual([403, 'not_permitted']);
+    const self = await sellWith([telebirr('5', 'TX-1')], { referenceApproval: approval('almaz') });
+    expect(self.body.error?.details?.reason).toBe('same_user');
+
+    const key = randomUUID();
+    const body = {
+      idempotencyKey: key,
+      lines: [{ unitId: panadol.tablet, quantity: 1 }],
+      payments: [telebirr('5', 'tx-1')],
+      referenceApproval: approval('boss'),
+    };
+    const approved = await as(app, almaz, 'post', '/sales').send(body);
+    expect(approved.status, JSON.stringify(approved.body)).toBe(201);
+    const rows = await registry();
+    expect(rows.map((r) => [r.document_number, r.override, r.approval_id !== null])).toEqual([
+      [first.body.number, null, false],
+      [approved.body.number, 'approved', true],
+    ]);
+    const recorded = await db
+      .selectFrom('approval')
+      .select(['permission_code', 'subject_type', 'subject_id', 'reason', 'details'])
+      .where('id', '=', rows[1]!.approval_id!)
+      .executeTakeFirstOrThrow();
+    expect(recorded).toEqual({
+      permission_code: 'payments.reuse_reference',
+      subject_type: 'sale',
+      subject_id: approved.body.id,
+      reason: 'Customer paid twice',
+      details: { number: approved.body.number, references: ['tx-1'] },
+    });
+    const granted = await db
+      .selectFrom('audit_event')
+      .select('action')
+      .where('seq', '>', mark)
+      .where('action', '=', 'approval.granted')
+      .execute();
+    expect(granted).toHaveLength(1);
+
+    // The same request again is the same sale: no reuse is refused, nothing is taken twice.
+    const replay = await as(app, almaz, 'post', '/sales').send({ ...body, referenceApproval: undefined });
+    expect([replay.status, replay.body.id]).toEqual([200, approved.body.id]);
+    expect(await registry()).toHaveLength(2);
+  });
+
+  it('refuses a reference or a payer on cash, and a refund by a reference already taken', async () => {
+    const withReference = await sellWith([{ ...cash('5'), reference: 'R-1' }]);
+    expect([withReference.status, withReference.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'payments', 0, 'reference'],
+    ]);
+    const withPayer = await sellWith([{ ...cash('5'), payer: 'Abebe' }]);
+    expect([withPayer.status, withPayer.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'payments', 0, 'payer'],
+    ]);
+
+    await addStaff(db, 'returner', { branchIds: [branchId], permissions: ['pos.return', 'shift.own'] });
+    const returner = await signIn(app, 'returner');
+    await openShift(returner, 'Till 2');
+    const sale = await sellWith([telebirr('5', 'TX-5')]);
+    const refund = (reference: string, methodId = methods.TELEBIRR!) =>
+      as(app, returner, 'post', '/sale-returns').send({
+        idempotencyKey: randomUUID(),
+        saleId: sale.body.id,
+        reason: 'Customer changed their mind',
+        refund: { methodId, reference },
+        lines: [{ lineNo: 1, quantity: 1 }],
+      });
+    const reused = await refund(' tx-5');
+    expect([reused.status, reused.body.error?.code, reused.body.error?.details?.field]).toEqual([
+      409,
+      'PAYMENT_REFERENCE_USED',
+      ['body', 'refund', 'reference'],
+    ]);
+    expect(reused.body.error.details.document).toEqual({ type: 'sale', number: sale.body.number });
+    const cashRefund = await refund('R-2', methods.CASH!);
+    expect([cashRefund.status, cashRefund.body.error?.details?.issues?.[0]?.path]).toEqual([
+      400,
+      ['body', 'refund', 'reference'],
+    ]);
+    const done = await refund('TX-R5');
+    expect(done.status, JSON.stringify(done.body)).toBe(201);
+    expect((await sellWith([telebirr('5', 'tx-r5')])).body.error?.details?.document).toEqual({
+      type: 'sale_return',
+      number: done.body.number,
+    });
+  });
+
+  it('keeps the registry append-only for the API', async () => {
+    await sellWith([telebirr('5', 'TX-8')]);
+    expect(await pgErrorCode(db.updateTable('payment_reference').set({ reference: 'X' }).execute())).toBe('42501');
+    expect(await pgErrorCode(db.deleteFrom('payment_reference').execute())).toBe('42501');
   });
 });

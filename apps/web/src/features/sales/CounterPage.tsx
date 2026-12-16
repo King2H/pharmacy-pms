@@ -8,6 +8,7 @@ import {
   type PaymentMethod,
   type PrescriptionSummary,
   type Sale,
+  UNREFERENCED_PAYMENT_METHOD_KINDS,
 } from '@pms/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -15,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReferenceReuseFields, referenceUse, useReferenceReuse } from '../../components/ReferenceReuse.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
@@ -49,7 +51,7 @@ import {
   noApproval,
   verificationInput,
   verificationIssues,
-} from './ApprovalFields.js';
+} from '../../components/ApprovalFields.js';
 import { DispensingOrderPicker } from './DispensingOrderPicker.js';
 import { DispensingPanel } from './DispensingPanel.js';
 import { HeldSales } from './HeldSales.js';
@@ -130,7 +132,7 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
   );
 }
 
-const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', reference: '', tendered: '' });
+const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', reference: '', payer: '', tendered: '' });
 
 function Counter({
   cashRounding,
@@ -266,6 +268,8 @@ function Counter({
   const verifyWith: 'rx.controlled' | 'rx.dispense' = lines.some((line) => line.product.productClass === 'controlled')
     ? 'rx.controlled'
     : 'rx.dispense';
+  const reuse = useReferenceReuse(complete.error);
+  const reuseAsked = referenceUse(complete.error) !== null;
   const askedToVerify = complete.error instanceof ApiError && complete.error.code === 'VERIFICATION_REQUIRED';
   const verifying = dispenses && (!session.permissions.includes(verifyWith) || askedToVerify);
   const readyToDispense =
@@ -284,12 +288,18 @@ function Counter({
     creditIssue === null &&
     !discounts.lines.some(Boolean) &&
     readyToDispense &&
-    (!approving || !Object.values(approvalIssues(approval)).some(Boolean));
+    (!approving || !Object.values(approvalIssues(approval)).some(Boolean)) &&
+    reuse.complete;
+  const refusedKey =
+    reuse.asked && !approving && !verifying
+      ? 'referenceReuse.refused'
+      : verifying && !approving
+        ? 'counter.rx.refused'
+        : 'counter.refused';
   const refusal =
     complete.error instanceof ApiError && complete.error.code === 'APPROVAL_FAILED'
       ? String(complete.error.details.reason ?? '')
       : null;
-  const refusedKey = verifying && !approving ? 'counter.rx.refused' : 'counter.refused';
 
   const pick = async (picked: PickedProduct, unitId: string | null) => {
     setNotice(null);
@@ -321,6 +331,7 @@ function Counter({
       methodId: row.method.id,
       amount: (amounts[index] as Money).toFixed(),
       reference: row.reference.trim() || null,
+      ...(row.payer.trim() ? { payer: row.payer.trim() } : {}),
       tendered: row.method.kind === 'cash' ? (amountOf(row.tendered)?.toFixed() ?? null) : null,
     }));
     const onSuccess = (sale: Sale) => {
@@ -336,6 +347,7 @@ function Counter({
             idempotencyKey: key,
             ...discountOf(saleDiscount),
             ...(approving ? { approval: approvalInput(approval) } : {}),
+            ...reuse.input(),
             ...(paysCredit && customer ? { customerId: customer.id } : {}),
             payments,
           },
@@ -349,6 +361,7 @@ function Counter({
         idempotencyKey: key,
         ...discountOf(saleDiscount),
         ...(approving ? { approval: approvalInput(approval) } : {}),
+        ...reuse.input(),
         ...(paysCredit && customer ? { customerId: customer.id } : {}),
         ...(dispenses && picked ? { prescriptionId: picked.id } : {}),
         ...(verifying ? { verification: verificationInput(verifier) } : {}),
@@ -373,6 +386,7 @@ function Counter({
     setPaying(null);
     setVerifier(noApproval);
     setApproval(noApproval);
+    reuse.reset();
     setChecked(false);
     setKey(crypto.randomUUID());
     setDone(null);
@@ -810,6 +824,17 @@ function Counter({
                   />
                 </label>
               )}
+              {!UNREFERENCED_PAYMENT_METHOD_KINDS.includes(row.method.kind) && (
+                <label>
+                  {t('counter.payer')}
+                  <input
+                    value={row.payer}
+                    maxLength={60}
+                    autoComplete="off"
+                    onChange={(event) => updateRow(index, { payer: event.target.value })}
+                  />
+                </label>
+              )}
               {row.method.kind === 'cash' && (
                 <>
                   <label>
@@ -900,6 +925,7 @@ function Counter({
             checked={checked}
           />
         )}
+        <ReferenceReuseFields reuse={reuse} checked={checked} />
         {!left.isZero() && lines.length > 0 && (
           <p role="status">
             {left.isPositive()
@@ -907,7 +933,7 @@ function Counter({
               : t('counter.overpaid', { amount: birr(left.negate().toFixed()) })}
           </p>
         )}
-        {complete.error && !(asked && approving) && !(askedToVerify && verifying) && (
+        {complete.error && !(asked && approving) && !(askedToVerify && verifying) && !reuseAsked && (
           <p role="alert" className="form-error">
             {refusal ? t(`${refusedKey}.${refusal}`, errorMessage(t, complete.error)) : errorMessage(t, complete.error)}
           </p>

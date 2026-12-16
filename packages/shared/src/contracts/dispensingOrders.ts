@@ -70,6 +70,10 @@ export const PayDispensingOrderRequestSchema = z.object({
   approval: ApprovalInputSchema.optional().meta({
     description: "A second user's approval of a discount above the cashier's limit (APPROVAL_REQUIRED without it).",
   }),
+  referenceApproval: ApprovalInputSchema.optional().meta({
+    description:
+      'A user with payments.reuse_reference approving a payment reference already used (PAYMENT_REFERENCE_USED without it).',
+  }),
   customerId: z
     .uuid()
     .nullish()

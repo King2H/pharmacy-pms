@@ -18,7 +18,10 @@ interface AuthorizationSeed {
 const load = createRequire(import.meta.url);
 
 /** Permissions added after 0004, and the default roles they were granted to. */
-const laterPermissions = [load('../db/migrations/0033_patients.cjs').seed] as {
+const laterPermissions = [
+  load('../db/migrations/0033_patients.cjs').seed,
+  load('../db/migrations/0040_payment_references.cjs').seed,
+] as {
   PERMISSIONS: [code: string, description: string][];
   GRANTS: Record<string, string[]>;
 }[];
@@ -76,7 +79,7 @@ export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
     await sql`TRUNCATE alert, expiry_quarantine, low_stock_check, organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission, product_price, price_review, stock_level, category_markup_cap, product_search, product_barcode, product_unit, product,
-      generic, supplier, customer, attachment, prescription_item, prescription, prescriber, health_facility, patient, payment_method, day_close, sale_return_line_lot, sale_return_line, sale_return, sale_void, held_sale_line, held_sale, dispensing_label_print, dispensing_order_line, dispensing_order, receipt_print, sale_receipt, sale_payment, sale_line_lot, sale_line, sale, cash_movement, shift, cash_drawer, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
+      generic, supplier, customer, attachment, prescription_item, prescription, prescriber, health_facility, patient, payment_method, day_close, sale_return_line_lot, sale_return_line, sale_return, sale_void, held_sale_line, held_sale, payment_reference, dispensing_label_print, dispensing_order_line, dispensing_order, receipt_print, sale_receipt, sale_payment, sale_line_lot, sale_line, sale, cash_movement, shift, cash_drawer, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
       stock_count_line, stock_count_product, stock_count, stock_adjustment_line, stock_adjustment, batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
       tx,
     );

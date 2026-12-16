@@ -89,6 +89,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `PRICE_MISSING` | The unit has no selling price in force (`details.line`, `details.unitId`): set one first. |
 | 422 | `BELOW_COST` | The discount takes a line below what its stock cost (`details.line`); allowed only with the setting pos.allow_below_cost. |
 | 422 | `PAYMENT_MISMATCH` | The payments do not add up to the sale total (`details.total`, `details.paid`); nothing was recorded. |
+| 409 | `PAYMENT_REFERENCE_USED` | A payment reference was already used with this payment method (`details.reference`, by `details.document.type` `details.document.number`): a transaction id is taken once, voided documents included. A user with `details.permission` may approve taking it again (`referenceApproval`). |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | This idempotency key was already used for a different request (`details.number`): make a new key for a new sale. |
 | 409 | `SALE_NOT_VOIDABLE` | The sale cannot be voided (`details.reason`): `voided` already, `returned` (it has returns), or `shift_closed` (a void is made only in the open shift the sale was made in; take a return instead). |
 | 409 | `SALE_VOIDED` | The sale was voided (`details.number`): nothing of it can be returned. |

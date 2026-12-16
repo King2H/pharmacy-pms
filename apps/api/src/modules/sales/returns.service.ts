@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   Money,
   requiredQualifications,
+  UNREFERENCED_PAYMENT_METHOD_KINDS,
   type Sale,
   type SaleReturn,
   type SaleReturnRequest,
@@ -11,7 +12,7 @@ import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordApproval, verifyApproval, type VerifiedApproval } from '../approvals/index.js';
 import { recordAuditEvent } from '../audit/index.js';
-import { findPaymentMethod } from '../finance/index.js';
+import { approveReferenceReuse, claimReferences, findPaymentMethod, methodScope } from '../finance/index.js';
 import { lotRestriction, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findBranchLocations, type BranchRow, postingDate } from '../organization/index.js';
@@ -211,7 +212,20 @@ export async function getSaleReturn(
   };
 }
 
-const fingerprint = (input: SaleReturnRequest) => createHash('sha256').update(JSON.stringify(input)).digest('hex');
+const fingerprint = ({ referenceApproval: _referenceApproval, ...input }: SaleReturnRequest) =>
+  createHash('sha256').update(JSON.stringify(input)).digest('hex');
+
+/** The reference the refund takes (#122), in its method's scope. */
+const refundClaims = (input: SaleReturnRequest) =>
+  input.refund.reference === null
+    ? []
+    : [
+        {
+          scope: methodScope(input.refund.methodId),
+          reference: input.refund.reference,
+          path: ['refund', 'reference'],
+        },
+      ];
 
 /** The refund method: active, with a reference if it needs one; customer credit is checked by `giveCreditBack`. */
 async function refundMethod(tx: Queryable, input: SaleReturnRequest) {
@@ -220,6 +234,9 @@ async function refundMethod(tx: Queryable, input: SaleReturnRequest) {
   if (!method.isActive) throw fieldError(['refund', 'methodId'], 'This payment method is switched off');
   if (method.requiresReference && !input.refund.reference) {
     throw fieldError(['refund', 'reference'], 'Enter the transaction reference');
+  }
+  if (UNREFERENCED_PAYMENT_METHOD_KINDS.includes(method.kind) && input.refund.reference) {
+    throw fieldError(['refund', 'reference'], 'Cash and credit refunds take no reference');
   }
   return method;
 }
@@ -241,6 +258,7 @@ async function quarantineOf(tx: Queryable, branchId: string): Promise<string> {
  */
 export async function returnSale(
   db: Queryable,
+  context: SaleContext,
   actor: SaleActor,
   branchId: string,
   input: SaleReturnRequest,
@@ -253,6 +271,16 @@ export async function returnSale(
       qualifications: requiredQualifications(RESTOCKER),
     });
   }
+  const references = refundClaims(input);
+  // A return this key already made took its reference: it is returned below, not refused.
+  const referenceApproval = (await findReturnByKey(db, input.idempotencyKey))
+    ? null
+    : await approveReferenceReuse(
+        db,
+        { ...context, requesterId: actor.userId, branchId },
+        references,
+        input.referenceApproval,
+      );
   return withTransaction(db, async (tx) => {
     await lockIdempotencyKey(tx, input.idempotencyKey);
     const earlier = await findReturnByKey(tx, input.idempotencyKey);
@@ -351,6 +379,12 @@ export async function returnSale(
         userId: actor.userId,
       },
       lines,
+    );
+    await claimReferences(
+      tx,
+      references,
+      { type: 'sale_return', id: returnId, number },
+      { approval: referenceApproval, requesterId: actor.userId, branchId, ip: actor.ip },
     );
     const lotOf = new Map(soldLots.map((lot) => [lot.id, lot]));
     await postMovements(

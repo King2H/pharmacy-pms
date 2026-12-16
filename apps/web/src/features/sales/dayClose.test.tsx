@@ -43,6 +43,7 @@ const report = (overrides: Partial<DayReport> = {}): DayReport => ({
       kind: 'sale',
       number: 'B01-SAL-2026-000002',
       reference: 'TX-9',
+      payer: 'Abebe 0911223344',
       amount: '10.00',
       createdAt: '2026-12-14T08:00:00Z',
     },
@@ -84,7 +85,7 @@ describe('day close', () => {
     expect(methods[1]).toHaveTextContent('CashETB 50.00ETB 5.00ETB 45.00');
     expect(methods[2]).toHaveTextContent('telebirrETB 10.00ETB 5.00ETB 5.00');
     expect(within(screen.getAllByRole('table')[1]!).getAllByRole('row')[1]).toHaveTextContent(
-      'telebirrSale B01-SAL-2026-000002TX-9ETB 10.00',
+      'telebirrSale B01-SAL-2026-000002TX-9Abebe 0911223344ETB 10.00',
     );
     const shifts = within(screen.getAllByRole('table')[2]!).getAllByRole('row');
     expect(shifts[1]).toHaveTextContent('B01-SHF-2026-000001Almaz BekeleTill 1ETB 145.00ETB 140.00ETB -5.00');
