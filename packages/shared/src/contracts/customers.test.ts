@@ -19,6 +19,7 @@ describe('Customer requests', () => {
       phone: '+251 911 234567',
       address: null,
       creditLimit: '0',
+      paymentTermsDays: 30,
       notes: null,
     });
   });

@@ -19,7 +19,7 @@ import { findBranch, findBranchLocations, type BranchRow, postingDate } from '..
 import { giveBackDispensed } from '../prescriptions/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift, shiftStaysOpen } from '../shifts/index.js';
-import { giveCreditBack } from './credit.service.js';
+import { giveCreditBack } from '../receivables/index.js';
 import { lotsToReturn, returnRounding, returnShare } from './return.policy.js';
 import {
   findReturnByKey,

@@ -18,12 +18,12 @@ import {
   findSaleCreditOwed,
   lockCustomerCredit,
 } from './credit.repository.js';
-import { creditLeft } from './sale.policy.js';
+import { creditLeft } from './receivables.policy.js';
 
 /**
  * Credit sales (#93, FR-POS-9, ADR-0007 §3): an institution buys on credit up to its limit. What it owes is never
- * stored: it is the sum of its entries in `customer_credit_entry` (credit sales, less their voids and the returns
- * refunded to its account; payments received come with receivables, M6). The limit is checked inside the sale's
+ * stored: it is the sum of its entries in `customer_credit_entry` (credit sales, less their voids, the returns
+ * refunded to its account and the payments it made, #128). The limit is checked inside the sale's
  * transaction, under a lock on the customer, so two counters cannot together take it past its limit (ADR-0016).
  */
 
@@ -64,17 +64,17 @@ export async function takeCredit(tx: Queryable, customerId: string | null, credi
 }
 
 /**
- * In a return's transaction: a refund to the customer's account comes off what is still owed on that sale, never
- * more, so an account never goes into credit by returns.
+ * In a return's transaction: a refund to the customer's account comes off what is still owed on that sale, payments
+ * allocated to it taken off (#128), never more, so an account never goes into credit by returns.
  */
 export async function giveCreditBack(
   tx: Queryable,
-  sale: { number: string; customer: { id: string } | null },
+  sale: { id: string; customer: { id: string } | null },
   refund: Money,
 ): Promise<void> {
   if (!sale.customer) throw fieldError(['refund', 'methodId'], 'Only a sale to a customer is refunded to credit');
   await lockCustomerCredit(tx, sale.customer.id);
-  const owed = Money.of(await findSaleCreditOwed(tx, sale.number));
+  const owed = Money.of(await findSaleCreditOwed(tx, sale.id));
   if (refund.greaterThan(owed)) {
     throw fieldError(['refund', 'methodId'], `At most ${owed.toFixed()} of this sale is owed on credit`);
   }

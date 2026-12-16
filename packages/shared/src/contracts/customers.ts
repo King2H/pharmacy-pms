@@ -35,6 +35,7 @@ export const CustomerSchema = z
     phone: z.string().nullable(),
     address: z.string().nullable(),
     creditLimit: z.string().meta({ description: 'Birr, 2 decimals: the most the customer may owe.' }),
+    paymentTermsDays: z.int().meta({ description: 'Days after a credit sale its payment is due (#128).' }),
     notes: z.string().nullable(),
     isActive: z.boolean(),
   })
@@ -75,6 +76,7 @@ const customerFields = {
   phone: optionalPattern(PHONE_PATTERN, 'A phone number, e.g. +251 911 234567'),
   address: optionalText(500),
   creditLimit,
+  paymentTermsDays: z.coerce.number().int('Whole days').min(0, 'Not below zero').max(365, 'At most 365 days'),
   notes: optionalText(2000),
 };
 
@@ -87,6 +89,7 @@ export const CreateCustomerRequestSchema = z.object({
   phone: customerFields.phone.optional().default(null),
   address: customerFields.address.optional().default(null),
   creditLimit: customerFields.creditLimit.default('0'),
+  paymentTermsDays: customerFields.paymentTermsDays.default(30),
   notes: customerFields.notes.optional().default(null),
 });
 

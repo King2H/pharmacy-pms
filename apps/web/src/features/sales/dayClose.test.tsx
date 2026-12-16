@@ -34,8 +34,8 @@ const report = (overrides: Partial<DayReport> = {}): DayReport => ({
   voids: { count: 1, total: '5.00' },
   returns: { count: 1, total: '5.00' },
   methods: [
-    { method: cash, taken: '50.00', refunded: '5.00', net: '45.00' },
-    { method: telebirr, taken: '10.00', refunded: '5.00', net: '5.00' },
+    { method: cash, taken: '50.00', refunded: '5.00', received: '0.00', net: '45.00' },
+    { method: telebirr, taken: '10.00', refunded: '5.00', received: '20.00', net: '25.00' },
   ],
   references: [
     {
@@ -47,7 +47,32 @@ const report = (overrides: Partial<DayReport> = {}): DayReport => ({
       amount: '10.00',
       createdAt: '2026-12-14T08:00:00Z',
     },
+    {
+      method: telebirr,
+      kind: 'payment',
+      number: 'B01-CPY-2026-000001',
+      reference: 'TX-12',
+      payer: null,
+      amount: '20.00',
+      createdAt: '2026-12-14T09:00:00Z',
+    },
   ],
+  customerPayments: {
+    received: { count: 1, total: '20.00' },
+    voided: { count: 0, total: '0.00' },
+    payments: [
+      {
+        id: uuid(30),
+        number: 'B01-CPY-2026-000001',
+        customer: { id: uuid(31), code: 'C00001', name: 'Bethel Clinic' },
+        method: telebirr,
+        reference: 'TX-12',
+        payer: null,
+        amount: '20.00',
+        status: 'posted',
+      },
+    ],
+  },
   shifts: [shift],
   cash: { expected: '145.00', counted: '140.00', variance: '-5.00' },
   ...overrides,
@@ -82,12 +107,18 @@ describe('day close', () => {
     expect(await screen.findByText(/Open: the day can still take sales/)).toBeInTheDocument();
     expect(screen.getByText('3: ETB 60.00')).toBeInTheDocument();
     const methods = within(screen.getAllByRole('table')[0]!).getAllByRole('row');
-    expect(methods[1]).toHaveTextContent('CashETB 50.00ETB 5.00ETB 45.00');
-    expect(methods[2]).toHaveTextContent('telebirrETB 10.00ETB 5.00ETB 5.00');
+    expect(methods[1]).toHaveTextContent('CashETB 50.00ETB 5.00ETB 0.00ETB 45.00');
+    expect(methods[2]).toHaveTextContent('telebirrETB 10.00ETB 5.00ETB 20.00ETB 25.00');
     expect(within(screen.getAllByRole('table')[1]!).getAllByRole('row')[1]).toHaveTextContent(
       'telebirrSale B01-SAL-2026-000002TX-9Abebe 0911223344ETB 10.00',
     );
-    const shifts = within(screen.getAllByRole('table')[2]!).getAllByRole('row');
+    expect(within(screen.getAllByRole('table')[1]!).getAllByRole('row')[2]).toHaveTextContent(
+      'telebirrCustomer payment B01-CPY-2026-000001TX-12—ETB 20.00',
+    );
+    expect(within(screen.getByRole('table', { name: 'Customer payments' })).getAllByRole('row')[1]).toHaveTextContent(
+      'B01-CPY-2026-000001Bethel Clinic C00001telebirrTX-12—ETB 20.00',
+    );
+    const shifts = within(screen.getAllByRole('table')[3]!).getAllByRole('row');
     expect(shifts[1]).toHaveTextContent('B01-SHF-2026-000001Almaz BekeleTill 1ETB 145.00ETB 140.00ETB -5.00');
 
     await user.type(screen.getByLabelText('Note (optional)'), 'Counted');

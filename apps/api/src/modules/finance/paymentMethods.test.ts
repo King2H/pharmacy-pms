@@ -39,12 +39,13 @@ const methods = async (who: Signed, query = '') =>
 const byCode = async (code: string) => (await methods(finance, '?status=all')).find((m) => m.code === code)!;
 
 describe('payment methods', () => {
-  it('starts with cash, telebirr, CBE Birr, bank transfer and credit, in counter order, for the counter', async () => {
+  it('starts with cash, telebirr, CBE Birr, bank transfer, cheque and credit, in counter order, for the counter', async () => {
     expect((await methods(cashier)).map((m) => [m.code, m.kind, m.requiresReference])).toEqual([
       ['CASH', 'cash', false],
       ['TELEBIRR', 'mobile_money', true],
       ['CBE-BIRR', 'mobile_money', true],
       ['BANK', 'bank_transfer', true],
+      ['CHEQUE', 'cheque', true],
       ['CREDIT', 'credit', false],
     ]);
     expect((await methods(cashier, '?search=ቴሌ')).map((m) => m.code)).toEqual(['TELEBIRR']);

@@ -51,6 +51,9 @@ import {
   HandCoins,
   ReceiptText,
   Shapes,
+  Hourglass,
+  PiggyBank,
+  BanknoteArrowDown,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
 
@@ -83,6 +86,9 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   expenses: ReceiptText,
   recordExpense: HandCoins,
   expenseCategories: Shapes,
+  receivables: Hourglass,
+  customerPayments: PiggyBank,
+  takeCustomerPayment: BanknoteArrowDown,
   customers: ContactRound,
   patients: HeartPulse,
   prescriptions: ClipboardPlus,

@@ -91,6 +91,9 @@ function DayView({ day }: { day: DayReport }) {
                 {t('dayClose.refunded')}
               </th>
               <th scope="col" className="number">
+                {t('dayClose.received')}
+              </th>
+              <th scope="col" className="number">
                 {t('dayClose.net')}
               </th>
             </tr>
@@ -101,6 +104,7 @@ function DayView({ day }: { day: DayReport }) {
                 <th scope="row">{name(row.method)}</th>
                 <td className="number">{birr(row.taken)}</td>
                 <td className="number">{birr(row.refunded)}</td>
+                <td className="number">{birr(row.received)}</td>
                 <td className="number">{birr(row.net)}</td>
               </tr>
             ))}
@@ -141,6 +145,8 @@ function DayView({ day }: { day: DayReport }) {
           </tbody>
         </table>
       )}
+
+      <CustomerPayments day={day} name={name} />
 
       <h2>{t('dayClose.shifts')}</h2>
       {day.shifts.length === 0 ? (
@@ -248,5 +254,70 @@ function CloseDayForm({ day }: { day: DayReport }) {
         </form>
       )}
     </section>
+  );
+}
+
+/** What credit customers paid back that day (#128), each payment with its reference and payer. */
+function CustomerPayments({
+  day,
+  name,
+}: {
+  day: DayReport;
+  name: (method: DayReport['methods'][number]['method']) => string;
+}) {
+  const { t } = useTranslation();
+  const birr = useBirr();
+  const { received, voided, payments } = day.customerPayments;
+  return (
+    <>
+      <h2>{t('dayClose.customerPayments')}</h2>
+      {payments.length === 0 && voided.count === 0 ? (
+        <p className="muted">{t('dayClose.noCustomerPayments')}</p>
+      ) : (
+        <>
+          <dl className="details">
+            <div>
+              <dt>{t('dayClose.paymentsReceived')}</dt>
+              <dd>{t('dayClose.counted', { count: received.count, total: birr(received.total) })}</dd>
+            </div>
+            <div>
+              <dt>{t('dayClose.paymentsVoided')}</dt>
+              <dd>{t('dayClose.counted', { count: voided.count, total: birr(voided.total) })}</dd>
+            </div>
+          </dl>
+          <table aria-label={t('dayClose.customerPayments')}>
+            <thead>
+              <tr>
+                <th scope="col">{t('dayClose.document')}</th>
+                <th scope="col">{t('dayClose.customer')}</th>
+                <th scope="col">{t('dayClose.method')}</th>
+                <th scope="col">{t('dayClose.reference')}</th>
+                <th scope="col">{t('dayClose.payer')}</th>
+                <th scope="col" className="number">
+                  {t('dayClose.amount')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map((payment) => (
+                <tr key={payment.id}>
+                  <td>
+                    <code>{payment.number}</code>
+                    {payment.status === 'voided' && ` · ${t('dayClose.voided')}`}
+                  </td>
+                  <td>
+                    {payment.customer.name} <span className="muted">{payment.customer.code}</span>
+                  </td>
+                  <td>{name(payment.method)}</td>
+                  <td>{payment.reference ? <code>{payment.reference}</code> : '—'}</td>
+                  <td>{payment.payer ?? '—'}</td>
+                  <td className="number">{birr(payment.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </>
   );
 }

@@ -4,11 +4,12 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { useSignedIn } from '../auth/index.js';
 import { useCustomerStatement } from './queries.js';
 
 /**
- * `/customers/:id/statement`: what a credit customer bought on credit and gave back over a period, with the running
- * balance (#93). The balance is worked out from the sales, voids and returns each time, never stored (ADR-0016).
+ * `/customers/:id/statement`: what a credit customer bought on credit, gave back and paid over a period, with the
+ * running balance (#93, #128). The balance is worked out from the sales, voids and returns each time, never stored (ADR-0016).
  * The period is in the address, so a statement can be bookmarked or sent.
  */
 export function CustomerStatementPage() {
@@ -19,6 +20,7 @@ export function CustomerStatementPage() {
   const to = params.get('to');
   const query: CustomerStatementQuery = { ...(from ? { from } : {}), ...(to ? { to } : {}) };
   const statement = useCustomerStatement(id, query);
+  const { permissions } = useSignedIn();
   const language = i18n.language === 'am' ? 'am' : 'en';
   const money = (amount: string) => Money.of(amount).format(language);
   const setDate = (key: 'from' | 'to', value: string | null) =>
@@ -35,6 +37,12 @@ export function CustomerStatementPage() {
     <section aria-labelledby="page-title">
       <p>
         <Link to="/customers">{t('statement.back')}</Link>
+        {permissions.includes('finance.manage') && (
+          <>
+            {' · '}
+            <Link to={`/customer-payments/new?customer=${id}`}>{t('statement.takePayment')}</Link>
+          </>
+        )}
       </p>
       <h1 id="page-title">
         {statement.data
@@ -89,9 +97,21 @@ export function CustomerStatementPage() {
                         </td>
                         <td>{t(`statement.types.${entry.type}`)}</td>
                         <td>
-                          <code>{entry.number}</code>
+                          {entry.type === 'payment' || entry.type === 'payment_void' ? (
+                            <Link to={`/customer-payments/${entry.documentId}`}>
+                              <code>{entry.number}</code>
+                            </Link>
+                          ) : (
+                            <code>{entry.number}</code>
+                          )}
                         </td>
-                        <td>{entry.saleNumber === entry.number ? '' : <code>{entry.saleNumber}</code>}</td>
+                        <td>
+                          {entry.saleNumber === null || entry.saleNumber === entry.number ? (
+                            ''
+                          ) : (
+                            <code>{entry.saleNumber}</code>
+                          )}
+                        </td>
                         <td className="number">{money(entry.amount)}</td>
                         <td className="number">{money(entry.balance)}</td>
                       </tr>
@@ -110,7 +130,6 @@ export function CustomerStatementPage() {
                 </tfoot>
               </table>
             </div>
-            <p className="muted">{t('statement.paymentsNote')}</p>
           </>
         )}
       </QueryState>

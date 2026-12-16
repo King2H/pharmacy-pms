@@ -1,13 +1,6 @@
 import { Money } from '@pms/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  creditLeft,
-  lineBelowCost,
-  lineProblem,
-  paymentProblem,
-  type PayingMethod,
-  type SellableUnit,
-} from './sale.policy.js';
+import { lineBelowCost, lineProblem, paymentProblem, type PayingMethod, type SellableUnit } from './sale.policy.js';
 
 const unit: SellableUnit = { productActive: true, productClass: 'otc', unitActive: true, unitSellable: true };
 
@@ -65,15 +58,6 @@ describe('paymentProblem', () => {
       'method_inactive',
     );
     expect(paymentProblem({ kind: 'credit', requiresReference: false, isActive: true }, none, true)).toBeNull();
-  });
-});
-
-describe('creditLeft', () => {
-  it('is the limit less what is owed, never below zero', () => {
-    expect(creditLeft('1000.00', '250.50').toFixed()).toBe('749.50');
-    expect(creditLeft('1000.00', '0').toFixed()).toBe('1000.00');
-    expect(creditLeft('500.00', '600.00').toFixed()).toBe('0.00');
-    expect(creditLeft('0.00', '-20.00').toFixed()).toBe('20.00'); // a customer in credit may use it
   });
 });
 

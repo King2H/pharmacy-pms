@@ -77,6 +77,13 @@ import {
 import { PaymentMethodsPage } from '../features/finance/index.js';
 import { ExpenseCategoriesPage, ExpenseFormPage, ExpensePage, ExpensesPage } from '../features/expenses/index.js';
 import {
+  CustomerPaymentFormPage,
+  CustomerPaymentPage,
+  CustomerPaymentReceiptPage,
+  CustomerPaymentsPage,
+  ReceivablesPage,
+} from '../features/receivables/index.js';
+import {
   CounterPage,
   DayClosePage,
   DispensingLabelsPage,
@@ -650,6 +657,51 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/expenses/:id">
                 <ExpensePage />
+              </Guarded>
+            ),
+          },
+        ],
+      },
+      {
+        path: 'receivables',
+        element: (
+          <Guarded path="/receivables">
+            <ReceivablesPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'customer-payments',
+        children: [
+          {
+            index: true,
+            element: (
+              <Guarded path="/customer-payments">
+                <CustomerPaymentsPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Guarded path="/customer-payments/new">
+                <CustomerPaymentFormPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id',
+            element: (
+              <Guarded path="/customer-payments/:id">
+                <CustomerPaymentPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/receipt',
+            element: (
+              <Guarded path="/customer-payments/:id/receipt">
+                <CustomerPaymentReceiptPage />
               </Guarded>
             ),
           },

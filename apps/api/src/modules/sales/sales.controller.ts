@@ -2,7 +2,6 @@ import {
   CancelDispensingOrderRequestSchema,
   CloseDayRequestSchema,
   CompleteSaleRequestSchema,
-  CustomerStatementQuerySchema,
   DayReportQuerySchema,
   DispensingOrderQuerySchema,
   HeldSaleQuerySchema,
@@ -23,7 +22,6 @@ import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { auditActor, signedIn } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
 import { counterProduct, counterSettings } from './counter.service.js';
-import { getCustomerCredit, getCustomerStatement } from './credit.service.js';
 import {
   cancelDispensingOrder,
   getDispensingOrder,
@@ -53,10 +51,8 @@ export const saleByNumberSchemas = { params: SaleNumberParamsSchema };
 export const voidSaleSchemas = { params: IdParamsSchema, body: VoidSaleRequestSchema };
 export const returnSaleSchemas = { body: SaleReturnRequestSchema };
 export const getSaleReturnSchemas = { params: IdParamsSchema };
-export const customerCreditSchemas = { params: IdParamsSchema };
 export const dayReportSchemas = { query: DayReportQuerySchema };
 export const closeDaySchemas = { body: CloseDayRequestSchema };
-export const customerStatementSchemas = { params: IdParamsSchema, query: CustomerStatementQuerySchema };
 export const prepareDispensingOrderSchemas = { body: PrepareDispensingOrderRequestSchema };
 export const listDispensingOrdersSchemas = { query: DispensingOrderQuerySchema };
 export const dispensingOrderSchemas = { params: IdParamsSchema };
@@ -195,16 +191,6 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
 
     async removeStaleHeld(req: Request, res: Response): Promise<void> {
       res.json(await removeStaleHeldSales(db, auditActor(req), branchOf(req)));
-    },
-
-    async customerCredit(req: Request, res: Response): Promise<void> {
-      const { params } = valid(req, customerCreditSchemas);
-      res.json(await getCustomerCredit(db, params.id));
-    },
-
-    async customerStatement(req: Request, res: Response): Promise<void> {
-      const { params, query } = valid(req, customerStatementSchemas);
-      res.json(await getCustomerStatement(db, branchOf(req), params.id, query));
     },
 
     async dayReport(req: Request, res: Response): Promise<void> {

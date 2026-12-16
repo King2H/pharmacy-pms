@@ -25,16 +25,19 @@ export interface ShiftCashFlows {
   payOuts: string;
   /** Cash expenses paid from the drawer (#127), less those voided while the shift was open. */
   cashExpenses: string;
+  /** Cash customers paid on account at the counter (#128), less those voided while the shift was open. */
+  cashReceived: string;
 }
 
-/** Expected cash = float + cash sales − cash refunds + pay-ins − pay-outs − cash expenses. */
+/** Expected cash = float + cash sales − cash refunds + pay-ins − pay-outs − cash expenses + customer payments. */
 export function expectedCash(flows: ShiftCashFlows): Money {
   return Money.of(flows.openingFloat)
     .plus(Money.of(flows.cashSales))
     .minus(Money.of(flows.cashRefunds))
     .plus(Money.of(flows.payIns))
     .minus(Money.of(flows.payOuts))
-    .minus(Money.of(flows.cashExpenses));
+    .minus(Money.of(flows.cashExpenses))
+    .plus(Money.of(flows.cashReceived));
 }
 
 /** A variance beyond the threshold (either way) needs a note from whoever closes the shift. */

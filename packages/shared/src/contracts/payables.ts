@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { daysBetween } from '../dates.js';
 import { AMOUNT_PATTERN, Money } from '../money.js';
 import { ApprovalInputSchema } from './access.js';
 
@@ -20,6 +21,16 @@ export type SupplierInvoiceStatus = (typeof SUPPLIER_INVOICE_STATUSES)[number];
 /** Ageing by days past the due date (Phase 1 FR-RPT-5). */
 export const AGEING_BUCKETS = ['current', 'days1To30', 'days31To60', 'days61To90', 'over90'] as const;
 export type AgeingBucket = (typeof AGEING_BUCKETS)[number];
+
+/** The ageing bucket of what fell due on `due`, on `asOf`: payables (#54) and receivables (#128) alike. */
+export function ageingBucket(due: string, asOf: string): AgeingBucket {
+  const days = daysBetween(due, asOf);
+  if (days <= 0) return 'current';
+  if (days <= 30) return 'days1To30';
+  if (days <= 60) return 'days31To60';
+  if (days <= 90) return 'days61To90';
+  return 'over90';
+}
 
 export const MAX_PAYMENT_ALLOCATIONS = 200;
 

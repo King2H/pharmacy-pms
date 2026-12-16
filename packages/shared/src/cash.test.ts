@@ -22,8 +22,9 @@ describe('cash', () => {
         payIns: '50',
         payOuts: '200',
         cashExpenses: '150.25',
+        cashReceived: '400',
       }).toFixed(),
-    ).toBe('1300.25');
+    ).toBe('1700.25');
   });
 
   it('needs a note only beyond the threshold, short or over', () => {

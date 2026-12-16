@@ -23,14 +23,21 @@ export async function findCustomerBalance(db: Queryable, customerId: string): Pr
   return row.balance;
 }
 
-/** What is still owed on one sale: its credit less its void and returns refunded to credit. */
-export async function findSaleCreditOwed(db: Queryable, saleNumber: string): Promise<string> {
-  const row = await db
-    .selectFrom('customer_credit_entry')
-    .select(sql<string>`coalesce(sum(amount), 0)::text`.as('owed'))
-    .where('sale_number', '=', saleNumber)
-    .executeTakeFirstOrThrow();
-  return row.owed;
+/**
+ * What is still owed on one sale: its credit less its void, its returns refunded to credit and the payments allocated
+ * to it (#128).
+ */
+export async function findSaleCreditOwed(db: Queryable, saleId: string): Promise<string> {
+  const { rows } = await sql<{ owed: string }>`
+    SELECT (
+      coalesce((SELECT sum(amount) FROM customer_credit_entry WHERE sale_id = ${saleId}), 0)
+      - coalesce((
+          SELECT sum(a.amount) FROM customer_payment_allocation a
+          JOIN customer_payment p ON p.id = a.customer_payment_id AND p.status = 'posted'
+          WHERE a.sale_id = ${saleId} AND NOT EXISTS (SELECT 1 FROM sale_void v WHERE v.sale_id = a.sale_id)
+        ), 0)
+    )::text AS owed`.execute(db);
+  return (rows[0] as { owed: string }).owed;
 }
 
 /** What the customer owed before `from` (a business date). */

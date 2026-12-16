@@ -112,6 +112,15 @@ export const ERROR_CODES = {
     status: 409,
     description: 'The supplier payment is already voided (`details.status`).',
   },
+  CUSTOMER_PAYMENT_STATUS: {
+    status: 409,
+    description: 'The customer payment is already voided (`details.status`).',
+  },
+  PAYMENT_EXCEEDS_BALANCE: {
+    status: 409,
+    description:
+      'The payment, or its allocation, is more than the customer owes: `details` gives the `balance` owed (or the sale and what is `owed` on it).',
+  },
   EXPENSE_STATUS: {
     status: 409,
     description: 'The expense is already voided (`details.status`).',

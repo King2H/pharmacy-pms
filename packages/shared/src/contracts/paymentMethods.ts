@@ -8,7 +8,7 @@ import { z } from 'zod';
  * changing needs finance.manage.
  */
 
-export const PAYMENT_METHOD_KINDS = ['cash', 'mobile_money', 'bank_transfer', 'card', 'credit'] as const;
+export const PAYMENT_METHOD_KINDS = ['cash', 'mobile_money', 'bank_transfer', 'card', 'cheque', 'credit'] as const;
 export type PaymentMethodKind = (typeof PAYMENT_METHOD_KINDS)[number];
 /** Kinds there is only one method of. */
 export const SINGLE_PAYMENT_METHOD_KINDS: readonly PaymentMethodKind[] = ['cash', 'credit'];

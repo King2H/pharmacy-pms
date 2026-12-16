@@ -9,8 +9,6 @@ import {
   closeDaySchemas,
   completeSaleSchemas,
   counterProductSchemas,
-  customerCreditSchemas,
-  customerStatementSchemas,
   dayReportSchemas,
   dispensingOrderSchemas,
   getReceiptSchemas,
@@ -39,8 +37,7 @@ import {
  * A sale's receipt (#90) is read like the sale; printing it, again or not, needs `pos.sell`. Anyone who may sell holds,
  * recalls and removes the branch's held sales (#91). A sale is voided in its own open shift with `pos.void`, and
  * taken back, in part or whole, with `pos.return` (#92); both read the branch's sales to find the one they correct.
- * A credit customer's balance and what they may still take (#93) are read by the counter and by finance; their
- * statement by finance and report readers. A manager closes the business day with `day.close` (#94), once its shifts
+ * Customer credit and statements live with receivables (#128). A manager closes the business day with `day.close` (#94), once its shifts
  * are closed; its report is read by managers, finance and report readers.
  *
  * Dispensing orders (#113), where the counter works in two steps: anyone who may sell prepares one and takes payment
@@ -68,20 +65,6 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
     .post('/sales/:id/labels/prints', guard(), orders, validate(printLabelsSchemas), sales.printSaleLabels)
     .post('/sale-returns', guard(), authorize('pos.return'), validate(returnSaleSchemas), sales.return)
     .get('/sale-returns/:id', guard(), readSales, validate(getSaleReturnSchemas), sales.getReturn)
-    .get(
-      '/customers/:id/credit',
-      guard(),
-      authorize('pos.sell', 'finance.manage', 'reports.all'),
-      validate(customerCreditSchemas),
-      sales.customerCredit,
-    )
-    .get(
-      '/customers/:id/statement',
-      guard(),
-      authorize('finance.manage', 'reports.all'),
-      validate(customerStatementSchemas),
-      sales.customerStatement,
-    )
     .get(
       '/day-close',
       guard(),

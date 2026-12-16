@@ -243,6 +243,18 @@ export const AUDIT_ACTIONS = {
     entity: 'supplier_credit_note',
     description: 'A supplier credit note was voided, with a reason',
   },
+  'customer_payment.received': {
+    entity: 'customer_payment',
+    description: 'A credit customer paid back, with its method, reference and allocation to sales',
+  },
+  'customer_payment.allocated': {
+    entity: 'customer_payment',
+    description: 'What a payment kept on account was allocated to sales',
+  },
+  'customer_payment.voided': {
+    entity: 'customer_payment',
+    description: 'A customer payment was voided, with a reason; drawer cash came out if its shift was still open',
+  },
   'expense.recorded': { entity: 'expense', description: 'An expense was recorded, with how it was paid' },
   'expense.voided': {
     entity: 'expense',

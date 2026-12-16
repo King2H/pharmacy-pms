@@ -56,9 +56,16 @@ describe('credit customers', () => {
   it('adds a customer with the next C00001 code and its credit limit, audited', async () => {
     const res = await as(app, finance, 'post', '/customers').send(clinic);
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(res.body).toEqual({ id: expect.any(String), code: 'C00001', ...clinic, notes: null, isActive: true });
+    expect(res.body).toEqual({
+      id: expect.any(String),
+      code: 'C00001',
+      ...clinic,
+      notes: null,
+      paymentTermsDays: 30,
+      isActive: true,
+    });
     const second = await as(app, finance, 'post', '/customers').send({ name: 'Mekdim NGO' });
-    expect(second.body).toMatchObject({ code: 'C00002', creditLimit: '0.00', tin: null });
+    expect(second.body).toMatchObject({ code: 'C00002', creditLimit: '0.00', paymentTermsDays: 30, tin: null });
     const [created] = await auditOf('customer.created');
     expect(created).toMatchObject({ user_id: financeId, entity_id: res.body.id });
   });
@@ -81,9 +88,13 @@ describe('credit customers', () => {
 
   it('changes the limit and deactivates a customer, audited with before and after; the code stays', async () => {
     const { id } = (await as(app, finance, 'post', '/customers').send(clinic)).body as Customer;
-    const res = await as(app, finance, 'patch', `/customers/${id}`).send({ creditLimit: '40000', isActive: false });
+    const res = await as(app, finance, 'patch', `/customers/${id}`).send({
+      creditLimit: '40000',
+      paymentTermsDays: 60,
+      isActive: false,
+    });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body).toMatchObject({ code: 'C00001', creditLimit: '40000.00', isActive: false });
+    expect(res.body).toMatchObject({ code: 'C00001', creditLimit: '40000.00', paymentTermsDays: 60, isActive: false });
     const [updated] = await auditOf('customer.updated');
     expect(updated?.data).toMatchObject({
       before: { creditLimit: '25000.00', isActive: true },

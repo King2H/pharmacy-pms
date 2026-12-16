@@ -17,6 +17,7 @@ interface CustomerForm {
   phone: string;
   address: string;
   creditLimit: string;
+  paymentTermsDays: string;
   notes: string;
   isActive: boolean;
 }
@@ -32,6 +33,7 @@ function formValues(customer?: Customer): CustomerForm {
     phone: customer?.phone ?? '',
     address: customer?.address ?? '',
     creditLimit: customer?.creditLimit ?? '0',
+    paymentTermsDays: String(customer?.paymentTermsDays ?? 30),
     notes: customer?.notes ?? '',
     isActive: customer?.isActive ?? true,
   };
@@ -45,6 +47,8 @@ const emptyOr =
 
 /** A credit limit: birr, up to 2 decimals, not below zero. */
 const isLimit = (value: string) => AMOUNT_PATTERN.test(value.trim()) && !value.trim().startsWith('-');
+/** Whole days from 0 (due at once) to 365, as the contract has them. */
+const isTerms = (value: string) => /^\d{1,3}$/.test(value.trim()) && Number(value.trim()) <= 365;
 
 /** `/customers/new` and `/customers/:id/edit` (finance.manage). */
 export function CustomerFormPage() {
@@ -74,6 +78,7 @@ function CustomerEditor({ customer }: { customer?: Customer }) {
     const body = {
       name: form.name.trim(),
       creditLimit: form.creditLimit.trim(),
+      paymentTermsDays: Number(form.paymentTermsDays.trim()),
       ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, form[field].trim() === '' ? null : form[field].trim()])),
     };
     const done = () => void navigate('/customers');
@@ -142,6 +147,13 @@ function CustomerEditor({ customer }: { customer?: Customer }) {
             inputMode="decimal"
             error={error('creditLimit', t('customers.creditLimitHint'))}
             {...register('creditLimit', { validate: isLimit })}
+          />
+          <FormField
+            label={t('customers.paymentTermsDays')}
+            hint={t('customers.paymentTermsDaysHint')}
+            inputMode="numeric"
+            error={error('paymentTermsDays', t('customers.paymentTermsDaysHint'))}
+            {...register('paymentTermsDays', { validate: isTerms })}
           />
           <FormField label={t('customers.notes')} error={error('notes')} {...register('notes')} />
           {customer && (

@@ -22,6 +22,7 @@ import { catalogueRoutes, referenceRoutes } from './modules/catalogue/index.js';
 import { organizationRoutes } from './modules/organization/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
 import { expensesRoutes } from './modules/expenses/index.js';
+import { receivablesRoutes } from './modules/receivables/index.js';
 import { payablesRoutes } from './modules/payables/index.js';
 import { goodsReceiptRefs, purchasingRoutes, supplierReturnRefs } from './modules/purchasing/index.js';
 import { suppliersRoutes } from './modules/suppliers/index.js';
@@ -122,6 +123,7 @@ export function createApp({
   api.use(purchasingRoutes(db, guard));
   api.use(payablesRoutes(db, guard, limiter));
   api.use(expensesRoutes(db, guard, limiter));
+  api.use(receivablesRoutes(db, guard, limiter));
   api.use(alertsRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);

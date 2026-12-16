@@ -85,6 +85,10 @@ export const ShiftSchema = ShiftSummarySchema.extend({
     description:
       'Cash expenses paid from the drawer in this shift, less those voided while it was open (#127); hidden with the expected cash.',
   }),
+  cashReceived: z.string().nullable().meta({
+    description:
+      'Cash customers paid on account in this shift, less payments voided while it was open (#128); hidden with the expected cash.',
+  }),
   expectedCash: z.string().nullable().meta({
     description:
       'Float + cash sales − cash refunds + pay-ins − pay-outs − cash expenses. Null while the shift is open, unless the reader may close it for another user (the count is blind).',

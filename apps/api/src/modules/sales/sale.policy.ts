@@ -40,7 +40,7 @@ export type PaymentProblem =
 
 /**
  * Why a payment cannot be taken, if it cannot. Only cash is tendered, and never less than it pays; a method that
- * requires a reference gets one, and cash and credit take none, nor a payer (#122). Customer credit (#93) is checked against the customer's limit by `creditLeft`.
+ * requires a reference gets one, and cash and credit take none, nor a payer (#122). Customer credit (#93) is checked against the customer's limit in receivables.
  */
 export function paymentProblem(
   method: PayingMethod,
@@ -71,12 +71,4 @@ export function lineBelowCost(
       line.lineTotal.lessThan(Money.sum(line.lots.map((lot) => Money.of(lot.unitCost).times(lot.quantity)))),
   );
   return index === -1 ? null : index;
-}
-
-/**
- * What a credit customer may still take on credit (#93, ADR-0007 §3): their limit less what they owe, never below
- * zero. A credit sale is taken only if its credit fits in it.
- */
-export function creditLeft(limit: string, balance: string): Money {
-  return Money.max(Money.of(limit).minus(Money.of(balance)), Money.zero);
 }

@@ -28,6 +28,7 @@ export const DOCUMENT_TYPES = {
   VOD: 'Sale void',
   RX: 'Prescription',
   EXP: 'Expense',
+  CPY: 'Customer payment',
 } as const satisfies Record<string, string>;
 
 export type DocumentType = keyof typeof DOCUMENT_TYPES;

@@ -189,7 +189,7 @@ export interface CashMovement {
   created_at: Generated<Timestamp>;
   created_by: string;
   /**
-   * The sale, refund or expense the cash came with (EXP out, EXV back in on a void); null for a pay-in or pay-out.
+   * The sale, refund, expense or customer payment the cash came with (EXV, CPV: its void); null for a pay-in or pay-out.
    */
   doc_id: string | null;
   doc_type: string | null;
@@ -245,6 +245,10 @@ export interface Customer {
   is_active: Generated<boolean>;
   name: string;
   notes: string | null;
+  /**
+   * Days after a credit sale its payment is due (0: on the day).
+   */
+  payment_terms_days: Generated<number>;
   phone: string | null;
   search_text: Generated<string | null>;
   tin: string | null;
@@ -261,7 +265,48 @@ export interface CustomerCreditEntry {
   doc_id: string | null;
   entry_type: string | null;
   number: string | null;
+  sale_id: string | null;
   sale_number: string | null;
+}
+
+export interface CustomerPayment {
+  amount: Numeric;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  customer_id: string;
+  id: Generated<string>;
+  notes: string | null;
+  number: string;
+  /**
+   * Who handed the payment over, a name or a phone number, where given.
+   */
+  payer: string | null;
+  payment_date: string;
+  payment_method_id: string;
+  reference: string | null;
+  /**
+   * The open shift it was taken in at the counter; null when taken elsewhere.
+   */
+  shift_id: string | null;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  /**
+   * The business day of the void: the statement shows the payment back then.
+   */
+  void_date: string | null;
+  void_reason: string | null;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
+export interface CustomerPaymentAllocation {
+  amount: Numeric;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  customer_payment_id: string;
+  id: Generated<string>;
+  sale_id: string;
 }
 
 export interface DayClose {
@@ -1523,6 +1568,8 @@ export interface DB {
   country: Country;
   customer: Customer;
   customer_credit_entry: CustomerCreditEntry;
+  customer_payment: CustomerPayment;
+  customer_payment_allocation: CustomerPaymentAllocation;
   day_close: DayClose;
   dispensing_label_print: DispensingLabelPrint;
   dispensing_order: DispensingOrder;
