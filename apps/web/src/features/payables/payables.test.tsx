@@ -7,7 +7,7 @@ import type {
   SupplierInvoiceSummary,
   SupplierPayment,
 } from '@pms/shared';
-import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -125,13 +125,22 @@ describe('Payables', () => {
   });
 
   it('pays chosen invoices, showing the withholding before saving', async () => {
+    let tries = 0;
     const calls = fakeApi(
       signedIn(['finance.manage']),
       suppliers,
       on('GET', `/suppliers/${supplier.id}`, ok(supplier)),
       on('GET', '/payables', ok(payables(true))),
       unpaid,
-      on('POST', '/supplier-payments', { status: 201, body: payment }),
+      // The first cheque number given was taken already (#122): the owner approves taking it again.
+      on('POST', '/supplier-payments', () =>
+        ++tries === 1
+          ? fail(409, 'PAYMENT_REFERENCE_USED', {
+              reference: 'CHQ-77',
+              document: { type: 'supplier_payment', number: 'B01-SPY-2026-000003' },
+            })
+          : { status: 201, body: payment },
+      ),
       on('GET', `/supplier-payments/${payment.id}`, ok(payment)),
     );
     const { router } = renderApp(`/payables/payments/new?supplier=${supplier.id}`);
@@ -156,16 +165,29 @@ describe('Payables', () => {
     expect(within(summary).getByText('ETB 675.00')).toBeInTheDocument();
     expect(within(summary).getByText('ETB 26,100.00')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Method'), 'cheque');
+    await user.click(screen.getByRole('button', { name: 'Record the payment' }));
+    expect(screen.getByText('Enter the cheque number or transaction id.')).toBeInTheDocument();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
     await user.type(screen.getByLabelText('Reference'), 'CHQ-77');
+    await user.click(screen.getByRole('button', { name: 'Record the payment' }));
+    const prompt = await screen.findByRole('group', { name: 'Take a used reference again' });
+    expect(prompt).toHaveTextContent('CHQ-77 was already used by B01-SPY-2026-000003');
+    await user.type(within(prompt).getByLabelText("Approver's username"), 'owner');
+    await user.type(within(prompt).getByLabelText("Approver's PIN"), '1234');
+    await user.type(within(prompt).getByLabelText('Why it is approved'), 'Cheque reissued by the bank');
     await user.click(screen.getByRole('button', { name: 'Record the payment' }));
 
     expect(await screen.findByRole('heading', { name: `Payment ${payment.number}` })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/payables/payments/${payment.id}`);
-    expect(body(calls, 'POST', '/supplier-payments')).toEqual({
+    const sent = calls.filter((call) => call.method === 'POST' && call.path === '/supplier-payments');
+    expect(sent).toHaveLength(2);
+    expect(sent[0]?.body).not.toHaveProperty('referenceApproval');
+    expect(sent[1]?.body).toEqual({
       supplierId: supplier.id,
       paymentDate: null,
       method: 'cheque',
       reference: 'CHQ-77',
+      referenceApproval: { username: 'owner', pin: '1234', reason: 'Cheque reissued by the bank' },
       notes: null,
       withhold: true,
       allocations: [

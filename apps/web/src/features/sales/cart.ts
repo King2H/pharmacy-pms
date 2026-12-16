@@ -202,6 +202,8 @@ export interface PaymentRow {
   method: Pick<PaymentMethod, 'id' | 'kind' | 'requiresReference'>;
   amount: string;
   reference: string;
+  /** Who paid, by name or phone, for a payment with a reference (#122). */
+  payer: string;
   tendered: string;
 }
 

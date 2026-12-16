@@ -80,7 +80,14 @@ export const SalePaymentRequestSchema = z.object({
     .max(80)
     .nullish()
     .transform((value) => value || null)
-    .meta({ description: 'The transaction id, where the method requires one.' }),
+    .meta({ description: 'The transaction id, where the method requires one; never one already used (#122).' }),
+  payer: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((value) => value || null)
+    .meta({ description: 'Who paid by this method, a name or a phone number (#122); not with cash or credit.' }),
   tendered: positiveAmount
     .nullish()
     .transform((value) => value ?? null)
@@ -149,6 +156,10 @@ export const CompleteSaleRequestSchema = z
       description:
         "A second user's approval of a discount above the seller's limit (APPROVAL_REQUIRED without it). Not part " +
         'of the request the idempotency key stands for.',
+    }),
+    referenceApproval: ApprovalInputSchema.optional().meta({
+      description:
+        'A user with payments.reuse_reference approving a payment reference already used (PAYMENT_REFERENCE_USED without it).',
     }),
     customerId: z
       .uuid()
@@ -222,6 +233,7 @@ export const SalePaymentSchema = z.object({
   }),
   amount: z.string(),
   reference: z.string().nullable(),
+  payer: z.string().nullable(),
   tendered: z.string().nullable(),
   change: z.string().nullable(),
 });
@@ -313,7 +325,11 @@ export const SaleReturnRequestSchema = z.object({
       .max(80)
       .nullish()
       .transform((value) => value || null)
-      .meta({ description: 'The transaction id, where the method requires one.' }),
+      .meta({ description: 'The transaction id, where the method requires one; never one already used (#122).' }),
+  }),
+  referenceApproval: ApprovalInputSchema.optional().meta({
+    description:
+      'A user with payments.reuse_reference approving a payment reference already used (PAYMENT_REFERENCE_USED without it).',
   }),
   lines: z
     .array(

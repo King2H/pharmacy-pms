@@ -57,11 +57,11 @@ describe('payment methods', () => {
       nameEn: 'Card (POS terminal)',
       nameAm: 'ካርድ',
       kind: 'card',
-      requiresReference: true,
       sortOrder: 50,
     });
     expect(card.status, JSON.stringify(card.body)).toBe(201);
-    expect(card.body).toMatchObject({ code: 'CARD', kind: 'card', isActive: true });
+    // A card payment needs its slip's reference unless finance says otherwise (#122).
+    expect(card.body).toMatchObject({ code: 'CARD', kind: 'card', isActive: true, requiresReference: true });
     const audit = await db
       .selectFrom('audit_event')
       .select('entity_id')

@@ -118,6 +118,7 @@ function DayView({ day }: { day: DayReport }) {
               <th scope="col">{t('dayClose.method')}</th>
               <th scope="col">{t('dayClose.document')}</th>
               <th scope="col">{t('dayClose.reference')}</th>
+              <th scope="col">{t('dayClose.payer')}</th>
               <th scope="col" className="number">
                 {t('dayClose.amount')}
               </th>
@@ -133,6 +134,7 @@ function DayView({ day }: { day: DayReport }) {
                 <td>
                   <code>{row.reference}</code>
                 </td>
+                <td>{row.payer ?? '—'}</td>
                 <td className="number">{birr(row.amount)}</td>
               </tr>
             ))}

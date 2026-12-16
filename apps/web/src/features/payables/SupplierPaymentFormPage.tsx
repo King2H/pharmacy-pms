@@ -16,7 +16,12 @@ import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
-import { errorMessage } from '../../lib/errors.js';
+import {
+  ReferenceReuseFields,
+  referenceUse,
+  reuseErrorMessage,
+  useReferenceReuse,
+} from '../../components/ReferenceReuse.js';
 import { SupplierPicker, useSupplier, type PickedSupplier } from '../suppliers/index.js';
 import { birr } from './labels.js';
 import { usePayables, usePaySupplier, useSupplierInvoices } from './queries.js';
@@ -112,6 +117,9 @@ function PaymentForm({
   const settled = Money.sum(chosen.map((invoice) => Money.of((rows[invoice.id] as Row).amount)));
   const withheld = Money.sum(chosen.map(withheldOn));
   const invalid = invoices.some((invoice) => rowError(invoice) !== undefined);
+  // Every payment but cash is matched to the bank or the cheque book by its reference (#122).
+  const referenceMissing = method !== 'cash' && reference.trim() === '';
+  const reuse = useReferenceReuse(pay.error);
   const update = (id: string, change: Partial<Row>) =>
     setRows((current) => ({ ...current, [id]: { ...(current[id] as Row), ...change } }));
 
@@ -121,13 +129,14 @@ function PaymentForm({
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
-        if (invalid || chosen.length === 0) return;
+        if (invalid || chosen.length === 0 || referenceMissing || !reuse.complete) return;
         pay.mutate(
           {
             supplierId,
             paymentDate,
             method,
             reference: reference.trim() || null,
+            ...reuse.input(),
             notes: notes.trim() || null,
             withhold: rule !== null && withhold,
             allocations: chosen.map((invoice) => ({
@@ -139,11 +148,11 @@ function PaymentForm({
         );
       }}
     >
-      {pay.error && (
+      {pay.error && !referenceUse(pay.error) && (
         <p role="alert" className="form-error">
           {pay.error instanceof ApiError && pay.error.code === 'INVOICE_BALANCE_EXCEEDED'
             ? t('payables.balanceChanged')
-            : errorMessage(t, pay.error)}
+            : reuseErrorMessage(t, pay.error)}
         </p>
       )}
       <div className="table-scroll">
@@ -223,8 +232,10 @@ function PaymentForm({
         hint={t('payables.referenceHint')}
         maxLength={60}
         value={reference}
+        error={tried && referenceMissing ? t('payables.referenceNeeded') : undefined}
         onChange={(event) => setReference(event.target.value)}
       />
+      <ReferenceReuseFields reuse={reuse} checked={tried} />
       <DateField label={t('payables.paymentDateOptional')} value={paymentDate} onChange={setPaymentDate} />
       <div className="field">
         <label htmlFor="payment-notes">{t('payables.notes')}</label>

@@ -3,6 +3,7 @@ import {
   CreatePaymentMethodRequestSchema,
   PaymentMethodQuerySchema,
   UpdatePaymentMethodRequestSchema,
+  paymentReferenceKey,
 } from './paymentMethods.js';
 
 describe('Payment method requests', () => {
@@ -12,9 +13,24 @@ describe('Payment method requests', () => {
       nameEn: 'M-PESA',
       nameAm: null,
       kind: 'mobile_money',
-      requiresReference: false,
+      requiresReference: true,
       sortOrder: 100,
     });
+  });
+
+  it('requires a reference by default for every kind but cash and credit; a card too (#122)', () => {
+    const create = (kind: string, more: object = {}) =>
+      CreatePaymentMethodRequestSchema.parse({ code: 'X1', nameEn: 'X', kind, ...more }).requiresReference;
+    expect(create('card')).toBe(true);
+    expect(create('bank_transfer')).toBe(true);
+    expect(create('card', { requiresReference: false })).toBe(false);
+    expect(create('cash')).toBe(false);
+    expect(create('credit')).toBe(false);
+  });
+
+  it('compares references without case or spacing (#122)', () => {
+    expect(paymentReferenceKey(' abc 12\t3 ')).toBe('ABC123');
+    expect(paymentReferenceKey('8FK2-91')).toBe('8FK2-91');
   });
 
   it('refuses a reference for cash and credit', () => {

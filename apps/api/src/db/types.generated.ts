@@ -633,6 +633,28 @@ export interface PaymentMethod {
   updated_by: string | null;
 }
 
+export interface PaymentReference {
+  approval_id: string | null;
+  created_at: Generated<Timestamp>;
+  document_id: string;
+  document_number: string;
+  document_type: string;
+  id: Generated<string>;
+  /**
+   * approved: taken again with a manager's approval; existing: a repeat already in the books before #122.
+   */
+  override: string | null;
+  reference: string;
+  /**
+   * The reference without case or spacing, as it is compared.
+   */
+  reference_key: string;
+  /**
+   * Where an id is unique: method:<payment_method id> (sales and refunds) or supplier:<method> (supplier payments).
+   */
+  scope: string;
+}
+
 export interface Permission {
   code: string;
   description: string;
@@ -961,6 +983,10 @@ export interface SalePayment {
   amount: Numeric;
   change_given: Numeric | null;
   id: Generated<string>;
+  /**
+   * Who paid by this method, a name or a phone number, where one was given.
+   */
+  payer: string | null;
   payment_method_id: string;
   reference: string | null;
   sale_id: string;
@@ -1476,6 +1502,7 @@ export interface DB {
   organization: Organization;
   patient: Patient;
   payment_method: PaymentMethod;
+  payment_reference: PaymentReference;
   permission: Permission;
   prescriber: Prescriber;
   prescription: Prescription;

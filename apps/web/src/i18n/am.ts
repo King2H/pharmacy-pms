@@ -148,6 +148,8 @@ export const am: Messages = {
     LABELS_UNAVAILABLE: 'የሚታተም መለያ የለም፦ ሽያጩ ተሰርዟል፣ ትዕዛዙ ተሰርዟል ወይም ገና አልተረጋገጠም፣ ወይም በማዘዣ የተሰጠ መድኃኒት የለበትም።',
     ATTACHMENT_LIMIT: 'ይህ መዝገብ የሚፈቀደውን ያህል ፋይሎች አሉት።',
     PAYLOAD_TOO_LARGE: 'ፋይሉ በጣም ትልቅ ነው።',
+    PAYMENT_REFERENCE_USED:
+      'ማጣቀሻ {{reference}} ቀደም ሲል በ{{number}} ጥቅም ላይ ውሏል፤ አንድ ግብይት የሚወሰደው አንድ ጊዜ ብቻ ነው። ማጣቀሻውን ያረጋግጡ ወይም ያስጸድቁ።',
     INVOICE_BALANCE_EXCEEDED: 'በደረሰኙ ላይ ካለው ቀሪ ይበልጣል፤ ምንም አልተቀመጠም።',
     COST_CHANGED: 'ከዚያ በኋላ አዲስ ወጪ ገብቷል፤ ዋጋዎቹን እንደገና ይገምግሙ።',
     SUPPLIER_PAYMENT_STATUS: 'ይህ ክፍያ አስቀድሞ ተሰርዟል።',
@@ -1416,6 +1418,7 @@ export const am: Messages = {
     payTitle: 'ክፍያ',
     amount: 'መጠን',
     reference: 'ማጣቀሻ',
+    payer: 'የከፈለው (ስም ወይም ስልክ)',
     tendered: 'የተሰጠ ጥሬ ገንዘብ',
     change: 'መልስ፦ {{amount}}',
     addPayment: '{{method}} ጨምር',
@@ -1554,6 +1557,16 @@ export const am: Messages = {
     return: 'ተቀበል እና ገንዘብ መልስ',
     done: 'ተመላሽ {{number}}፦ {{total}} በ{{method}} ተመልሷል።',
   },
+  referenceReuse: {
+    title: 'ጥቅም ላይ የዋለን ማጣቀሻ እንደገና መውሰድ',
+    explain:
+      '{{reference}} ቀደም ሲል በ{{number}} ጥቅም ላይ ውሏል። በእርግጥ ሌላ ክፍያ ከሆነ ብቻ፦ ጥቅም ላይ የዋለን ማጣቀሻ እንዲቀበል የተፈቀደለት ሰው እዚህ ያጸድቃል፣ ምክንያቱንም ይገልጻል።',
+    refused: {
+      same_user: 'ማጣቀሻውን እንደገና መውሰድ ሌላ ሰው ማጽደቅ አለበት።',
+      invalid_credentials: 'የተሳሳተ የአጽዳቂ የተጠቃሚ ስም፣ ፒን ወይም የይለፍ ቃል።',
+      not_permitted: 'ይህ ሰው ጥቅም ላይ የዋለን ማጣቀሻ መቀበል አይችልም።',
+    },
+  },
   dayClose: {
     title: 'የሥራ ቀን',
     pickDay: 'የሥራ ቀኑን ይምረጡ',
@@ -1576,6 +1589,7 @@ export const am: Messages = {
     noReferences: 'በዚህ ቀን የሞባይል ገንዘብ፣ የባንክ ወይም የካርድ ማጣቀሻ የለም።',
     document: 'ሰነድ',
     reference: 'ማጣቀሻ',
+    payer: 'የከፈለው',
     amount: 'መጠን',
     kinds: { sale: 'ሽያጭ', void: 'ስረዛ', return: 'ተመላሽ' },
     shifts: 'ፈረቃዎችና ጥሬ ገንዘብ',
@@ -1796,7 +1810,8 @@ export const am: Messages = {
     paymentTitle: 'ክፍያ {{number}}',
     voidPayment: 'ክፍያውን ሰርዝ',
     reference: 'ማጣቀሻ',
-    referenceHint: 'የቼክ፣ የዝውውር ወይም የሞባይል ገንዘብ ማጣቀሻ',
+    referenceHint: 'የቼክ ቁጥር ወይም የግብይት መለያ፤ ከጥሬ ገንዘብ በስተቀር ለሁሉም ያስፈልጋል፣ አንድ ጊዜ ብቻ ይወሰዳል',
+    referenceNeeded: 'የቼክ ቁጥሩን ወይም የግብይት መለያውን ያስገቡ።',
     recordedBy: 'የመዘገበው',
     notes: 'ማስታወሻ',
     invoicesSettled: 'የተሸፈኑ ደረሰኞች',

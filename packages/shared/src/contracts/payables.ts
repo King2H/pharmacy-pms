@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AMOUNT_PATTERN, Money } from '../money.js';
+import { ApprovalInputSchema } from './access.js';
 
 /**
  * Supplier payables (#54, FR-PUR-4, G25): the invoices that posted goods receipts make payable, the payments and
@@ -132,7 +133,10 @@ export const CreateSupplierPaymentRequestSchema = z
     supplierId: z.uuid(),
     paymentDate: z.iso.date().nullable().default(null).meta({ description: 'Null: today. Never in the future.' }),
     method: z.enum(SUPPLIER_PAYMENT_METHODS),
-    reference: optionalText(60).meta({ description: 'Cheque, transfer or mobile money reference.' }),
+    reference: optionalText(60).meta({
+      description:
+        'The cheque number or the transfer or mobile money id: required for every method but cash, never one already used (#122).',
+    }),
     notes: optionalText(2000),
     withhold: z
       .boolean()
@@ -147,8 +151,15 @@ export const CreateSupplierPaymentRequestSchema = z
       )
       .min(1)
       .max(MAX_PAYMENT_ALLOCATIONS),
+    referenceApproval: ApprovalInputSchema.optional().meta({
+      description:
+        'A user with payments.reuse_reference approving a payment reference already used (PAYMENT_REFERENCE_USED without it).',
+    }),
   })
   .superRefine((payment, ctx) => {
+    if (payment.method !== 'cash' && payment.reference === null) {
+      ctx.addIssue({ code: 'custom', path: ['reference'], message: 'Enter the cheque number or transaction id' });
+    }
     const seen = new Set<string>();
     payment.allocations.forEach((allocation, index) => {
       if (seen.has(allocation.invoiceId)) {

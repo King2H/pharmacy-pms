@@ -81,6 +81,7 @@ export interface NewSalePayment {
   methodId: string;
   amount: string;
   reference: string | null;
+  payer: string | null;
   tendered: string | null;
   change: string | null;
 }
@@ -159,6 +160,7 @@ export async function insertSale(
         payment_method_id: payment.methodId,
         amount: payment.amount,
         reference: payment.reference,
+        payer: payment.payer,
         tendered: payment.tendered,
         change_given: payment.change,
       })),
@@ -321,6 +323,7 @@ export interface SalePaymentRow {
   method: { id: string; code: string; nameEn: string; nameAm: string | null; kind: PaymentMethodKind };
   amount: string;
   reference: string | null;
+  payer: string | null;
   tendered: string | null;
   change: string | null;
 }
@@ -338,6 +341,7 @@ export async function findSalePayments(db: Queryable, saleId: string): Promise<S
       sql<PaymentMethodKind>`m.kind`.as('kind'),
       text('sp.amount').as('amount'),
       'sp.reference',
+      'sp.payer',
       sql<string | null>`sp.tendered::text`.as('tendered'),
       sql<string | null>`sp.change_given::text`.as('change'),
     ])

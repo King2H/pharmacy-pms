@@ -118,6 +118,7 @@ describe('the cart', () => {
     method: m,
     amount,
     reference: '',
+    payer: '',
     tendered: '',
     ...extra,
   });
@@ -260,6 +261,64 @@ describe('the counter', () => {
       { methodId: cash.id, amount: '1.00', reference: null, tendered: null },
       { methodId: telebirr.id, amount: '1.50', reference: 'TX123', tendered: null },
     ]);
+  });
+
+  it('sends who paid, and asks for an approval to take a reference already used (#122)', async () => {
+    let tries = 0;
+    const used = {
+      reference: 'TX123',
+      field: ['body', 'payments', 0, 'reference'],
+      document: { type: 'sale', number: 'B01-SAL-2026-000007' },
+      permission: 'payments.reuse_reference',
+    };
+    const calls = counter(
+      search(panadol, null),
+      on('POST', '/sales', () =>
+        ++tries === 1
+          ? fail(409, 'PAYMENT_REFERENCE_USED', used)
+          : tries === 2
+            ? fail(403, 'APPROVAL_FAILED', { reason: 'not_permitted' })
+            : sale('2.50', '0.00'),
+      ),
+    );
+    renderApp('/counter');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Add a product (name, code or barcode)'), 'pana{Enter}');
+    await screen.findByLabelText('Unit of Panadol');
+    // Cash takes no payer; the payment with a reference does.
+    expect(within(screen.getByRole('group', { name: 'Cash' })).queryByLabelText(/Paid by/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add telebirr' }));
+    await user.type(within(screen.getByRole('group', { name: 'Cash' })).getByLabelText('Amount'), '1');
+    const mobile = screen.getByRole('group', { name: 'telebirr' });
+    await user.type(within(mobile).getByLabelText('Amount'), '1.50');
+    await user.type(within(mobile).getByLabelText('Reference'), 'TX123');
+    await user.type(within(mobile).getByLabelText('Paid by (name or phone)'), ' Abebe 0911223344 ');
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+
+    const prompt = await screen.findByRole('group', { name: 'Take a used reference again' });
+    expect(prompt).toHaveTextContent('TX123 was already used by B01-SAL-2026-000007');
+    // Without the approval filled in, nothing more is sent.
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(body(calls, '/sales')).toHaveLength(1);
+    await user.type(within(prompt).getByLabelText("Approver's username"), 'clerk');
+    await user.type(within(prompt).getByLabelText("Approver's PIN"), '1234');
+    await user.type(within(prompt).getByLabelText('Why it is approved'), 'Paid twice by mistake');
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(await screen.findByText('This person may not accept a used reference.')).toBeInTheDocument();
+    await user.clear(within(prompt).getByLabelText("Approver's username"));
+    await user.type(within(prompt).getByLabelText("Approver's username"), 'boss');
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(await screen.findByText(/Sale B01-SAL-2026-000001 completed/)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Take a used reference again' })).not.toBeInTheDocument();
+
+    const sent = body(calls, '/sales') as { payments: unknown; referenceApproval?: unknown }[];
+    expect(sent).toHaveLength(3);
+    expect(sent[0]).not.toHaveProperty('referenceApproval');
+    expect(sent[0]?.payments).toEqual([
+      { methodId: cash.id, amount: '1.00', reference: null, tendered: null },
+      { methodId: telebirr.id, amount: '1.50', reference: 'TX123', payer: 'Abebe 0911223344', tendered: null },
+    ]);
+    expect(sent[2]?.referenceApproval).toEqual({ username: 'boss', pin: '1234', reason: 'Paid twice by mistake' });
   });
 
   it('takes a line and a sale discount by keyboard, and sends them as typed', async () => {

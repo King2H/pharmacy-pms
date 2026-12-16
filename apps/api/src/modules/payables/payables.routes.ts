@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { Queryable } from '../../db/tx.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { authorize } from '../../middleware/authorize.js';
 import type { Guard } from '../../middleware/guard.js';
 import { validate } from '../../middleware/validate.js';
@@ -19,8 +20,8 @@ import {
  * Supplier payables (#54) of the signed-in branch: finance pays and credits; finance and auditors (`reports.all`)
  * read. The branch always comes from the session.
  */
-export function payablesRoutes(db: Queryable, guard: Guard): Router {
-  const payables = payablesController(db);
+export function payablesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter): Router {
+  const payables = payablesController(db, limiter);
   const read = authorize('finance.manage', 'reports.all');
   const manage = authorize('finance.manage');
   return Router()

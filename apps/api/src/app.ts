@@ -119,7 +119,7 @@ export function createApp({
   api.use(shiftsRoutes(db, guard));
   api.use(salesRoutes(db, guard, limiter));
   api.use(purchasingRoutes(db, guard));
-  api.use(payablesRoutes(db, guard));
+  api.use(payablesRoutes(db, guard, limiter));
   api.use(alertsRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);

@@ -20,7 +20,10 @@ import {
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
+import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
+import type { ApprovalClient } from '../approvals/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { approveReferenceReuse, claimReferences, supplierScope } from '../finance/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findClosedThrough, type BranchRow, postingDate } from '../organization/index.js';
 import { readSettings } from '../settings/index.js';
@@ -368,11 +371,23 @@ async function invoicesToSettle(tx: Queryable, branchId: string, ids: readonly s
  */
 export async function createSupplierPayment(
   db: Queryable,
+  context: { limiter: AttemptLimiter; client: ApprovalClient },
   actor: AuditActor,
   branchId: string,
   input: CreateSupplierPaymentRequest,
   now = new Date(),
 ): Promise<SupplierPayment> {
+  // The cheque number or transaction id is taken once per method (#122); cash has none to take.
+  const references =
+    input.method === 'cash' || input.reference === null
+      ? []
+      : [{ scope: supplierScope(input.method), reference: input.reference, path: ['reference'] }];
+  const referenceApproval = await approveReferenceReuse(
+    db,
+    { ...context, requesterId: actor.userId as string, branchId },
+    references,
+    input.referenceApproval,
+  );
   const id = await withTransaction(db, async (tx) => {
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch, now);
@@ -434,6 +449,12 @@ export async function createSupplierPayment(
         withholdingAmount: allocation.withholding.toFixed(2),
       })),
     });
+    await claimReferences(
+      tx,
+      references,
+      { type: 'supplier_payment', id: paymentId, number },
+      { approval: referenceApproval, requesterId: actor.userId as string, branchId, ip: actor.ip },
+    );
     await recordAuditEvent(tx, {
       actor,
       action: 'supplier_payment.posted',

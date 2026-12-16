@@ -51,13 +51,19 @@ const TRANSLATED = new Set([
   'LABELS_UNAVAILABLE',
   'ATTACHMENT_LIMIT',
   'PAYLOAD_TOO_LARGE',
+  'PAYMENT_REFERENCE_USED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */
 export function errorMessage(t: TFunction, error: unknown): string {
   if (error instanceof ApiError && TRANSLATED.has(error.code)) {
     const seconds = Number(error.details.retryAfterSeconds ?? 0);
-    return t(`errors.${error.code}`, { minutes: Math.max(1, Math.ceil(seconds / 60)) });
+    const document = error.details.document as { number?: unknown } | undefined;
+    return t(`errors.${error.code}`, {
+      minutes: Math.max(1, Math.ceil(seconds / 60)),
+      reference: String(error.details.reference ?? ''),
+      number: String(document?.number ?? ''),
+    });
   }
   return t('errors.generic');
 }

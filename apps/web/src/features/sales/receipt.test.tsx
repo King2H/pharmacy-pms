@@ -49,6 +49,7 @@ const receipt = (overrides: Partial<Receipt> = {}): Receipt => ({
         method: { id: uuid(1), code: 'CASH', nameEn: 'Cash', nameAm: 'ጥሬ ገንዘብ', kind: 'cash' },
         amount: '45.50',
         reference: null,
+        payer: null,
         tendered: '50.00',
         change: '4.50',
       },

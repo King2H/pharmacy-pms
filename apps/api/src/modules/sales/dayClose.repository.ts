@@ -128,21 +128,29 @@ export async function findDayReferences(
   date: string,
 ): Promise<DayReport['references']> {
   const { rows } = await sql<
-    MethodColumns & { refKind: string; number: string; reference: string; amount: string; createdAt: string }
+    MethodColumns & {
+      refKind: string;
+      number: string;
+      reference: string;
+      payer: string | null;
+      amount: string;
+      createdAt: string;
+    }
   >`
     SELECT m.id, m.code, m.name_en AS "nameEn", m.name_am AS "nameAm", m.kind,
-           x.ref_kind AS "refKind", x.number, x.reference, x.amount::text AS amount,
+           x.ref_kind AS "refKind", x.number, x.reference, x.payer, x.amount::text AS amount,
            to_json(x.created_at)#>>'{}' AS "createdAt"
     FROM (
-      SELECT 'sale' AS ref_kind, s.number, p.reference, p.amount, p.payment_method_id AS method_id, s.created_at
+      SELECT 'sale' AS ref_kind, s.number, p.reference, p.payer, p.amount, p.payment_method_id AS method_id,
+             s.created_at
         FROM sale_payment p JOIN sale s ON s.id = p.sale_id
        WHERE s.branch_id = ${branchId} AND s.business_date = ${date} AND p.reference IS NOT NULL
       UNION ALL
-      SELECT 'void', v.number, p.reference, -p.amount, p.payment_method_id, v.created_at
+      SELECT 'void', v.number, p.reference, p.payer, -p.amount, p.payment_method_id, v.created_at
         FROM sale_void v JOIN sale_payment p ON p.sale_id = v.sale_id
        WHERE v.branch_id = ${branchId} AND v.business_date = ${date} AND p.reference IS NOT NULL
       UNION ALL
-      SELECT 'return', r.number, r.refund_reference, -r.total, r.refund_method_id, r.created_at
+      SELECT 'return', r.number, r.refund_reference, NULL, -r.total, r.refund_method_id, r.created_at
         FROM sale_return r
        WHERE r.branch_id = ${branchId} AND r.business_date = ${date} AND r.refund_reference IS NOT NULL
     ) x
@@ -154,6 +162,7 @@ export async function findDayReferences(
     kind: row.refKind as DayReport['references'][number]['kind'],
     number: row.number,
     reference: row.reference,
+    payer: row.payer,
     amount: row.amount,
     createdAt: row.createdAt,
   }));

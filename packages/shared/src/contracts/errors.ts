@@ -189,6 +189,11 @@ export const ERROR_CODES = {
     description:
       'The payments do not add up to the sale total (`details.total`, `details.paid`); nothing was recorded.',
   },
+  PAYMENT_REFERENCE_USED: {
+    status: 409,
+    description:
+      'A payment reference was already used with this payment method (`details.reference`, by `details.document.type` `details.document.number`): a transaction id is taken once, voided documents included. A user with `details.permission` may approve taking it again (`referenceApproval`).',
+  },
   IDEMPOTENCY_KEY_REUSED: {
     status: 409,
     description:

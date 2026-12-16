@@ -73,6 +73,10 @@ export const DayReportSchema = z
           kind: z.enum(DAY_REFERENCE_KINDS),
           number: z.string().meta({ description: 'The sale, void or return the reference was given with.' }),
           reference: z.string(),
+          payer: z
+            .string()
+            .nullable()
+            .meta({ description: 'Who paid, a name or a phone number, where one was given.' }),
           amount: z.string().meta({ description: 'Negative for a refund.' }),
           createdAt: z.iso.datetime({ offset: true }),
         }),

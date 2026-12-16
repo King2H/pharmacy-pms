@@ -22,7 +22,7 @@ describe('CompleteSaleRequestSchema', () => {
     const parsed = CompleteSaleRequestSchema.parse(
       request({ payments: [{ methodId: id(3), amount: ' 90 ', reference: '  ', tendered: null }] }),
     );
-    expect(parsed.payments).toEqual([{ methodId: id(3), amount: '90', reference: null, tendered: null }]);
+    expect(parsed.payments).toEqual([{ methodId: id(3), amount: '90', reference: null, payer: null, tendered: null }]);
   });
 
   it('takes a chosen lot, with an empty reason when none is given', () => {
