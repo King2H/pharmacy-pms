@@ -97,6 +97,8 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `DAY_CLOSED` | The business day of the document is closed (#94): nothing more is dated on or before the branch's last closed day. |
 | 409 | `DAY_NOT_CLOSABLE` | The business day cannot be closed (`details.reason`): `open_shifts` (`details.shifts` lists the shifts of that day or before still open), `closed` (that day or a later one is closed already) or `future` (the day has not begun). |
 | 409 | `CREDIT_LIMIT_EXCEEDED` | The credit would take the customer past their limit: `details` gives the `limit`, the `balance` owed and the `credit` asked for. |
+| 409 | `CUSTOMER_PAYMENT_STATUS` | The customer payment is already voided (`details.status`). |
+| 409 | `PAYMENT_EXCEEDS_BALANCE` | More than the customer owes: the payment over their balance (`details.balance`), or an allocation over what a sale still owes (`details.sale`, `details.owed`); nothing was posted. |
 | 409 | `PRESCRIPTION_STATUS` | The prescription cannot be changed or dispensed this way (`details.reason`): `cancelled`, `dispensed` (nothing is left on it), `expired` (past its last valid day) or `dispensing_started` (something was given, so its items are kept as they are). |
 | 409 | `PRESCRIPTION_BALANCE_EXCEEDED` | A line asks for more than is left on its prescription item: `details` gives the `line` and the `balance` in base units. |
 | 409 | `CONTROLLED_DETAILS_MISSING` | A controlled medicine is dispensed only with the details R4 asks for: `details.missing` lists `prescriberLicence` and/or `patientIdDocument`. |

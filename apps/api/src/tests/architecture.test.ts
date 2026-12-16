@@ -39,9 +39,11 @@ const ALLOWED: Record<string, readonly string[]> = {
     'organization',
     'prescriptions',
     'pricing',
+    'receivables',
     'settings',
     'shifts',
   ],
+  receivables: ['approvals', 'audit', 'customers', 'finance', 'numbering', 'organization', 'settings', 'shifts'],
   expenses: ['approvals', 'attachments', 'audit', 'finance', 'numbering', 'organization', 'shifts'],
   payables: ['approvals', 'audit', 'finance', 'numbering', 'organization', 'settings', 'suppliers'],
   purchasing: [

@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
-export type ReferenceDocumentType = 'sale' | 'sale_return' | 'supplier_payment' | 'expense';
+export type ReferenceDocumentType = 'sale' | 'sale_return' | 'supplier_payment' | 'expense' | 'customer_payment';
 
 /** The document that first took a reference in a scope, if any (an override never counts as the first). */
 export async function findReferenceUse(

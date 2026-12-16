@@ -54,6 +54,8 @@ const TRANSLATED = new Set([
   'PAYMENT_REFERENCE_USED',
   'CASH_INSUFFICIENT',
   'EXPENSE_STATUS',
+  'CUSTOMER_PAYMENT_STATUS',
+  'PAYMENT_EXCEEDS_BALANCE',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

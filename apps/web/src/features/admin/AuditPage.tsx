@@ -46,6 +46,7 @@ const AREAS: Record<string, string> = {
   expense_category: 'finance',
   payment_method: 'finance',
   customer: 'finance',
+  customer_payment: 'finance',
   patient: 'clinical',
   facility: 'clinical',
   prescriber: 'clinical',

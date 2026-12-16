@@ -316,13 +316,18 @@ export interface MovementTotals {
   cashSales: string;
   cashRefunds: string;
   cashExpenses: string;
+  cashReceived: string;
 }
 
 /** The kinds of drawer cash a document moves (the rest are pay-ins and pay-outs with a reason). */
-export type DocumentCashKind = 'sale' | 'refund' | 'expense' | 'expense_void';
+export type DocumentCashKind =
+  'sale' | 'refund' | 'expense' | 'expense_void' | 'customer_payment' | 'customer_payment_void';
 
 export async function sumMovements(db: Queryable, shiftId: string): Promise<MovementTotals> {
   const total = (kind: string) => sql<string>`coalesce(sum(amount) FILTER (WHERE kind = ${kind}), 0)::text`;
+  // A document's cash, less what its void moved back while the shift was open.
+  const net = (kind: string, back: string) =>
+    sql<string>`(coalesce(sum(amount) FILTER (WHERE kind = ${kind}), 0) - coalesce(sum(amount) FILTER (WHERE kind = ${back}), 0))::text`;
   const row = await db
     .selectFrom('cash_movement')
     .select([
@@ -330,9 +335,8 @@ export async function sumMovements(db: Queryable, shiftId: string): Promise<Move
       total('pay_out').as('payOuts'),
       total('sale').as('cashSales'),
       total('refund').as('cashRefunds'),
-      sql<string>`(coalesce(sum(amount) FILTER (WHERE kind = 'expense'), 0) - coalesce(sum(amount) FILTER (WHERE kind = 'expense_void'), 0))::text`.as(
-        'cashExpenses',
-      ),
+      net('expense', 'expense_void').as('cashExpenses'),
+      net('customer_payment', 'customer_payment_void').as('cashReceived'),
     ])
     .where('shift_id', '=', shiftId)
     .executeTakeFirstOrThrow();
@@ -351,7 +355,7 @@ export async function insertMovement(
   return id;
 }
 
-/** Cash a document (a sale, a refund, an expense or its void) took into or paid out of the shift's drawer. */
+/** Cash a document (a sale, a refund, an expense, a customer payment or a void) took into or paid out of the drawer. */
 export async function insertDocumentCash(
   db: Queryable,
   row: { shiftId: string; kind: DocumentCashKind; amount: string; docType: string; docId: string; userId: string },

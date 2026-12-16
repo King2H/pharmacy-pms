@@ -35,6 +35,9 @@ export interface PageRule {
     | 'expenses'
     | 'recordExpense'
     | 'expenseCategories'
+    | 'receivables'
+    | 'customerPayments'
+    | 'takeCustomerPayment'
     | 'customers'
     | 'patients'
     | 'prescriptions'
@@ -158,6 +161,21 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/expense-categories', label: 'expenseCategories', permission: 'finance.manage', inMenu: false },
+  { path: '/receivables', label: 'receivables', permission: ['finance.manage', 'reports.all'] },
+  { path: '/customer-payments', label: 'customerPayments', permission: ['finance.manage', 'reports.all'] },
+  { path: '/customer-payments/new', label: 'takeCustomerPayment', permission: ['finance.manage', 'pos.sell'] },
+  {
+    path: '/customer-payments/:id',
+    label: 'customerPayments',
+    permission: ['finance.manage', 'reports.all', 'pos.sell'],
+    inMenu: false,
+  },
+  {
+    path: '/customer-payments/:id/receipt',
+    label: 'customerPayments',
+    permission: ['finance.manage', 'reports.all', 'pos.sell'],
+    inMenu: false,
+  },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
   { path: '/dispensing-orders', label: 'dispensingOrders', permission: ORDER_READERS },
   { path: '/dispensing-orders/new', label: 'dispensingOrders', permission: 'pos.sell', inMenu: false },
@@ -278,6 +296,7 @@ export const SECTIONS = [
       'saleReturns',
       'myShift',
       'recordExpense',
+      'takeCustomerPayment',
       'shifts',
       'dayClose',
       'cashDrawers',
@@ -304,7 +323,18 @@ export const SECTIONS = [
       'stockValuation',
     ],
   },
-  { id: 'finance', labels: ['payables', 'supplierPayments', 'expenses', 'customers', 'paymentMethods'] },
+  {
+    id: 'finance',
+    labels: [
+      'payables',
+      'supplierPayments',
+      'expenses',
+      'receivables',
+      'customerPayments',
+      'customers',
+      'paymentMethods',
+    ],
+  },
   { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },
 ] as const satisfies readonly { id: string; labels: readonly MenuLabel[] }[];
 

@@ -373,6 +373,32 @@ while the shift is still open, the cash goes back into it; once the shift is clo
 paid from the safe has no shift. The list (finance and report readers) filters by period, category, status and
 payee, number or reference, and totals what was spent in each category.
 
+### Customer payments and receivables
+
+A credit customer (a clinic, an NGO) pays back what it bought on credit with a **customer payment** (#128, FR-FIN-4):
+a branch document numbered `CPY` (`B01-CPY-2026-000001`). **Take a customer payment** finds the customer by typing,
+shows what they owe sale by sale, and takes the amount, the method (cash, mobile money, bank transfer, cheque or card;
+never credit) with its transaction id or cheque number where the method needs one (taken once, like every payment
+reference, #122), and who handed it over. A payment never exceeds what the customer owes (`PAYMENT_EXCEEDS_BALANCE`).
+It goes to the customer's open credit sales, **the oldest first**, or to the sales finance chooses; what is left
+over stays **on account** and is allocated later from the payment's page. The customer's statement shows payments and
+voided payments beside sales, voids and returns, and the balance is always worked out from those documents
+(ADR-0016). A sale voided after it was paid frees what was allocated to it, back on account.
+
+**At the counter**, a seller (`pos.sell`) takes a payment today in their open shift; cash goes into the drawer, so the
+shift's expected cash and the day close count it (*Customer payments in cash*). Finance (`finance.manage`) may also
+date a payment on an earlier open day, or put cash into the drawer of its own open shift. The day close shows what
+each method received from customers and lists the day's payments with their references. A payment is never changed:
+finance **voids** it with a reason (not in a closed day); cash taken back out of a shift that is still open leaves the
+drawer. Each payment has a printable **receipt** (58 or 80 mm, Amharic or English) with what it paid and what is
+still owed.
+
+Each customer has **payment terms** in days (30 by default, 0 to 365; customer form). A credit sale is due that many
+days after its date. **Receivables** (Finance, `finance.manage` and report readers) shows what each customer owes
+today, aged from each sale's due date: not yet due, 1–30, 31–60, 61–90 and over 90 days late, less what was paid and
+not yet allocated. **Customer payments** lists the payments of a period by customer and status. Audit: payment
+received, allocated and voided.
+
 ### Sales
 
 A sale is completed in one step (`POST /api/v1/sales`), in the seller's open
@@ -421,9 +447,9 @@ Credit sales: an active credit customer (Finance › Customers) may buy on accou
 counter, add *Customer credit* to the payment, type part of the customer's name, code, TIN or phone and pick them; the
 counter shows what they owe and what is left. The rest can be paid in cash or another method. The limit is checked
 again when the sale is completed, so two counters cannot together go past it. What a customer owes is worked out from
-their credit sales, voids and returns refunded to credit, never kept as a separate figure. **Statement** on the
-customer list (finance and report readers) shows a period's sales, voids and returns with the running balance.
-Payments the customer makes come with receivables (M6).
+their credit sales, voids and returns refunded to credit, and their payments, never kept as a separate figure.
+**Statement** on the customer list (finance and report readers) shows a period's sales, voids, returns and payments
+with the running balance. Payments are taken as *Customer payments and receivables* describes.
 
 Returns and voids (*Sales → Returns and voids*, with *pos.void* or *pos.return*): find the sale by the number on its
 receipt, typed or scanned from its barcode. **Void** a sale while the shift it was made in is still open, with a

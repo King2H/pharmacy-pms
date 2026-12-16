@@ -96,11 +96,14 @@ export async function findDayDocuments(
  * What each payment method took in the day's sales and gave back in its voids (the sale's own payments) and returns
  * (the refund), in the methods' counter order.
  */
-export async function findDayMethods(db: Queryable, branchId: string, date: string): Promise<DayReport['methods']> {
-  const { rows } = await sql<MethodColumns & { taken: string; refunded: string; net: string }>`
-    SELECT m.id, m.code, m.name_en AS "nameEn", m.name_am AS "nameAm", m.kind,
-           sum(x.taken)::numeric(14, 2)::text AS taken, sum(x.refunded)::numeric(14, 2)::text AS refunded,
-           sum(x.taken - x.refunded)::numeric(14, 2)::text AS net
+export async function findDayMethods(
+  db: Queryable,
+  branchId: string,
+  date: string,
+): Promise<{ method: Method; sortOrder: number; taken: string; refunded: string }[]> {
+  const { rows } = await sql<MethodColumns & { sortOrder: number; taken: string; refunded: string }>`
+    SELECT m.id, m.code, m.name_en AS "nameEn", m.name_am AS "nameAm", m.kind, m.sort_order AS "sortOrder",
+           sum(x.taken)::numeric(14, 2)::text AS taken, sum(x.refunded)::numeric(14, 2)::text AS refunded
     FROM (
       SELECT p.payment_method_id AS method_id, p.amount AS taken, 0::numeric(14, 2) AS refunded
         FROM sale_payment p JOIN sale s ON s.id = p.sale_id
@@ -116,9 +119,13 @@ export async function findDayMethods(db: Queryable, branchId: string, date: stri
     ) x
     JOIN payment_method m ON m.id = x.method_id
     GROUP BY m.id
-    ORDER BY m.sort_order, m.code
   `.execute(db);
-  return rows.map((row) => ({ method: methodOf(row), taken: row.taken, refunded: row.refunded, net: row.net }));
+  return rows.map((row) => ({
+    method: methodOf(row),
+    sortOrder: row.sortOrder,
+    taken: row.taken,
+    refunded: row.refunded,
+  }));
 }
 
 /** Every reference given with the day's payments and refunds, oldest first. */

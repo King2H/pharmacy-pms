@@ -14,6 +14,7 @@ function customerQuery(db: Queryable) {
       'phone',
       'address',
       sql<string>`credit_limit::text`.as('creditLimit'),
+      'payment_terms_days as paymentTermsDays',
       'notes',
       'is_active as isActive',
     ]);
@@ -91,6 +92,7 @@ export async function insertCustomer(db: Queryable, customer: NewCustomer, userI
       phone: customer.phone,
       address: customer.address,
       credit_limit: customer.creditLimit,
+      payment_terms_days: customer.paymentTermsDays,
       notes: customer.notes,
       created_by: userId,
       updated_by: userId,
@@ -112,6 +114,7 @@ export async function updateCustomer(
     phone: 'phone',
     address: 'address',
     creditLimit: 'credit_limit',
+    paymentTermsDays: 'payment_terms_days',
     notes: 'notes',
     isActive: 'is_active',
   } as const;

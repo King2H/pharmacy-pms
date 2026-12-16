@@ -596,7 +596,9 @@ export const CustomerCreditSchema = z
   .object({
     customerId: z.uuid(),
     creditLimit: z.string(),
-    balance: z.string().meta({ description: 'What the customer owes: credit sales less voids and credited returns.' }),
+    balance: z
+      .string()
+      .meta({ description: 'What the customer owes: credit sales less voids, credited returns and payments.' }),
     available: z.string().meta({ description: 'The limit less the balance; never below zero.' }),
   })
   .meta({ id: 'CustomerCredit' });
@@ -612,12 +614,12 @@ export const CustomerStatementQuerySchema = z
     message: 'The period starts before it ends',
   });
 
-export const CUSTOMER_ENTRY_TYPES = ['sale', 'void', 'return'] as const;
+export const CUSTOMER_ENTRY_TYPES = ['sale', 'void', 'return', 'payment', 'payment_void'] as const;
 
 /**
  * A customer's statement (#93, FR-POS-9): what moved their balance in the period, oldest first, each with the balance
- * after it, between the balance before the period and the balance at its end. Payments received join with
- * receivables (M6).
+ * after it, between the balance before the period and the balance at its end. Payments received (#128) take off what
+ * is owed; a voided payment adds it back.
  */
 export const CustomerStatementSchema = z
   .object({
@@ -630,8 +632,8 @@ export const CustomerStatementSchema = z
       z.object({
         type: z.enum(CUSTOMER_ENTRY_TYPES),
         documentId: z.uuid(),
-        number: z.string().meta({ description: 'The sale, void or return number.' }),
-        saleNumber: z.string().meta({ description: 'The sale it is or reverses.' }),
+        number: z.string().meta({ description: 'The sale, void, return or customer payment number.' }),
+        saleNumber: z.string().nullable().meta({ description: 'The sale it is or reverses; null for a payment.' }),
         businessDate: z.iso.date(),
         createdAt: z.iso.datetime({ offset: true }),
         amount: z.string().meta({ description: 'What it added to the balance; negative when it took off.' }),

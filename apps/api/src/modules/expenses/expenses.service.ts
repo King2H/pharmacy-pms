@@ -277,6 +277,7 @@ export async function voidExpense(
           branchId,
           shiftId: expense.shift.id,
           userId: actor.userId,
+          kind: 'expense_void',
           amount: Money.of(expense.amount),
           docType: 'EXV',
           docId: id,

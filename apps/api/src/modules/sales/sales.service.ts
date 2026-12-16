@@ -39,7 +39,7 @@ import { dispense, verifyingPermission, type DispensingLine } from '../prescript
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
-import { takeCredit } from './credit.service.js';
+import { takeCredit } from '../receivables/index.js';
 import { internalReceiptIssuer, type ReceiptIssuer } from './receiptIssuer.js';
 import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
 import { findReturnedQuantities, findSaleReturns, findSaleVoid } from './returns.repository.js';

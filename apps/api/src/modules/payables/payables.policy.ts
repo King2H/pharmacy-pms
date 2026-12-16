@@ -1,5 +1,6 @@
 import {
   addDays,
+  ageingBucket,
   AGEING_BUCKETS,
   type AgeingBucket,
   daysBetween,
@@ -63,14 +64,7 @@ export function daysOverdue(invoice: InvoiceBalance & { dueDate: string }, today
   return Math.max(0, daysBetween(invoice.dueDate, today));
 }
 
-export function ageingBucket(due: string, asOf: string): AgeingBucket {
-  const days = daysBetween(due, asOf);
-  if (days <= 0) return 'current';
-  if (days <= 30) return 'days1To30';
-  if (days <= 60) return 'days31To60';
-  if (days <= 90) return 'days61To90';
-  return 'over90';
-}
+export { ageingBucket };
 
 export type BucketTotals = Record<AgeingBucket | 'total', Money>;
 

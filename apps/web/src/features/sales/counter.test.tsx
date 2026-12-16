@@ -401,6 +401,7 @@ describe('the counter', () => {
       phone: null,
       address: null,
       creditLimit: '200.00',
+      paymentTermsDays: 30,
       notes: null,
       isActive: true,
     };

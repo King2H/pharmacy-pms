@@ -13,6 +13,7 @@ const clinic: Customer = {
   phone: '+251 911 234567',
   address: null,
   creditLimit: '25000.00',
+  paymentTermsDays: 30,
   notes: null,
   isActive: true,
 };
@@ -61,11 +62,20 @@ describe('Customers', () => {
 
     await user.clear(screen.getByLabelText('Credit limit'));
     await user.type(screen.getByLabelText('Credit limit'), '25000');
+    const terms = screen.getByLabelText('Payment terms (days)');
+    expect(terms).toHaveValue('30');
+    await user.clear(terms);
+    await user.type(terms, '400');
+    await user.click(screen.getByRole('button', { name: 'Add a customer' }));
+    await waitFor(() => expect(terms).toHaveAttribute('aria-invalid', 'true'));
+    await user.clear(terms);
+    await user.type(terms, '45');
     await user.click(screen.getByRole('button', { name: 'Add a customer' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/customers'));
     expect(body(calls, 'POST', '/customers')).toEqual({
       name: 'Bole Clinic',
       creditLimit: '25000',
+      paymentTermsDays: 45,
       tin: null,
       contactName: null,
       phone: null,

@@ -36,7 +36,7 @@ const CountedSchema = z.object({
 });
 
 export const DAY_STATUSES = ['open', 'closed'] as const;
-export const DAY_REFERENCE_KINDS = ['sale', 'void', 'return'] as const;
+export const DAY_REFERENCE_KINDS = ['sale', 'void', 'return', 'payment', 'payment_void'] as const;
 
 export const DayReportSchema = z
   .object({
@@ -62,7 +62,10 @@ export const DayReportSchema = z
           method: MethodSchema,
           taken: z.string().meta({ description: "Taken by this method in the day's sales." }),
           refunded: z.string().meta({ description: "Given back by this method by the day's voids and returns." }),
-          net: z.string(),
+          received: z.string().meta({
+            description: 'Customer payments taken by this method that day, less payments voided that day (#128).',
+          }),
+          net: z.string().meta({ description: 'Taken − refunded + received.' }),
         }),
       )
       .meta({ description: 'By payment method, in its order at the counter.' }),
@@ -71,17 +74,37 @@ export const DayReportSchema = z
         z.object({
           method: MethodSchema,
           kind: z.enum(DAY_REFERENCE_KINDS),
-          number: z.string().meta({ description: 'The sale, void or return the reference was given with.' }),
+          number: z
+            .string()
+            .meta({ description: 'The sale, void, return or customer payment the reference was given with.' }),
           reference: z.string(),
           payer: z
             .string()
             .nullable()
             .meta({ description: 'Who paid, a name or a phone number, where one was given.' }),
-          amount: z.string().meta({ description: 'Negative for a refund.' }),
+          amount: z.string().meta({ description: 'Negative for a refund or a voided payment.' }),
           createdAt: z.iso.datetime({ offset: true }),
         }),
       )
       .meta({ description: 'Every mobile money, bank and card reference of the day, to match against statements.' }),
+    customerPayments: z
+      .object({
+        received: CountedSchema.meta({ description: 'Payments dated that day, voided ones included.' }),
+        voided: CountedSchema.meta({ description: 'Payments voided that day.' }),
+        payments: z.array(
+          z.object({
+            id: z.uuid(),
+            number: z.string(),
+            customer: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+            method: MethodSchema,
+            reference: z.string().nullable(),
+            payer: z.string().nullable(),
+            amount: z.string(),
+            status: z.enum(['posted', 'voided']),
+          }),
+        ),
+      })
+      .meta({ description: 'Money credit customers paid back that day (#128), with the references.' }),
     shifts: z.array(
       z.object({
         id: z.uuid(),

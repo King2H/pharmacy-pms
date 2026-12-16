@@ -129,6 +129,7 @@ async function present(db: Queryable, viewer: ShiftViewer, shift: ShiftRow): Pro
     cashSales: shown ? money(flows.cashSales) : null,
     cashRefunds: shown ? money(flows.cashRefunds) : null,
     cashExpenses: shown ? money(flows.cashExpenses) : null,
+    cashReceived: shown ? money(flows.cashReceived) : null,
     expectedCash: shown ? (shift.expectedCash ?? expectedCash(flows).toFixed()) : null,
     movements,
   };
@@ -387,17 +388,42 @@ export async function drawerShiftFor(
 }
 
 /**
- * For a voided drawer expense (#127): the cash goes back into its shift's drawer while that shift is open. A closed
- * shift was counted without it, so nothing moves then. Says whether the cash went back.
+ * For a customer payment taken at the counter (#128): the taker's open shift at the branch, locked so a close waits
+ * for the payment. Record its cash with `recordShiftCash` (`customer_payment`).
+ */
+export async function counterShiftFor(
+  db: Queryable,
+  entry: { branchId: string; userId: string },
+): Promise<{ id: string }> {
+  const open = await findOpenShiftOf(db, entry.branchId, entry.userId);
+  if (!open) throw new AppError('SHIFT_NOT_OPEN', 'Open a shift to take a payment at the counter');
+  await lockShift(db, open.id);
+  const shift = (await findShift(db, entry.branchId, open.id)) as ShiftRow;
+  if (shift.status !== 'open') throw new AppError('SHIFT_NOT_OPEN', `Shift ${shift.number} is closed`);
+  return { id: shift.id };
+}
+
+/**
+ * For a voided drawer document: an expense's cash goes back into the drawer (#127), a customer payment's comes out
+ * of it (#128), while its shift is open. A closed shift was counted as it was, so nothing moves then. Says whether
+ * the cash moved.
  */
 export async function returnToDrawer(
   db: Queryable,
-  entry: { branchId: string; shiftId: string; userId: string; amount: Money; docType: string; docId: string },
+  entry: {
+    branchId: string;
+    shiftId: string;
+    userId: string;
+    kind: 'expense_void' | 'customer_payment_void';
+    amount: Money;
+    docType: string;
+    docId: string;
+  },
 ): Promise<boolean> {
   if (!(await shiftStaysOpen(db, entry.branchId, entry.shiftId))) return false;
   await insertDocumentCash(db, {
     shiftId: entry.shiftId,
-    kind: 'expense_void',
+    kind: entry.kind,
     amount: entry.amount.toFixed(),
     docType: entry.docType,
     docId: entry.docId,

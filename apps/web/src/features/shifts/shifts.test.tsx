@@ -24,6 +24,7 @@ const open: Shift = {
   cashSales: null,
   cashRefunds: null,
   cashExpenses: null,
+  cashReceived: null,
   expectedCash: null,
   denominations: null,
   varianceNote: null,
