@@ -55,6 +55,10 @@ Before #83, the reorder suggestions repeated the rule for held-back stock in the
 - The controlled drug register (#114) is not a second book kept beside the ledger, as paper registers are. It is a
   view of `stock_movement` for controlled products, grouped by document and batch, so its closing balance is what the
   branch holds and it cannot disagree with the stock. Intra-branch moves net to zero per document and drop out.
+- The management P&L (#130) stores nothing either. Net sales come from the sale and return lines, cost of sales
+  and stock losses from the `stock_movement` rows of the period at each lot's cost, expenses from the expense
+  documents; a test checks that what left stock in the period at cost equals cost of sales plus stock losses, and
+  every line opens on the documents behind it.
 - Reading positions and filtering in TypeScript costs more than one aggregate SQL query. At one pharmacy's volumes
   (thousands of products, a few lots each) this is milliseconds. If it ever is not, a policy-shaped SQL function can
   be generated from the same rules and tested against them.

@@ -56,6 +56,7 @@ import {
   BanknoteArrowDown,
   Landmark,
   Calculator,
+  TrendingUp,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
 
@@ -92,6 +93,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   customerPayments: PiggyBank,
   taxSettings: Landmark,
   taxSummary: Calculator,
+  profitAndLoss: TrendingUp,
   takeCustomerPayment: BanknoteArrowDown,
   customers: ContactRound,
   patients: HeartPulse,

@@ -16862,6 +16862,162 @@
         }
       }
     },
+    "/profit-and-loss": {
+      "get": {
+        "operationId": "getProfitAndLoss",
+        "summary": "Management P&L of a period, the signed-in branch or every branch, from the documents and the stock ledger: not a statutory statement. Lines from lot costs need costs.view",
+        "tags": [
+          "Finance"
+        ],
+        "parameters": [],
+        "x-permission": "finance.manage or reports.all",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The P&L",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitAndLoss"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profit-and-loss/documents": {
+      "get": {
+        "operationId": "getProfitAndLossDocuments",
+        "summary": "The documents behind one line of the P&L, a page at a time; a line from lot costs needs costs.view",
+        "tags": [
+          "Finance"
+        ],
+        "parameters": [],
+        "x-permission": "finance.manage or reports.all",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitAndLossDocuments"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/purchase-history": {
       "get": {
         "operationId": "listPurchaseHistory",
@@ -37501,6 +37657,441 @@
           "$ref": "#/components/schemas/ProductUnit"
         },
         "description": "Largest unit first."
+      },
+      "ProfitAndLoss": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "nameEn": {
+                    "type": "string"
+                  },
+                  "nameAm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "nameEn",
+                  "nameAm"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The branch reported; null for every branch."
+          },
+          "costsShown": {
+            "type": "boolean",
+            "description": "False without costs.view: the lines from lot costs are null."
+          },
+          "revenue": {
+            "type": "object",
+            "properties": {
+              "sales": {
+                "type": "string",
+                "description": "Sales lines, tax included, after discounts; voided sales left out."
+              },
+              "discounts": {
+                "type": "string",
+                "description": "What the discounts took off those sales (already deducted)."
+              },
+              "returns": {
+                "type": "string",
+                "description": "What returns gave back, tax included."
+              },
+              "rounding": {
+                "type": "string",
+                "description": "Cash rounding on sales less that on returns."
+              },
+              "netSales": {
+                "type": "string",
+                "description": "Sales less returns, with rounding, tax included."
+              },
+              "outputVat": {
+                "type": "string",
+                "description": "VAT in net sales: owed to the tax office, not income."
+              },
+              "netSalesExVat": {
+                "type": "string",
+                "description": "Birr, two decimals; negative is a loss or a credit."
+              }
+            },
+            "required": [
+              "sales",
+              "discounts",
+              "returns",
+              "rounding",
+              "netSales",
+              "outputVat",
+              "netSalesExVat"
+            ],
+            "additionalProperties": false
+          },
+          "costOfSales": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Birr, two decimals; negative is a loss or a credit."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lot cost of what was sold, less what returns took back."
+          },
+          "grossProfit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Birr, two decimals; negative is a loss or a credit."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grossMarginPercent": {
+            "description": "Gross profit over net sales before VAT.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stockLosses": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "line": {
+                          "type": "string",
+                          "enum": [
+                            "damage",
+                            "breakage",
+                            "loss",
+                            "found",
+                            "correction",
+                            "count",
+                            "expired_disposed",
+                            "other_disposed"
+                          ]
+                        },
+                        "amount": {
+                          "type": "string",
+                          "description": "Birr, two decimals; negative is a loss or a credit."
+                        }
+                      },
+                      "required": [
+                        "line",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "total": {
+                    "type": "string",
+                    "description": "Birr, two decimals; negative is a loss or a credit."
+                  }
+                },
+                "required": [
+                  "lines",
+                  "total"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At lot cost; positive is a loss, negative stock found."
+          },
+          "expenses": {
+            "type": "object",
+            "properties": {
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "category": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "nameEn": {
+                          "type": "string"
+                        },
+                        "nameAm": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "nameEn",
+                        "nameAm"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "amount": {
+                      "type": "string",
+                      "description": "Birr, two decimals; negative is a loss or a credit."
+                    }
+                  },
+                  "required": [
+                    "category",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "purchaseVat": {
+                "type": "string",
+                "description": "VAT on supplier invoices, less credit notes, on days not under VAT: a cost, as it is not recovered."
+              },
+              "total": {
+                "type": "string",
+                "description": "Birr, two decimals; negative is a loss or a credit."
+              }
+            },
+            "required": [
+              "lines",
+              "purchaseVat",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "netProfit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Birr, two decimals; negative is a loss or a credit."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "scope",
+          "branch",
+          "costsShown",
+          "revenue",
+          "costOfSales",
+          "grossProfit",
+          "grossMarginPercent",
+          "stockLosses",
+          "expenses",
+          "netProfit"
+        ],
+        "additionalProperties": false
+      },
+      "ProfitAndLossDocuments": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "sale",
+                    "sale_return",
+                    "stock_adjustment",
+                    "stock_count",
+                    "disposal",
+                    "expense",
+                    "supplier_invoice",
+                    "supplier_credit_note"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "businessDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "branchCode": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string",
+                  "description": "What the document adds to the line."
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "number",
+                "businessDate",
+                "branchCode",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Documents behind the line, all pages."
+          },
+          "sum": {
+            "type": "string",
+            "description": "The line: the documents added up, all pages."
+          }
+        },
+        "required": [
+          "documents",
+          "total",
+          "sum"
+        ],
+        "additionalProperties": false
+      },
+      "ProfitAndLossDocumentsQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "line": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "returns",
+              "cost_of_sales",
+              "damage",
+              "breakage",
+              "loss",
+              "found",
+              "correction",
+              "count",
+              "expired_disposed",
+              "other_disposed",
+              "expenses",
+              "purchase_vat"
+            ]
+          },
+          "categoryId": {
+            "description": "With line=expenses: one category.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "line"
+        ]
+      },
+      "ProfitAndLossQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
       },
       "PurchaseHistory": {
         "type": "object",

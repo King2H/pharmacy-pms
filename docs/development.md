@@ -191,6 +191,29 @@ year (from Hamle 1) by month: sales, returns, net sales; under VAT, output VAT (
 (supplier invoices less credit notes, plus expenses) and the difference; under turnover tax, the tax on net sales.
 It is **for the tax adviser's review, not a filed return**.
 
+### Profit and loss
+
+**Profit and loss** (Finance menu, #130, FR-FIN-6; `finance.manage` and `reports.all`) is a **management report, not
+a statutory financial statement**. Choose a day, a Gregorian or Ethiopian month, an Ethiopian fiscal year (from Hamle 1)
+or any range up to two years, for this branch or all branches, and optionally compare with the period before (the day,
+month or year before, or a range of the same length). Every figure is read from the documents and the stock ledger
+of the period, by **business date**, never stored, so a figure reads the same every time once its days are closed.
+
+- **Net sales:** sales less returns, net of discounts, with cash rounding; voided sales are left out entirely. Under
+  VAT, output VAT is shown and gross profit starts from net sales before VAT.
+- **Cost of sales:** each lot at its own cost, from the sale movements, less the cost of restocked returns.
+- **Stock losses** at cost, each on its own line: damage, breakage, loss, stock found (a gain), corrections, count
+  differences, expired stock destroyed and other disposals.
+- **Expenses** by category (less their VAT on VAT days). Outside VAT, the VAT on supplier invoices less credit notes
+  is a cost of its own, *VAT on purchases not recovered*.
+- **Gross profit, margin and net profit.**
+
+Left out: depreciation, accruals and prepayments, income tax, owner's drawings and loan repayments, and supplier
+returns (they take stock back at cost, so they neither make nor lose money). Cost of sales, stock losses, gross and
+net profit need `costs.view`; without it the report shows revenue and expenses only. Each line opens on the documents
+behind it (sales, returns, adjustments, counts, disposals, expenses, supplier invoices and credit notes), and the report
+exports to Excel and prints.
+
 ### Payment methods and credit customers
 
 **Payment methods** (`finance.manage`; report readers read) are how the counter takes money, in the order it
