@@ -13,6 +13,8 @@ import type {
   ProductImportRequest,
   ProductImportResult,
   ProductListResponse,
+  ProductTaxCategories,
+  ScheduleProductTaxCategoryRequest,
   ProductQuery,
   ReferenceEntry,
   ReferenceKind,
@@ -49,6 +51,13 @@ export const catalogueApi = {
   product: (id: string, signal?: AbortSignal) => api.get<Product>(`/products/${id}`, { signal }),
   createProduct: (body: Partial<CreateProductRequest>) => api.post<Product>('/products', body),
   updateProduct: (id: string, body: UpdateProductRequest) => api.patch<Product>(`/products/${id}`, body),
+
+  taxCategories: (productId: string, signal?: AbortSignal) =>
+    api.get<ProductTaxCategories>(`/products/${productId}/tax-categories`, { signal }),
+  scheduleTaxCategory: (productId: string, body: ScheduleProductTaxCategoryRequest) =>
+    api.post<ProductTaxCategories>(`/products/${productId}/tax-categories`, body),
+  withdrawTaxCategory: (productId: string, changeId: string) =>
+    api.delete<ProductTaxCategories>(`/products/${productId}/tax-categories/${changeId}`),
 
   units: (productId: string, signal?: AbortSignal) =>
     api.get<ProductUnit[]>(`/products/${productId}/units`, { signal }),

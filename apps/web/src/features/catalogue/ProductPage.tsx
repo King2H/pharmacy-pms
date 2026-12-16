@@ -5,6 +5,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName, strengthOf } from './labels.js';
 import { useProduct, useUnits } from './queries.js';
+import { TaxCategorySection } from './TaxCategorySection.js';
 import { unitName, UnitsSection } from './UnitsSection.js';
 
 /** What a section that another module adds to the product page is given. */
@@ -81,6 +82,9 @@ export function ProductPage({ sections = [] }: { sections?: readonly ProductSect
                   <li>
                     <a href="#units-title">{t('units.title')}</a>
                   </li>
+                  <li>
+                    <a href="#tax-category-title">{t('products.taxCategoryTitle')}</a>
+                  </li>
                   {shown.map((section) => (
                     <li key={section.anchor}>
                       <a href={`#${section.anchor}`}>{t(section.labelKey)}</a>
@@ -97,6 +101,7 @@ export function ProductPage({ sections = [] }: { sections?: readonly ProductSect
                 ))}
               </dl>
               <UnitsSection productId={p.id} canManage={permissions.includes('catalog.manage')} />
+              <TaxCategorySection productId={p.id} canManage={permissions.includes('catalog.manage')} />
               {shown.map((section) => (
                 <Fragment key={section.anchor}>
                   {section.render({

@@ -40,6 +40,7 @@ const AREAS: Record<string, string> = {
   stock: 'inventory',
   supplier_return: 'purchasing',
   supplier_invoice: 'finance',
+  tax: 'finance',
   supplier_payment: 'finance',
   supplier_credit_note: 'finance',
   expense: 'finance',

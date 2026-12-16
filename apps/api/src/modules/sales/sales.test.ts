@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { addDays, businessDate, Money, type Sale } from '@pms/shared';
+import { addDays, businessDate, Money, toEthiopian, type Sale } from '@pms/shared';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
@@ -329,9 +329,23 @@ describe('completing a sale', () => {
     expect(exact.body).toMatchObject({ subtotal: '14.25', rounding: '0.00', total: '14.25' });
   });
 
-  it('keeps the VAT included in standard-rated lines of a VAT-registered pharmacy, and none in exempt ones', async () => {
-    await owner.db.updateTable('organization').set({ vat_registered: true, tin: '0012345678' }).execute();
+  it('keeps the VAT included in standard-rated lines under the VAT regime, and none in exempt ones', async () => {
+    await owner.db.updateTable('organization').set({ tin: '0012345678' }).execute();
+    await owner.db
+      .insertInto('tax_regime')
+      .values({ effective_from: '2001-01-01', regime: 'vat', reason: 'Registered for VAT' })
+      .execute();
     const ors = await product('ORS', { taxCategory: 'exempt' });
+    // Changes from tomorrow leave today's sale alone (#129).
+    const tomorrow = addDays(businessDate(new Date()), 1);
+    await owner.db
+      .insertInto('tax_rate')
+      .values({ kind: 'vat', effective_from: tomorrow, rate_percent: '20', reason: 'Later rate' })
+      .execute();
+    await owner.db
+      .insertInto('product_tax_category')
+      .values({ product_id: ors.id, effective_from: tomorrow, category: 'standard', reason: 'Later category' })
+      .execute();
     await receive(panadol.id, 'A', 100, 300);
     await receive(ors.id, 'B', 100, 300);
     await openShift(almaz, 'Till 1');
@@ -351,6 +365,41 @@ describe('completing a sale', () => {
       ['exempt', '0.00', '0.00', '45.00'],
     ]);
     expect(sale).toMatchObject({ subtotal: '90.00', taxTotal: '5.87', total: '90.00' });
+
+    // The tax summary of the month adds it up by rate and category, for the tax adviser (#129).
+    const [year, month] = today().split('-').map(Number);
+    await addStaff(db, 'auditor', { branchIds: [branchId], permissions: ['reports.all'] });
+    const auditor = await signIn(app, 'auditor');
+    const summary = await as(app, auditor, 'get', '/tax/summary').query({ calendar: 'gregorian', year, month });
+    expect(summary.status, JSON.stringify(summary.body)).toBe(200);
+    expect(summary.body.regimes).toEqual([{ regime: 'vat', from: summary.body.from, to: summary.body.to }]);
+    expect(summary.body.totals).toMatchObject({
+      sales: '90.00',
+      netSales: '90.00',
+      outputVat: '5.87',
+      turnoverTax: '0.00',
+    });
+    expect(summary.body.rows.find((row: { from: string }) => row.from === today())).toMatchObject({
+      outputVat: '5.87',
+    });
+    expect(summary.body.outputVatByRate).toEqual([
+      { category: 'standard', ratePercent: '15.00', sales: '45.00', vat: '5.87', returns: '0.00', returnsVat: '0.00' },
+      { category: 'exempt', ratePercent: '0.00', sales: '45.00', vat: '0.00', returns: '0.00', returnsVat: '0.00' },
+    ]);
+  });
+
+  it('charges no tax line under turnover tax; the summary works out the turnover tax at the dated rate', async () => {
+    await receive(panadol.id, 'A', 100, 300);
+    await openShift(almaz, 'Till 1');
+    const res = await sell(almaz, [{ unitId: panadol.strip, quantity: 1 }], [cash('45')]);
+    expect(res.body).toMatchObject({ subtotal: '45.00', taxTotal: '0.00' });
+    await addStaff(db, 'auditor', { branchIds: [branchId], permissions: ['reports.all'] });
+    const auditor = await signIn(app, 'auditor');
+    const { year, month } = toEthiopian(today());
+    const summary = await as(app, auditor, 'get', '/tax/summary').query({ year, month });
+    expect(summary.body.totals).toMatchObject({ netSales: '45.00', outputVat: '0.00', turnoverTax: '0.90' });
+    expect(summary.body.regimes).toEqual([{ regime: 'turnover_tax', from: summary.body.from, to: summary.body.to }]);
+    expect((await as(app, almaz, 'get', '/tax/summary').query({ year, month })).body.error.code).toBe('FORBIDDEN');
   });
 });
 

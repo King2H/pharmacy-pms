@@ -32,7 +32,7 @@ describe('clock contract', () => {
 
 describe('setup contract', () => {
   const setup = {
-    organization: { nameEn: 'Abebe Pharmacy', nameAm: 'አበበ ፋርማሲ', licenceType: 'pharmacy' },
+    organization: { nameEn: 'Abebe Pharmacy', nameAm: 'አበበ ፋርማሲ', licenceType: 'pharmacy', taxRegime: 'turnover_tax' },
     branch: { code: 'B01', nameEn: 'Main branch', nameAm: 'ዋና ቅርንጫፍ' },
   };
 
@@ -41,20 +41,23 @@ describe('setup contract', () => {
       ...setup,
       organization: { ...setup.organization, nameEn: '  Abebe Pharmacy ' },
     });
-    expect(parsed.organization).toMatchObject({ nameEn: 'Abebe Pharmacy', vatRegistered: false });
+    expect(parsed.organization).toMatchObject({ nameEn: 'Abebe Pharmacy', taxRegime: 'turnover_tax' });
     expect(parsed.branch.timeZone).toBe('Africa/Addis_Ababa');
   });
 
-  it('needs a TIN for VAT registration, a valid branch code and a real time zone', () => {
+  it('needs a tax regime, a TIN for VAT, a valid branch code and a real time zone', () => {
     const issues = (value: unknown) =>
       SetupRequestSchema.safeParse(value).error?.issues.map((i) => ({ path: i.path, message: i.message }));
-    expect(issues({ ...setup, organization: { ...setup.organization, vatRegistered: true } })).toEqual([
+    const noRegime: Partial<typeof setup.organization> = { ...setup.organization };
+    delete noRegime.taxRegime;
+    expect(issues({ ...setup, organization: noRegime })?.[0]?.path).toEqual(['organization', 'taxRegime']);
+    expect(issues({ ...setup, organization: { ...setup.organization, taxRegime: 'vat' } })).toEqual([
       { path: ['organization', 'tin'], message: 'A VAT-registered organization needs its TIN' },
     ]);
     expect(
       SetupRequestSchema.safeParse({
         ...setup,
-        organization: { ...setup.organization, vatRegistered: true, tin: '0012345678' },
+        organization: { ...setup.organization, taxRegime: 'vat', tin: '0012345678' },
       }).success,
     ).toBe(true);
     expect(issues({ ...setup, organization: { ...setup.organization, tin: '12345' } })?.[0]?.message).toBe(

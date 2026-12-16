@@ -303,16 +303,17 @@ describe('Product form', () => {
     expect(within(form).queryByLabelText('Internal code')).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Dosage form' })).toHaveValue('Tablet');
     expect(screen.getByRole('combobox', { name: 'Generic (INN)' })).toHaveValue('Amoxicillin');
-    await user.selectOptions(screen.getByLabelText('Tax category'), 'Standard rate');
+    expect(within(form).queryByLabelText('Tax category')).not.toBeInTheDocument();
+    expect(within(form).getByText(/Tax category today: Exempt/)).toBeInTheDocument();
     await user.click(screen.getByLabelText(/Active/));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/products/${amoxil.id}`));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
       dosageFormId: tablet.id,
       genericId: amoxicillin.id,
-      taxCategory: 'standard',
       isActive: false,
     });
+    expect(calls.find((c) => c.method === 'PATCH')?.body).not.toHaveProperty('taxCategory');
   });
 });
 

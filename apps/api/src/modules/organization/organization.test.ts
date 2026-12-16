@@ -35,7 +35,11 @@ describe('setupInstallation', () => {
       ['store', true],
     ]);
     const org = await db.selectFrom('organization').selectAll().executeTakeFirstOrThrow();
-    expect(org).toMatchObject({ id: result.organizationId, name_en: 'Test Pharmacy', vat_registered: false });
+    expect(org).toMatchObject({ id: result.organizationId, name_en: 'Test Pharmacy' });
+    // The regime chosen at setup is in force from before any document (#129).
+    expect(await db.selectFrom('tax_regime').select(['regime', 'effective_from']).execute()).toEqual([
+      { regime: 'turnover_tax', effective_from: '2000-01-01' },
+    ]);
     expect(org.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/); // UUIDv7
     expect(await getSetupStatus(db)).toEqual({ configured: true });
   });
@@ -81,12 +85,10 @@ describe('GET /api/v1/setup/status', () => {
 });
 
 describe('organization tables', () => {
-  it('hold one organization, which needs a TIN to be VAT-registered', async () => {
-    const { organizationId } = await setupInstallation(db, setupRequest());
+  it('hold one organization', async () => {
+    await setupInstallation(db, setupRequest());
     const another = sql`INSERT INTO organization (name_en, name_am, licence_type) VALUES ('X', 'X', 'pharmacy')`;
     expect(await pgErrorCode(another.execute(db))).toBe('23505');
-    const vat = db.updateTable('organization').set({ vat_registered: true }).where('id', '=', organizationId);
-    expect(await pgErrorCode(vat.execute())).toBe('23514');
   });
 
   it('allow one default location of each kind per branch, and unique branch codes', async () => {

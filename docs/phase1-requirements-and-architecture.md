@@ -513,7 +513,7 @@ Soft states via status/active flags (no deletes on business data).
 ### 8.1 Organization, settings, security
 | Table | Key columns |
 |---|---|
-| `organization` | name_en, name_am, tin, vat_registered, licence_no, licence_type, licence_expiry, address |
+| `organization` | name_en, name_am, tin, licence_no, licence_type, licence_expiry, address |
 | `branch` | code (e.g. B01), name_en/am, address, phone, timezone, is_active |
 | `location` | branch_id, name, type (`sellable` \| `store` \| `quarantine`), is_default |
 | `setting` | key, scope (`org`\|`branch`), branch_id null, value jsonb (validated by a zod schema per key), updated_by |
@@ -531,7 +531,7 @@ Soft states via status/active flags (no deletes on business data).
 |---|---|
 | `generic` | inn_name, atc_code (optional), notes |
 | `category`, `therapeutic_class`, `dosage_form`, `route`, `manufacturer` | reference data (editable) |
-| `product` | generic_id, brand_name, strength_text, dosage_form_id, route_id, category_id, manufacturer_id, product_class (`otc`\|`rx`\|`controlled`), controlled_schedule, storage (`room`\|`cool`\|`cold_chain`), tax_category, efda_reg_no, base_unit_name, is_active |
+| `product` | generic_id, brand_name, strength_text, dosage_form_id, route_id, category_id, manufacturer_id, product_class (`otc`\|`rx`\|`controlled`), controlled_schedule, storage (`room`\|`cool`\|`cold_chain`), efda_reg_no (tax category dated in `product_tax_category`; regime and rates in `tax_regime`, `tax_rate`, #129), base_unit_name, is_active |
 | `product_unit` | product_id, name (Box/Strip/Tablet), factor int ≥ 1 (base = 1), is_sellable, is_purchasable, unique(product_id, factor) |
 | `product_barcode` | product_unit_id, barcode (unique), source (`manufacturer`\|`internal`) |
 | `product_price` | product_unit_id, branch_id null (= all), price, effective_from, set_by (history, never overwritten) |

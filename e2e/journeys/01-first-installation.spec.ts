@@ -28,11 +28,17 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   // The menu is grouped into collapsible sections; only those with a page the role allows are shown.
   const nav = page.getByRole('navigation', { name: en.nav.main });
-  await expect(nav.getByRole('button')).toHaveText([en.nav.sections.catalogue, en.nav.sections.admin]);
+  // The administrator also keeps the tax settings (#129), under Finance.
+  await expect(nav.getByRole('button')).toHaveText([
+    en.nav.sections.catalogue,
+    en.nav.sections.finance,
+    en.nav.sections.admin,
+  ]);
   await openAllSections(nav);
   await expect(nav.getByRole('link')).toHaveText([
     en.nav.home,
     en.nav.products,
+    en.nav.taxSettings,
     en.nav.users,
     en.nav.roles,
     en.nav.settings,
@@ -64,7 +70,7 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
   // An auditor reads shift and day reports, purchase history and the stock valuation (costs.view), returns, expiry reports, disposals,
-  // payables, expenses, receivables and customer payments, customers and payment methods (reports.all), patients, prescribers and facilities (patients.view), and the registers
+  // payables, expenses, receivables and customer payments, customers, payment methods and the tax summary and settings (reports.all), patients, prescribers and facilities (patients.view), and the registers
   // (reports.all), and changes nothing.
   await expect(userNav.getByRole('button')).toHaveText([
     am.nav.sections.sales,
@@ -100,6 +106,8 @@ test('first installation: administrator creates a user, who sees only permitted 
     am.nav.customerPayments,
     am.nav.customers,
     am.nav.paymentMethods,
+    am.nav.taxSummary,
+    am.nav.taxSettings,
     am.nav.audit,
   ]);
 

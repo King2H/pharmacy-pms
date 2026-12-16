@@ -56,6 +56,9 @@ const TRANSLATED = new Set([
   'EXPENSE_STATUS',
   'CUSTOMER_PAYMENT_STATUS',
   'PAYMENT_EXCEEDS_BALANCE',
+  'TAX_CHANGE_DATE',
+  'TAX_CHANGE_EXISTS',
+  'TAX_CHANGE_STARTED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */

@@ -50,7 +50,7 @@ function productQuery(db: Queryable) {
       reference('storageConditionId').as('storageCondition'),
       sql<Product['productClass']>`product.product_class`.as('productClass'),
       sql<Product['controlledSchedule']>`product.controlled_schedule`.as('controlledSchedule'),
-      sql<Product['taxCategory']>`product.tax_category`.as('taxCategory'),
+      sql<Product['taxCategory']>`product_tax_category_on(product.id, current_date)`.as('taxCategory'),
       'product.efda_reg_no as efdaRegNo',
       'product.is_active as isActive',
     ]);
@@ -187,7 +187,6 @@ export interface ProductColumns {
   storageConditionId: string | null;
   productClass: string;
   controlledSchedule: string | null;
-  taxCategory: string;
   efdaRegNo: string | null;
   isActive: boolean;
 }
@@ -202,7 +201,6 @@ function columns(values: Partial<ProductColumns>) {
     ...REFERENCE_COLUMNS,
     productClass: 'product_class',
     controlledSchedule: 'controlled_schedule',
-    taxCategory: 'tax_category',
     efdaRegNo: 'efda_reg_no',
     isActive: 'is_active',
   } as const satisfies Record<keyof ProductColumns, string>;
@@ -215,7 +213,7 @@ function columns(values: Partial<ProductColumns>) {
 
 export async function insertProduct(
   db: Queryable,
-  product: Omit<ProductColumns, 'isActive'> & { internalCode: string; userId: string | null },
+  product: Omit<ProductColumns, 'isActive'> & { internalCode: string; taxCategory: string; userId: string | null },
 ): Promise<string> {
   const row = await db
     .insertInto('product')

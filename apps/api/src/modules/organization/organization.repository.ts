@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import type { BranchInput, LocationKind, OrganizationInput } from '@pms/shared';
+import type { BranchInput, LocationKind, OrganizationInput, TaxRegime } from '@pms/shared';
 import type { Queryable } from '../../db/tx.js';
 import type { NewLocation } from './organization.policy.js';
 
@@ -29,7 +29,6 @@ export async function insertOrganization(db: Queryable, input: OrganizationInput
       name_en: input.nameEn,
       name_am: input.nameAm,
       tin: input.tin ?? null,
-      vat_registered: input.vatRegistered,
       licence_no: input.licenceNo ?? null,
       licence_type: input.licenceType,
       licence_expiry: input.licenceExpiry ?? null,
@@ -163,10 +162,12 @@ export async function findLetterhead(db: Queryable, branchId: string): Promise<L
   };
 }
 
-/** Whether the organization is VAT-registered (ADR-0013): its sales then carry VAT on standard-rated goods. */
-export async function isVatRegistered(db: Queryable): Promise<boolean> {
-  const row = await db.selectFrom('organization').select('vat_registered').executeTakeFirst();
-  return row?.vat_registered ?? false;
+/**
+ * The regime chosen at setup (#129): in force from before any document. Later changes are the tax module's, from a
+ * date and with an approval.
+ */
+export async function insertFirstTaxRegime(db: Queryable, regime: TaxRegime, from: string): Promise<void> {
+  await db.insertInto('tax_regime').values({ effective_from: from, regime, reason: 'Chosen at setup' }).execute();
 }
 
 /**

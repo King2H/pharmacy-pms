@@ -54,6 +54,8 @@ import {
   Hourglass,
   PiggyBank,
   BanknoteArrowDown,
+  Landmark,
+  Calculator,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
 
@@ -88,6 +90,8 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   expenseCategories: Shapes,
   receivables: Hourglass,
   customerPayments: PiggyBank,
+  taxSettings: Landmark,
+  taxSummary: Calculator,
   takeCustomerPayment: BanknoteArrowDown,
   customers: ContactRound,
   patients: HeartPulse,

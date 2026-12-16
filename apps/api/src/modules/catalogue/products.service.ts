@@ -1,5 +1,6 @@
 import {
   PRODUCT_REFERENCE_FIELDS,
+  TAX_RULES_START,
   productRuleIssues,
   type CreateProductRequest,
   type Product,
@@ -11,6 +12,7 @@ import {
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
+import { insertFirstTaxCategories } from './taxCategories.repository.js';
 import {
   findProduct,
   findProducts,
@@ -77,7 +79,6 @@ function columnsOf(product: Product): ProductColumns {
     storageConditionId: product.storageCondition?.id ?? null,
     productClass: product.productClass,
     controlledSchedule: product.controlledSchedule,
-    taxCategory: product.taxCategory,
     efdaRegNo: product.efdaRegNo,
     isActive: product.isActive,
   };
@@ -117,6 +118,12 @@ export async function createProduct(db: Queryable, actor: AuditActor, input: Cre
         while (await productCodeExists(tx, internalCode));
       }
       const id = await insertProduct(tx, { ...input, internalCode, userId: actor.userId });
+      await insertFirstTaxCategories(
+        tx,
+        [{ productId: id, category: input.taxCategory }],
+        TAX_RULES_START,
+        actor.userId,
+      );
       const product = (await findProduct(tx, id)) as Product;
       await recordAuditEvent(tx, { actor, action: 'product.created', entityId: id, data: { product } });
       return product;

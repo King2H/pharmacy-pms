@@ -167,11 +167,29 @@ payable to the supplier.
 due date (not yet due, 1–30, 31–60, 61–90, over 90). Every posted receipt with something to pay becomes a supplier
 invoice, due after the supplier's payment terms. **Pay a supplier**: choose the supplier, tick the invoices and the
 amount to settle on each (a part is fine), the method and its reference (every method but cash, see Payment references below). With withholding switched on
-(`payables.withholding_enabled`, rate `payables.withholding_rate_percent`, threshold
-`payables.withholding_threshold` before VAT; confirm the figures with the tax adviser), the form shows what is
+(`payables.withholding_enabled`; the rate and the threshold before VAT in force on the payment date come from
+**Tax settings**, below), the form shows what is
 withheld and what is left to pay; what is withheld settles the invoice too. On an invoice, **Add a credit note**
 lowers it by up to what is open (a damaged or short delivery, a price correction). A payment or credit note entered
 by mistake is **voided** with a reason, never changed or deleted.
+
+### Tax settings and the tax summary
+
+**Tax settings** (Finance menu; administrators with `settings.manage` change, `finance.manage` and auditors with
+`reports.all` read) shows the tax regime (VAT, turnover tax or presumptive, chosen at setup) and the rates in force
+today: VAT, turnover tax, and withholding with its threshold. Every change starts on a **later day** (a regime on the
+first day of a Gregorian or Ethiopian month), needs a **second administrator's approval** with a reason, and is kept
+in the audit log; a scheduled change can be withdrawn, with an approval, until it starts. A sale applies the regime,
+rate and product tax category in force on its business date and keeps them; a return uses the sale's. Under VAT,
+prices include VAT and receipts show it; under the other regimes documents show no tax line.
+
+A product's **tax category** (standard, exempt, zero-rated) is changed on the product page (`catalog.manage`): from
+tomorrow or later, with a reason, audited; the edit form no longer changes it.
+
+**Tax summary** (`finance.manage`, `reports.all`) totals a Gregorian or Ethiopian month by day, or an Ethiopian fiscal
+year (from Hamle 1) by month: sales, returns, net sales; under VAT, output VAT (by rate and category), input VAT
+(supplier invoices less credit notes, plus expenses) and the difference; under turnover tax, the tax on net sales.
+It is **for the tax adviser's review, not a filed return**.
 
 ### Payment methods and credit customers
 
@@ -409,8 +427,8 @@ may take another lot (the opened strip), with a reason. Payment may be split acr
 together they pay exactly the total, and methods that need a transaction reference get one. Cash records what the
 customer handed over and the change; with the setting *pos.cash_rounding* the cash total is rounded, shown as a
 rounding amount. The cash goes into the shift's expected cash. For a VAT-registered pharmacy, standard-rated lines
-include VAT at *tax.vat_rate_percent* (15 % by default, to be confirmed by the tax adviser); exempt and zero-rated
-ones carry none. Prescription and controlled medicines are not sold this way (M5).
+include VAT at the rate in force on the business date (**Tax settings**; 15 % by default, to be confirmed by the tax
+adviser), by the product's tax category on that date; exempt and zero-rated ones carry none. Prescription and controlled medicines are not sold this way (M5).
 A sale is never changed; voids and returns come with #92.
 
 The **Counter** page (Sales menu, permission to sell) is built for the keyboard and a barcode scanner. Scanning a

@@ -1,6 +1,8 @@
 import { sql } from 'kysely';
+import { TAX_RULES_START } from '@pms/shared';
 import type { Queryable } from '../../db/tx.js';
 import type { ProductColumns } from './products.repository.js';
+import { insertFirstTaxCategories } from './taxCategories.repository.js';
 
 /** Of these internal codes, the ones products already have. */
 export async function takenProductCodes(db: Queryable, codes: readonly string[]): Promise<Set<string>> {
@@ -43,7 +45,7 @@ const BATCH = 1000;
 /** Adds products a thousand at a time; how many were added. */
 export async function insertProducts(
   db: Queryable,
-  products: readonly (Omit<ProductColumns, 'isActive'> & { internalCode: string })[],
+  products: readonly (Omit<ProductColumns, 'isActive'> & { internalCode: string; taxCategory: string })[],
   userId: string | null,
 ): Promise<number> {
   let added = 0;
@@ -67,14 +69,21 @@ export async function insertProducts(
           storage_condition_id: product.storageConditionId,
           product_class: product.productClass,
           controlled_schedule: product.controlledSchedule,
-          tax_category: product.taxCategory,
           efda_reg_no: product.efdaRegNo,
           created_by: userId,
           updated_by: userId,
         })),
       )
-      .executeTakeFirstOrThrow();
-    added += Number(rows.numInsertedOrUpdatedRows ?? 0n);
+      .returning(['id', 'internal_code'])
+      .execute();
+    const categories = new Map(products.map((product) => [product.internalCode, product.taxCategory]));
+    await insertFirstTaxCategories(
+      db,
+      rows.map((row) => ({ productId: row.id, category: categories.get(row.internal_code) as string })),
+      TAX_RULES_START,
+      userId,
+    );
+    added += rows.length;
   }
   return added;
 }

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { Money } from './money.js';
 
 /**
  * Typed settings (#17, Phase 1 §8.1): business rules that vary by pharmacy. Each key has a zod schema and a
@@ -57,26 +56,9 @@ export const SETTINGS = {
   }),
   'payables.withholding_enabled': define({
     description:
-      'Withholding tax on purchases (G25, ADR-0013): a supplier payment may withhold part of what it settles for the tax authority.',
+      'Withholding tax on purchases (G25, ADR-0013): a supplier payment may withhold part of what it settles for the tax authority, at the dated withholding rate and threshold (#129).',
     schema: z.boolean(),
     default: false,
-    branchOverride: false,
-  }),
-  'payables.withholding_rate_percent': define({
-    description:
-      'The withholding rate on purchases, in percent of the invoice before VAT (to be confirmed by the tax adviser, #23).',
-    schema: z
-      .string()
-      .regex(/^\d{1,2}(\.\d{1,2})?$/, 'A percentage below 100, up to 2 decimals')
-      .refine((value) => Money.of(value).isPositive(), 'More than zero'),
-    default: '3',
-    branchOverride: false,
-  }),
-  'payables.withholding_threshold': define({
-    description:
-      'Withholding applies to invoices whose amount before VAT is at least this many birr (to be confirmed by the tax adviser, #23).',
-    schema: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'An amount in birr, up to 2 decimals'),
-    default: '20000',
     branchOverride: false,
   }),
   'pos.counter_mode': define({
@@ -164,16 +146,6 @@ export const SETTINGS = {
     schema: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'An amount in birr, up to 2 decimals'),
     default: '0',
     branchOverride: true,
-  }),
-  'tax.vat_rate_percent': define({
-    description:
-      'The VAT rate on standard-rated goods, in percent, for a VAT-registered organization (ADR-0013; to be confirmed by the tax adviser, #23). Shelf prices include it.',
-    schema: z
-      .string()
-      .regex(/^\d{1,2}(\.\d{1,2})?$/, 'A percentage below 100, up to 2 decimals')
-      .refine((value) => Money.of(value).isPositive(), 'More than zero'),
-    default: '15',
-    branchOverride: false,
   }),
   'ui.default_language': define({
     description: 'The language of a new user and of printed documents.',

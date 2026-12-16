@@ -2,6 +2,7 @@ export { catalogueRoutes } from './catalogue.routes.js';
 export {
   lookupUnits,
   saleUnitsByIds,
+  taxCategoriesOn,
   saleUnitsOfProducts,
   unitsByIds,
   unitsOfProducts,

@@ -27,6 +27,7 @@ import { approveReferenceReuse, claimReferences, paidScope } from '../finance/in
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, findClosedThrough, type BranchRow, postingDate } from '../organization/index.js';
 import { readSettings } from '../settings/index.js';
+import { withholdingRuleOn } from '../tax/index.js';
 import { findSupplier } from '../suppliers/index.js';
 import {
   ageing,
@@ -294,8 +295,7 @@ export async function getPayables(
     totals: amounts(totals),
     withholding: {
       enabled: settings['payables.withholding_enabled'],
-      ratePercent: settings['payables.withholding_rate_percent'],
-      threshold: settings['payables.withholding_threshold'],
+      ...(await withholdingRuleOn(db, asOf)),
     },
   };
 }
@@ -422,12 +422,8 @@ export async function createSupplierPayment(
       });
     }
 
-    const rule = input.withhold
-      ? {
-          ratePercent: settings['payables.withholding_rate_percent'],
-          threshold: settings['payables.withholding_threshold'],
-        }
-      : null;
+    // The rate and threshold in force on the payment date (#129).
+    const rule = input.withhold ? await withholdingRuleOn(tx, paymentDate) : null;
     const plan = planPayment(input.allocations, invoices, rule);
     const withheld = plan.withholding.isPositive();
     const { number } = await nextDocumentNumber(tx, { branch, docType: 'SPY', businessDate: today });

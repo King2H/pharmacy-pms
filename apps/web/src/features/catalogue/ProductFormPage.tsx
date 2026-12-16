@@ -125,7 +125,10 @@ function ProductEditor({ product }: { product?: Product }) {
   const onSubmit = handleSubmit((form) => {
     const body = requestBody(form);
     const done = (saved: Product) => void navigate(`/products/${saved.id}`);
-    if (product) update.mutate({ ...body, isActive: form.isActive }, { onSuccess: done });
+    // The tax category of a product changes from a date, on the product page (#129).
+    const changes: Partial<typeof body> = { ...body };
+    delete changes.taxCategory;
+    if (product) update.mutate({ ...changes, isActive: form.isActive }, { onSuccess: done });
     else
       create.mutate(
         { ...body, ...(orNull(form.internalCode) ? { internalCode: form.internalCode.trim() } : {}) },
@@ -263,18 +266,24 @@ function ProductEditor({ product }: { product?: Product }) {
               ))}
             </SelectField>
           )}
-          <SelectField
-            label={t('products.taxCategory')}
-            hint={t('products.taxCategoryHint')}
-            error={error('taxCategory')}
-            {...register('taxCategory')}
-          >
-            {TAX_CATEGORIES.map((code) => (
-              <option key={code} value={code}>
-                {t(`products.taxCategories.${code}`)}
-              </option>
-            ))}
-          </SelectField>
+          {product ? (
+            <p className="field-hint">
+              {t('products.taxCategoryNow', { category: t(`products.taxCategories.${product.taxCategory}`) })}
+            </p>
+          ) : (
+            <SelectField
+              label={t('products.taxCategory')}
+              hint={t('products.taxCategoryHint')}
+              error={error('taxCategory')}
+              {...register('taxCategory')}
+            >
+              {TAX_CATEGORIES.map((code) => (
+                <option key={code} value={code}>
+                  {t(`products.taxCategories.${code}`)}
+                </option>
+              ))}
+            </SelectField>
+          )}
           {product && (
             <div className="field">
               <label>

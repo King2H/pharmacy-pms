@@ -329,8 +329,8 @@ describe('supplier payments', () => {
     expect(await invoice(large.invoiceId!)).toMatchObject({ open: '0.00', status: 'paid' });
     expect((await as(app, finance, 'get', '/payables')).body.withholding).toEqual({
       enabled: true,
-      ratePercent: '3',
-      threshold: '20000',
+      ratePercent: '3.00',
+      threshold: '20000.00',
     });
   });
 

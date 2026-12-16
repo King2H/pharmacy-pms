@@ -8,6 +8,7 @@ import type {
   ProductImportRequest,
   ProductQuery,
   ReferenceKind,
+  ScheduleProductTaxCategoryRequest,
   UpdateGenericRequest,
   UpdateProductRequest,
   UpdateReferenceEntryRequest,
@@ -23,6 +24,7 @@ export const catalogueKeys = {
   productList: (query: Partial<ProductQuery>) => [...catalogueKeys.products(), 'list', query] as const,
   product: (id: string) => [...catalogueKeys.products(), 'one', id] as const,
   units: (productId: string) => [...catalogueKeys.products(), 'units', productId] as const,
+  taxCategories: (productId: string) => [...catalogueKeys.products(), 'tax-categories', productId] as const,
 };
 
 export const useReferenceEntries = (kind: ReferenceKind) =>
@@ -143,5 +145,28 @@ export function useImportProducts() {
   return useMutation({
     mutationFn: (body: ProductImportRequest) => catalogueApi.importProducts(body),
     onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.all }),
+  });
+}
+
+/** A product's tax category in force today and its dated changes (#129). */
+export const useProductTaxCategories = (productId: string) =>
+  useQuery({
+    queryKey: catalogueKeys.taxCategories(productId),
+    queryFn: ({ signal }) => catalogueApi.taxCategories(productId, signal),
+  });
+
+export function useScheduleTaxCategory(productId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ScheduleProductTaxCategoryRequest) => catalogueApi.scheduleTaxCategory(productId, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.products() }),
+  });
+}
+
+export function useWithdrawTaxCategory(productId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (changeId: string) => catalogueApi.withdrawTaxCategory(productId, changeId),
+    onSuccess: () => client.invalidateQueries({ queryKey: catalogueKeys.products() }),
   });
 }

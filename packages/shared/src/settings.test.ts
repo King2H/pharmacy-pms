@@ -14,8 +14,6 @@ describe('settings registry', () => {
       'expiry.near_expiry_days': [180, 90, 30],
       'expiry.sale_block_days': null,
       'payables.withholding_enabled': false,
-      'payables.withholding_rate_percent': '3',
-      'payables.withholding_threshold': '20000',
       'pos.allow_below_cost': false,
       'pos.counter_mode': 'single_step',
       'pos.cash_rounding': null,
@@ -30,7 +28,6 @@ describe('settings registry', () => {
       'rx.validity_days': 30,
       'security.idle_lock_minutes': 5,
       'shift.variance_note_threshold': '0',
-      'tax.vat_rate_percent': '15',
       'ui.default_language': 'am',
     });
   });
@@ -47,7 +44,7 @@ describe('parseSettingValue', () => {
     expect(parseSettingValue('expiry.near_expiry_days', [365, 60]).data).toEqual([365, 60]);
     expect(parseSettingValue('expiry.sale_block_days', 30).data).toBe(30);
     expect(parseSettingValue('pos.cash_rounding', '0.50').data).toBe('0.50');
-    expect(parseSettingValue('payables.withholding_rate_percent', '2.5').data).toBe('2.5');
+    expect(parseSettingValue('shift.variance_note_threshold', '2.5').data).toBe('2.5');
   });
 
   it('refuses values that do not', () => {
@@ -61,8 +58,6 @@ describe('parseSettingValue', () => {
     expect(parseSettingValue('pos.counter_mode', 'three_step').success).toBe(false);
     expect(parseSettingValue('pos.cash_rounding', 0.5).success).toBe(false);
     expect(parseSettingValue('ui.default_language', 'fr').success).toBe(false);
-    expect(parseSettingValue('payables.withholding_rate_percent', '0').success).toBe(false);
-    expect(parseSettingValue('payables.withholding_rate_percent', '100').success).toBe(false);
-    expect(parseSettingValue('payables.withholding_threshold', '-1').success).toBe(false);
+    expect(parseSettingValue('shift.variance_note_threshold', '-1').success).toBe(false);
   });
 });

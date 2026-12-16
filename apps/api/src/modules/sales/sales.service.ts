@@ -24,7 +24,7 @@ import {
   type VerifiedApproval,
 } from '../approvals/index.js';
 import { recordAuditEvent, type AuditActor } from '../audit/index.js';
-import { saleUnitsByIds, type SaleUnitRef } from '../catalogue/index.js';
+import { saleUnitsByIds, taxCategoriesOn, type SaleUnitRef } from '../catalogue/index.js';
 import {
   approveReferenceReuse,
   claimReferences,
@@ -34,12 +34,13 @@ import {
 } from '../finance/index.js';
 import { allocateStockLines, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
-import { findBranch, isVatRegistered, type BranchRow, postingDate } from '../organization/index.js';
+import { findBranch, type BranchRow, postingDate } from '../organization/index.js';
 import { dispense, verifyingPermission, type DispensingLine } from '../prescriptions/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
 import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
 import { takeCredit } from '../receivables/index.js';
+import { salesTaxOn } from '../tax/index.js';
 import { internalReceiptIssuer, type ReceiptIssuer } from './receiptIssuer.js';
 import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
 import { findReturnedQuantities, findSaleReturns, findSaleVoid } from './returns.repository.js';
@@ -409,7 +410,13 @@ export async function completeSale(
     const shift = await requireOpenShift(tx, branchId, actor.userId);
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch);
-    const priced = await pricedUnits(tx, input);
+    // A line applies its product's tax category in force on the business date (#129).
+    const listed = await pricedUnits(tx, input);
+    const categories = await taxCategoriesOn(tx, [...new Set(listed.map(({ unit }) => unit.productId))], today);
+    const priced = listed.map((entry) => ({
+      ...entry,
+      unit: { ...entry.unit, taxCategory: categories.get(entry.unit.productId) ?? entry.unit.taxCategory },
+    }));
     const prescription =
       input.prescriptionId === null
         ? null
@@ -418,10 +425,7 @@ export async function completeSale(
     if (prescription && !verification) throw new Error('A sale that dispenses a prescription is verified first');
     const methods = await payingMethods(tx, input);
 
-    const vat = {
-      vatRegistered: await isVatRegistered(tx),
-      vatRatePercent: await readSetting(tx, 'tax.vat_rate_percent', branchId),
-    };
+    const vat = await salesTaxOn(tx, today);
     const paysCash = methods.some((method) => method.kind === 'cash');
     const cashRounding = paysCash ? await readSetting(tx, 'pos.cash_rounding', branchId) : null;
     const taxRates = priced.map(({ unit }) => saleTaxRate(unit.taxCategory, vat));

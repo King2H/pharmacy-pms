@@ -75,6 +75,12 @@ export const paymentMethodSeed = [
 ];
 
 /** What migration 0041 seeds: the starter expense categories (code, English, Amharic). */
+/** The first tax rates (#129), restored by the reset. */
+export const taxSeed = createRequire(import.meta.url)('../db/migrations/0043_tax_configuration.cjs') as {
+  TAX_RULES_START: string;
+  RATES: { kind: string; ratePercent: string; threshold: string | null }[];
+};
+
 export const expenseCategorySeed = createRequire(import.meta.url)('../db/migrations/0041_expenses.cjs').CATEGORIES as [
   code: string,
   nameEn: string,
@@ -89,7 +95,7 @@ export const expenseCategorySeed = createRequire(import.meta.url)('../db/migrati
  */
 export async function resetBusinessData(owner: Database): Promise<void> {
   await owner.db.transaction().execute(async (tx) => {
-    await sql`TRUNCATE alert, expiry_quarantine, low_stock_check, organization, branch, location, setting, document_sequence, user_branch, session,
+    await sql`TRUNCATE tax_regime, tax_rate, product_tax_category, alert, expiry_quarantine, low_stock_check, organization, branch, location, setting, document_sequence, user_branch, session,
       user_role, approval, role_permission, product_price, price_review, stock_level, category_markup_cap, product_search, product_barcode, product_unit, product,
       generic, supplier, customer, attachment, prescription_item, prescription, prescriber, health_facility, patient, payment_method, day_close, sale_return_line_lot, sale_return_line, sale_return, sale_void, held_sale_line, held_sale, payment_reference, customer_payment_allocation, customer_payment, expense, expense_category, dispensing_label_print, dispensing_order_line, dispensing_order, receipt_print, sale_receipt, sale_payment, sale_line_lot, sale_line, sale, cash_movement, shift, cash_drawer, supplier_credit_note, supplier_return_line, supplier_return, disposal_line, disposal, supplier_payment_allocation, supplier_payment, supplier_invoice,
       stock_count_line, stock_count_product, stock_count, stock_adjustment_line, stock_adjustment, batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
@@ -109,6 +115,18 @@ export async function resetBusinessData(owner: Database): Promise<void> {
           kind: method.kind,
           requires_reference: method.requiresReference,
           sort_order: method.sortOrder,
+        })
+        .execute();
+    }
+    for (const rate of taxSeed.RATES) {
+      await tx
+        .insertInto('tax_rate')
+        .values({
+          kind: rate.kind,
+          effective_from: taxSeed.TAX_RULES_START,
+          rate_percent: rate.ratePercent,
+          threshold: rate.threshold,
+          reason: 'The rate in force before dated rates (#129)',
         })
         .execute();
     }
@@ -157,7 +175,7 @@ export async function resetBusinessData(owner: Database): Promise<void> {
 
 export function setupRequest(overrides: { branchCode?: string } = {}): SetupRequest {
   return SetupRequestSchema.parse({
-    organization: { nameEn: 'Test Pharmacy', nameAm: 'ሙከራ ፋርማሲ', licenceType: 'pharmacy' },
+    organization: { nameEn: 'Test Pharmacy', nameAm: 'ሙከራ ፋርማሲ', licenceType: 'pharmacy', taxRegime: 'turnover_tax' },
     branch: { code: overrides.branchCode ?? 'B01', nameEn: 'Main branch', nameAm: 'ዋና ቅርንጫፍ' },
   });
 }

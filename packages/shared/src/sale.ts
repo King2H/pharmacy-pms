@@ -11,10 +11,14 @@ import { Money } from './money.js';
 
 export type SaleTaxCategory = 'standard' | 'exempt' | 'zero_rated';
 
-/** What the organization's tax set-up says about sales (ADR-0013): VAT on standard-rated goods if registered. */
+/**
+ * The tax rules a sale applies, in force on its business date (ADR-0013, #129): VAT on standard-rated goods under
+ * the VAT regime; no tax line under turnover tax or presumptive tax.
+ */
 export interface SalesTax {
+  /** Whether the VAT regime is in force. */
   vatRegistered: boolean;
-  /** The VAT rate in percent ("15"). */
+  /** The VAT rate in force, in percent ("15"). */
   vatRatePercent: string;
 }
 

@@ -1,4 +1,4 @@
-import { businessDate, type SetupRequest, type SetupStatusResponse } from '@pms/shared';
+import { businessDate, TAX_RULES_START, type SetupRequest, type SetupStatusResponse } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError } from '../../lib/errors.js';
 import { recordAuditEvent, SYSTEM_ACTOR } from '../audit/index.js';
@@ -8,6 +8,7 @@ import {
   holdBusinessDay,
   insertBranch,
   insertLocations,
+  insertFirstTaxRegime,
   insertOrganization,
   organizationExists,
   type BranchRow,
@@ -35,6 +36,7 @@ export async function setupInstallation(db: Queryable, input: SetupRequest): Pro
     if (organizationId === null) {
       throw new AppError('ALREADY_SET_UP', 'This installation is already set up');
     }
+    await insertFirstTaxRegime(tx, input.organization.taxRegime, TAX_RULES_START);
     const branch = await insertBranch(tx, input.branch);
     const locations = await insertLocations(tx, branch.id, defaultLocations());
     await recordAuditEvent(tx, {
