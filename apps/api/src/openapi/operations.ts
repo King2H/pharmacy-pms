@@ -1,4 +1,6 @@
 import {
+  BatchSalesSchema,
+  SaleTraceSchema,
   ProductTaxCategoriesSchema,
   ProductTaxCategoryParamsSchema,
   ScheduleProductTaxCategoryRequestSchema,
@@ -2484,6 +2486,36 @@ export const operations: ApiOperation[] = [
     alsoPermitted: ['inventory.adjust', 'reports.stock'],
     request: { params: IdParamsSchema },
     responses: { 200: { description: 'The batch', schema: BatchSchema } },
+    errors: [400, 401, 403, 404, 423],
+  },
+  {
+    operationId: 'getBatchSales',
+    method: 'get',
+    path: '/batches/{id}/sales',
+    summary:
+      'Forward trace (#140): every sale at the signed-in branch that took the batch, what came back, and who it ' +
+      'went to; patients only with patients.view, audited',
+    tag: 'Sales',
+    auth: true,
+    permission: 'batches.block',
+    alsoPermitted: ['inventory.adjust', 'reports.stock', 'reports.all'],
+    request: { params: IdParamsSchema },
+    responses: { 200: { description: 'The sales of the batch', schema: BatchSalesSchema } },
+    errors: [400, 401, 403, 404, 423],
+  },
+  {
+    operationId: 'getSaleTrace',
+    method: 'get',
+    path: '/sales/{id}/trace',
+    summary:
+      'Backward trace (#140): the batches each line of a sale took, how each lot came in, and the goods receipts ' +
+      'and suppliers of those batches',
+    tag: 'Sales',
+    auth: true,
+    permission: 'batches.block',
+    alsoPermitted: ['inventory.adjust', 'reports.stock', 'reports.all'],
+    request: { params: IdParamsSchema },
+    responses: { 200: { description: 'The trace of the sale', schema: SaleTraceSchema } },
     errors: [400, 401, 403, 404, 423],
   },
   {

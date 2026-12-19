@@ -76,9 +76,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const serve = (current: () => Receipt, copy: boolean) =>
+const serve = (current: () => Receipt, copy: boolean, permissions: string[] = ['pos.sell', 'shift.own']) =>
   fakeApi(
-    on('GET', '/auth/session', ok(session({ permissions: ['pos.sell', 'shift.own'] }))),
+    on('GET', '/auth/session', ok(session({ permissions: permissions as never }))),
     on('GET', path, () => ok(current())),
     on('POST', `${path}/prints`, () => ok({ printNo: copy ? 2 : 1, copy })),
   );
@@ -146,6 +146,21 @@ describe('the receipt', () => {
     renderApp(path);
     await screen.findByRole('region', { name: 'Receipt' });
     expect(screen.queryByRole('link', { name: 'Dispensing labels' })).not.toBeInTheDocument();
+  });
+
+  it('links to where the sale came from only for those who trace batches (#140)', async () => {
+    serve(() => receipt(), false, ['pos.sell', 'batches.block']);
+    const { unmount } = renderApp(path);
+    expect(await screen.findByRole('link', { name: 'Trace batches' })).toHaveAttribute(
+      'href',
+      `/sales/${uuid(61)}/trace`,
+    );
+    unmount();
+
+    serve(() => receipt(), false);
+    renderApp(path);
+    await screen.findByRole('region', { name: 'Receipt' });
+    expect(screen.queryByRole('link', { name: 'Trace batches' })).not.toBeInTheDocument();
   });
 
   it('marks a voided sale on every print', async () => {

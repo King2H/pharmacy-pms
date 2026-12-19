@@ -18,6 +18,8 @@ import { LoginPage, useSession } from '../features/auth/index.js';
 import {
   BatchesPage,
   BatchPage,
+  BatchSalesPage,
+  SaleTracePage,
   OpeningStockImportPage,
   OpeningStockPage,
   RecallFormPage,
@@ -397,6 +399,14 @@ export const routes: RouteObject[] = [
         element: (
           <Guarded path="/sales/:id/receipt">
             <ReceiptPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'sales/:id/trace',
+        element: (
+          <Guarded path="/sales/:id/trace">
+            <SaleTracePage />
           </Guarded>
         ),
       },
@@ -847,6 +857,14 @@ export const routes: RouteObject[] = [
             element: (
               <Guarded path="/batches/:id">
                 <BatchPage />
+              </Guarded>
+            ),
+          },
+          {
+            path: ':id/sales',
+            element: (
+              <Guarded path="/batches/:id/sales">
+                <BatchSalesPage />
               </Guarded>
             ),
           },

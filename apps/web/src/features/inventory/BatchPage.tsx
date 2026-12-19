@@ -31,6 +31,8 @@ function BatchView({ batch }: { batch: Batch }) {
     <section aria-labelledby="page-title">
       <p>
         <Link to="/batches">{t('batches.backToList')}</Link>
+        {' · '}
+        <Link to={`/batches/${batch.id}/sales`}>{t('batchTrace.salesLink')}</Link>
       </p>
       <div className="page-head">
         <h1 id="page-title">{t('batches.batchTitle', { batchNo: batch.batchNo, product: batch.product.brandName })}</h1>

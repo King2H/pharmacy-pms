@@ -28,3 +28,5 @@ export { StockMovementsPage } from './StockMovementsPage.js';
 export { StockValuationPage } from './StockValuationPage.js';
 export { inventoryKeys } from './queries.js';
 export { lineIssues, linesOf, QuarantinePicker, validQuantity, type Picks } from './QuarantinePicker.js';
+export { BatchSalesPage } from './BatchSalesPage.js';
+export { SaleTracePage } from './SaleTracePage.js';

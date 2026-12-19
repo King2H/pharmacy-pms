@@ -82,6 +82,7 @@ const SHIFT_READERS = ['shift.own', 'day.close', 'reports.all', 'reports.own_shi
 const CUSTOMER_READERS = ['finance.manage', 'pos.sell', 'reports.all'] as const;
 /** Patient records, prescribers and facilities: an auditor reads them, the counter's clinical staff also keep them. */
 const PATIENT_READERS = ['patients.view', 'patients.manage'] as const;
+const TRACE_READERS = ['batches.block', 'inventory.adjust', 'reports.stock', 'reports.all'] as const;
 /** The registers (#114): pharmacists of controlled medicines and whoever reads every report; dispensers the Rx one. */
 const CONTROLLED_REGISTER_READERS = ['rx.controlled', 'reports.all'] as const;
 const RX_REGISTER_READERS = ['rx.dispense', 'rx.controlled', 'reports.all'] as const;
@@ -200,6 +201,8 @@ export const PAGES: readonly PageRule[] = [
     permission: ['pos.sell', 'pos.void', 'pos.return', 'reports.all'],
     inMenu: false,
   },
+  // Batch trace both ways (#140): one rule for both directions, as the API has.
+  { path: '/sales/:id/trace', label: 'batches', permission: TRACE_READERS, inMenu: false },
   { path: '/sales/:id/labels', label: 'counter', permission: ORDER_READERS, inMenu: false },
   { path: '/sale-returns', label: 'saleReturns', permission: ['pos.void', 'pos.return'] },
   { path: '/shift', label: 'myShift', permission: 'shift.own' },
@@ -267,6 +270,7 @@ export const PAGES: readonly PageRule[] = [
     permission: ['batches.block', 'inventory.adjust', 'reports.stock'],
     inMenu: false,
   },
+  { path: '/batches/:id/sales', label: 'batches', permission: TRACE_READERS, inMenu: false },
   { path: '/recalls', label: 'recalls', permission: ['batches.block', 'inventory.adjust', 'reports.stock'] },
   { path: '/recalls/new', label: 'recalls', permission: 'batches.block', inMenu: false },
   {
