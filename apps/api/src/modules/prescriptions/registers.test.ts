@@ -246,6 +246,15 @@ describe('the controlled drug register', () => {
     const todayOnly = await register(pharmacist);
     expect(todayOnly.products[0]).toMatchObject({ opening: 100, received: 5, issued: 15, closing: 90 });
     expect(todayOnly.products[0]!.entries[0]!.balance).toBe(90);
+
+    // Each figure is the ledger's for the period (#140): moves between the branch's own locations net to nothing.
+    const ledger = await sql<{ before: number; during: number }>`
+      SELECT coalesce(sum(m.qty_delta) FILTER (WHERE m.business_date < ${today()}), 0)::int AS before,
+             coalesce(sum(m.qty_delta) FILTER (WHERE m.business_date = ${today()}), 0)::int AS during
+      FROM stock_movement m JOIN lot l ON l.id = m.lot_id JOIN batch b ON b.id = l.batch_id
+      WHERE b.product_id = ${mst.id} AND m.branch_id = ${branchId}`.execute(db);
+    expect(todayOnly.products[0]!.opening).toBe(ledger.rows[0]!.before);
+    expect(todayOnly.products[0]!.received - todayOnly.products[0]!.issued).toBe(ledger.rows[0]!.during);
   });
 
   it('is read by pharmacists of controlled medicines and every-report readers, patients only with patients.view', async () => {
@@ -297,6 +306,20 @@ describe('the prescription register', () => {
     const ofAmoxil = await as(app, pharmacist, 'get', `/prescription-register?productId=${amoxil.id}`);
     expect(ofAmoxil.body.entries.map((e: { sale: { id: string } }) => e.sale.id)).toEqual([second.id]);
     expect((await as(app, technician, 'get', '/prescription-register')).status).toBe(403);
+
+    // The register agrees with the stock ledger (#140): what each sale gave is what the ledger issued for it.
+    for (const entry of read.entries) {
+      const issued = await sql<{ qty: number }>`
+        SELECT coalesce(-sum(qty_delta), 0)::int AS qty FROM stock_movement
+        WHERE doc_type = 'SAL' AND doc_id = ${entry.sale.id}`.execute(db);
+      expect(entry.lines.reduce((sum, line) => sum + line.baseQuantity, 0)).toBe(issued.rows[0]!.qty);
+    }
+    // A period before today has none of today's dispensings.
+    const before = await as(app, pharmacist, 'get', '/prescription-register').query({
+      from: addDays(today(), -40),
+      to: addDays(today(), -1),
+    });
+    expect(before.body).toMatchObject({ from: addDays(today(), -40), to: addDays(today(), -1), total: 0 });
 
     const history = await as(app, technician, 'get', `/patients/${ids.patient}/dispensing`);
     expect(history.status, JSON.stringify(history.body)).toBe(200);

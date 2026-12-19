@@ -596,9 +596,18 @@ the documents in the API tests:
 | Purchase history | a period: this month, or this fiscal year when opened on one product or supplier | the ledger's receipt movements |
 | Payables ageing | as at a day | invoices less posted payments and credit notes |
 | Receivables ageing | as at a day | each customer's statement |
+| Controlled drug register | a period up to today, kept in the address | the ledger's movements of each controlled product: opening, in and out, closing |
+| Prescription register | a period up to today, kept in the address | the ledger's issue of each dispensing sale |
+| Patient dispensing history | the whole history (no period) | the same records as the prescription register |
+| Tax summary | any period, every branch: by day up to 62 days, else by Ethiopian month | the sales report's net sales, and the month's figures |
 
 Ageing on another day ages what is owed now on that day: it moves invoices and sales between buckets. It does not
 rebuild past balances.
+
+A register is read up to today, so a month or year that runs on is cut at today. Its export is what the register
+shows: patients' names only for a reader with `patients.view`. Exporting the prescription register or a patient's
+history reads every page, and each page read is audited like a page on screen (#117). A tax summary range is at most
+366 days; a month or fiscal year is still read as such, so its rows are the month's days or the year's months.
 
 ### Sales report
 

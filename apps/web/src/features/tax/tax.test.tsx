@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { TaxConfiguration, TaxSummary } from '@pms/shared';
+import { today } from '../../lib/dates.js';
+import { captureDownloads } from '../../tests/downloads.js';
 import { fail, fakeApi, ok, on, session } from '../../tests/fakeApi.js';
 import { renderApp } from '../../tests/renderApp.js';
 
@@ -160,6 +162,41 @@ describe('Tax summary', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Period' }), 'Fiscal year');
     await vi.waitFor(() => expect(calls.at(-1)?.path).toMatch(/period=fiscal_year&calendar=ethiopian&year=\d+$/));
+  });
+
+  it('reads any period of the shared choice, a long one by Ethiopian month, and exports it (#140)', async () => {
+    const longer = summary({
+      from: '2026-05-01',
+      to: '2026-06-07',
+      rows: [
+        { from: '2026-05-01', to: '2026-05-08', ...zero, sales: '10.00', netSales: '10.00', turnoverTax: '0.20' },
+        { from: '2026-05-09', to: '2026-06-07', ...zero, sales: '45.00', netSales: '45.00', turnoverTax: '0.90' },
+      ],
+      totals: { ...zero, sales: '55.00', netSales: '55.00', turnoverTax: '1.10' },
+    });
+    const calls = fakeApi(
+      on('GET', '/auth/session', ok(session({ permissions: ['reports.all'] }))),
+      on('GET', '/tax/summary', ok(longer)),
+    );
+    const files = captureDownloads();
+    renderApp('/tax-summary');
+    const user = userEvent.setup();
+    const table = await screen.findByRole('table', { name: 'By month' });
+    expect(within(table).getByRole('columnheader', { name: 'Period' })).toBeInTheDocument();
+    expect(within(table).getAllByRole('rowheader')[1]).toHaveTextContent(/^\S+ 2018$/);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Period' }), 'Day');
+    await vi.waitFor(() =>
+      expect(calls.at(-1)?.path).toBe(`/tax/summary?period=range&calendar=ethiopian&from=${today()}&to=${today()}`),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toEqual(['tax-summary-2026-05-01-2026-06-07.csv']));
+    const csv = (await files.text(0)).trimEnd().split('\r\n');
+    expect(csv[0]).toBe('Period,Sales,Returns,Net sales,Turnover tax');
+    expect(csv[1]).toBe('2026-05-01 – 2026-05-08,10.00,0.00,10.00,0.20');
+    expect(csv[2]).toMatch(/^\S+ 2018,45.00,0.00,45.00,0.90$/);
+    expect(csv[3]).toBe('Total,55.00,0.00,55.00,1.10');
   });
 
   it('shows output VAT by rate and input VAT under the VAT regime', async () => {

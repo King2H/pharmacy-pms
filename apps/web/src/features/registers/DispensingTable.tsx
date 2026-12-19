@@ -1,7 +1,56 @@
 import type { DispensingRecord } from '@pms/shared';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
+import type { SheetData } from '../../lib/xlsx.js';
+
+/** Dispensings as a sheet (#140): one row a sale, its medicines in one cell. */
+export function dispensingSheet(
+  t: TFunction,
+  name: string,
+  entries: readonly DispensingRecord[],
+  showPatient: boolean,
+): SheetData {
+  return {
+    name,
+    rows: [
+      [
+        t('registers.date'),
+        t('registers.sale'),
+        t('registers.voided'),
+        t('registers.prescriptionColumn'),
+        t('registers.kind'),
+        t('registers.serial'),
+        ...(showPatient ? [t('registers.patientColumn'), t('registers.patientCode')] : []),
+        t('registers.prescriberColumn'),
+        t('registers.licence'),
+        t('registers.medicines'),
+        t('registers.verifiedByColumn'),
+      ],
+      ...entries.map((entry) => [
+        entry.businessDate,
+        entry.sale.number,
+        entry.voided ? t('registers.voided') : '',
+        entry.prescription.number,
+        t(`prescriptions.kinds.${entry.prescription.kind}`),
+        entry.prescription.serialNumber ?? '',
+        ...(showPatient
+          ? entry.patient
+            ? [entry.patient.fullName, entry.patient.code]
+            : [t('registers.patientHidden'), '']
+          : []),
+        entry.prescriber.fullName,
+        entry.prescriber.licenceNumber ?? '',
+        entry.lines
+          .map((line) => t('registers.medicine', { name: line.product.brandName, quantity: line.baseQuantity }))
+          .join('; '),
+        entry.verifiedBy.name,
+      ]),
+    ],
+    widths: [11, 14, 8, 14, 12, 14, ...(showPatient ? [22, 12] : []), 22, 12, 40, 18],
+  };
+}
 
 /** Dispensings of prescriptions, newest first: the prescription register, or one patient's history. */
 export function DispensingTable({

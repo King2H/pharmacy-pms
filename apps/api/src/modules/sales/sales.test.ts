@@ -386,6 +386,30 @@ describe('completing a sale', () => {
       { category: 'standard', ratePercent: '15.00', sales: '45.00', vat: '5.87', returns: '0.00', returnsVat: '0.00' },
       { category: 'exempt', ratePercent: '0.00', sales: '45.00', vat: '0.00', returns: '0.00', returnsVat: '0.00' },
     ]);
+
+    // Any range (#140): today alone gives the same figures as its month, and its sales are the sales report's.
+    const day = await as(app, auditor, 'get', '/tax/summary').query({ period: 'range', from: today(), to: today() });
+    expect(day.status, JSON.stringify(day.body)).toBe(200);
+    expect(day.body).toMatchObject({ from: today(), to: today(), totals: summary.body.totals });
+    expect(day.body.rows).toEqual([{ ...day.body.totals, from: today(), to: today() }]);
+    expect(day.body.outputVatByRate).toEqual(summary.body.outputVatByRate);
+    const report = await as(app, auditor, 'get', '/reports/sales').query({ from: today(), to: today(), scope: 'all' });
+    expect(report.status, JSON.stringify(report.body)).toBe(200);
+    expect(Money.of(report.body.totals.netSales).toFixed(2)).toBe(Money.of(day.body.totals.netSales).toFixed(2));
+    const longer = await as(app, auditor, 'get', '/tax/summary').query({
+      period: 'range',
+      from: addDays(today(), -100),
+      to: today(),
+    });
+    expect(longer.body.totals).toEqual(summary.body.totals);
+    expect(longer.body.rows.length).toBeLessThanOrEqual(5);
+    expect(longer.body.rows.at(-1).to).toBe(today());
+    const backwards = await as(app, auditor, 'get', '/tax/summary').query({
+      period: 'range',
+      from: today(),
+      to: addDays(today(), -1),
+    });
+    expect(backwards.body.error.code).toBe('VALIDATION_FAILED');
   });
 
   it('charges no tax line under turnover tax; the summary works out the turnover tax at the dated rate', async () => {

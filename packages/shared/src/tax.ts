@@ -1,4 +1,4 @@
-import { addDays, DateError, gregorianMonthLength, parseIsoDate, toIsoDate } from './dates.js';
+import { addDays, DateError, daysBetween, gregorianMonthLength, parseIsoDate, toIsoDate } from './dates.js';
 import { ethiopianFiscalYearRange, ethiopianMonthLength, fromEthiopian, PAGUME, toEthiopian } from './ethiopianDate.js';
 import { Money } from './money.js';
 
@@ -53,9 +53,29 @@ export function isTaxPeriodStart(iso: string): boolean {
 
 export type TaxCalendar = 'gregorian' | 'ethiopian';
 
-/** A period of the tax summary: a month of either calendar, or an Ethiopian fiscal year (from Hamle 1). */
+/**
+ * A period of the tax summary: a month of either calendar, an Ethiopian fiscal year (from Hamle 1), or any range of
+ * days (#140).
+ */
 export type TaxPeriod =
-  { period: 'month'; calendar: TaxCalendar; year: number; month: number } | { period: 'fiscal_year'; year: number };
+  | { period: 'month'; calendar: TaxCalendar; year: number; month: number }
+  | { period: 'fiscal_year'; year: number }
+  | { period: 'range'; from: string; to: string };
+
+/** The longest range the tax summary shows by day; a longer one is shown by Ethiopian month. */
+export const TAX_SUMMARY_DAILY_DAYS = 62;
+
+/** The Ethiopian months a range touches, each cut to the range. */
+function ethiopianMonthsOver(from: string, to: string): DateRange[] {
+  const rows: DateRange[] = [];
+  for (let start = from; start <= to;) {
+    const { year, month } = toEthiopian(start);
+    const end = fromEthiopian({ year, month, day: ethiopianMonthLength(year, month) });
+    rows.push({ from: start, to: end < to ? end : to });
+    start = addDays(end, 1);
+  }
+  return rows;
+}
 
 export interface DateRange {
   from: string;
@@ -63,20 +83,23 @@ export interface DateRange {
 }
 
 /**
- * The dates of a summary period and its rows: the days of a month, or the Ethiopian months of a fiscal year
- * (Pagume included).
+ * The dates of a summary period and its rows: the days of a month, the Ethiopian months of a fiscal year (Pagume
+ * included), and for a range its days, or its Ethiopian months when it is longer than two months.
  */
 export function taxPeriodRows(period: TaxPeriod): { range: DateRange; rows: DateRange[] } {
   if (period.period === 'fiscal_year') {
     const { start, end } = ethiopianFiscalYearRange(period.year);
-    const rows: DateRange[] = [];
-    for (let from = start; from <= end;) {
-      const { year, month } = toEthiopian(from);
-      const to = fromEthiopian({ year, month, day: ethiopianMonthLength(year, month) });
-      rows.push({ from, to });
-      from = addDays(to, 1);
-    }
-    return { range: { from: start, to: end }, rows };
+    return { range: { from: start, to: end }, rows: ethiopianMonthsOver(start, end) };
+  }
+  if (period.period === 'range') {
+    const { from, to } = period;
+    if (from > to) throw new DateError(`The range ends before it starts: ${from} to ${to}`);
+    const length = daysBetween(from, to) + 1;
+    const rows =
+      length <= TAX_SUMMARY_DAILY_DAYS
+        ? Array.from({ length }, (_, i) => ({ from: addDays(from, i), to: addDays(from, i) }))
+        : ethiopianMonthsOver(from, to);
+    return { range: { from, to }, rows };
   }
   const { calendar, year, month } = period;
   const maxMonth = calendar === 'ethiopian' ? PAGUME : 12;

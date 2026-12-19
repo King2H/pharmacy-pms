@@ -48,4 +48,17 @@ describe('tax summary query', () => {
     expect(TaxSummaryQuerySchema.safeParse({ calendar: 'gregorian', year: 2025, month: 13 }).success).toBe(false);
     expect(TaxSummaryQuerySchema.safeParse({ calendar: 'gregorian', year: 2025, month: 12 }).success).toBe(true);
   });
+
+  it('takes any range of up to a year, with its first and last day (#140)', () => {
+    const path = (query: object) => TaxSummaryQuerySchema.safeParse(query).error?.issues.map((i) => i.path.join('.'));
+    expect(TaxSummaryQuerySchema.parse({ period: 'range', from: '2025-01-01', to: '2025-12-31' })).toMatchObject({
+      from: '2025-01-01',
+      to: '2025-12-31',
+    });
+    expect(path({ period: 'range', from: '2025-01-01' })).toEqual(['to']);
+    expect(path({ period: 'range', to: '2025-01-01' })).toEqual(['from']);
+    expect(path({ period: 'range', from: '2025-02-01', to: '2025-01-01' })).toEqual(['to']);
+    expect(path({ period: 'range', from: '2025-01-01', to: '2026-01-02' })).toEqual(['to']);
+    expect(path({ period: 'fiscal_year' })).toEqual(['year']);
+  });
 });

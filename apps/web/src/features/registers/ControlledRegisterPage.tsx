@@ -1,12 +1,15 @@
 import { formatExpiry, type ControlledRegister, type ControlledRegisterEntry } from '@pms/shared';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportActions } from '../../components/ReportActions.js';
+import { ReportPeriodFields } from '../../components/ReportPeriod.js';
+import type { SheetData } from '../../lib/xlsx.js';
 import { ProductChoicePicker, type ChosenProduct } from '../catalogue/index.js';
-import { useRegisterFilters } from './period.js';
+import { useRegisterFilters, useRegisterPeriod } from './period.js';
 import { useControlledRegister } from './queries.js';
 
 /** Where a ledger document opens, by its type. */
@@ -21,24 +24,114 @@ const DOCUMENT_PAGES: Record<string, (id: string) => string> = {
   SUR: (id) => `/supplier-returns/${id}`,
 };
 
+/** The register as a sheet (#140): each product's opening balance, its entries, and its closing balance. */
+export function controlledSheet(t: TFunction, register: ControlledRegister): SheetData {
+  const rows: string[][] = [
+    [
+      t('registers.product'),
+      t('registers.code'),
+      t('registers.date'),
+      t('registers.entry'),
+      t('registers.document'),
+      t('registers.batch'),
+      t('registers.expiry'),
+      t('registers.in'),
+      t('registers.out'),
+      t('registers.balance'),
+      t('registers.batchBalanceColumn'),
+      t('registers.patientColumn'),
+      t('registers.patientCode'),
+      t('registers.idDocument'),
+      t('registers.prescriptionColumn'),
+      t('registers.serial'),
+      t('registers.prescriberColumn'),
+      t('registers.licence'),
+      t('registers.verifiedByColumn'),
+      t('registers.partyOrReason'),
+      t('registers.by'),
+    ],
+  ];
+  const blank = (n: number) => Array.from({ length: n }, () => '');
+  for (const { product, opening, closing, entries } of register.products) {
+    const name = [product.brandName, product.strength].filter(Boolean).join(' ');
+    rows.push([
+      name,
+      product.internalCode,
+      register.from,
+      t('registers.opening'),
+      ...blank(5),
+      String(opening),
+      ...blank(11),
+    ]);
+    for (const entry of entries) {
+      const { dispensing } = entry;
+      rows.push([
+        name,
+        product.internalCode,
+        entry.businessDate,
+        t(`registers.kinds.${entry.kind}`),
+        entry.document.number ?? entry.document.type,
+        entry.batch.batchNo,
+        formatExpiry({ date: entry.batch.expiryDate, precision: entry.batch.expiryPrecision }),
+        String(entry.quantityIn),
+        String(entry.quantityOut),
+        String(entry.balance),
+        String(entry.batchBalance),
+        dispensing ? (dispensing.patient?.fullName ?? t('registers.patientHidden')) : '',
+        dispensing?.patient?.code ?? '',
+        dispensing?.patient?.idNumber
+          ? [
+              dispensing.patient.idType && t(`patients.idTypes.${dispensing.patient.idType}`),
+              dispensing.patient.idNumber,
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : '',
+        dispensing?.prescription.number ?? '',
+        dispensing?.prescription.serialNumber ?? '',
+        dispensing?.prescriber.fullName ?? '',
+        dispensing?.prescriber.licenceNumber ?? '',
+        dispensing?.verifiedBy.name ?? '',
+        [entry.party, entry.reason].filter(Boolean).join(' · '),
+        entry.by ?? '',
+      ]);
+    }
+    rows.push([
+      name,
+      product.internalCode,
+      register.to,
+      t('registers.closing'),
+      ...blank(5),
+      String(closing),
+      ...blank(11),
+    ]);
+  }
+  return {
+    name: t('registers.controlledSheet'),
+    rows,
+    numberColumns: [7, 8, 9, 10],
+    widths: [24, 10, 11, 16, 14, 12, 10, 8, 8, 9, 9, 22, 12, 18, 14, 14, 22, 12, 18, 24, 18],
+  };
+}
+
 /**
  * `/controlled-register` (#114, FR-RX-5, R4): the controlled drug register of the signed-in branch, read from the
  * stock ledger. Each controlled product has a page: its balance at the start of the period, every receipt and issue
  * with its running balance, and for a dispensing the patient, prescriber and prescription serial number. It ends at
- * what the branch holds, as it is the ledger itself. Filtered by period and product, printed on A4.
+ * what the branch holds, as it is the ledger itself. Filtered by the shared period choice (#140) and product, printed
+ * on A4 and exported.
  */
 export function ControlledRegisterPage() {
   const { t } = useTranslation();
   const { values, set } = useRegisterFilters(['from', 'to', 'productId'] as const);
+  const { period, from, to } = useRegisterPeriod(values, set);
   const [picked, setPicked] = useState<ChosenProduct | null>(null);
-  const register = useControlledRegister(values);
+  const register = useControlledRegister({ from, to, productId: values.productId });
   const shown = register.data?.products.find((page) => page.product.id === values.productId)?.product;
   const product = picked ?? (values.productId && shown ? { ...shown, productClass: 'controlled' as const } : null);
   return (
     <article className="printed-document" aria-labelledby="page-title">
-      <div className="filters no-print" role="search" aria-label={t('registers.filters')}>
-        <DateField label={t('registers.from')} value={values.from ?? null} onChange={(from) => set({ from })} />
-        <DateField label={t('registers.to')} value={values.to ?? null} onChange={(to) => set({ to })} />
+      <ReportPeriodFields period={period} branchCode="" scopes={false}>
         <ProductChoicePicker
           label={t('registers.product')}
           productClass="controlled"
@@ -48,7 +141,7 @@ export function ControlledRegisterPage() {
             set({ productId: chosen?.id ?? null });
           }}
         />
-      </div>
+      </ReportPeriodFields>
       <QueryState query={register}>{(read) => <RegisterView register={read} />}</QueryState>
     </article>
   );
@@ -60,10 +153,11 @@ function RegisterView({ register }: { register: ControlledRegister }) {
     <>
       <div className="page-head">
         <h1 id="page-title">{t('registers.controlledTitle')}</h1>
-        <button type="button" className="no-print" onClick={() => window.print()}>
-          {t('registers.print')}
-        </button>
       </div>
+      <ReportActions
+        file={`controlled-register-${register.from}-${register.to}`}
+        sheet={() => controlledSheet(t, register)}
+      />
       <p>
         {t('registers.period')} <DateText value={register.from} /> – <DateText value={register.to} />
       </p>

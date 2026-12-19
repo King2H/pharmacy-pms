@@ -1,13 +1,15 @@
 import { PRESCRIPTION_KINDS, type PrescriptionKind } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { allPages, ReportActions } from '../../components/ReportActions.js';
+import { ReportPeriodFields } from '../../components/ReportPeriod.js';
 import { SelectField } from '../../components/SelectField.js';
 import { ProductChoicePicker, type ChosenProduct } from '../catalogue/index.js';
-import { DispensingTable, Pager } from './DispensingTable.js';
-import { useRegisterFilters } from './period.js';
+import { registersApi } from './api.js';
+import { dispensingSheet, DispensingTable, Pager } from './DispensingTable.js';
+import { useRegisterFilters, useRegisterPeriod } from './period.js';
 import { usePrescriptionRegister } from './queries.js';
 
 const PAGE_SIZE = 100;
@@ -15,19 +17,29 @@ const PAGE_SIZE = 100;
 /**
  * `/prescription-register` (#114, FR-RPT-7): every sale of the signed-in branch that dispensed a prescription, newest
  * first, with its prescriber, the medicines given and who verified it; a voided one stays, marked. Filtered by
- * period, kind and product, printed on A4.
+ * the shared period choice (#140), kind and product, printed on A4 and exported (every page).
  */
 export function PrescriptionRegisterPage() {
   const { t } = useTranslation();
   const { values, set, page } = useRegisterFilters(['from', 'to', 'kind', 'productId'] as const);
   const [product, setProduct] = useState<ChosenProduct | null>(null);
+  const { period, from, to } = useRegisterPeriod(values, set);
   const kind = PRESCRIPTION_KINDS.find((k) => k === values.kind);
-  const register = usePrescriptionRegister({ ...values, kind, page, pageSize: PAGE_SIZE });
+  const filter = { from, to, kind, productId: values.productId };
+  const register = usePrescriptionRegister({ ...filter, page, pageSize: PAGE_SIZE });
+  const sheet = async () =>
+    dispensingSheet(
+      t,
+      t('registers.prescriptionSheet'),
+      await allPages(async (next) => {
+        const read = await registersApi.prescriptions({ ...filter, page: next, pageSize: 200 });
+        return { items: read.entries, total: read.total };
+      }),
+      true,
+    );
   return (
     <article className="printed-document" aria-labelledby="page-title">
-      <div className="filters no-print" role="search" aria-label={t('registers.filters')}>
-        <DateField label={t('registers.from')} value={values.from ?? null} onChange={(from) => set({ from })} />
-        <DateField label={t('registers.to')} value={values.to ?? null} onChange={(to) => set({ to })} />
+      <ReportPeriodFields period={period} branchCode="" scopes={false}>
         <SelectField
           label={t('registers.kind')}
           value={kind ?? ''}
@@ -48,16 +60,18 @@ export function PrescriptionRegisterPage() {
             set({ productId: chosen?.id ?? null });
           }}
         />
-      </div>
+      </ReportPeriodFields>
       <QueryState query={register}>
         {(read) => (
           <>
             <div className="page-head">
               <h1 id="page-title">{t('registers.prescriptionTitle')}</h1>
-              <button type="button" className="no-print" onClick={() => window.print()}>
-                {t('registers.print')}
-              </button>
             </div>
+            <ReportActions
+              file={`prescription-register-${read.from ?? ''}-${read.to ?? ''}`}
+              sheet={sheet}
+              disabled={read.total === 0}
+            />
             {read.from && read.to && (
               <p>
                 {t('registers.period')} <DateText value={read.from} /> – <DateText value={read.to} />
