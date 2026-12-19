@@ -1,4 +1,6 @@
 import type {
+  SlowStockQuery,
+  StockMovementsQuery,
   StockValuationQuery,
   AlertQuery,
   CreateDisposalBody,
@@ -25,6 +27,7 @@ import type {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   valuationApi,
+  stockReportsApi,
   adjustmentsApi,
   alertsApi,
   batchesApi,
@@ -340,5 +343,27 @@ export const useStockValuation = (query: Partial<StockValuationQuery>) =>
   useQuery({
     queryKey: valuationKeys.of(query),
     queryFn: ({ signal }) => valuationApi.get(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const stockReportKeys = {
+  all: ['stock-reports'] as const,
+  movements: (query: StockMovementsQuery) => [...stockReportKeys.all, 'movements', query] as const,
+  slowStock: (query: SlowStockQuery) => [...stockReportKeys.all, 'slow', query] as const,
+};
+
+export const useStockMovements = (query: StockMovementsQuery | null) =>
+  useQuery({
+    queryKey: stockReportKeys.movements(query ?? { from: '', to: '', scope: 'branch', productId: '' }),
+    queryFn: ({ signal }) => stockReportsApi.movements(query!, signal),
+    enabled: query !== null,
+    placeholderData: keepPreviousData,
+  });
+
+export const useSlowStock = (query: SlowStockQuery | null) =>
+  useQuery({
+    queryKey: stockReportKeys.slowStock(query ?? { from: '', to: '', scope: 'branch' }),
+    queryFn: ({ signal }) => stockReportsApi.slowStock(query!, signal),
+    enabled: query !== null,
     placeholderData: keepPreviousData,
   });

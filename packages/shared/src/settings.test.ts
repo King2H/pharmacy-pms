@@ -24,6 +24,8 @@ describe('settings registry', () => {
       'pricing.review_cost_change_percent': 5,
       'purchasing.bonus_dilutes_cost': true,
       'purchasing.cost_change_warn_percent': 20,
+      'reports.slow_stock_days': 90,
+      'reports.slow_stock_sales_share': 25,
       'rx.controlled_validity_days': 7,
       'rx.validity_days': 30,
       'security.idle_lock_minutes': 5,

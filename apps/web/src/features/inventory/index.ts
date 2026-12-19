@@ -23,6 +23,8 @@ export { ExpiryPage } from './ExpiryPage.js';
 export { DisposalFormPage } from './DisposalFormPage.js';
 export { DisposalPage } from './DisposalPage.js';
 export { DisposalsPage } from './DisposalsPage.js';
+export { SlowStockPage } from './SlowStockPage.js';
+export { StockMovementsPage } from './StockMovementsPage.js';
 export { StockValuationPage } from './StockValuationPage.js';
 export { inventoryKeys } from './queries.js';
 export { lineIssues, linesOf, QuarantinePicker, validQuantity, type Picks } from './QuarantinePicker.js';

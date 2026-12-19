@@ -33,16 +33,20 @@ interface Row {
 }
 
 /**
- * The branch's lots with stock, by location. Now: the balances the ledger's trigger keeps. At a past date: the sum
+ * The branch's lots with stock (every branch's for null), by location. Now: the balances the ledger's trigger keeps. At a past date: the sum
  * of the movements of that business date and before, which is the same figure for today (reconciliation).
  */
-export async function findValuedLots(db: Queryable, branchId: string, filter: ValuationFilter): Promise<ValuedLot[]> {
+export async function findValuedLots(
+  db: Queryable,
+  branchId: string | null,
+  filter: ValuationFilter,
+): Promise<ValuedLot[]> {
   const held =
     filter.asOf === null
       ? sql`SELECT lot_id, location_id, qty_on_hand AS qty FROM stock_balance
-            WHERE branch_id = ${branchId} AND qty_on_hand > 0`
+            WHERE (${branchId}::uuid IS NULL OR branch_id = ${branchId}::uuid) AND qty_on_hand > 0`
       : sql`SELECT lot_id, location_id, sum(qty_delta) AS qty FROM stock_movement
-            WHERE branch_id = ${branchId} AND business_date <= ${filter.asOf}::date
+            WHERE (${branchId}::uuid IS NULL OR branch_id = ${branchId}::uuid) AND business_date <= ${filter.asOf}::date
             GROUP BY lot_id, location_id HAVING sum(qty_delta) > 0`;
   const rows = await sql<Row>`
     WITH held AS (${held})

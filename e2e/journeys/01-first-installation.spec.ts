@@ -100,6 +100,8 @@ test('first installation: administrator creates a user, who sees only permitted 
     am.nav.expiryCalendar,
     am.nav.disposals,
     am.nav.stockValuation,
+    am.nav.stockMovements,
+    am.nav.slowStock,
     am.nav.payables,
     am.nav.supplierPayments,
     am.nav.expenses,

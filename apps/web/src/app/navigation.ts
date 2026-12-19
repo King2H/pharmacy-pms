@@ -30,6 +30,8 @@ export interface PageRule {
     | 'supplierReturns'
     | 'disposals'
     | 'stockValuation'
+    | 'stockMovements'
+    | 'slowStock'
     | 'payables'
     | 'supplierPayments'
     | 'expenses'
@@ -70,6 +72,7 @@ export interface PageRule {
 
 /** Expiry reports: whoever acts on stock or reads its reports. */
 const EXPIRY_READERS = ['reports.stock', 'reports.all', 'inventory.adjust', 'batches.block'] as const;
+const STOCK_REPORT_READERS = ['reports.stock', 'reports.all', 'inventory.adjust'] as const;
 /** Dispensing orders (#113): who prepares and pays them, and the pharmacists who verify them. */
 const ORDER_READERS = ['pos.sell', 'rx.dispense', 'rx.controlled'] as const;
 /** Shift reports: a cashier their own, whoever closes the day or reads all reports every shift. */
@@ -277,6 +280,8 @@ export const PAGES: readonly PageRule[] = [
   { path: '/disposals/new', label: 'disposals', permission: 'inventory.dispose', inMenu: false },
   { path: '/disposals/:id', label: 'disposals', permission: DISPOSAL_READERS, inMenu: false },
   { path: '/stock-valuation', label: 'stockValuation', permission: 'costs.view' },
+  { path: '/stock-movements', label: 'stockMovements', permission: STOCK_REPORT_READERS },
+  { path: '/slow-stock', label: 'slowStock', permission: STOCK_REPORT_READERS },
   { path: '/users', label: 'users', permission: 'users.manage' },
   { path: '/users/new', label: 'users', permission: 'users.manage', inMenu: false },
   { path: '/users/:id', label: 'users', permission: 'users.manage', inMenu: false },
@@ -332,6 +337,8 @@ export const SECTIONS = [
       'expiryCalendar',
       'disposals',
       'stockValuation',
+      'stockMovements',
+      'slowStock',
     ],
   },
   {

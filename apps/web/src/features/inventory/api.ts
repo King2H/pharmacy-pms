@@ -1,4 +1,8 @@
 import type {
+  SlowStock,
+  SlowStockQuery,
+  StockMovements,
+  StockMovementsQuery,
   StockValuationQuery,
   StockValuationResponse,
   CreateDisposalBody,
@@ -119,6 +123,12 @@ export const expiryApi = {
     api.get<ExpiryReportResponse>('/expiry', { query, signal }),
   calendar: (months: number, signal?: AbortSignal) =>
     api.get<ExpiryCalendarResponse>('/expiry/calendar', { query: { months }, signal }),
+};
+
+export const stockReportsApi = {
+  movements: (query: StockMovementsQuery, signal?: AbortSignal) =>
+    api.get<StockMovements>('/stock-movements', { query, signal }),
+  slowStock: (query: SlowStockQuery, signal?: AbortSignal) => api.get<SlowStock>('/slow-stock', { query, signal }),
 };
 
 export const alertsApi = {

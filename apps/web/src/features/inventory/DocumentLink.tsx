@@ -9,9 +9,14 @@ const PAGES: Record<string, (id: string) => string> = {
   ADJ: (id) => `/stock-adjustments/${id}`,
   CNT: (id) => `/stock-counts/${id}`,
   OPN: () => '/opening-stock',
+  DSP: (id) => `/disposals/${id}`,
+  SUR: (id) => `/supplier-returns/${id}`,
+  // A sale's movements and its void's both carry the sale.
+  SAL: (id) => `/sales/${id}/receipt`,
+  VOD: (id) => `/sales/${id}/receipt`,
 };
 
-/** A document of the batch trace: its number, linked to its page where there is one. */
+/** A document of the batch trace or a movement history: its number, linked to its page where there is one. */
 export function DocumentLink({ document }: { document: DocumentRef }) {
   const { t } = useTranslation();
   const label = document.number ?? t(`batches.docTypes.${document.type}`, { defaultValue: document.type });

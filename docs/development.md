@@ -655,6 +655,30 @@ category if needed. A past day is rebuilt from the stock ledger, so month-end fi
 *Export to Excel* saves the same table, with quantities and values as numbers and a total row. The choices are in
 the page's address, so a valuation can be bookmarked.
 
+### Stock movements and slow-moving stock
+
+Both reports (Inventory menu, #137, FR-RPT-2; `reports.stock`, `reports.all` or `inventory.adjust`) read the stock
+ledger, and nothing is stored. They use the shared period choice (a day, a month in either calendar, an Ethiopian
+fiscal year or a range), for this branch or all branches, and export to Excel and CSV and print. Costs and values
+show only with `costs.view`.
+
+- **Stock movement history:** find a product to see every movement in the period:
+  - each row has the date, the document (linked to it: receipt, sale, void, transfer, adjustment, count, disposal and
+    so on), the location, the batch, the quantity in or out and the running balance, with the lot's cost and value
+    for `costs.view`;
+  - it starts from the balance before the period, and for a period ending today the balance at the end is the stock
+    on hand (a test checks);
+  - a batch number narrows the history to that lot, and the product and lot are in the page's address.
+- **Slow-moving stock:** the products held at the close of the period (today at the latest) that have had no sale
+  for N days, or whose sales in the period are less than a share of what is held:
+  - N is the setting `reports.slow_stock_days` (90 by default) and can be changed for one report; the share is
+    `reports.slow_stock_sales_share` (25 % by default, or off);
+  - a product that never sold counts its days from when stock of it first came in;
+  - each row shows the quantity and its value at cost, the last sale, the days of cover at the period's rate of
+    sale, and the nearest expiry. Rows come nearest expiry first, so stock that will expire unsold is seen first;
+  - its values are those of the stock valuation for the same lots (a test checks), and each product opens its
+    movement history.
+
 ### FEFO
 
 Stock sold at the counter comes from the lot that expires first, among lots that may be sold: at a sellable

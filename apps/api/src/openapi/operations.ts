@@ -237,6 +237,10 @@ import {
   StockTransferQuerySchema,
   StockTransferSchema,
   StockValuationQuerySchema,
+  StockMovementsQuerySchema,
+  StockMovementsSchema,
+  SlowStockQuerySchema,
+  SlowStockSchema,
   StockValuationResponseSchema,
   SupplierCreditNoteListResponseSchema,
   SupplierCreditNoteQuerySchema,
@@ -2726,6 +2730,36 @@ export const operations: ApiOperation[] = [
     permission: 'costs.view',
     request: { query: StockValuationQuerySchema },
     responses: { 200: { description: 'The valuation', schema: StockValuationResponseSchema } },
+    errors: [400, 401, 403, 423],
+  },
+  {
+    operationId: 'stockMovements',
+    method: 'get',
+    path: '/stock-movements',
+    summary:
+      "A product's or a lot's stock movements in a period (FR-RPT-2), with the balance before it and after each " +
+      'movement, from the stock ledger; costs only with costs.view',
+    tag: 'Inventory',
+    auth: true,
+    permission: 'reports.stock',
+    alsoPermitted: ['reports.all', 'inventory.adjust'],
+    request: { query: StockMovementsQuerySchema },
+    responses: { 200: { description: 'The movement history', schema: StockMovementsSchema } },
+    errors: [400, 401, 403, 404, 423],
+  },
+  {
+    operationId: 'slowStock',
+    method: 'get',
+    path: '/slow-stock',
+    summary:
+      'Slow-moving and dead stock (FR-RPT-2): products held at the end of a period with no sale for N days or ' +
+      'little sold in it, nearest expiry first; value at cost only with costs.view',
+    tag: 'Inventory',
+    auth: true,
+    permission: 'reports.stock',
+    alsoPermitted: ['reports.all', 'inventory.adjust'],
+    request: { query: SlowStockQuerySchema },
+    responses: { 200: { description: 'The slow-moving stock', schema: SlowStockSchema } },
     errors: [400, 401, 403, 423],
   },
   {

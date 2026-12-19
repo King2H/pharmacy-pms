@@ -386,6 +386,20 @@ export async function findReturnRefs(
   return new Map(rows.map((row) => [row.id, { number: row.number, party: null }]));
 }
 
+/** Sale numbers by id, for the ledger's documents (#137): sale movements carry the sale as their document. */
+export async function findSaleRefs(
+  db: Queryable,
+  ids: readonly string[],
+): Promise<Map<string, { number: string; party: string | null }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .selectFrom('sale')
+    .select(['id', 'number'])
+    .where(sql<boolean>`id = any(${[...ids]}::uuid[])`)
+    .execute();
+  return new Map(rows.map((row) => [row.id, { number: row.number, party: null }]));
+}
+
 /** Void numbers by the sales they void: `void` movements carry the sale's id as their document. */
 export async function findVoidRefs(
   db: Queryable,
