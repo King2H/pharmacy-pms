@@ -16,10 +16,12 @@ export const taxKeys = {
 export const useTaxConfiguration = () =>
   useQuery({ queryKey: taxKeys.configuration(), queryFn: ({ signal }) => taxApi.configuration(signal) });
 
-export const useTaxSummary = (query: TaxSummaryQuery) =>
+/** The tax summary of a period; null while the period is not complete. */
+export const useTaxSummary = (query: TaxSummaryQuery | null) =>
   useQuery({
-    queryKey: taxKeys.summary(query),
-    queryFn: ({ signal }) => taxApi.summary(query, signal),
+    queryKey: taxKeys.summary(query as TaxSummaryQuery),
+    queryFn: ({ signal }) => taxApi.summary(query as TaxSummaryQuery, signal),
+    enabled: query !== null,
     placeholderData: keepPreviousData,
   });
 

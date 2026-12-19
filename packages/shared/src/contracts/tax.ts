@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { daysBetween } from '../dates.js';
 import { AMOUNT_PATTERN, Money } from '../money.js';
 import { TAX_RATE_KINDS, TAX_REGIMES } from '../tax.js';
 import { ApprovalInputSchema } from './access.js';
@@ -141,14 +142,30 @@ export const ProductTaxCategoryParamsSchema = z.object({ id: z.uuid(), changeId:
 // The tax summary.
 
 /** `GET /tax/summary`: a month of either calendar by day, or an Ethiopian fiscal year by Ethiopian month. */
+/** The longest range the tax summary reads at once: a year. */
+export const MAX_TAX_SUMMARY_DAYS = 366;
+
 export const TaxSummaryQuerySchema = z
   .object({
-    period: z.enum(['month', 'fiscal_year']).default('month'),
+    period: z.enum(['month', 'fiscal_year', 'range']).default('month'),
     calendar: z.enum(['gregorian', 'ethiopian']).default('ethiopian'),
-    year: z.coerce.number().int().min(1900).max(2200),
+    year: z.coerce.number().int().min(1900).max(2200).optional(),
     month: z.coerce.number().int().min(1).max(13).optional(),
+    from: z.iso.date().optional().meta({ description: 'First day of a range (period=range).' }),
+    to: z.iso.date().optional().meta({ description: 'Last day of a range (period=range).' }),
   })
   .superRefine((query, ctx) => {
+    if (query.period === 'range') {
+      if (!query.from || !query.to) {
+        ctx.addIssue({ code: 'custom', path: [query.from ? 'to' : 'from'], message: 'Give the first and last day' });
+      } else if (query.from > query.to) {
+        ctx.addIssue({ code: 'custom', path: ['to'], message: 'The period ends before it starts' });
+      } else if (daysBetween(query.from, query.to) >= MAX_TAX_SUMMARY_DAYS) {
+        ctx.addIssue({ code: 'custom', path: ['to'], message: `At most ${MAX_TAX_SUMMARY_DAYS} days at a time` });
+      }
+      return;
+    }
+    if (query.year === undefined) ctx.addIssue({ code: 'custom', path: ['year'], message: 'Give the year' });
     if (query.period === 'month' && query.month === undefined) {
       ctx.addIssue({ code: 'custom', path: ['month'], message: 'Give the month' });
     }

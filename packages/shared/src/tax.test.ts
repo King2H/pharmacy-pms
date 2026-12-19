@@ -70,6 +70,21 @@ describe('tax summary periods', () => {
     expect(rows[2]).toEqual({ from: '2024-09-06', to: '2024-09-10' });
     expect(rows[12]?.to).toBe('2025-07-07');
   });
+
+  it('has the days of a range of up to two months, and the Ethiopian months of a longer one (#140)', () => {
+    const short = taxPeriodRows({ period: 'range', from: '2025-01-30', to: '2025-02-02' });
+    expect(short.range).toEqual({ from: '2025-01-30', to: '2025-02-02' });
+    expect(short.rows.map((row) => row.from)).toEqual(['2025-01-30', '2025-01-31', '2025-02-01', '2025-02-02']);
+    expect(taxPeriodRows({ period: 'range', from: '2025-01-01', to: '2025-03-03' }).rows).toHaveLength(62);
+    const long = taxPeriodRows({ period: 'range', from: '2024-07-20', to: '2024-10-01' });
+    expect(long.rows).toEqual([
+      { from: '2024-07-20', to: '2024-08-06' },
+      { from: '2024-08-07', to: '2024-09-05' },
+      { from: '2024-09-06', to: '2024-09-10' },
+      { from: '2024-09-11', to: '2024-10-01' },
+    ]);
+    expect(() => taxPeriodRows({ period: 'range', from: '2025-02-01', to: '2025-01-31' })).toThrow(DateError);
+  });
 });
 
 describe('regimes over a period', () => {

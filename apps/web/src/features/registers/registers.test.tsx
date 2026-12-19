@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ControlledRegister, DispensingRecord, Patient, PrescriptionRegister } from '@pms/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { today } from '../../lib/dates.js';
+import { captureDownloads } from '../../tests/downloads.js';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
@@ -120,7 +122,7 @@ describe('the registers (#114)', () => {
       on('GET', '/controlled-register', ok(register)),
       on('GET', '/products', ok({ products: [{ ...mst, productClass: 'controlled' }], total: 1, exactMatch: null })),
     );
-    renderApp('/controlled-register?from=2026-12-01');
+    renderApp('/controlled-register?from=2026-12-01&to=2026-12-15');
     const page = await screen.findByRole('region', { name: /MST 10 mg/ });
     expect(page).toHaveTextContent('Narcotic');
     expect(within(page).getByText('Opening balance').nextSibling).toHaveTextContent('100');
@@ -140,14 +142,48 @@ describe('the registers (#114)', () => {
     const menu = screen.getByRole('navigation', { name: /main/i });
     expect(within(menu).getByRole('link', { name: 'Controlled drug register' })).toBeInTheDocument();
     expect(within(menu).getByRole('link', { name: 'Prescription register' })).toBeInTheDocument();
-    expect(query(calls, '/controlled-register')[0]).toEqual({ from: '2026-12-01' });
+    expect(query(calls, '/controlled-register')[0]).toEqual({ from: '2026-12-01', to: '2026-12-15' });
+    expect(screen.getByLabelText('Period')).toHaveValue('range');
 
     // The product is found by keyword, among controlled medicines only.
     await pick(userEvent.setup(), 'Product', 'mst', /^MST/);
     await waitFor(() =>
-      expect(query(calls, '/controlled-register').at(-1)).toEqual({ from: '2026-12-01', productId: mst.id }),
+      expect(query(calls, '/controlled-register').at(-1)).toEqual({
+        from: '2026-12-01',
+        to: '2026-12-15',
+        productId: mst.id,
+      }),
     );
     expect(query(calls, '/products')[0]).toMatchObject({ search: 'mst', productClass: 'controlled' });
+  });
+
+  it('reads the register for a period of the shared choice, up to today, kept in the address, and exports it (#140)', async () => {
+    const calls = fakeApi(signedIn(['rx.controlled']), on('GET', '/controlled-register', ok(register)));
+    const files = captureDownloads();
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const { router } = renderApp('/controlled-register');
+    await screen.findByRole('region', { name: /MST 10 mg/ });
+    // This month, up to today: a register is not read into the future.
+    const first = query(calls, '/controlled-register')[0]!;
+    expect(first.to).toBe(today());
+    expect(first.from! <= today()).toBe(true);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText('Period'), 'day');
+    await waitFor(() => expect(query(calls, '/controlled-register').at(-1)).toEqual({ from: today(), to: today() }));
+    // Kept in the address, so a bookmark opens the same period.
+    expect(router.state.location.search).toBe(`?from=${today()}&to=${today()}`);
+
+    await user.click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toEqual(['controlled-register-2026-12-01-2026-12-15.csv']));
+    const csv = (await files.text(0)).trimEnd().split('\r\n');
+    expect(csv[0]).toMatch(/^Product,Code,Date,Entry,Document,Batch,Expiry,In,Out,Balance,Batch balance,Patient,/);
+    expect(csv[1]).toMatch(/^MST 10 mg,P000007,2026-12-01,Opening balance,,,,,,100,/);
+    expect(csv[2]).toContain('2026-12-10,Dispensed,B01-SAL-2026-000010,MST1,');
+    expect(csv[2]).toContain(',0,10,90,90,Tesfaye Alemu,P000001,');
+    expect(csv[2]).toContain('CS-000123,Dr Dawit Haile,MD-1234,Hanna');
+    expect(csv[3]).toMatch(/^MST 10 mg,P000007,2026-12-15,Closing balance,,,,,,90,/);
+    await user.click(screen.getByRole('button', { name: 'Print' }));
+    expect(print).toHaveBeenCalled();
   });
 
   it('hides the patient from a reader without patient records', async () => {
@@ -173,6 +209,30 @@ describe('the registers (#114)', () => {
     await waitFor(() => expect(query(calls, '/prescription-register').at(-1)).toMatchObject({ kind: 'controlled' }));
   });
 
+  it('exports every page of the prescription register for the period (#140)', async () => {
+    const calls = fakeApi(signedIn(['rx.dispense']), on('GET', '/prescription-register', ok(rxRegister)));
+    const files = captureDownloads();
+    renderApp('/prescription-register?from=2026-12-01&to=2026-12-15');
+    await screen.findByRole('row', { name: /B01-SAL-2026-000011/ });
+    expect(query(calls, '/prescription-register')[0]).toMatchObject({ from: '2026-12-01', to: '2026-12-15' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toEqual(['prescription-register-2026-12-01-2026-12-15.csv']));
+    expect(query(calls, '/prescription-register').at(-1)).toMatchObject({
+      from: '2026-12-01',
+      to: '2026-12-15',
+      page: '1',
+      pageSize: '200',
+    });
+    const csv = (await files.text(0)).trimEnd().split('\r\n');
+    expect(csv[0]).toBe(
+      'Date,Sale,Voided,Prescription,Kind,Serial number,Patient,Patient number,Prescriber,Licence,Medicines given,Verified by',
+    );
+    expect(csv[1]).toBe(
+      '2026-12-10,B01-SAL-2026-000011,Voided,B01-RX-2026-000003,Controlled medicine,CS-000123,Tesfaye Alemu,P000001,Dr Dawit Haile,MD-1234,MST × 10,Hanna',
+    );
+    expect(csv).toHaveLength(3);
+  });
+
   it("opens a patient's dispensing history from the patients list", async () => {
     fakeApi(
       signedIn(['patients.view']),
@@ -189,6 +249,12 @@ describe('the registers (#114)', () => {
     expect(screen.getByRole('note')).toHaveTextContent('Allergies: Penicillin');
     expect(await screen.findByRole('row', { name: /B01-SAL-2026-000011/ })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Patient' })).not.toBeInTheDocument();
+    const files = captureDownloads();
+    await user.click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toEqual(['dispensing-history-P000001.csv']));
+    expect((await files.text(0)).split('\r\n')[0]).toBe(
+      'Date,Sale,Voided,Prescription,Kind,Serial number,Prescriber,Licence,Medicines given,Verified by',
+    );
   });
 
   it('lists the registers in the clinical menu for those who may read them', async () => {

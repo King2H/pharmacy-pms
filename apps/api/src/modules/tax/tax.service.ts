@@ -12,6 +12,7 @@ import {
   type TaxConfiguration,
   type TaxRegime,
   type TaxSummary,
+  type TaxPeriod,
   type TaxSummaryQuery,
   type WithholdingRule,
 } from '@pms/shared';
@@ -236,12 +237,18 @@ export async function withdrawTaxChange(
   return getTaxConfiguration(db, changer.branchId);
 }
 
-/** Use case: the tax summary of a month or an Ethiopian fiscal year, every branch: for the tax adviser's review. */
+/**
+ * Use case: the tax summary of a month, an Ethiopian fiscal year or a range (#140), every branch: for the tax adviser's
+ * review.
+ */
 export async function getTaxSummary(db: Queryable, query: TaxSummaryQuery): Promise<TaxSummary> {
-  const period =
-    query.period === 'fiscal_year'
-      ? ({ period: 'fiscal_year', year: query.year } as const)
-      : ({ period: 'month', calendar: query.calendar, year: query.year, month: query.month as number } as const);
+  const year = query.year as number;
+  const period: TaxPeriod =
+    query.period === 'range'
+      ? { period: 'range', from: query.from as string, to: query.to as string }
+      : query.period === 'fiscal_year'
+        ? { period: 'fiscal_year', year }
+        : { period: 'month', calendar: query.calendar, year, month: query.month as number };
   const { range, rows } = taxPeriodRows(period);
   const [sales, inputVat, byRate, regimes, turnoverRates] = await Promise.all([
     findDailySales(db, range.from, range.to),

@@ -1,4 +1,7 @@
+import { pnlPeriodRange, type PnlPeriodChoice } from '@pms/shared';
 import { useSearchParams } from 'react-router';
+import { useReportPeriod, type ReportPeriodState } from '../../components/ReportPeriod.js';
+import { today } from '../../lib/dates.js';
 
 /**
  * A register's filters, kept in the address so a register can be bookmarked and Back returns to it: each is a
@@ -25,4 +28,29 @@ export function useRegisterFilters<K extends string>(keys: readonly K[]) {
     );
   const page = Number(params.get('page') ?? '1') || 1;
   return { values, set, page };
+}
+
+/**
+ * A register's period (#140): the shared period choice, read from and written to the address as its first and last
+ * day, so a bookmark opens the same period. A register is read up to today, so a period that runs on is cut there.
+ */
+export function useRegisterPeriod(
+  values: { from?: string | undefined; to?: string | undefined },
+  set: (changes: { from: string; to: string }) => void,
+): { period: ReportPeriodState; from: string | undefined; to: string | undefined } {
+  const period = useReportPeriod(
+    values.from && values.to ? { kind: 'range', from: values.from, to: values.to } : undefined,
+  );
+  const upToToday = (range: { from: string; to: string }) => {
+    const last = today();
+    return { from: range.from, to: range.to > last ? last : range.to };
+  };
+  const setChoice = (choice: PnlPeriodChoice) => {
+    period.setChoice(choice);
+    if (choice.kind !== 'range' || (choice.from && choice.to && choice.from <= choice.to)) {
+      set(upToToday(pnlPeriodRange(choice)));
+    }
+  };
+  const range = period.query ? upToToday(period.query) : { from: values.from, to: values.to };
+  return { period: { ...period, setChoice }, ...range };
 }
