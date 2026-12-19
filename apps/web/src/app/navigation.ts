@@ -41,6 +41,7 @@ export interface PageRule {
     | 'taxSettings'
     | 'profitAndLoss'
     | 'salesReport'
+    | 'profitability'
     | 'taxSummary'
     | 'customers'
     | 'patients'
@@ -181,6 +182,7 @@ export const PAGES: readonly PageRule[] = [
     inMenu: false,
   },
   { path: '/profit-and-loss', label: 'profitAndLoss', permission: ['finance.manage', 'reports.all'] },
+  { path: '/reports/profitability', label: 'profitability', permission: 'costs.view' },
   { path: '/tax-settings', label: 'taxSettings', permission: ['settings.manage', 'finance.manage', 'reports.all'] },
   { path: '/tax-summary', label: 'taxSummary', permission: ['finance.manage', 'reports.all'] },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
@@ -343,6 +345,7 @@ export const SECTIONS = [
       'customers',
       'paymentMethods',
       'profitAndLoss',
+      'profitability',
       'taxSummary',
       'taxSettings',
     ],

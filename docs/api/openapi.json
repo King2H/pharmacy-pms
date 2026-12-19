@@ -19154,6 +19154,162 @@
         }
       }
     },
+    "/reports/profitability": {
+      "get": {
+        "operationId": "getProfitability",
+        "summary": "Gross margin of a period by product, category or day, at each lot cost; lowest gross profit first",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "costs.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profitability report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profitability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/profitability/documents": {
+      "get": {
+        "operationId": "getProfitabilityDocuments",
+        "summary": "The sales and returns behind one row of the profitability report, a page at a time",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "costs.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitabilityDocuments"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reports/sales": {
       "get": {
         "operationId": "getSalesReport",
@@ -38241,6 +38397,348 @@
             "enum": [
               "branch",
               "all"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "Profitability": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "product",
+              "category",
+              "day"
+            ]
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "nameEn": {
+                    "type": "string"
+                  },
+                  "nameAm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "nameEn",
+                  "nameAm"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "The product or category id, or the day; \"none\" for no category."
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labelAm": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "detail": {
+                  "description": "The product's or category's code.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "netSales": {
+                  "type": "string",
+                  "description": "Sales less returns, before VAT; voided sales left out."
+                },
+                "costOfSales": {
+                  "type": "string",
+                  "description": "Lot cost of what was sold, less what restocked returns took back."
+                },
+                "grossProfit": {
+                  "type": "string",
+                  "description": "Birr, two decimals, before VAT."
+                },
+                "marginPercent": {
+                  "description": "Gross profit over net sales, one decimal; null when net sales are zero.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "labelAm",
+                "detail",
+                "netSales",
+                "costOfSales",
+                "grossProfit",
+                "marginPercent"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Lowest gross profit first."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "netSales": {
+                "type": "string",
+                "description": "The rows with rounding: the P&L's net sales before VAT."
+              },
+              "costOfSales": {
+                "type": "string",
+                "description": "Lot cost of what was sold, less what restocked returns took back."
+              },
+              "grossProfit": {
+                "type": "string",
+                "description": "Birr, two decimals, before VAT."
+              },
+              "marginPercent": {
+                "description": "Gross profit over net sales, one decimal; null when net sales are zero.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rounding": {
+                "type": "string",
+                "description": "Cash rounding on sales less that on returns, in no row."
+              }
+            },
+            "required": [
+              "netSales",
+              "costOfSales",
+              "grossProfit",
+              "marginPercent",
+              "rounding"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "scope",
+          "groupBy",
+          "branch",
+          "rows",
+          "totals"
+        ],
+        "additionalProperties": false
+      },
+      "ProfitabilityDocuments": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "sale",
+                    "sale_return"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "businessDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "branchCode": {
+                  "type": "string"
+                },
+                "netSales": {
+                  "type": "string",
+                  "description": "Birr, two decimals, before VAT."
+                },
+                "costOfSales": {
+                  "type": "string",
+                  "description": "Birr, two decimals, before VAT."
+                },
+                "grossProfit": {
+                  "type": "string",
+                  "description": "Birr, two decimals, before VAT."
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "number",
+                "businessDate",
+                "branchCode",
+                "netSales",
+                "costOfSales",
+                "grossProfit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "netSales": {
+            "type": "string",
+            "description": "All pages: the row."
+          },
+          "costOfSales": {
+            "type": "string",
+            "description": "Birr, two decimals, before VAT."
+          },
+          "grossProfit": {
+            "type": "string",
+            "description": "Birr, two decimals, before VAT."
+          }
+        },
+        "required": [
+          "documents",
+          "total",
+          "netSales",
+          "costOfSales",
+          "grossProfit"
+        ],
+        "additionalProperties": false
+      },
+      "ProfitabilityDocumentsQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "product",
+              "category",
+              "day"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "groupBy",
+          "key"
+        ]
+      },
+      "ProfitabilityQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "groupBy": {
+            "default": "product",
+            "type": "string",
+            "enum": [
+              "product",
+              "category",
+              "day"
             ]
           }
         },
