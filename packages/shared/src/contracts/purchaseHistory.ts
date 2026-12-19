@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reportPeriod, withinReportPeriod } from './profitAndLoss.js';
 import { isIsoDate } from '../dates.js';
 
 /**
@@ -78,3 +79,43 @@ export const ProductPurchaseCostsSchema = z
   })
   .meta({ id: 'ProductPurchaseCosts' });
 export type ProductPurchaseCosts = z.output<typeof ProductPurchaseCostsSchema>;
+
+/** How the purchases summary (#140) groups a period's purchases. */
+export const PURCHASE_SUMMARY_GROUPS = ['supplier', 'product'] as const;
+export type PurchaseSummaryGroup = (typeof PURCHASE_SUMMARY_GROUPS)[number];
+
+/** `GET /purchase-summary`: a period of posting dates at the branch, by supplier or by product. */
+export const PurchaseSummaryQuerySchema = withinReportPeriod(
+  z.object({ from: reportPeriod.from, to: reportPeriod.to, by: z.enum(PURCHASE_SUMMARY_GROUPS).default('supplier') }),
+).meta({ id: 'PurchaseSummaryQuery' });
+export type PurchaseSummaryQuery = z.output<typeof PurchaseSummaryQuerySchema>;
+
+const PurchaseFiguresSchema = z.object({
+  receipts: z.number().int().meta({ description: 'Posted goods receipts.' }),
+  paidBaseUnits: z.number().int().meta({ description: 'Base units invoiced.' }),
+  bonusBaseUnits: z.number().int().meta({ description: 'Base units received free.' }),
+  paidTotal: z.string().meta({ description: 'Sum of the receipt line totals, before VAT.' }),
+  returns: z.number().int().meta({ description: 'Supplier returns dated in the period.' }),
+  returnedBaseUnits: z.number().int(),
+  returnedValue: z.string().meta({ description: 'Cost of the stock returned.' }),
+  netTotal: z.string().meta({ description: 'Paid total less the value returned.' }),
+});
+
+export const PurchaseSummarySchema = z
+  .object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    by: z.enum(PURCHASE_SUMMARY_GROUPS),
+    rows: z
+      .array(
+        PurchaseFiguresSchema.extend({
+          id: z.uuid(),
+          code: z.string().meta({ description: "The supplier's code, or the product's internal code." }),
+          name: z.string().meta({ description: "The supplier's name, or the product's brand name." }),
+        }),
+      )
+      .meta({ description: 'Largest net total first.' }),
+    totals: PurchaseFiguresSchema.meta({ description: 'A receipt or return counts once, whatever rows it is in.' }),
+  })
+  .meta({ id: 'PurchaseSummary' });
+export type PurchaseSummary = z.output<typeof PurchaseSummarySchema>;

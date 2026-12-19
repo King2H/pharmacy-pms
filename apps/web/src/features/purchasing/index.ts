@@ -10,3 +10,4 @@ export { PurchaseHistoryPage } from './PurchaseHistoryPage.js';
 export { SupplierReturnFormPage } from './SupplierReturnFormPage.js';
 export { SupplierReturnPage } from './SupplierReturnPage.js';
 export { SupplierReturnsPage } from './SupplierReturnsPage.js';
+export { PurchaseSummaryPage } from './PurchaseSummaryPage.js';

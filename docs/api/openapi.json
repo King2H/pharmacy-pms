@@ -18354,6 +18354,84 @@
         }
       }
     },
+    "/purchase-summary": {
+      "get": {
+        "operationId": "getPurchaseSummary",
+        "summary": "What the signed-in branch bought in a period, by supplier or by product, with returns to suppliers",
+        "tags": [
+          "Purchasing"
+        ],
+        "parameters": [],
+        "x-permission": "purchasing.manage or finance.manage or costs.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A row per supplier or product, and the totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/quarantine-stock": {
       "get": {
         "operationId": "quarantineStock",
@@ -41675,6 +41753,198 @@
           "estTotal"
         ],
         "additionalProperties": false
+      },
+      "PurchaseSummary": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "supplier",
+              "product"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "receipts": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Posted goods receipts."
+                },
+                "paidBaseUnits": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Base units invoiced."
+                },
+                "bonusBaseUnits": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Base units received free."
+                },
+                "paidTotal": {
+                  "type": "string",
+                  "description": "Sum of the receipt line totals, before VAT."
+                },
+                "returns": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Supplier returns dated in the period."
+                },
+                "returnedBaseUnits": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "returnedValue": {
+                  "type": "string",
+                  "description": "Cost of the stock returned."
+                },
+                "netTotal": {
+                  "type": "string",
+                  "description": "Paid total less the value returned."
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "The supplier's code, or the product's internal code."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The supplier's name, or the product's brand name."
+                }
+              },
+              "required": [
+                "receipts",
+                "paidBaseUnits",
+                "bonusBaseUnits",
+                "paidTotal",
+                "returns",
+                "returnedBaseUnits",
+                "returnedValue",
+                "netTotal",
+                "id",
+                "code",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Largest net total first."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "receipts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Posted goods receipts."
+              },
+              "paidBaseUnits": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Base units invoiced."
+              },
+              "bonusBaseUnits": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Base units received free."
+              },
+              "paidTotal": {
+                "type": "string",
+                "description": "Sum of the receipt line totals, before VAT."
+              },
+              "returns": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Supplier returns dated in the period."
+              },
+              "returnedBaseUnits": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "returnedValue": {
+                "type": "string",
+                "description": "Cost of the stock returned."
+              },
+              "netTotal": {
+                "type": "string",
+                "description": "Paid total less the value returned."
+              }
+            },
+            "required": [
+              "receipts",
+              "paidBaseUnits",
+              "bonusBaseUnits",
+              "paidTotal",
+              "returns",
+              "returnedBaseUnits",
+              "returnedValue",
+              "netTotal"
+            ],
+            "additionalProperties": false,
+            "description": "A receipt or return counts once, whatever rows it is in."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "by",
+          "rows",
+          "totals"
+        ],
+        "additionalProperties": false
+      },
+      "PurchaseSummaryQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "by": {
+            "default": "supplier",
+            "type": "string",
+            "enum": [
+              "supplier",
+              "product"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
       },
       "QuarantineLot": {
         "type": "object",

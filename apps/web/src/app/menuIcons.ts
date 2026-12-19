@@ -61,6 +61,7 @@ import {
   Calculator,
   TrendingUp,
   ChartColumn,
+  ChartColumnStacked,
   BadgePercent,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
@@ -78,6 +79,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   dispensingOrders: ListChecks,
   goodsReceipts: PackageCheck,
   purchaseHistory: History,
+  purchaseSummary: ChartColumnStacked,
   supplierReturns: Undo2,
   openingStock: PackagePlus,
   stockTransfers: ArrowLeftRight,

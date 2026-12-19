@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PurchaseHistoryQuerySchema } from './purchaseHistory.js';
+import { PurchaseHistoryQuerySchema, PurchaseSummaryQuerySchema } from './purchaseHistory.js';
 
 describe('purchase history query', () => {
   it('pages by default and takes a period', () => {
@@ -14,5 +14,26 @@ describe('purchase history query', () => {
     expect(ended.success).toBe(false);
     expect(ended.error?.issues[0]?.path).toEqual(['to']);
     expect(PurchaseHistoryQuerySchema.safeParse({ from: '01/02/2026' }).success).toBe(false);
+  });
+});
+
+describe('purchases summary query', () => {
+  it('groups by supplier unless asked for products', () => {
+    expect(PurchaseSummaryQuerySchema.parse({ from: '2026-01-01', to: '2026-01-31' })).toEqual({
+      from: '2026-01-01',
+      to: '2026-01-31',
+      by: 'supplier',
+    });
+    expect(PurchaseSummaryQuerySchema.parse({ from: '2026-01-01', to: '2026-01-01', by: 'product' }).by).toBe(
+      'product',
+    );
+  });
+
+  it('needs a period that runs forward, grouped in a known way', () => {
+    expect(PurchaseSummaryQuerySchema.safeParse({ from: '2026-01-01' }).success).toBe(false);
+    expect(PurchaseSummaryQuerySchema.safeParse({ from: '2026-02-01', to: '2026-01-31' }).success).toBe(false);
+    expect(PurchaseSummaryQuerySchema.safeParse({ from: '2026-01-01', to: '2026-01-31', by: 'batch' }).success).toBe(
+      false,
+    );
   });
 });

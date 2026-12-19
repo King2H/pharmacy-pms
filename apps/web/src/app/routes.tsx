@@ -62,6 +62,7 @@ import {
   PurchaseOrderPage,
   PurchaseOrderPrintPage,
   PurchaseHistoryPage,
+  PurchaseSummaryPage,
   PurchaseOrdersPage,
 } from '../features/purchasing/index.js';
 import { CustomerFormPage, CustomerStatementPage, CustomersPage } from '../features/customers/index.js';
@@ -206,6 +207,7 @@ export const routes: RouteObject[] = [
       guarded('/markup-caps', <MarkupCapsPage />),
       guarded('/price-review', <PriceReviewPage />),
       guarded('/purchase-history', <PurchaseHistoryPage />),
+      guarded('/purchase-summary', <PurchaseSummaryPage />),
       {
         path: 'suppliers',
         children: [

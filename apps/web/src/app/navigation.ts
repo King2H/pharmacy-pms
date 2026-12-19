@@ -27,6 +27,7 @@ export interface PageRule {
     | 'purchaseOrders'
     | 'goodsReceipts'
     | 'purchaseHistory'
+    | 'purchaseSummary'
     | 'supplierReturns'
     | 'disposals'
     | 'stockValuation'
@@ -136,6 +137,11 @@ export const PAGES: readonly PageRule[] = [
   {
     path: '/purchase-history',
     label: 'purchaseHistory',
+    permission: ['purchasing.manage', 'finance.manage', 'costs.view'],
+  },
+  {
+    path: '/purchase-summary',
+    label: 'purchaseSummary',
     permission: ['purchasing.manage', 'finance.manage', 'costs.view'],
   },
   { path: '/supplier-returns', label: 'supplierReturns', permission: RETURN_READERS },
@@ -329,7 +335,10 @@ export const SECTIONS = [
     labels: ['prescriptions', 'patients', 'prescribers', 'facilities', 'prescriptionRegister', 'controlledRegister'],
   },
   { id: 'catalogue', labels: ['products', 'generics', 'reference', 'markupCaps', 'priceReview'] },
-  { id: 'purchasing', labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory'] },
+  {
+    id: 'purchasing',
+    labels: ['suppliers', 'purchaseOrders', 'goodsReceipts', 'supplierReturns', 'purchaseHistory', 'purchaseSummary'],
+  },
   {
     id: 'inventory',
     labels: [
