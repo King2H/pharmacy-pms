@@ -8,6 +8,7 @@ import type {
   GoodsReceiptQuery,
   PostGoodsReceiptRequest,
   PurchaseHistoryQuery,
+  PurchaseSummaryQuery,
   PurchaseOrderQuery,
 } from '@pms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -118,6 +119,7 @@ export const purchaseHistoryKeys = {
   all: ['purchase-history'] as const,
   list: (query: Partial<PurchaseHistoryQuery>) => [...purchaseHistoryKeys.all, 'list', query] as const,
   costs: (productId: string) => [...purchaseHistoryKeys.all, 'costs', productId] as const,
+  summary: (query: PurchaseSummaryQuery) => [...purchaseHistoryKeys.all, 'summary', query] as const,
 };
 
 export const usePurchaseHistory = (query: Partial<PurchaseHistoryQuery>) =>
@@ -172,3 +174,12 @@ export function useCreateSupplierReturn() {
     },
   });
 }
+
+/** A period's purchases by supplier or by product (#140); nothing is read until the period is complete. */
+export const usePurchaseSummary = (query: PurchaseSummaryQuery | null) =>
+  useQuery({
+    queryKey: purchaseHistoryKeys.summary(query as PurchaseSummaryQuery),
+    queryFn: ({ signal }) => purchaseHistoryApi.summary(query as PurchaseSummaryQuery, signal),
+    enabled: query !== null,
+    placeholderData: keepPreviousData,
+  });

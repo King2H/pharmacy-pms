@@ -70,7 +70,7 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(page.getByRole('heading', { name: am.home.title })).toBeVisible();
 
   const userNav = page.getByRole('navigation', { name: am.nav.main });
-  // An auditor reads shift and day reports, the sales report, purchase history and the stock valuation (costs.view), returns, expiry reports, disposals,
+  // An auditor reads shift and day reports, the sales report, purchase history, the purchases summary and the stock valuation (costs.view), returns, expiry reports, disposals,
   // payables, expenses, receivables and customer payments, customers, payment methods, the profit and loss, the tax summary and settings (reports.all), patients, prescribers and facilities (patients.view), and the registers
   // (reports.all), the audit log and the exceptions by user (audit.view), and changes nothing.
   await expect(userNav.getByRole('button')).toHaveText([
@@ -97,6 +97,7 @@ test('first installation: administrator creates a user, who sees only permitted 
     am.nav.products,
     am.nav.supplierReturns,
     am.nav.purchaseHistory,
+    am.nav.purchaseSummary,
     am.nav.nearExpiry,
     am.nav.expiryCalendar,
     am.nav.disposals,

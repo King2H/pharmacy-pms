@@ -594,6 +594,7 @@ the documents in the API tests:
 | Near expiry | the thresholds, a calendar month, or any period (lots expiring in it) | the ledger's balance of each lot at each location |
 | Disposals | a period of disposal dates, with what they took out in all | the ledger's disposal movements |
 | Purchase history | a period: this month, or this fiscal year when opened on one product or supplier | the ledger's receipt movements |
+| Purchases by supplier or product | any period of posting dates | purchase history's total, the ledger's receipt and supplier-return movements, and the returns' values |
 | Payables ageing | as at a day | invoices less posted payments and credit notes |
 | Receivables ageing | as at a day | each customer's statement |
 | Controlled drug register | a period up to today, kept in the address | the ledger's movements of each controlled product: opening, in and out, closing |
@@ -610,6 +611,18 @@ A register is read up to today, so a month or year that runs on is cut at today.
 shows: patients' names only for a reader with `patients.view`. Exporting the prescription register or a patient's
 history reads every page, and each page read is audited like a page on screen (#117). A tax summary range is at most
 366 days; a month or fiscal year is still read as such, so its rows are the month's days or the year's months.
+
+**Purchases by supplier or product** (Purchasing menu, `/purchase-summary`, API `GET /purchase-summary`; read
+with `purchasing.manage`, `finance.manage` or `costs.view`) sums a period's posted goods receipts at this branch.
+Each supplier or product shows:
+
+- the receipts and the base units paid for and received free;
+- what was bought, before VAT;
+- what went back to suppliers in the same period, at cost;
+- the net.
+
+The largest net comes first. Each row opens its lines in the purchase history for the same days. A receipt with several
+products counts once in the totals, so the totals are the same either way.
 
 **Batch trace** (#140, FR-BAT-5) goes both ways, for `batches.block`, `inventory.adjust`, `reports.stock` and
 `reports.all`:

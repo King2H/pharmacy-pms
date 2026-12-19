@@ -12,6 +12,7 @@ import {
   postGoodsReceiptSchemas,
   productPurchaseCostsSchemas,
   purchaseHistorySchemas,
+  purchaseSummarySchemas,
   updateGoodsReceiptSchemas,
 } from './goodsReceipts.controller.js';
 import {
@@ -32,7 +33,8 @@ import {
 
 /**
  * Purchase orders (#52) and goods receipts (#53) of the signed-in branch: purchasing manages them; finance reads
- * them, to match supplier invoices. Purchase history and costs (#55) are also read with costs.view. Returns to
+ * them, to match supplier invoices. Purchase history and costs (#55), and the
+ * purchases summary by supplier or product (#140), are also read with costs.view. Returns to
  * suppliers (#68) are made with purchasing.manage and read with it, finance.manage, reports.stock or reports.all.
  * The branch always comes from the session.
  */
@@ -54,6 +56,7 @@ export function purchasingRoutes(db: Queryable, guard: Guard): Router {
     .post('/purchase-orders/:id/cancel', guard(), manage, validate(cancelPurchaseOrderSchemas), orders.cancel)
     .post('/purchase-orders/:id/close', guard(), manage, validate(purchaseOrderSchemas), orders.close)
     .get('/purchase-history', guard(), history, validate(purchaseHistorySchemas), receipts.history)
+    .get('/purchase-summary', guard(), history, validate(purchaseSummarySchemas), receipts.summary)
     .get('/products/:id/purchase-costs', guard(), history, validate(productPurchaseCostsSchemas), receipts.productCosts)
     .get('/goods-receipts', guard(), read, validate(listGoodsReceiptsSchemas), receipts.list)
     .get('/goods-receipts/:id', guard(), read, validate(goodsReceiptSchemas), receipts.get)

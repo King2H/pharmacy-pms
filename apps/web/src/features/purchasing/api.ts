@@ -13,6 +13,8 @@ import type {
   PostGoodsReceiptRequest,
   ProductPurchaseCosts,
   PurchaseHistoryQuery,
+  PurchaseSummary,
+  PurchaseSummaryQuery,
   PurchaseHistoryResponse,
   CreatePurchaseOrderRequest,
   PurchaseOrder,
@@ -50,6 +52,9 @@ export const purchaseHistoryApi = {
     api.get<PurchaseHistoryResponse>('/purchase-history', { query, signal }),
   productCosts: (productId: string, signal?: AbortSignal) =>
     api.get<ProductPurchaseCosts>(`/products/${productId}/purchase-costs`, { signal }),
+  /** A period's purchases by supplier or by product (#140). */
+  summary: (query: PurchaseSummaryQuery, signal?: AbortSignal) =>
+    api.get<PurchaseSummary>('/purchase-summary', { query, signal }),
 };
 
 export const supplierReturnsApi = {
