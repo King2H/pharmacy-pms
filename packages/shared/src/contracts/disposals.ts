@@ -68,10 +68,18 @@ export const CreateDisposalRequestSchema = z
 export type CreateDisposalRequest = z.output<typeof CreateDisposalRequestSchema>;
 export type CreateDisposalBody = z.input<typeof CreateDisposalRequestSchema>;
 
-export const DisposalQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(200).default(50),
-});
+/** `GET /disposals`: newest first, in a period of disposal dates when one is given (#140). */
+export const DisposalQuerySchema = z
+  .object({
+    from: z.iso.date().optional().meta({ description: 'First disposal date, inclusive.' }),
+    to: z.iso.date().optional().meta({ description: 'Last disposal date, inclusive.' }),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    path: ['to'],
+    message: 'The period ends before it starts',
+  });
 export type DisposalQuery = z.output<typeof DisposalQuerySchema>;
 
 const value = z.string().nullable().meta({ description: 'At lot cost; null without costs.view.' });
@@ -104,6 +112,12 @@ export const DisposalSchema = DisposalSummarySchema.omit({ lines: true })
 export type Disposal = z.output<typeof DisposalSchema>;
 
 export const DisposalListResponseSchema = z
-  .object({ disposals: z.array(DisposalSummarySchema), total: z.number().int() })
+  .object({
+    disposals: z.array(DisposalSummarySchema),
+    total: z.number().int(),
+    totals: z
+      .object({ quantity: z.number().int(), value })
+      .meta({ description: 'Every disposal the filter finds, not only this page.' }),
+  })
   .meta({ id: 'DisposalList' });
 export type DisposalListResponse = z.output<typeof DisposalListResponseSchema>;

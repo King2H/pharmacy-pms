@@ -29,10 +29,13 @@ export interface ReportPeriodState {
   setScope: (scope: PnlScope) => void;
 }
 
-/** The report's period, this month in the user's calendar to begin with, for the signed-in branch. */
-export function useReportPeriod(): ReportPeriodState {
+/**
+ * The report's period, this month in the user's calendar to begin with (or the choice given), for the signed-in
+ * branch.
+ */
+export function useReportPeriod(initial?: PnlPeriodChoice): ReportPeriodState {
   const calendar = useCalendar();
-  const [choice, setChoice] = useState<PnlPeriodChoice>(() => thisMonth(calendar));
+  const [choice, setChoice] = useState<PnlPeriodChoice>(() => initial ?? thisMonth(calendar));
   const [scope, setScope] = useState<PnlScope>('branch');
   const complete = choice.kind !== 'range' || (choice.from !== '' && choice.to !== '' && choice.from <= choice.to);
   return { choice, scope, query: complete ? { ...pnlPeriodRange(choice), scope } : null, setChoice, setScope };

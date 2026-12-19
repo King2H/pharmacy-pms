@@ -219,6 +219,18 @@ describe('near-expiry list and expiry calendar', () => {
       expired: { lots: 1, quantity: 5, value: '12.50' },
     });
 
+    // Cross-check (#140): each line's quantity is what the ledger holds of the batch at its location.
+    for (const line of [...report.near, ...report.expired]) {
+      const held = await db
+        .selectFrom('stock_movement as m')
+        .innerJoin('lot', 'lot.id', 'm.lot_id')
+        .select((eb) => eb.fn.sum<string>('m.qty_delta').as('quantity'))
+        .where('lot.batch_id', '=', line.batchId)
+        .where('m.location_id', '=', line.location.id)
+        .executeTakeFirstOrThrow();
+      expect(Number(held.quantity), line.batchNo).toBe(line.quantity);
+    }
+
     // A pharmacist sees the same stock but not what it cost.
     const pharmacistView = (await as(app, pharmacist, 'get', '/expiry').expect(200)).body as ExpiryReportResponse;
     expect(pharmacistView.near.map((line) => line.value)).toEqual([null, null, null]);
@@ -247,6 +259,15 @@ describe('near-expiry list and expiry calendar', () => {
     expect(detail.near.map((line) => line.batchNo)).toEqual(['MONTH1']);
     expect(detail.expired).toEqual([]);
     await as(app, pharmacist, 'get', '/expiry?month=2027-13').expect(400);
+
+    // A period in either calendar is sent as its first and last day (#140); the expired list is then not given.
+    const period = (await as(app, pharmacist, 'get', `/expiry?from=${addDays(today(), -5)}&to=${soon}`).expect(200))
+      .body as ExpiryReportResponse;
+    expect(period.period).toEqual({ from: addDays(today(), -5), to: soon });
+    expect(period.near.map((line) => line.batchNo)).toEqual(['MONTH1']);
+    expect(period.expired).toEqual([]);
+    await as(app, pharmacist, 'get', `/expiry?from=${today()}`).expect(400);
+    await as(app, pharmacist, 'get', `/expiry?from=${soon}&to=${today()}`).expect(400);
     await as(app, cashier, 'get', '/expiry/calendar').expect(403);
   });
 });

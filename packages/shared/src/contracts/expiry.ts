@@ -17,14 +17,30 @@ export type ExpiryAction = (typeof EXPIRY_ACTIONS)[number];
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const MAX_CALENDAR_MONTHS = 24;
 
-/** `GET /expiry`: the near-expiry list, or the stock expiring in one month of the calendar. */
-export const ExpiryReportQuerySchema = z.object({
-  month: z
-    .string()
-    .regex(MONTH, 'A month as YYYY-MM')
-    .optional()
-    .meta({ description: 'Only stock expiring in this month (YYYY-MM), whatever the thresholds.' }),
-});
+/**
+ * `GET /expiry`: the near-expiry list, or the stock expiring in one month of the calendar, or in a period chosen in
+ * either calendar (#140).
+ */
+export const ExpiryReportQuerySchema = z
+  .object({
+    month: z
+      .string()
+      .regex(MONTH, 'A month as YYYY-MM')
+      .optional()
+      .meta({ description: 'Only stock expiring in this month (YYYY-MM), whatever the thresholds.' }),
+    from: z.iso.date().optional().meta({ description: 'With `to`: only stock expiring from this day.' }),
+    to: z.iso.date().optional().meta({ description: 'With `from`: only stock expiring up to this day.' }),
+  })
+  .superRefine((query, context) => {
+    if ((query.from === undefined) !== (query.to === undefined)) {
+      context.addIssue({ code: 'custom', path: [query.from ? 'to' : 'from'], message: 'Give the first and last day' });
+    } else if (query.from && query.to && query.from > query.to) {
+      context.addIssue({ code: 'custom', path: ['to'], message: 'The period ends before it starts' });
+    }
+    if (query.month && query.from) {
+      context.addIssue({ code: 'custom', path: ['month'], message: 'A month or a period, not both' });
+    }
+  });
 export type ExpiryReportQuery = z.output<typeof ExpiryReportQuerySchema>;
 
 const quantity = z.number().int().meta({ description: 'Base units.' });
@@ -59,6 +75,10 @@ export const ExpiryReportResponseSchema = z
   .object({
     today: z.iso.date(),
     month: z.string().nullable(),
+    period: z
+      .object({ from: z.iso.date(), to: z.iso.date() })
+      .nullable()
+      .meta({ description: 'The period asked for; expired stock is then not listed.' }),
     thresholds: z.array(z.number().int()),
     near: z.array(ExpiryLineSchema).meta({ description: 'Expiring soon, outside Quarantine, nearest first.' }),
     expired: z.array(ExpiryLineSchema).meta({ description: 'Expired stock still held, wherever it is.' }),

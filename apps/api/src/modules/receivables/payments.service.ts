@@ -436,7 +436,7 @@ export async function getReceivables(
   now = new Date(),
 ): Promise<ReceivablesReport> {
   const branch = await branchOf(db, branchId);
-  const asOf = businessDate(now, branch.timeZone);
+  const asOf = query.asOf ?? businessDate(now, branch.timeZone);
   const [open, onAccount] = await Promise.all([findOpenSales(db, null), findOnAccount(db, null)]);
   const ids = [...new Set([...open.map((sale) => sale.customerId), ...onAccount.keys()])];
   const customers = await findAccountCustomers(db, ids, query.search);

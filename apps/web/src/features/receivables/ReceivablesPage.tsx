@@ -1,9 +1,13 @@
-import { AGEING_BUCKETS } from '@pms/shared';
+import { AGEING_BUCKETS, type ReceivablesReport } from '@pms/shared';
+import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportActions } from '../../components/ReportActions.js';
+import type { SheetData } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
 import { useReceivables } from './queries.js';
@@ -11,9 +15,45 @@ import { useReceivables } from './queries.js';
 /** Results follow the typing after this pause. */
 const TYPING_PAUSE_MS = 250;
 
+/** The ageing as one sheet, figures as numbers, with its total row. */
+function receivablesSheet(t: TFunction, data: ReceivablesReport): SheetData {
+  return {
+    name: t('receivables.sheet'),
+    rows: [
+      [
+        t('receivables.customer'),
+        t('receivables.code'),
+        t('receivables.terms'),
+        ...AGEING_BUCKETS.map((bucket) => t(`receivables.buckets.${bucket}`)),
+        t('receivables.onAccount'),
+        t('receivables.balance'),
+      ],
+      ...data.customers.map((row) => [
+        row.customer.name,
+        row.customer.code,
+        String(row.customer.paymentTermsDays),
+        ...AGEING_BUCKETS.map((bucket) => row.buckets[bucket]),
+        row.onAccount,
+        row.balance,
+      ]),
+      [
+        t('receivables.total'),
+        '',
+        '',
+        ...AGEING_BUCKETS.map((bucket) => data.totals.buckets[bucket]),
+        data.totals.onAccount,
+        data.totals.balance,
+      ],
+    ],
+    numberColumns: [2, ...AGEING_BUCKETS.map((_, i) => i + 3), AGEING_BUCKETS.length + 3, AGEING_BUCKETS.length + 4],
+    widths: [28, 12, 8, 14, 14, 14, 14, 14, 14, 14],
+  };
+}
+
 /**
  * `/receivables` (#128, FR-RPT-5): what each credit customer owes today, by days past each sale's due date (its date
  * plus the customer's payment terms). What a customer paid and has not yet allocated is taken off their balance.
+ * Aged on another day when one is chosen (#140), as the payables ageing is.
  */
 export function ReceivablesPage() {
   const { t } = useTranslation();
@@ -25,7 +65,8 @@ export function ReceivablesPage() {
     const timer = setTimeout(() => setSearch(typed.trim()), TYPING_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [typed]);
-  const report = useReceivables(search ? { search } : {});
+  const [asOf, setAsOf] = useState<string | null>(null);
+  const report = useReceivables({ ...(search ? { search } : {}), ...(asOf ? { asOf } : {}) });
   const finance = permissions.includes('finance.manage');
   return (
     <section aria-labelledby="page-title">
@@ -40,7 +81,8 @@ export function ReceivablesPage() {
           )}
         </span>
       </div>
-      <div className="filters" role="search" aria-label={t('receivables.filters')}>
+      <div className="filters no-print" role="search" aria-label={t('receivables.filters')}>
+        <DateField label={t('receivables.asOf')} value={asOf} onChange={setAsOf} />
         <div className="field">
           <label htmlFor="receivables-search">{t('receivables.search')}</label>
           <input
@@ -62,6 +104,7 @@ export function ReceivablesPage() {
             <p className="muted">{t('receivables.nothingOwedByAnyone')}</p>
           ) : (
             <div className="table-scroll">
+              <ReportActions file={`receivables-${data.asOf}`} sheet={() => receivablesSheet(t, data)} />
               <table aria-describedby="receivables-note">
                 <caption>
                   {t('receivables.ageingOn')} <DateText value={data.asOf} />

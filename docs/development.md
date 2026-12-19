@@ -574,6 +574,32 @@ their prices were last set, and no longer fits them: the cost moved by `pricing.
 more either way, a unit sells below cost or above the category's maximum, or a sellable unit has no price. Set a new
 price on the product page, or **Keep prices**: either takes the product off the list until its next cost.
 
+### Report periods, exports and cross-checks
+
+Every report follows the same rules (#140, FR-RPT-2 to FR-RPT-7). A report over a period takes it from the shared
+period choice (`components/ReportPeriod.tsx`). A report *as at a day* takes a day in either calendar.
+
+Each report has the same three ways out (`components/ReportActions.tsx`):
+- **Excel**, with figures written as numbers;
+- **CSV**, in UTF-8 with a byte-order mark;
+- **Print**: its print layout hides the filters and buttons, and *Save as PDF* in the print dialogue makes the PDF.
+  PDFs are not made on the server, so the API stays small and printing works offline on the LAN.
+
+An export holds every row the report finds, not only the page on screen. Each report is checked against the ledger or
+the documents in the API tests:
+
+| Report | Period | Checked against |
+| --- | --- | --- |
+| Stock valuation | as at the close of a day | the ledger, rebuilt for any past day |
+| Near expiry | the thresholds, a calendar month, or any period (lots expiring in it) | the ledger's balance of each lot at each location |
+| Disposals | a period of disposal dates, with what they took out in all | the ledger's disposal movements |
+| Purchase history | a period: this month, or this fiscal year when opened on one product or supplier | the ledger's receipt movements |
+| Payables ageing | as at a day | invoices less posted payments and credit notes |
+| Receivables ageing | as at a day | each customer's statement |
+
+Ageing on another day ages what is owed now on that day: it moves invoices and sales between buckets. It does not
+rebuild past balances.
+
 ### Sales report
 
 **Sales report** (Sales menu, #135, FR-RPT-1; `reports.all` and `finance.manage`, and a seller with `pos.sell` for

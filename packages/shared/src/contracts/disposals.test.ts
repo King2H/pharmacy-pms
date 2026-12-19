@@ -68,3 +68,15 @@ describe('supplier return contracts', () => {
     expect(SupplierReturnQuerySchema.parse({ page: '2' })).toEqual({ page: 2, pageSize: 50 });
   });
 });
+
+describe('disposal list query (#140)', () => {
+  it('takes a period of disposal dates that ends on or after its start', () => {
+    expect(DisposalQuerySchema.parse({ from: '2026-12-01', to: '2026-12-31' })).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-31',
+      page: 1,
+      pageSize: 50,
+    });
+    expect(DisposalQuerySchema.safeParse({ from: '2026-12-31', to: '2026-12-01' }).success).toBe(false);
+  });
+});

@@ -48,7 +48,7 @@ interface ReportInput {
 /**
  * Use case: the near-expiry list (FR-BAT-4): stock outside Quarantine expiring within the longest threshold, each
  * with the threshold it is within and what to do about it, and the expired stock still held. With a month, the
- * stock expiring in that month instead (the expiry calendar's detail).
+ * stock expiring in that month instead (the expiry calendar's detail); with a period (#140), the stock expiring in it.
  */
 export async function expiryReport(
   db: Queryable,
@@ -61,8 +61,12 @@ export async function expiryReport(
     findActiveBranches(db),
   ]);
   const month = input.query.month ?? null;
+  const period = input.query.from && input.query.to ? { from: input.query.from, to: input.query.to } : null;
   let range: { from: string; to: string };
-  if (month) {
+  if (period) {
+    // What expired before today is the expired list's, not the period's: the period starts today at the earliest.
+    range = { from: period.from > today ? period.from : today, to: period.to };
+  } else if (month) {
     const [year, monthNo] = month.split('-').map(Number) as [number, number];
     const first = `${month}-01`;
     range = { from: first > today ? first : today, to: `${month}-${gregorianMonthLength(year, monthNo)}` };
@@ -73,7 +77,7 @@ export async function expiryReport(
     range.from <= range.to
       ? findExpiryStock(db, branch.id, { today, ...range, outsideQuarantine: true })
       : Promise.resolve([]),
-    month
+    month || period
       ? Promise.resolve([])
       : findExpiryStock(db, branch.id, { today, from: null, to: addDays(today, -1), outsideQuarantine: false }),
   ]);
@@ -89,6 +93,7 @@ export async function expiryReport(
   return {
     today,
     month,
+    period,
     thresholds,
     near: near.map(line),
     expired: expired.map(line),

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Alert, ExpiryCalendarResponse, ExpiryLine, ExpiryReportResponse } from '@pms/shared';
+import { vi } from 'vitest';
 import { fakeApi, ok, on, session } from '../../tests/fakeApi.js';
 import { renderApp } from '../../tests/renderApp.js';
 
@@ -29,6 +30,7 @@ const line = (overrides: Partial<ExpiryLine>): ExpiryLine => ({
 const report: ExpiryReportResponse = {
   today: '2026-12-16',
   month: null,
+  period: null,
   thresholds: [180, 90, 30],
   near: [
     line({}),
@@ -108,6 +110,26 @@ describe('Near expiry', () => {
 });
 
 describe('Expiry calendar', () => {
+  it('lists the stock expiring in a period chosen in either calendar, without the expired list (#140)', async () => {
+    const calls = fakeApi(
+      signedIn(['reports.stock']),
+      on('GET', '/expiry', (call) =>
+        ok(call.path.includes('from=') ? { ...report, period: { from: '2026-12-10', to: '2027-01-08' } } : report),
+      ),
+    );
+    renderApp('/expiry');
+    await screen.findByRole('heading', { name: 'Near expiry' });
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText('Show'), 'Expiring in a period');
+    expect(await screen.findByRole('heading', { name: 'Expiring in the period' })).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(calls.some((call) => /^\/expiry\?from=\d{4}-\d{2}-\d{2}&to=/.test(call.path))).toBe(true),
+    );
+    await screen.findByRole('button', { name: 'Export to Excel' });
+    expect(screen.queryByRole('heading', { name: 'Expired, still held' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /summary/i })).not.toBeInTheDocument();
+  });
+
   it('lists months with what expires in each, opening a month that has stock', async () => {
     const calendar: ExpiryCalendarResponse = {
       today: '2026-12-16',

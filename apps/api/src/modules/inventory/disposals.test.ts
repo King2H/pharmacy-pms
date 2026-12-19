@@ -1,4 +1,11 @@
-import { addDays, businessDate, type Disposal, type QuarantineLot } from '@pms/shared';
+import {
+  addDays,
+  businessDate,
+  Money,
+  type Disposal,
+  type DisposalListResponse,
+  type QuarantineLot,
+} from '@pms/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { withTransaction } from '../../db/tx.js';
@@ -197,6 +204,51 @@ describe('disposals', () => {
       owner.db.updateTable('disposal').set({ note: 'x' }).where('id', '=', disposal.id).execute(),
     );
     expect(change).toBe('23001');
+  });
+
+  it('lists the disposals of a period, with totals that agree with the ledger (#140)', async () => {
+    const first = await receive(10, -30, 'OLD1', locations.quarantine);
+    const second = await receive(6, -3, 'NEW1', locations.quarantine);
+    const earlier = await dispose(pharmacist, {
+      disposedOn: addDays(today(), -20),
+      lines: [{ lotId: first, locationId: locations.quarantine, quantity: 10 }],
+    });
+    expect(earlier.status, JSON.stringify(earlier.body)).toBe(201);
+    const later = await dispose(pharmacist, {
+      lines: [{ lotId: second, locationId: locations.quarantine, quantity: 4 }],
+    });
+    expect(later.status, JSON.stringify(later.body)).toBe(201);
+
+    // What the ledger took out with the disposals listed: base units and their value at lot cost.
+    const ledger = async (ids: string[]) => {
+      const rows = await db
+        .selectFrom('stock_movement')
+        .select(['qty_delta', 'unit_cost'])
+        .where('movement_type', '=', 'disposal')
+        .where('doc_id', 'in', ids)
+        .execute();
+      return {
+        quantity: -rows.reduce((sum, row) => sum + row.qty_delta, 0),
+        value: Money.sum(rows.map((row) => Money.of(row.unit_cost).times(-row.qty_delta))).toFixed(2),
+      };
+    };
+
+    const all = (await as(app, manager, 'get', '/disposals').expect(200)).body as DisposalListResponse;
+    expect(all.total).toBe(2);
+    expect(all.totals).toEqual(await ledger(all.disposals.map((disposal) => disposal.id)));
+    expect(all.totals).toEqual({ quantity: 14, value: '35.00' });
+
+    const day = today();
+    const period = (await as(app, manager, 'get', `/disposals?from=${day}&to=${day}`).expect(200))
+      .body as DisposalListResponse;
+    expect(period.disposals.map((disposal) => disposal.id)).toEqual([(later.body as Disposal).id]);
+    expect(period.totals).toEqual(await ledger([(later.body as Disposal).id]));
+    expect(period.totals).toEqual({ quantity: 4, value: '10.00' });
+
+    // Without costs.view, no value; a period that ends before it starts is refused.
+    const pharmacistView = (await as(app, pharmacist, 'get', '/disposals').expect(200)).body as DisposalListResponse;
+    expect(pharmacistView.totals).toEqual({ quantity: 14, value: null });
+    await as(app, manager, 'get', `/disposals?from=${day}&to=${addDays(day, -1)}`).expect(400);
   });
 
   it('takes only stock in Quarantine, only what is there, with two witnesses and a known method', async () => {
