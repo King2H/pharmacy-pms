@@ -23,6 +23,7 @@ import { organizationRoutes } from './modules/organization/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
 import { expensesRoutes } from './modules/expenses/index.js';
 import { pnlRoutes } from './modules/pnl/index.js';
+import { reportsRoutes } from './modules/reports/index.js';
 import { taxRoutes } from './modules/tax/index.js';
 import { receivablesRoutes } from './modules/receivables/index.js';
 import { payablesRoutes } from './modules/payables/index.js';
@@ -128,6 +129,7 @@ export function createApp({
   api.use(receivablesRoutes(db, guard, limiter));
   api.use(taxRoutes(db, guard, limiter));
   api.use(pnlRoutes(db, guard));
+  api.use(reportsRoutes(db, guard));
   api.use(alertsRoutes(db, guard));
   api.use(auditRoutes(db, guard));
   app.use(API_BASE_PATH, api);
