@@ -29,6 +29,7 @@ import {
   verifyDispensingOrderSchemas,
   voidSaleSchemas,
 } from './sales.controller.js';
+import { batchSalesSchemas, saleTraceSchemas, traceController } from './trace.controller.js';
 
 /**
  * Counter sales (#87). `pos.sell` completes a sale in the seller's open shift and reads the branch's sales (receipts,
@@ -46,11 +47,16 @@ import {
  *
  * Dispensing labels (#115) of a sale or a verified dispensing order are read and printed by sellers and pharmacists
  * alike: whoever hands the medicine over sticks them on. A reprint is audited.
+ *
+ * Batch trace both ways (#140) is read by those who read batches and by every-report readers: forward from a batch to
+ * its sales (patients named only with patients.view, audited), backward from a sale to its batches and suppliers.
  */
 export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter): Router {
   const sales = salesController(db, limiter);
   const sell = authorize('pos.sell');
   const readSales = authorize('pos.sell', 'pos.void', 'pos.return', 'reports.all');
+  const readTrace = authorize('batches.block', 'inventory.adjust', 'reports.stock', 'reports.all');
+  const trace = traceController(db);
   const orders = authorize('pos.sell', 'rx.dispense', 'rx.controlled');
   return Router()
     .get('/counter/settings', guard(), sell, sales.counterSettings)
@@ -60,6 +66,8 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
     .get('/sales/:id', guard(), readSales, validate(getSaleSchemas), sales.get)
     .post('/sales/:id/void', guard(), authorize('pos.void'), validate(voidSaleSchemas), sales.void)
     .get('/sales/:id/receipt', guard(), readSales, validate(getReceiptSchemas), sales.receipt)
+    .get('/sales/:id/trace', guard(), readTrace, validate(saleTraceSchemas), trace.saleTrace)
+    .get('/batches/:id/sales', guard(), readTrace, validate(batchSalesSchemas), trace.batchSales)
     .post('/sales/:id/receipt/prints', guard(), sell, validate(printReceiptSchemas), sales.printReceipt)
     .get('/sales/:id/labels', guard(), orders, validate(labelsSchemas), sales.saleLabels)
     .post('/sales/:id/labels/prints', guard(), orders, validate(printLabelsSchemas), sales.printSaleLabels)

@@ -13,6 +13,10 @@ import { unitName } from '../catalogue/index.js';
 import { canPrintLabels } from './DispensingLabelsPage.js';
 import { usePrintReceipt, useReceipt } from './queries.js';
 
+/** Who may follow a sale back to its batches and suppliers (#140); the rule of `/sales/:id/trace`. */
+const TRACE_READERS = ['batches.block', 'inventory.adjust', 'reports.stock', 'reports.all'];
+const canTrace = (permissions: readonly string[]) => TRACE_READERS.some((code) => permissions.includes(code));
+
 type Width = Receipt['width'];
 type Language = Receipt['language'];
 
@@ -67,6 +71,12 @@ function ReceiptView({ receipt }: { receipt: Receipt }) {
             <>
               {' · '}
               <Link to={`/sales/${receipt.sale.id}/labels`}>{t('receipts.labels')}</Link>
+            </>
+          )}
+          {canTrace(permissions) && (
+            <>
+              {' · '}
+              <Link to={`/sales/${receipt.sale.id}/trace`}>{t('receipts.trace')}</Link>
             </>
           )}
         </p>

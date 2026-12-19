@@ -600,6 +600,8 @@ the documents in the API tests:
 | Prescription register | a period up to today, kept in the address | the ledger's issue of each dispensing sale |
 | Patient dispensing history | the whole history (no period) | the same records as the prescription register |
 | Tax summary | any period, every branch: by day up to 62 days, else by Ethiopian month | the sales report's net sales, and the month's figures |
+| Batch trace, forward | the batch's whole life at this branch (no period) | the ledger's sale, void and return movements of the batch |
+| Batch trace, backward | one sale | the sale's ledger movements, lot by lot |
 
 Ageing on another day ages what is owed now on that day: it moves invoices and sales between buckets. It does not
 rebuild past balances.
@@ -608,6 +610,17 @@ A register is read up to today, so a month or year that runs on is cut at today.
 shows: patients' names only for a reader with `patients.view`. Exporting the prescription register or a patient's
 history reads every page, and each page read is audited like a page on screen (#117). A tax summary range is at most
 366 days; a month or fiscal year is still read as such, so its rows are the month's days or the year's months.
+
+**Batch trace** (#140, FR-BAT-5) goes both ways, for `batches.block`, `inventory.adjust`, `reports.stock` and
+`reports.all`:
+
+- **Forward**, *Sales of this batch* on the batch page (`/batches/:id/sales`, API `GET /batches/{id}/sales`): every
+  sale at this branch that took the batch, newest first, with what came back by a void or a return, and what is still
+  with customers. It shows the credit customer and phone for a recall call. The patient and their phone show only for
+  a reader with `patients.view` or `patients.manage`, and such a read is audited as `batch.patients_viewed`.
+- **Backward**, *Trace batches* on the receipt (`/sales/:id/trace`, API `GET /sales/{id}/trace`): the batches each
+  line took, the document that brought each lot in, and every goods receipt of the batch at this branch with its
+  supplier and invoice. A lot from opening stock or a customer return still leads to the batch's suppliers.
 
 ### Sales report
 

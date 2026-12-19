@@ -1,4 +1,6 @@
 import type {
+  BatchSales,
+  SaleTrace,
   SlowStock,
   SlowStockQuery,
   StockMovements,
@@ -83,6 +85,9 @@ export const batchesApi = {
     api.get<RecallListResponse>('/recalls', { query, signal }),
   recall: (id: string, signal?: AbortSignal) => api.get<Recall>(`/recalls/${id}`, { signal }),
   createRecall: (body: CreateRecallBody) => api.post<Recall>('/recalls', body),
+  /** Batch trace both ways (#140): forward, the sales that took a batch; backward, where a sale's batches came from. */
+  sales: (id: string, signal?: AbortSignal) => api.get<BatchSales>(`/batches/${id}/sales`, { signal }),
+  saleTrace: (saleId: string, signal?: AbortSignal) => api.get<SaleTrace>(`/sales/${saleId}/trace`, { signal }),
 };
 
 export const disposalsApi = {

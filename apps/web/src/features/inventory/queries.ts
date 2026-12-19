@@ -139,6 +139,8 @@ export const batchKeys = {
   one: (id: string) => [...batchKeys.all, 'one', id] as const,
   recalls: (query: Partial<RecallQuery>) => [...batchKeys.all, 'recalls', query] as const,
   recall: (id: string) => [...batchKeys.all, 'recall', id] as const,
+  sales: (id: string) => [...batchKeys.all, 'sales', id] as const,
+  saleTrace: (saleId: string) => [...batchKeys.all, 'sale-trace', saleId] as const,
 };
 
 export const useBatches = (query: Partial<BatchQuery>, enabled = true) =>
@@ -372,3 +374,11 @@ export const useSlowStock = (query: SlowStockQuery | null) =>
     enabled: query !== null,
     placeholderData: keepPreviousData,
   });
+
+/** The sales that took a batch (#140); read fresh, as sales, voids and returns change it. */
+export const useBatchSales = (id: string) =>
+  useQuery({ queryKey: batchKeys.sales(id), queryFn: ({ signal }) => batchesApi.sales(id, signal) });
+
+/** Where a sale's batches came from (#140). */
+export const useSaleTrace = (saleId: string) =>
+  useQuery({ queryKey: batchKeys.saleTrace(saleId), queryFn: ({ signal }) => batchesApi.saleTrace(saleId, signal) });

@@ -130,6 +130,10 @@ export const AUDIT_ACTIONS = {
   'stock_count.cancelled': { entity: 'stock_count', description: 'An unfinished count was cancelled, with a reason' },
   'batch.blocked': { entity: 'batch', description: 'A batch was blocked, with a reason: it can no longer be sold' },
   'batch.unblocked': { entity: 'batch', description: 'A blocked batch was released, with a reason' },
+  'batch.patients_viewed': {
+    entity: 'batch',
+    description: 'The sales of a batch were read with the patients they were dispensed to named',
+  },
   'batch.recalled': {
     entity: 'batch_recall',
     description: "A recall recalled a product's batches and moved the branch's stock of them to Quarantine",
