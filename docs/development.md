@@ -226,6 +226,27 @@ period (a test checks). A row opens on its sales and returns, each linked to its
 and CSV and prints. It needs `costs.view` alone, like the stock valuation, because it shows costs; a role that sees
 costs may see the margins they make.
 
+### Exceptions by user
+
+**Exceptions by user** (Admin menu, #138, FR-RPT-8; `audit.view`) is what a manager reviews about each user for the
+shared period choice, for this branch or all branches. It is read from the documents and the audit log; nothing is
+stored. For each user who has any, it gives a count and, where there is one, an amount:
+
+- drawer **shortages** and **overages** at shift close (the shift's variance, with its note);
+- **voids** (the voided sale's total) and **returns**;
+- **discounts**, and those **above the user's limit** that needed an approval (who approved, and why);
+- lots chosen over **FEFO** (from the audit log; a count, with the reason) and payment **references taken again**
+  with an approval (`payments.reuse_reference`; a count, with the reference);
+- **stock adjustments above the role's limit**, approved by a second user.
+
+Each figure opens its documents, linked to the sale, shift or adjustment. Prices are not overridden at the counter
+(a lower price is a discount), so price overrides are counted as discounts. A user whose voids or discounts, as a
+share of what they rang up in the period (voided sales included), are above the settings
+`reports.void_share_flag_percent` (5 % at first) or `reports.discount_share_flag_percent` (10 %) is flagged and
+listed first; a setting left empty flags nothing. The report exports to Excel and CSV and prints. Its counts and
+amounts agree with the documents and the audit log (a test checks). It needs `audit.view` alone (the owner, the
+auditor and the administrator have it): what it shows is drawn from the audit trail.
+
 ### Payment methods and credit customers
 
 **Payment methods** (`finance.manage`; report readers read) are how the counter takes money, in the order it

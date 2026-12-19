@@ -44,6 +44,7 @@ export interface PageRule {
     | 'profitAndLoss'
     | 'salesReport'
     | 'profitability'
+    | 'exceptions'
     | 'taxSummary'
     | 'customers'
     | 'patients'
@@ -288,6 +289,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
   { path: '/audit', label: 'audit', permission: 'audit.view' },
+  { path: '/reports/exceptions', label: 'exceptions', permission: 'audit.view' },
 ];
 
 export function canOpen(page: PageRule, permissions: readonly string[]): boolean {
@@ -357,7 +359,7 @@ export const SECTIONS = [
       'taxSettings',
     ],
   },
-  { id: 'admin', labels: ['users', 'roles', 'settings', 'audit'] },
+  { id: 'admin', labels: ['users', 'roles', 'settings', 'audit', 'exceptions'] },
 ] as const satisfies readonly { id: string; labels: readonly MenuLabel[] }[];
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

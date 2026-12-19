@@ -1,4 +1,6 @@
 import type {
+  ExceptionDocumentsQuery,
+  ExceptionsReportQuery,
   ProfitabilityDocumentsQuery,
   ProfitabilityQuery,
   SalesReportDocumentsQuery,
@@ -14,6 +16,9 @@ export const reportKeys = {
   profitability: (query: ProfitabilityQuery) => [...reportKeys.all, 'profitability', query] as const,
   profitabilityDocuments: (query: ProfitabilityDocumentsQuery) =>
     [...reportKeys.all, 'profitability', 'documents', query] as const,
+  exceptions: (query: ExceptionsReportQuery) => [...reportKeys.all, 'exceptions', query] as const,
+  exceptionDocuments: (query: ExceptionDocumentsQuery) =>
+    [...reportKeys.all, 'exceptions', 'documents', query] as const,
 };
 
 export const useSalesReport = (query: SalesReportQuery | null) =>
@@ -43,5 +48,20 @@ export const useProfitabilityDocuments = (query: ProfitabilityDocumentsQuery) =>
   useQuery({
     queryKey: reportKeys.profitabilityDocuments(query),
     queryFn: ({ signal }) => reportsApi.profitabilityDocuments(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useExceptionsReport = (query: ExceptionsReportQuery | null) =>
+  useQuery({
+    queryKey: reportKeys.exceptions(query ?? { from: '', to: '', scope: 'branch' }),
+    queryFn: ({ signal }) => reportsApi.exceptions(query!, signal),
+    enabled: query !== null,
+    placeholderData: keepPreviousData,
+  });
+
+export const useExceptionDocuments = (query: ExceptionDocumentsQuery) =>
+  useQuery({
+    queryKey: reportKeys.exceptionDocuments(query),
+    queryFn: ({ signal }) => reportsApi.exceptionDocuments(query, signal),
     placeholderData: keepPreviousData,
   });

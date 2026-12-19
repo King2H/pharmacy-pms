@@ -18,7 +18,12 @@ function signedInWith(permissions: Parameters<typeof session>[0]['permissions'])
 describe('Navigation rule', () => {
   it('shows a page without a permission to everyone, and the others only with theirs', () => {
     expect(visiblePages([]).map((p) => p.path)).toEqual(['/', '/products']);
-    expect(visiblePages(['audit.view']).map((p) => p.path)).toEqual(['/', '/products', '/audit']);
+    expect(visiblePages(['audit.view']).map((p) => p.path)).toEqual([
+      '/',
+      '/products',
+      '/audit',
+      '/reports/exceptions',
+    ]);
     expect(visiblePages(ADMIN)).toHaveLength(PAGES.filter((page) => page.inMenu !== false).length);
   });
 

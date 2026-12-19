@@ -119,6 +119,13 @@ export const SETTINGS = {
     default: 5,
     branchOverride: false,
   }),
+  'reports.discount_share_flag_percent': define({
+    description:
+      'The exceptions report flags a user whose discounts in the period are more than this percentage of their sales (#138). Null: no flag.',
+    schema: z.int().min(1).max(100).nullable(),
+    default: 10,
+    branchOverride: false,
+  }),
   'reports.slow_stock_days': define({
     description: 'The slow-moving stock report lists a product held with no sale for at least this many days (#137).',
     schema: z.int().min(1).max(1095),
@@ -130,6 +137,13 @@ export const SETTINGS = {
       'The slow-moving stock report also lists a product whose sales in the period are less than this percentage of what is held. Null: only the days without a sale count.',
     schema: z.int().min(1).max(100).nullable(),
     default: 25,
+    branchOverride: false,
+  }),
+  'reports.void_share_flag_percent': define({
+    description:
+      'The exceptions report flags a user whose voids in the period are more than this percentage of their sales (#138). Null: no flag.',
+    schema: z.int().min(1).max(100).nullable(),
+    default: 5,
     branchOverride: false,
   }),
   'rx.validity_days': define({

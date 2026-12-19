@@ -37,6 +37,7 @@ import {
   ScanBarcode,
   ScrollText,
   Settings,
+  ShieldAlert,
   Stethoscope,
   ShieldCheck,
   ShoppingCart,
@@ -121,6 +122,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   roles: KeyRound,
   settings: Settings,
   audit: ScrollText,
+  exceptions: ShieldAlert,
 };
 
 export const SECTION_ICONS: Record<SectionId, LucideIcon> = {
