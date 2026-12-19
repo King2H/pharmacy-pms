@@ -47,6 +47,7 @@ export * from './contracts/system.js';
 export * from './contracts/tax.js';
 export * from './contracts/profitAndLoss.js';
 export * from './contracts/profitability.js';
+export * from './contracts/exceptionsReport.js';
 export * from './contracts/salesReport.js';
 export * from './contracts/units.js';
 export * from './dates.js';

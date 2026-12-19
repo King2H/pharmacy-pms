@@ -86,7 +86,7 @@ import {
   ReceivablesPage,
 } from '../features/receivables/index.js';
 import { ProfitAndLossPage } from '../features/pnl/index.js';
-import { ProfitabilityPage, SalesReportPage } from '../features/reports/index.js';
+import { ExceptionsPage, ProfitabilityPage, SalesReportPage } from '../features/reports/index.js';
 import { TaxSettingsPage, TaxSummaryPage } from '../features/tax/index.js';
 import {
   CounterPage,
@@ -1032,6 +1032,7 @@ export const routes: RouteObject[] = [
       guarded('/stock-movements', <StockMovementsPage />),
       guarded('/slow-stock', <SlowStockPage />),
       guarded('/audit', <AuditLogPage />),
+      guarded('/reports/exceptions', <ExceptionsPage />),
       { path: '*', element: <NotFound /> },
     ],
   },

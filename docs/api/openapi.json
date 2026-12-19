@@ -19154,6 +19154,162 @@
         }
       }
     },
+    "/reports/exceptions": {
+      "get": {
+        "operationId": "getExceptionsReport",
+        "summary": "Exceptions of a period by user (FR-RPT-8): cash variances, voids, returns, discounts, overrides and approvals, from the documents and the audit log; users above the void or discount share flagged",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "audit.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The exceptions report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/exceptions/documents": {
+      "get": {
+        "operationId": "getExceptionDocuments",
+        "summary": "The documents behind one user's exception figure, the latest first",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "audit.view",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionDocuments"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reports/profitability": {
       "get": {
         "operationId": "getProfitability",
@@ -21534,8 +21690,10 @@
                 "pos.receipt_width",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
+                "reports.discount_share_flag_percent",
                 "reports.slow_stock_days",
                 "reports.slow_stock_sales_share",
+                "reports.void_share_flag_percent",
                 "rx.validity_days",
                 "rx.controlled_validity_days",
                 "security.idle_lock_minutes",
@@ -21664,8 +21822,10 @@
                 "pos.receipt_width",
                 "pricing.markup_cap_mode",
                 "pricing.review_cost_change_percent",
+                "reports.discount_share_flag_percent",
                 "reports.slow_stock_days",
                 "reports.slow_stock_sales_share",
+                "reports.void_share_flag_percent",
                 "rx.validity_days",
                 "rx.controlled_validity_days",
                 "security.idle_lock_minutes",
@@ -33794,6 +33954,850 @@
           "error"
         ],
         "additionalProperties": false
+      },
+      "ExceptionDocuments": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "shift, sale, sale_void, sale_return, stock_adjustment, or the document a reference is on."
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "The document; for a void, the sale it voided."
+                },
+                "number": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "businessDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "branchCode": {
+                  "type": "string"
+                },
+                "amount": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Birr, two decimals."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "description": "The reason, variance note or the reference taken again.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "approvedBy": {
+                  "description": "Who approved it, where it needed an approval.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "number",
+                "businessDate",
+                "branchCode",
+                "amount",
+                "note",
+                "approvedBy"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "documents",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "ExceptionDocumentsQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shortage",
+              "overage",
+              "void",
+              "return",
+              "discount",
+              "discountAboveLimit",
+              "fefoOverride",
+              "referenceOverride",
+              "adjustmentAboveLimit"
+            ]
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "userId",
+          "kind"
+        ]
+      },
+      "ExceptionsReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "nameEn": {
+                    "type": "string"
+                  },
+                  "nameAm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "nameEn",
+                  "nameAm"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voidShareLimit": {
+            "description": "The setting reports.void_share_flag_percent.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "discountShareLimit": {
+            "description": "The setting reports.discount_share_flag_percent.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "user": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "fullName"
+                  ],
+                  "additionalProperties": false
+                },
+                "sales": {
+                  "type": "string",
+                  "description": "What the user rang up in the period, voided sales included."
+                },
+                "saleCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "figures": {
+                  "type": "object",
+                  "properties": {
+                    "shortage": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "overage": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "void": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "return": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "discount": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "discountAboveLimit": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "fefoOverride": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "referenceOverride": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "adjustmentAboveLimit": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "Birr, two decimals."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "shortage",
+                    "overage",
+                    "void",
+                    "return",
+                    "discount",
+                    "discountAboveLimit",
+                    "fefoOverride",
+                    "referenceOverride",
+                    "adjustmentAboveLimit"
+                  ],
+                  "additionalProperties": false
+                },
+                "voidShare": {
+                  "description": "Voids against sales, in percent to one decimal; null with no sales.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "discountShare": {
+                  "description": "Discounts against sales, in percent to one decimal; null with no sales.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "voids",
+                      "discounts"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "user",
+                "sales",
+                "saleCount",
+                "figures",
+                "voidShare",
+                "discountShare",
+                "flags"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Users with an exception; flagged first, then by name."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "shortage": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "overage": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "void": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "return": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "discount": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "discountAboveLimit": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "fefoOverride": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "referenceOverride": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "adjustmentAboveLimit": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null where there is no amount (a FEFO or reference override): the count says it all."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "shortage",
+              "overage",
+              "void",
+              "return",
+              "discount",
+              "discountAboveLimit",
+              "fefoOverride",
+              "referenceOverride",
+              "adjustmentAboveLimit"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "scope",
+          "branch",
+          "voidShareLimit",
+          "discountShareLimit",
+          "users",
+          "totals"
+        ],
+        "additionalProperties": false
+      },
+      "ExceptionsReportQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
       },
       "Expense": {
         "type": "object",

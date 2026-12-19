@@ -1,4 +1,8 @@
 import type {
+  ExceptionDocuments,
+  ExceptionDocumentsQuery,
+  ExceptionsReport,
+  ExceptionsReportQuery,
   Profitability,
   ProfitabilityDocuments,
   ProfitabilityDocumentsQuery,
@@ -18,4 +22,8 @@ export const reportsApi = {
     api.get<Profitability>('/reports/profitability', { query, signal }),
   profitabilityDocuments: (query: ProfitabilityDocumentsQuery, signal?: AbortSignal) =>
     api.get<ProfitabilityDocuments>('/reports/profitability/documents', { query, signal }),
+  exceptions: (query: ExceptionsReportQuery, signal?: AbortSignal) =>
+    api.get<ExceptionsReport>('/reports/exceptions', { query, signal }),
+  exceptionDocuments: (query: ExceptionDocumentsQuery, signal?: AbortSignal) =>
+    api.get<ExceptionDocuments>('/reports/exceptions/documents', { query, signal }),
 };
