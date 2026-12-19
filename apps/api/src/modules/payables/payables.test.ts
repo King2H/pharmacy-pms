@@ -524,6 +524,23 @@ describe('payables', () => {
     // Ageing on an earlier date moves invoices into younger buckets.
     const earlier = (await as(app, finance, 'get', `/payables?asOf=${addDays(today(), -40)}`)).body;
     expect(earlier.totals).toMatchObject({ current: '8500.00', days1To30: '4500.00', days61To90: '450.00' });
+    // Cross-check (#140): each supplier's total is what the documents leave owed: invoices less what posted
+    // payments settled and posted credit notes took off.
+    const { rows } = await sql<{ supplierId: string; owed: string }>`
+      SELECT i.supplier_id AS "supplierId",
+             (sum(i.amount)
+              - coalesce(sum((SELECT sum(a.amount) FROM supplier_payment_allocation a
+                               JOIN supplier_payment p ON p.id = a.supplier_payment_id
+                              WHERE a.supplier_invoice_id = i.id AND p.status = 'posted')), 0)
+              - coalesce(sum((SELECT sum(n.amount) FROM supplier_credit_note n
+                              WHERE n.supplier_invoice_id = i.id AND n.status = 'posted')), 0))::numeric(14, 2)::text AS owed
+        FROM supplier_invoice i
+       WHERE i.branch_id = ${branchId}
+       GROUP BY i.supplier_id`.execute(db);
+    const owed = new Map(rows.map((row) => [row.supplierId, row.owed]));
+    for (const row of payables.body.suppliers as { supplier: { id: string }; total: string }[]) {
+      expect(row.total).toBe(owed.get(row.supplier.id));
+    }
   });
 
   it('is for finance and auditors, of the signed-in branch only', async () => {

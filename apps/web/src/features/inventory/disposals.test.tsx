@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import type { Disposal, QuarantineLot } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { captureDownloads } from '../../tests/downloads.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -59,17 +61,52 @@ const disposal: Disposal = {
 } as unknown as Disposal;
 
 describe('disposals', () => {
-  it('lists the disposals, and offers a new one only to those who dispose of stock', async () => {
-    fakeApi(
+  it('lists the disposals of a period, and offers a new one only to those who dispose of stock', async () => {
+    const calls = fakeApi(
       signedIn(['reports.stock']),
-      on('GET', '/disposals', ok({ disposals: [{ ...disposal, lines: 1, value: null }], total: 1 })),
+      on(
+        'GET',
+        '/disposals',
+        ok({ disposals: [{ ...disposal, lines: 1, value: null }], total: 1, totals: { quantity: 30, value: null } }),
+      ),
     );
     renderApp('/disposals');
     const row = await screen.findByRole('row', { name: /B01-DSP-2026-000001/ });
+    // The period is this month to begin with (#140), and what it took out is summed.
+    const asked = new URLSearchParams(calls.find((c) => c.path.startsWith('/disposals?'))!.path.split('?')[1]);
+    expect(asked.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(asked.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(screen.getByRole('status')).toHaveTextContent('1 disposal, 30 base units');
+    expect(screen.getByRole('button', { name: 'Export to Excel' })).toBeEnabled();
     expect(row).toHaveTextContent('Incineration');
     expect(row).toHaveTextContent('EFDA/DSP/123');
     expect(row).toHaveTextContent('—');
     expect(screen.queryByRole('link', { name: 'Record a disposal' })).not.toBeInTheDocument();
+  });
+
+  it('exports every disposal of the period, not only the page shown (#140)', async () => {
+    const summary = { ...disposal, lines: 1 };
+    const calls = fakeApi(
+      signedIn(['reports.stock', 'costs.view']),
+      on('GET', '/disposals', (call) => {
+        const page = new URLSearchParams(call.path.split('?')[1]).get('page');
+        const second = { ...summary, id: uuid(99), number: 'B01-DSP-2026-000002' };
+        return ok({
+          disposals: page === '2' ? [second] : [summary],
+          total: 2,
+          totals: { quantity: 60, value: '150.0000' },
+        });
+      }),
+    );
+    const files = captureDownloads();
+    renderApp('/disposals');
+    await screen.findByRole('row', { name: /B01-DSP-2026-000001/ });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toHaveLength(1));
+    const csv = await files.text(0);
+    expect(csv).toContain('B01-DSP-2026-000001');
+    expect(csv).toContain('B01-DSP-2026-000002');
+    expect(calls.filter((call) => call.path.includes('pageSize=200')).map((call) => call.path)).toHaveLength(2);
   });
 
   it('destroys part of a lot from Quarantine in front of two witnesses', async () => {

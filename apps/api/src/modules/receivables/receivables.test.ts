@@ -458,6 +458,19 @@ describe('receivables', () => {
       totals: { onAccount: '10.00', balance: '125.00', buckets: { current: '90.00', days31To60: '45.00' } },
     });
     expect(report.body.customers).toHaveLength(1); // a customer who owes nothing is left out
+    // Cross-check (#140): the balance is the customer statement's closing balance today.
+    const statement = await as(
+      app,
+      auditor,
+      'get',
+      `/customers/${clinic.id}/statement?from=${addDays(today(), -90)}&to=${today()}`,
+    );
+    expect(statement.status, JSON.stringify(statement.body)).toBe(200);
+    expect(statement.body.closing).toBe('125.00');
+    // Aged on an earlier date (#140), the old sale is younger and the recent one not yet due.
+    const earlier = (await as(app, auditor, 'get', `/receivables?asOf=${addDays(today(), -40)}`)).body;
+    expect(earlier.asOf).toBe(addDays(today(), -40));
+    expect(earlier.totals.buckets).toMatchObject({ current: '90.00', days1To30: '45.00', days31To60: '0.00' });
     expect(recent.number).toBeTruthy();
     expect((await as(app, auditor, 'get', '/receivables?search=kality')).body.customers).toEqual([]);
     expect((await as(app, almaz, 'get', '/receivables')).status).toBe(403);

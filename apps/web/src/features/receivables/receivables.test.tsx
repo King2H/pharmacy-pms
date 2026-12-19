@@ -9,6 +9,7 @@ import type {
   ReceivablesReport,
 } from '@pms/shared';
 import { fakeApi, fail, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { captureDownloads } from '../../tests/downloads.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -296,5 +297,20 @@ describe('receivables', () => {
     expect(screen.queryByRole('link', { name: 'Take payment' })).not.toBeInTheDocument();
     await user.type(screen.getByRole('searchbox', { name: 'Customer' }), 'bole');
     await waitFor(() => expect(calls.some((call) => call.path === '/receivables?search=bole')).toBe(true));
+  });
+
+  it('exports the ageing with its totals (#140)', async () => {
+    fakeApi(signedIn(['reports.all']), on('GET', '/receivables', ok(report)));
+    const files = captureDownloads();
+    renderApp('/receivables');
+    await screen.findByRole('table');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await waitFor(() => expect(files.names).toEqual([`receivables-${report.asOf}.csv`]));
+    const rows = (await files.text(0)).replace('\uFEFF', '').trimEnd().split('\r\n');
+    expect(rows[0]).toBe(
+      'Customer,Code,Payment terms,Not yet due,1–30 days late,31–60 days late,61–90 days late,Over 90 days late,On account,Owes',
+    );
+    expect(rows[1]).toBe('Bole Clinic,C00001,30,100.00,0.00,200.00,0.00,0.00,50.00,250.00');
+    expect(rows.at(-1)).toMatch(/^Total,,,/);
   });
 });

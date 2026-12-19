@@ -154,6 +154,21 @@ describe('purchase history', () => {
     expect(page.lines.map((l: { lineTotal: string }) => l.lineTotal)).toEqual(['5000.00', '240.00']);
     const wrong = await as(app, buyer, 'get', '/purchase-history').query({ from: today(), to: addDays(today(), -1) });
     expect(wrong.status).toBe(400);
+
+    // Cross-check (#140): the base units bought in the period are the ledger's receipt movements in it.
+    const period = await history({ from: today(), to: today(), pageSize: 200 });
+    const bought = (period.lines as { paidQty: number; bonusQty: number; unit: { factor: number } }[]).reduce(
+      (sum, line) => sum + (line.paidQty + line.bonusQty) * line.unit.factor,
+      0,
+    );
+    const ledger = await db
+      .selectFrom('stock_movement')
+      .select((eb) => eb.fn.sum<string>('qty_delta').as('quantity'))
+      .where('movement_type', '=', 'receipt')
+      .where('business_date', '>=', today())
+      .where('business_date', '<=', today())
+      .executeTakeFirstOrThrow();
+    expect(bought).toBe(Number(ledger.quantity));
   });
 
   it('is read by purchasing, finance and those who see costs, not by the counter', async () => {

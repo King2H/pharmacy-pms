@@ -183,6 +183,10 @@ export const OpenSalesResponseSchema = z
 
 /** `GET /receivables`: what each customer owes, aged from each sale's due date, on a day. */
 export const ReceivablesQuerySchema = z.object({
+  asOf: z.iso
+    .date()
+    .optional()
+    .meta({ description: 'Age what is owed now on this date, as the payables ageing does (#140); today by default.' }),
   search: z.string().trim().max(100).optional().meta({ description: 'Words found in the customer name or code.' }),
 });
 

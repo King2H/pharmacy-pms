@@ -1,15 +1,32 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import type { CostPoint, ProductPurchaseCosts, PurchaseHistoryLine } from '@pms/shared';
+import {
+  ethiopianFiscalYear,
+  pnlPeriodRange,
+  toEthiopian,
+  type CostPoint,
+  type ProductPurchaseCosts,
+  type PurchaseHistoryLine,
+} from '@pms/shared';
+import { today } from '../../lib/dates.js';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { pick } from '../../tests/pick.js';
+import { captureDownloads } from '../../tests/downloads.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const signedIn = (permissions: string[]) =>
   on('GET', '/auth/session', ok(session({ permissions: permissions as never })));
 const historyCalls = (calls: Call[]) => calls.filter((c) => c.path.startsWith('/purchase-history'));
+/** What the last request for the history asked for. */
+const asked = (calls: Call[]) =>
+  Object.fromEntries(new URLSearchParams(historyCalls(calls).at(-1)?.path.split('?')[1] ?? ''));
+/** The period the page opens on: this month in the user's calendar (Ethiopian here). */
+const thisMonth = () => {
+  const { year, month } = toEthiopian(today());
+  return pnlPeriodRange({ kind: 'month', calendar: 'ethiopian', year, month });
+};
 
 const epi = { id: uuid(1), code: 'S00001', name: 'Ethio Pharma Import' };
 const product = { id: uuid(20), internalCode: 'P000001', brandName: 'Amoxil 500' };
@@ -61,7 +78,7 @@ describe('Purchase history', () => {
     const user = userEvent.setup();
     await user.click(within(row).getByRole('button', { name: 'Only purchases from Ethio Pharma Import' }));
     await screen.findByRole('button', { name: 'Clear filters' });
-    expect(historyCalls(calls).at(-1)?.path).toBe(`/purchase-history?page=1&pageSize=50&supplierId=${epi.id}`);
+    expect(asked(calls)).toMatchObject({ page: '1', pageSize: '50', supplierId: epi.id, ...thisMonth() });
   });
 
   it('lets purchasers filter by a supplier found by search, read back from the address (#96)', async () => {
@@ -79,11 +96,29 @@ describe('Purchase history', () => {
     await pick(user, 'Supplier', 'ethio', 'Ethio Pharma Import (S00001)');
     expect(calls.some((c) => c.path === '/suppliers?search=ethio&status=all&pageSize=9')).toBe(true);
     await vi.waitFor(() => expect(router.state.location.search).toBe(`?supplier=${epi.id}`));
-    await vi.waitFor(() =>
-      expect(historyCalls(calls).at(-1)?.path).toBe(`/purchase-history?page=1&pageSize=50&supplierId=${epi.id}`),
-    );
+    await vi.waitFor(() => expect(asked(calls)).toMatchObject({ supplierId: epi.id, ...thisMonth() }));
     await user.click(screen.getByRole('button', { name: 'Clear Supplier' }));
     await vi.waitFor(() => expect(router.state.location.search).toBe(''));
+  });
+
+  it("opens one product's purchases on this fiscal year, and exports every page (#140)", async () => {
+    const calls = fakeApi(
+      signedIn(['costs.view']),
+      on('GET', '/purchase-history', ok({ lines: [line(1)], total: 1, paidTotal: '4500.00' })),
+    );
+    const files = captureDownloads();
+    renderApp(`/purchase-history?product=${product.id}`);
+    await screen.findByRole('table');
+    const year = ethiopianFiscalYear(today()).year;
+    expect(asked(calls)).toMatchObject({
+      productId: product.id,
+      ...pnlPeriodRange({ kind: 'fiscal_year', year }),
+    });
+    expect(screen.getByLabelText('Period')).toHaveValue('fiscal_year');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toHaveLength(1));
+    expect(await files.text(0)).toContain('B01-GRN-2026-000001');
+    expect(asked(calls)).toMatchObject({ productId: product.id, page: '1', pageSize: '200' });
   });
 
   it('shows the name of a supplier kept in the address', async () => {

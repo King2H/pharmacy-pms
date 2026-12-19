@@ -133,19 +133,39 @@ export async function findDisposals(
   db: Queryable,
   branchId: string,
   query: DisposalQuery,
-): Promise<{ disposals: DisposalSummaryRow[]; total: number }> {
-  const [disposals, count] = await Promise.all([
-    summaries(db, branchId)
+): Promise<{ disposals: DisposalSummaryRow[]; total: number; quantity: number; value: string }> {
+  let list = summaries(db, branchId);
+  let count = db
+    .selectFrom('disposal as d')
+    .select([
+      sql<number>`count(*)::int`.as('total'),
+      sql<number>`coalesce(sum((SELECT sum(dl.quantity) FROM disposal_line dl WHERE dl.disposal_id = d.id)), 0)::int`.as(
+        'quantity',
+      ),
+      sql<string>`coalesce(sum(d.value), 0)::text`.as('value'),
+    ])
+    .where('d.branch_id', '=', branchId);
+  if (query.from) {
+    list = list.where('d.disposed_on', '>=', query.from);
+    count = count.where('d.disposed_on', '>=', query.from);
+  }
+  if (query.to) {
+    list = list.where('d.disposed_on', '<=', query.to);
+    count = count.where('d.disposed_on', '<=', query.to);
+  }
+  const [disposals, counted] = await Promise.all([
+    list
       .orderBy('d.created_at', 'desc')
       .orderBy('d.id', 'desc')
       .limit(query.pageSize)
       .offset((query.page - 1) * query.pageSize)
       .execute(),
-    db
-      .selectFrom('disposal')
-      .select((eb) => eb.fn.countAll<number>().as('total'))
-      .where('branch_id', '=', branchId)
-      .executeTakeFirstOrThrow(),
+    count.executeTakeFirstOrThrow(),
   ]);
-  return { disposals, total: Number(count.total) };
+  return {
+    disposals,
+    total: Number(counted.total),
+    quantity: Number(counted.quantity),
+    value: counted.value,
+  };
 }

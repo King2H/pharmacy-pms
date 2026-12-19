@@ -1,15 +1,44 @@
-import { AGEING_BUCKETS } from '@pms/shared';
+import { AGEING_BUCKETS, type PayablesResponse } from '@pms/shared';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportActions } from '../../components/ReportActions.js';
+import type { SheetData } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
 import { birr } from './labels.js';
 import { usePayables } from './queries.js';
 
-/** What the branch owes each supplier, by days past due (#54, FR-RPT-5). */
+/** The ageing as one sheet, figures as numbers, with its total row. */
+function payablesSheet(t: TFunction, data: PayablesResponse): SheetData {
+  return {
+    name: t('payables.sheet'),
+    rows: [
+      [
+        t('payables.supplier'),
+        t('payables.code'),
+        t('payables.invoices'),
+        ...AGEING_BUCKETS.map((bucket) => t(`payables.buckets.${bucket}`)),
+        t('payables.total'),
+      ],
+      ...data.suppliers.map((row) => [
+        row.supplier.name,
+        row.supplier.code,
+        String(row.invoices),
+        ...AGEING_BUCKETS.map((bucket) => row[bucket]),
+        row.total,
+      ]),
+      [t('payables.total'), '', '', ...AGEING_BUCKETS.map((bucket) => data.totals[bucket]), data.totals.total],
+    ],
+    numberColumns: [2, ...AGEING_BUCKETS.map((_, i) => i + 3), AGEING_BUCKETS.length + 3],
+    widths: [28, 12, 8, 14, 14, 14, 14, 14, 14],
+  };
+}
+
+/** What the branch owes each supplier, by days past due (#54, FR-RPT-5); exported and printed (#140). */
 export function PayablesPage() {
   const { t, i18n } = useTranslation();
   const { permissions } = useSignedIn();
@@ -30,7 +59,7 @@ export function PayablesPage() {
           )}
         </div>
       </div>
-      <div className="filters" role="search" aria-label={t('payables.filters')}>
+      <div className="filters no-print" role="search" aria-label={t('payables.filters')}>
         <DateField label={t('payables.asOf')} value={asOf} onChange={setAsOf} />
       </div>
       <QueryState query={payables}>
@@ -39,6 +68,7 @@ export function PayablesPage() {
             <p className="muted">{t('payables.nothingOwed')}</p>
           ) : (
             <div className="table-scroll">
+              <ReportActions file={`payables-${data.asOf}`} sheet={() => payablesSheet(t, data)} />
               <table aria-describedby="ageing-note">
                 <caption>
                   {t('payables.ageingOn')} <DateText value={data.asOf} />

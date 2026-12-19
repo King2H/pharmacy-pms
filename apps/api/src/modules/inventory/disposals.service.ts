@@ -4,6 +4,7 @@ import {
   type Disposal,
   type DisposalListResponse,
   type DisposalQuery,
+  Money,
 } from '@pms/shared';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { NotFoundError, ValidationError } from '../../lib/errors.js';
@@ -60,10 +61,11 @@ export async function listDisposals(
   query: DisposalQuery,
   canSeeCosts: boolean,
 ): Promise<DisposalListResponse> {
-  const { disposals, total } = await findDisposals(db, branchId, query);
+  const found = await findDisposals(db, branchId, query);
   return {
-    disposals: disposals.map((disposal) => ({ ...disposal, value: canSeeCosts ? disposal.value : null })),
-    total,
+    disposals: found.disposals.map((disposal) => ({ ...disposal, value: canSeeCosts ? disposal.value : null })),
+    total: found.total,
+    totals: { quantity: found.quantity, value: canSeeCosts ? Money.of(found.value).toFixed(2) : null },
   };
 }
 

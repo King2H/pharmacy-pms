@@ -13,10 +13,10 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
-import { download } from '../../components/imports/importFile.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
-import { writeXlsx } from '../../lib/xlsx.js';
+import { ReportActions } from '../../components/ReportActions.js';
+import type { SheetData } from '../../lib/xlsx.js';
 import { localName, ReferencePicker, useReferenceEntry, type PickedReference } from '../catalogue/index.js';
 import { useLocations, useStockValuation } from './queries.js';
 
@@ -101,18 +101,11 @@ function columnsOf(groupBy: ValuationGrouping, t: TFunction, language: Language)
   }
 }
 
-function exportValuation(data: StockValuationResponse, columns: Column[], t: TFunction): void {
+function valuationSheet(data: StockValuationResponse, columns: Column[], t: TFunction): SheetData {
   const total = columns.map((column, i) => column.total?.raw(data.total) ?? (i === 0 ? t('valuation.total') : ''));
   const rows = [columns.map((c) => c.header), ...data.rows.map((row) => columns.map((c) => c.raw(row))), total];
   const numberColumns = columns.flatMap((column, i) => (column.number ? [i] : []));
-  const workbook = writeXlsx([
-    { name: t('valuation.sheet'), rows, numberColumns, widths: columns.map((c) => (c.number ? 14 : 28)) },
-  ]);
-  download(
-    `stock-valuation-${data.asOf}-${data.groupBy}.xlsx`,
-    workbook,
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  );
+  return { name: t('valuation.sheet'), rows, numberColumns, widths: columns.map((c) => (c.number ? 14 : 28)) };
 }
 
 /**
@@ -153,7 +146,7 @@ export function StockValuationPage() {
     <section aria-labelledby="page-title">
       <h1 id="page-title">{t('valuation.title')}</h1>
       <p className="muted">{t('valuation.explain')}</p>
-      <div className="filters">
+      <div className="filters no-print">
         <DateField label={t('valuation.asOf')} value={query.asOf ?? null} onChange={(day) => choose('asOf', day)} />
         <SelectField label={t('valuation.groupBy')} value={groupBy} onChange={(e) => choose('groupBy', e.target.value)}>
           {VALUATION_GROUPINGS.map((g) => (
@@ -195,9 +188,11 @@ export function StockValuationPage() {
                 {t('valuation.lotCount', { count: data.total.lots })} ·{' '}
                 {t('valuation.unitCount', { count: data.total.quantity })}
               </p>
-              <button type="button" disabled={data.rows.length === 0} onClick={() => exportValuation(data, columns, t)}>
-                {t('valuation.export')}
-              </button>
+              <ReportActions
+                file={`stock-valuation-${data.asOf}-${data.groupBy}`}
+                disabled={data.rows.length === 0}
+                sheet={() => valuationSheet(data, columns, t)}
+              />
             </div>
             {data.rows.length === 0 ? (
               <p className="muted">{t('valuation.none')}</p>

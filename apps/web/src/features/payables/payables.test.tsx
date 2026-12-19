@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import type {
   PayablesResponse,
   SupplierCreditNote,
@@ -8,6 +9,7 @@ import type {
   SupplierPayment,
 } from '@pms/shared';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
+import { captureDownloads } from '../../tests/downloads.js';
 import { renderApp } from '../../tests/renderApp.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -116,6 +118,23 @@ describe('Payables', () => {
     );
     // An auditor reads; only finance pays.
     expect(screen.queryByRole('link', { name: 'Pay a supplier' })).not.toBeInTheDocument();
+  });
+
+  it('exports the ageing to CSV with figures as numbers, and prints it (#140)', async () => {
+    fakeApi(signedIn(['reports.all']), on('GET', '/payables', ok(payables(false))));
+    const files = captureDownloads();
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    renderApp('/payables');
+    await screen.findByRole('table');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await vi.waitFor(() => expect(files.names).toEqual([`payables-${payables(false).asOf}.csv`]));
+    const csv = await files.text(0);
+    expect(csv).toContain('Ethio Pharma Import,S00001,');
+    expect(csv).toContain('26775.00');
+    expect(csv.trimEnd().split('\r\n').at(-1)).toMatch(/^Total,,,/);
+    await user.click(screen.getByRole('button', { name: 'Print' }));
+    expect(print).toHaveBeenCalled();
   });
 
   it('keeps people without finance or reports permissions out', async () => {

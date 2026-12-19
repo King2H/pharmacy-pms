@@ -227,11 +227,12 @@ export const disposalKeys = {
   one: (id: string) => [...disposalKeys.all, 'one', id] as const,
 };
 
-export const useDisposals = (query: Partial<DisposalQuery>) =>
+export const useDisposals = (query: Partial<DisposalQuery>, enabled = true) =>
   useQuery({
     queryKey: disposalKeys.list(query),
     queryFn: ({ signal }) => disposalsApi.list(query, signal),
     placeholderData: keepPreviousData,
+    enabled,
   });
 
 export const useDisposal = (id: string) =>
@@ -316,8 +317,12 @@ export const expiryKeys = {
   alerts: (query: Partial<AlertQuery>) => [...inventoryKeys.all, 'alerts', query] as const,
 };
 
-export const useExpiryReport = (query: ExpiryReportQuery) =>
-  useQuery({ queryKey: expiryKeys.report(query), queryFn: ({ signal }) => expiryApi.report(query, signal) });
+export const useExpiryReport = (query: ExpiryReportQuery, enabled = true) =>
+  useQuery({
+    queryKey: expiryKeys.report(query),
+    queryFn: ({ signal }) => expiryApi.report(query, signal),
+    enabled,
+  });
 
 export const useExpiryCalendar = (months: number) =>
   useQuery({ queryKey: expiryKeys.calendar(months), queryFn: ({ signal }) => expiryApi.calendar(months, signal) });
