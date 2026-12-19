@@ -108,6 +108,7 @@ test('first installation: administrator creates a user, who sees only permitted 
     am.nav.customers,
     am.nav.paymentMethods,
     am.nav.profitAndLoss,
+    am.nav.profitability,
     am.nav.taxSummary,
     am.nav.taxSettings,
     am.nav.audit,

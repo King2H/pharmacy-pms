@@ -214,6 +214,18 @@ net profit need `costs.view`; without it the report shows revenue and expenses o
 behind it (sales, returns, adjustments, counts, disposals, expenses, supplier invoices and credit notes), and the report
 exports to Excel and prints.
 
+### Profitability
+
+**Profitability** (Finance menu, #136, FR-RPT-6; `costs.view`) shows gross profit by **product**, **category** or
+**day** for the shared period choice (a day, a month in either calendar, an Ethiopian fiscal year or a range), for this
+branch or all branches. Each row has net sales before VAT (sales less returns, voided sales left out), cost of sales at
+each lot's own cost from the stock ledger less restocked returns, gross profit and margin. Rows come **lowest gross
+profit first**, and can be sorted by margin or net sales; a row below cost is marked *Below cost*. The totals, after
+the cash rounding line, equal the net sales, cost of sales and gross profit of the profit and loss report for the same
+period (a test checks). A row opens on its sales and returns, each linked to its receipt. The report exports to Excel
+and CSV and prints. It needs `costs.view` alone, like the stock valuation, because it shows costs; a role that sees
+costs may see the margins they make.
+
 ### Payment methods and credit customers
 
 **Payment methods** (`finance.manage`; report readers read) are how the counter takes money, in the order it
