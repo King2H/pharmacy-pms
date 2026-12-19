@@ -195,6 +195,62 @@ export const am: Messages = {
     todayIs: 'ዛሬ፦',
     branch: 'የሚሠሩት በ{{branch}} ነው።',
   },
+  dashboard: {
+    title: 'የዛሬ አጠቃላይ እይታ',
+    sales: {
+      title: 'የዛሬ ሽያጭ',
+      own: 'የእርስዎ የዛሬ ሽያጭ',
+      net: 'የተጣራ ሽያጭ',
+      count_one: '{{count}} ሽያጭ',
+      count_other: '{{count}} ሽያጮች',
+      average: 'አማካይ {{amount}}',
+      lastWeek: 'ባለፈው ሳምንት በዚሁ ቀን',
+    },
+    takings: {
+      title: 'ገቢ በክፍያ ዘዴ',
+      total: 'ዛሬ የተወሰደ የተጣራ',
+      none: 'ዛሬ እስካሁን ምንም አልተወሰደም።',
+    },
+    openShifts: {
+      title: 'ክፍት ፈረቃዎች',
+      open_one: 'ክፍት ፈረቃ',
+      open_other: 'ክፍት ፈረቃዎች',
+    },
+    dispensingOrders: {
+      title: 'የሚጠብቁ ማዘዣዎች',
+      toVerify: 'የሚረጋገጡ',
+      toPay: 'የሚከፈሉ',
+    },
+    lowStock: {
+      title: 'ዝቅተኛ ክምችት',
+      products_one: 'ምርት በድጋሚ ማዘዣ ደረጃው ወይም ከዚያ በታች',
+      products_other: 'ምርቶች በድጋሚ ማዘዣ ደረጃቸው ወይም ከዚያ በታች',
+    },
+    expiry: {
+      title: 'የአገልግሎት ጊዜ',
+      near_one: 'በ{{days}} ቀናት ውስጥ ጊዜው የሚያልፍ ሎት',
+      near_other: 'በ{{days}} ቀናት ውስጥ ጊዜያቸው የሚያልፉ ሎቶች',
+      expired_one: 'ጊዜው ያለፈ ሎት',
+      expired_other: 'ጊዜያቸው ያለፉ ሎቶች',
+    },
+    countsToReview: {
+      title: 'የሚጸድቁ የክምችት ቆጠራዎች',
+      waiting_one: 'ለግምገማ የቀረበ ቆጠራ',
+      waiting_other: 'ለግምገማ የቀረቡ ቆጠራዎች',
+    },
+    pricesToReview: {
+      title: 'የሚገመገሙ ዋጋዎች',
+      waiting_one: 'የዋጋ ውሳኔ የሚጠብቅ ምርት',
+      waiting_other: 'የዋጋ ውሳኔ የሚጠብቁ ምርቶች',
+    },
+    payablesDue: {
+      title: 'የሚከፈሉ የአቅራቢ ደረሰኞች',
+      overdue_one: '{{count}} ጊዜው ያለፈ ደረሰኝ',
+      overdue_other: '{{count}} ጊዜያቸው ያለፉ ደረሰኞች',
+      dueThisWeek_one: '{{count}} ደረሰኝ የሚከፈለው እስከ',
+      dueThisWeek_other: '{{count}} ደረሰኞች የሚከፈሉት እስከ',
+    },
+  },
   audit: {
     title: 'የኦዲት መዝገብ',
     explain: 'የተቀየረው ሁሉና የታካሚ መዝገብ የተነበበበት ሁሉ፣ ማን እንዳደረገው እና መቼ፣ አዲሱ መጀመሪያ። መዝገቡ ሊስተካከል ወይም ሊሰረዝ አይችልም።',

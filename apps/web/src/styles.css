@@ -1160,3 +1160,53 @@ td.number {
     break-after: page;
   }
 }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.tile h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.tile p {
+  margin: 0.25rem 0;
+}
+
+.tile-figure strong {
+  font-size: 1.4rem;
+}
+
+.tile-list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.tile-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tile-list dd {
+  margin: 0;
+}
+
+.warning-text strong {
+  color: var(--danger);
+}

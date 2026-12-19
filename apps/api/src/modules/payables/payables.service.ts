@@ -1,4 +1,5 @@
 import {
+  addDays,
   businessDate,
   type CreateSupplierCreditNoteRequest,
   type CreateSupplierPaymentRequest,
@@ -37,6 +38,7 @@ import {
   dueDate,
   invoiceStatus,
   type InvoiceToSettle,
+  dueSoon,
   openBalance,
   planPayment,
   returnCredit,
@@ -298,6 +300,31 @@ export async function getPayables(
       ...(await withholdingRuleOn(db, asOf)),
     },
   };
+}
+
+/**
+ * Use case: what the dashboard shows of the payables (#139): what is overdue today and what falls due this week,
+ * from the same open balances as the payables report.
+ */
+export async function getPayablesDue(
+  db: Queryable,
+  branchId: string,
+  now = new Date(),
+): Promise<{
+  through: string;
+  overdue: { count: number; amount: string };
+  dueThisWeek: { count: number; amount: string };
+}> {
+  const asOf = businessDate(now, (await branchOf(db, branchId)).timeZone);
+  const through = addDays(asOf, 6);
+  const invoices = await findUnpaidInvoices(db, branchId);
+  const { overdue, dueThisWeek } = dueSoon(
+    invoices.map((row) => ({ supplierId: row.supplier.id, dueDate: row.dueDate, open: openBalance(row) })),
+    asOf,
+    through,
+  );
+  const figure = (counted: typeof overdue) => ({ count: counted.count, amount: counted.amount.toFixed(2) });
+  return { through, overdue: figure(overdue), dueThisWeek: figure(dueThisWeek) };
 }
 
 // Payments

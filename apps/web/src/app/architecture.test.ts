@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const ALLOWED: Record<string, readonly string[]> = {
   auth: [],
   admin: ['auth'],
-  home: ['auth'],
+  home: ['auth', 'shifts'],
   catalogue: ['auth'],
   pricing: ['auth', 'catalogue'],
   inventory: ['auth', 'catalogue'],

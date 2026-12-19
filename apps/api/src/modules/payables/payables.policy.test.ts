@@ -7,6 +7,7 @@ import {
   checkAllocations,
   daysOverdue,
   dueDate,
+  dueSoon,
   invoiceStatus,
   type InvoiceToSettle,
   openBalance,
@@ -142,5 +143,25 @@ describe('payables policy', () => {
     expect(returnCredit(Money.of('5'), { subtotal: '0.00', taxAmount: '0.00' }, Money.of('1')).due.toFixed(2)).toBe(
       '5.00',
     );
+  });
+});
+
+describe('dueSoon', () => {
+  const invoice = (dueDate: string, open: string) => ({ supplierId: 's', dueDate, open: Money.of(open) });
+  it('splits what is open into overdue and due by the end of the week, leaving later and settled ones out', () => {
+    const { overdue, dueThisWeek } = dueSoon(
+      [
+        invoice('2026-12-10', '100.00'), // overdue
+        invoice('2026-12-18', '50.50'), // overdue by a day
+        invoice('2026-12-19', '20.00'), // due today
+        invoice('2026-12-25', '30.00'), // due on the last day of the week
+        invoice('2026-12-26', '999.00'), // later
+        invoice('2026-12-01', '0.00'), // settled
+      ],
+      '2026-12-19',
+      '2026-12-25',
+    );
+    expect([overdue.count, overdue.amount.toFixed(2)]).toEqual([2, '150.50']);
+    expect([dueThisWeek.count, dueThisWeek.amount.toFixed(2)]).toEqual([2, '50.00']);
   });
 });

@@ -3844,6 +3844,64 @@
         }
       }
     },
+    "/dashboard": {
+      "get": {
+        "operationId": "getDashboard",
+        "summary": "What needs attention today in the signed-in branch (FR-RPT-9): a tile for each page the user may open, each figure read from that report; nothing stored",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "any signed-in user",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The dashboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/day-close": {
       "get": {
         "operationId": "getDayReport",
@@ -31598,6 +31656,477 @@
           "opening",
           "closing",
           "entries"
+        ],
+        "additionalProperties": false
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "The branch's business date."
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sales",
+                "takings",
+                "openShifts",
+                "dispensingOrders",
+                "lowStock",
+                "expiry",
+                "countsToReview",
+                "pricesToReview",
+                "payablesDue"
+              ]
+            },
+            "description": "The tiles the reader sees, in order."
+          },
+          "sales": {
+            "type": "object",
+            "properties": {
+              "today": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "netSales": {
+                    "type": "string",
+                    "description": "The sales report's net sales for the day."
+                  },
+                  "saleCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "average": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Net sales per sale; null without sales."
+                  }
+                },
+                "required": [
+                  "date",
+                  "netSales",
+                  "saleCount",
+                  "average"
+                ],
+                "additionalProperties": false
+              },
+              "lastWeek": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "netSales": {
+                    "type": "string",
+                    "description": "The sales report's net sales for the day."
+                  },
+                  "saleCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "average": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Net sales per sale; null without sales."
+                  }
+                },
+                "required": [
+                  "date",
+                  "netSales",
+                  "saleCount",
+                  "average"
+                ],
+                "additionalProperties": false,
+                "description": "The same weekday a week before."
+              },
+              "ownSalesOnly": {
+                "type": "boolean",
+                "description": "A seller sees their own sales, as in the sales report."
+              }
+            },
+            "required": [
+              "today",
+              "lastWeek",
+              "ownSalesOnly"
+            ],
+            "additionalProperties": false
+          },
+          "takings": {
+            "type": "object",
+            "properties": {
+              "methods": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "nameEn": {
+                          "type": "string"
+                        },
+                        "nameAm": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "mobile_money",
+                            "bank_transfer",
+                            "card",
+                            "cheque",
+                            "credit"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "nameEn",
+                        "nameAm",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "net": {
+                      "type": "string",
+                      "description": "The day close's net by the method: taken − refunded + received."
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "net"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "total": {
+                "type": "string",
+                "description": "Birr, two decimals."
+              }
+            },
+            "required": [
+              "methods",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "openShifts": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "shifts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "drawer": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "openedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "user",
+                    "drawer",
+                    "openedAt"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The first ten, the oldest first."
+              }
+            },
+            "required": [
+              "count",
+              "shifts"
+            ],
+            "additionalProperties": false
+          },
+          "dispensingOrders": {
+            "type": "object",
+            "properties": {
+              "toVerify": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Open orders with a prescription, waiting for a pharmacist."
+              },
+              "toPay": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Orders the cash desk may take payment for."
+              }
+            },
+            "required": [
+              "toVerify",
+              "toPay"
+            ],
+            "additionalProperties": false
+          },
+          "lowStock": {
+            "type": "object",
+            "properties": {
+              "products": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Products at or below their reorder level."
+              }
+            },
+            "required": [
+              "products"
+            ],
+            "additionalProperties": false
+          },
+          "expiry": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "The longest near-expiry threshold."
+              },
+              "near": {
+                "type": "object",
+                "properties": {
+                  "lots": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lots",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "expired": {
+                "type": "object",
+                "properties": {
+                  "lots": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Birr, two decimals."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "lots",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "days",
+              "near",
+              "expired"
+            ],
+            "additionalProperties": false,
+            "description": "Values only for costs.view."
+          },
+          "countsToReview": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "pricesToReview": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "payablesDue": {
+            "type": "object",
+            "properties": {
+              "through": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "description": "The last day of the coming week."
+              },
+              "overdue": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Birr, two decimals."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false,
+                "description": "Unpaid invoices past their due date, at what is left open."
+              },
+              "dueThisWeek": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "Birr, two decimals."
+                  }
+                },
+                "required": [
+                  "count",
+                  "amount"
+                ],
+                "additionalProperties": false,
+                "description": "Unpaid invoices due from today to `through`."
+              }
+            },
+            "required": [
+              "through",
+              "overdue",
+              "dueThisWeek"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "today",
+          "tiles"
         ],
         "additionalProperties": false
       },

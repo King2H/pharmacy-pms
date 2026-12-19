@@ -98,6 +98,34 @@ export function ageing(
   return { suppliers, totals };
 }
 
+/** Open amounts and their count. */
+export interface Counted {
+  count: number;
+  amount: Money;
+}
+
+/**
+ * What is overdue on `asOf` (the payables ageing's buckets past due) and what falls due from `asOf` to `through`,
+ * at what is left open; settled invoices count in neither.
+ */
+export function dueSoon(
+  invoices: readonly AgeingInvoice[],
+  asOf: string,
+  through: string,
+): { overdue: Counted; dueThisWeek: Counted } {
+  const overdue: Counted = { count: 0, amount: Money.zero };
+  const dueThisWeek: Counted = { count: 0, amount: Money.zero };
+  for (const invoice of invoices) {
+    if (!invoice.open.isPositive()) continue;
+    const into =
+      ageingBucket(invoice.dueDate, asOf) !== 'current' ? overdue : invoice.dueDate <= through ? dueThisWeek : null;
+    if (!into) continue;
+    into.count += 1;
+    into.amount = into.amount.plus(invoice.open);
+  }
+  return { overdue, dueThisWeek };
+}
+
 export interface AllocationToCheck {
   index: number;
   invoiceId: string;
