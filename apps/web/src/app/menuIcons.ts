@@ -1,4 +1,5 @@
 import {
+  ArrowDownUp,
   ArrowLeftRight,
   Banknote,
   BookLock,
@@ -25,6 +26,7 @@ import {
   Layers,
   LibraryBig,
   ListTree,
+  Snail,
   type LucideIcon,
   PackageCheck,
   PackagePlus,
@@ -86,6 +88,8 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   expiryCalendar: CalendarRange,
   disposals: Trash2,
   stockValuation: Coins,
+  stockMovements: ArrowDownUp,
+  slowStock: Snail,
   payables: Receipt,
   supplierPayments: Banknote,
   expenses: ReceiptText,

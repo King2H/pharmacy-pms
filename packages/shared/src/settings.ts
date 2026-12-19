@@ -119,6 +119,19 @@ export const SETTINGS = {
     default: 5,
     branchOverride: false,
   }),
+  'reports.slow_stock_days': define({
+    description: 'The slow-moving stock report lists a product held with no sale for at least this many days (#137).',
+    schema: z.int().min(1).max(1095),
+    default: 90,
+    branchOverride: false,
+  }),
+  'reports.slow_stock_sales_share': define({
+    description:
+      'The slow-moving stock report also lists a product whose sales in the period are less than this percentage of what is held. Null: only the days without a sale count.',
+    schema: z.int().min(1).max(100).nullable(),
+    default: 25,
+    branchOverride: false,
+  }),
   'rx.validity_days': define({
     description:
       'An ordinary prescription can be dispensed for this many days from its issue date (R3; to be confirmed by a pharmacist, #23).',

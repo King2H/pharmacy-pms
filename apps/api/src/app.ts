@@ -34,7 +34,7 @@ import { patientsRoutes } from './modules/patients/index.js';
 import { prescribersRoutes } from './modules/prescribers/index.js';
 import { prescriptionsRoutes } from './modules/prescriptions/index.js';
 import { financeRoutes } from './modules/finance/index.js';
-import { saleReturnRefs, saleVoidRefs, salesRoutes } from './modules/sales/index.js';
+import { saleRefs, saleReturnRefs, saleVoidRefs, salesRoutes } from './modules/sales/index.js';
 import { shiftsRoutes } from './modules/shifts/index.js';
 import { systemRoutes } from './modules/system/index.js';
 import { usersRoutes } from './modules/users/index.js';
@@ -112,7 +112,13 @@ export function createApp({
   api.use(
     inventoryRoutes(db, guard, {
       limiter,
-      lookups: { GRN: goodsReceiptRefs, SUR: supplierReturnRefs, SRT: saleReturnRefs, VOD: saleVoidRefs },
+      lookups: {
+        GRN: goodsReceiptRefs,
+        SUR: supplierReturnRefs,
+        SAL: saleRefs,
+        SRT: saleReturnRefs,
+        VOD: saleVoidRefs,
+      },
     }),
   );
   api.use(suppliersRoutes(db, guard));

@@ -53,6 +53,7 @@ import {
   stockTransfersController,
   updateStockTransferSchemas,
 } from './transfers.controller.js';
+import { slowStockSchemas, stockMovementsSchemas, stockReportsController } from './stockReports.controller.js';
 import { stockValuationSchemas, valuationController } from './valuation.controller.js';
 
 /**
@@ -70,6 +71,8 @@ import { stockValuationSchemas, valuationController } from './valuation.controll
  * reports.stock, reports.all, inventory.adjust or batches.block, worth at cost only with costs.view. Stock in Quarantine (#68) is read with inventory.dispose, purchasing.manage,
  * batches.block, reports.stock or reports.all; disposals are read with inventory.dispose, reports.stock or
  * reports.all and recorded with inventory.dispose. The stock valuation at cost (#69) is read with costs.view.
+ * The movement history and slow-moving stock (#137) are read with reports.stock, reports.all or inventory.adjust,
+ * with costs only for costs.view.
  * `lookups` name the documents of other modules in the batch trace.
  */
 export function inventoryRoutes(
@@ -99,6 +102,8 @@ export function inventoryRoutes(
   );
   const readDisposals = authorize('inventory.dispose', 'reports.stock', 'reports.all');
   const valuation = valuationController(db);
+  const stockReports = stockReportsController(db, options.lookups ?? {});
+  const readStockReports = authorize('reports.stock', 'reports.all', 'inventory.adjust');
   const review = authorize('inventory.adjust_approve');
   const decide = authorize('batches.block');
   const adjust = authorize('inventory.adjust');
@@ -176,5 +181,7 @@ export function inventoryRoutes(
     .get('/disposals', guard(), readDisposals, validate(listDisposalsSchemas), disposals.list)
     .get('/disposals/:id', guard(), readDisposals, validate(disposalSchemas), disposals.get)
     .post('/disposals', guard(), authorize('inventory.dispose'), validate(createDisposalSchemas), disposals.create)
-    .get('/stock-valuation', guard(), authorize('costs.view'), validate(stockValuationSchemas), valuation.valuation);
+    .get('/stock-valuation', guard(), authorize('costs.view'), validate(stockValuationSchemas), valuation.valuation)
+    .get('/stock-movements', guard(), readStockReports, validate(stockMovementsSchemas), stockReports.movements)
+    .get('/slow-stock', guard(), readStockReports, validate(slowStockSchemas), stockReports.slowStock);
 }
