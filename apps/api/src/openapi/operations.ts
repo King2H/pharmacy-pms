@@ -15,6 +15,7 @@ import {
   ProfitabilityQuerySchema,
   ExceptionsReportQuerySchema,
   ExceptionsReportSchema,
+  DashboardSchema,
   ExceptionDocumentsQuerySchema,
   ExceptionDocumentsSchema,
   ProfitabilitySchema,
@@ -3247,6 +3248,19 @@ export const operations: ApiOperation[] = [
     request: { query: ExceptionDocumentsQuerySchema },
     responses: { 200: { description: 'The documents', schema: ExceptionDocumentsSchema } },
     errors: [400, 401, 403, 423],
+  },
+  {
+    operationId: 'getDashboard',
+    method: 'get',
+    path: '/dashboard',
+    summary:
+      'What needs attention today in the signed-in branch (FR-RPT-9): a tile for each page the user may open, each ' +
+      'figure read from that report; nothing stored',
+    tag: 'Reports',
+    auth: true,
+    everySignedInUser: true,
+    responses: { 200: { description: 'The dashboard', schema: DashboardSchema } },
+    errors: [401, 423],
   },
 
   {

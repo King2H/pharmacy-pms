@@ -200,6 +200,62 @@ export const en = {
     todayIs: 'Today is',
     branch: 'You are working at {{branch}}.',
   },
+  dashboard: {
+    title: 'Today at a glance',
+    sales: {
+      title: "Today's sales",
+      own: 'Your sales today',
+      net: 'net sales',
+      count_one: '{{count}} sale',
+      count_other: '{{count}} sales',
+      average: 'average {{amount}}',
+      lastWeek: 'Same day last week',
+    },
+    takings: {
+      title: 'Takings by payment method',
+      total: 'net taken today',
+      none: 'Nothing taken yet today.',
+    },
+    openShifts: {
+      title: 'Open shifts',
+      open_one: 'shift open',
+      open_other: 'shifts open',
+    },
+    dispensingOrders: {
+      title: 'Prescriptions waiting',
+      toVerify: 'to verify',
+      toPay: 'to pay',
+    },
+    lowStock: {
+      title: 'Low stock',
+      products_one: 'product at or below its reorder level',
+      products_other: 'products at or below their reorder level',
+    },
+    expiry: {
+      title: 'Expiry',
+      near_one: 'lot expiring within {{days}} days',
+      near_other: 'lots expiring within {{days}} days',
+      expired_one: 'expired lot',
+      expired_other: 'expired lots',
+    },
+    countsToReview: {
+      title: 'Stock counts to approve',
+      waiting_one: 'count submitted for review',
+      waiting_other: 'counts submitted for review',
+    },
+    pricesToReview: {
+      title: 'Prices to review',
+      waiting_one: 'product waiting for a price decision',
+      waiting_other: 'products waiting for a price decision',
+    },
+    payablesDue: {
+      title: 'Supplier invoices due',
+      overdue_one: '{{count}} invoice overdue',
+      overdue_other: '{{count}} invoices overdue',
+      dueThisWeek_one: '{{count}} invoice due by',
+      dueThisWeek_other: '{{count}} invoices due by',
+    },
+  },
   audit: {
     title: 'Audit log',
     explain:

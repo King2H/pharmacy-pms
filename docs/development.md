@@ -247,6 +247,30 @@ listed first; a setting left empty flags nothing. The report exports to Excel an
 amounts agree with the documents and the audit log (a test checks). It needs `audit.view` alone (the owner, the
 auditor and the administrator have it): what it shows is drawn from the audit trail.
 
+### Dashboard
+
+The **home page** (#139, FR-RPT-9) opens on what needs attention today at the signed-in branch. It is one request
+(`GET /api/v1/dashboard`), read again every minute while the page is open; nothing is stored. Each tile links to the
+page its figures come from, and shows only to users whose role opens that page (the tile's rule is the page's own
+rule in `navigation.ts`; a test checks they agree). Each figure is read with the same use case as that page, so the
+two agree (a test checks each one):
+
+| Tile | Figures | Page |
+| --- | --- | --- |
+| Today's sales | net sales, number of sales and the average sale, against the same weekday last week (a seller sees their own, as in the sales report) | Sales report |
+| Takings by payment method | today's net by method, as in the day close | Day close |
+| Open shifts | how many, and the first ten (number, cashier, drawer, opened) | Shifts |
+| Prescriptions waiting | dispensing orders to verify and to pay | Dispensing orders |
+| Low stock | products at or below their reorder level (the #83 alert's definition) | New purchase order (*Add what needs reordering*) |
+| Expiry | lots within the longest near-expiry threshold, and expired lots, with their value at cost for `costs.view` | Near expiry |
+| Stock counts to approve | counts submitted for review | Stock counts |
+| Prices to review | products waiting for a price decision | Price review |
+| Supplier invoices due | unpaid invoices overdue (the payables ageing's past-due buckets) and due in the next seven days, at what is left open | Payables |
+
+Pending approvals are the stock counts and the prices waiting for a decision; a discount or a void above a limit is
+approved on the spot at the counter, so none waits. A role with no tile (the administrator) sees the home page as
+before. The branch's open alerts stay under the tiles.
+
 ### Payment methods and credit customers
 
 **Payment methods** (`finance.manage`; report readers read) are how the counter takes money, in the order it
