@@ -43,13 +43,15 @@ export type PnlLine = (typeof PNL_LINES)[number];
 /** The lines read from lot costs: they need costs.view. */
 export const PNL_COST_LINES: readonly PnlLine[] = ['cost_of_sales', ...STOCK_LOSS_LINES];
 
-const period = {
+/** The period every report takes: its first and last business days, and the branch or every branch. */
+export const reportPeriod = {
   from: day,
   to: day,
   scope: z.enum(PNL_SCOPES).default('branch'),
 };
 
-const withinPeriod = <T extends { from: string; to: string }>(schema: z.ZodType<T>) =>
+/** A report's period runs forward and is at most MAX_PNL_DAYS long. */
+export const withinReportPeriod = <T extends { from: string; to: string }>(schema: z.ZodType<T>) =>
   schema
     .refine((q) => q.from <= q.to, { path: ['to'], message: 'The period ends on or after its first day' })
     .refine((q) => q.to < addDays(q.from, MAX_PNL_DAYS), {
@@ -58,7 +60,7 @@ const withinPeriod = <T extends { from: string; to: string }>(schema: z.ZodType<
     });
 
 /** `GET /profit-and-loss`: a day, a month, a fiscal year or any range, by business date. */
-export const ProfitAndLossQuerySchema = withinPeriod(z.object(period)).meta({ id: 'ProfitAndLossQuery' });
+export const ProfitAndLossQuerySchema = withinReportPeriod(z.object(reportPeriod)).meta({ id: 'ProfitAndLossQuery' });
 export type ProfitAndLossQuery = z.infer<typeof ProfitAndLossQuerySchema>;
 
 const NamedRefSchema = z.object({ id: z.uuid(), code: z.string(), nameEn: z.string(), nameAm: z.string() });
@@ -103,9 +105,9 @@ export const ProfitAndLossSchema = z
 export type ProfitAndLoss = z.infer<typeof ProfitAndLossSchema>;
 
 /** `GET /profit-and-loss/documents`: the documents behind one line. */
-export const ProfitAndLossDocumentsQuerySchema = withinPeriod(
+export const ProfitAndLossDocumentsQuerySchema = withinReportPeriod(
   z.object({
-    ...period,
+    ...reportPeriod,
     line: z.enum(PNL_LINES),
     categoryId: z.uuid().optional().meta({ description: 'With line=expenses: one category.' }),
     page: z.coerce.number().int().min(1).default(1),

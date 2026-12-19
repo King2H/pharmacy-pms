@@ -28,6 +28,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   shifts: ['auth'],
   tax: ['auth', 'shifts'],
   pnl: ['auth', 'shifts'],
+  reports: ['auth', 'shifts'],
   sales: ['auth', 'catalogue', 'customers', 'finance', 'prescriptions', 'shifts'],
 };
 

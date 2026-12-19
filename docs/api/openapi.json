@@ -19154,6 +19154,162 @@
         }
       }
     },
+    "/reports/sales": {
+      "get": {
+        "operationId": "getSalesReport",
+        "summary": "Sales of a period by day, shift, seller, product or category, with takings by payment method; a seller with pos.sell alone sees their own sales",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "finance.manage or reports.all or pos.sell",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sales report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/sales/documents": {
+      "get": {
+        "operationId": "getSalesReportDocuments",
+        "summary": "The sales and returns behind one row of the sales report, a page at a time",
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [],
+        "x-permission": "finance.manage or reports.all or pos.sell",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReportDocuments"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: `VALIDATION_FAILED`, `MALFORMED_JSON`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error: `CSRF_FAILED`, `PASSWORD_CHANGE_REQUIRED`, `NO_BRANCH_ACCESS`, `FORBIDDEN`, `QUALIFICATION_REQUIRED`, `APPROVAL_FAILED`, `APPROVAL_REQUIRED`, `VERIFICATION_REQUIRED`, `STOCK_COUNT_REVIEWER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error: `SESSION_LOCKED`, `ACCOUNT_LOCKED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/roles": {
       "get": {
         "operationId": "listRoles",
@@ -40552,6 +40708,464 @@
           "lines"
         ],
         "additionalProperties": false
+      },
+      "SalesReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "day",
+              "shift",
+              "seller",
+              "product",
+              "category"
+            ]
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "nameEn": {
+                    "type": "string"
+                  },
+                  "nameAm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "nameEn",
+                  "nameAm"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The branch reported; null for every branch."
+          },
+          "ownSalesOnly": {
+            "type": "boolean",
+            "description": "True for a seller without reports.all: only their own sales."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "The day, or the id of the shift, seller, product or category; \"none\" for no category."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "The shift number, seller, product or category name (English)."
+                },
+                "labelAm": {
+                  "description": "The Amharic name, where there is one.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "detail": {
+                  "description": "The seller's username, the product's code, the shift's seller.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sales": {
+                  "type": "string",
+                  "description": "Sales lines after discounts; voided sales left out."
+                },
+                "discounts": {
+                  "type": "string",
+                  "description": "What discounts took off those lines (already deducted)."
+                },
+                "returns": {
+                  "type": "string",
+                  "description": "What returns dated in the period gave back for these lines."
+                },
+                "netSales": {
+                  "type": "string",
+                  "description": "Sales less returns."
+                },
+                "vat": {
+                  "type": "string",
+                  "description": "VAT in net sales; zero outside VAT."
+                },
+                "saleCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Sales with a line in the row."
+                },
+                "returnCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "labelAm",
+                "detail",
+                "sales",
+                "discounts",
+                "returns",
+                "netSales",
+                "vat",
+                "saleCount",
+                "returnCount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "sales": {
+                "type": "string",
+                "description": "Sales lines after discounts; voided sales left out."
+              },
+              "discounts": {
+                "type": "string",
+                "description": "What discounts took off those lines (already deducted)."
+              },
+              "returns": {
+                "type": "string",
+                "description": "What returns dated in the period gave back for these lines."
+              },
+              "netSales": {
+                "type": "string",
+                "description": "The rows added up, with rounding: the P&L net sales."
+              },
+              "vat": {
+                "type": "string",
+                "description": "VAT in net sales; zero outside VAT."
+              },
+              "saleCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Sales with a line in the row."
+              },
+              "returnCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "rounding": {
+                "type": "string",
+                "description": "Cash rounding on sales less that on returns."
+              }
+            },
+            "required": [
+              "sales",
+              "discounts",
+              "returns",
+              "netSales",
+              "vat",
+              "saleCount",
+              "returnCount",
+              "rounding"
+            ],
+            "additionalProperties": false
+          },
+          "voided": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "amount": {
+                "type": "string",
+                "description": "Sales dated in the period and then voided: in no row."
+              }
+            },
+            "required": [
+              "count",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "nameEn": {
+                      "type": "string"
+                    },
+                    "nameAm": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "nameEn",
+                    "nameAm",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "taken": {
+                  "type": "string",
+                  "description": "Paid by the method in the sales of the period."
+                },
+                "voided": {
+                  "type": "string",
+                  "description": "Given back by voids dated in the period."
+                },
+                "refunded": {
+                  "type": "string",
+                  "description": "Refunded by the method on returns of the period."
+                },
+                "net": {
+                  "type": "string",
+                  "description": "Birr, two decimals, tax included."
+                }
+              },
+              "required": [
+                "method",
+                "taken",
+                "voided",
+                "refunded",
+                "net"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Takings by method, as the day close counts them; credit is credit sold."
+          },
+          "customerPayments": {
+            "type": "string",
+            "description": "Credit customers paid back in the period (#128): money in, but not sales, so kept apart."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "scope",
+          "groupBy",
+          "branch",
+          "ownSalesOnly",
+          "rows",
+          "totals",
+          "voided",
+          "methods",
+          "customerPayments"
+        ],
+        "additionalProperties": false
+      },
+      "SalesReportDocuments": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "sale",
+                    "sale_return"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "businessDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "branchCode": {
+                  "type": "string"
+                },
+                "seller": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string",
+                  "description": "The document's lines in the row; negative for a return."
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "number",
+                "businessDate",
+                "branchCode",
+                "seller",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sum": {
+            "type": "string",
+            "description": "The row's net sales: the documents added up, all pages."
+          }
+        },
+        "required": [
+          "documents",
+          "total",
+          "sum"
+        ],
+        "additionalProperties": false
+      },
+      "SalesReportDocumentsQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "day",
+              "shift",
+              "seller",
+              "product",
+              "category"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "page": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "groupBy",
+          "key"
+        ]
+      },
+      "SalesReportQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "scope": {
+            "default": "branch",
+            "type": "string",
+            "enum": [
+              "branch",
+              "all"
+            ]
+          },
+          "groupBy": {
+            "default": "day",
+            "type": "string",
+            "enum": [
+              "day",
+              "shift",
+              "seller",
+              "product",
+              "category"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
       },
       "SessionResponse": {
         "type": "object",

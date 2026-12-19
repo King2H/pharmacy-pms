@@ -57,6 +57,7 @@ import {
   Landmark,
   Calculator,
   TrendingUp,
+  ChartColumn,
 } from 'lucide-react';
 import type { PageRule, SectionId } from './navigation.js';
 
@@ -94,6 +95,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   taxSettings: Landmark,
   taxSummary: Calculator,
   profitAndLoss: TrendingUp,
+  salesReport: ChartColumn,
   takeCustomerPayment: BanknoteArrowDown,
   customers: ContactRound,
   patients: HeartPulse,

@@ -40,6 +40,7 @@ export interface PageRule {
     | 'takeCustomerPayment'
     | 'taxSettings'
     | 'profitAndLoss'
+    | 'salesReport'
     | 'taxSummary'
     | 'customers'
     | 'patients'
@@ -200,6 +201,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/shifts/:id', label: 'shifts', permission: SHIFT_READERS, inMenu: false },
   { path: '/cash-drawers', label: 'cashDrawers', permission: 'day.close' },
   { path: '/day-close', label: 'dayClose', permission: ['day.close', 'finance.manage', 'reports.all'] },
+  { path: '/reports/sales', label: 'salesReport', permission: ['reports.all', 'finance.manage', 'pos.sell'] },
   { path: '/customers', label: 'customers', permission: CUSTOMER_READERS },
   { path: '/customers/new', label: 'customers', permission: 'finance.manage', inMenu: false },
   { path: '/customers/:id/edit', label: 'customers', permission: 'finance.manage', inMenu: false },
@@ -305,6 +307,7 @@ export const SECTIONS = [
       'takeCustomerPayment',
       'shifts',
       'dayClose',
+      'salesReport',
       'cashDrawers',
     ],
   },

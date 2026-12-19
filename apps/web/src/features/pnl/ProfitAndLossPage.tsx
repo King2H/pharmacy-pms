@@ -1,15 +1,10 @@
 import {
-  ethiopianFiscalYear,
   Money,
-  parseIsoDate,
   pnlPeriodRange,
   previousPnlPeriod,
   STOCK_LOSS_LINES,
-  toEthiopian,
   type PnlDocumentType,
   type PnlLine,
-  type PnlPeriodChoice,
-  type PnlScope,
   type ProfitAndLoss,
   type ProfitAndLossQuery,
 } from '@pms/shared';
@@ -18,22 +13,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { download } from '../../components/imports/importFile.js';
-import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
-import { useCalendar } from '../../components/useCalendar.js';
-import { monthNames, today } from '../../lib/dates.js';
+import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
 import { useProfitAndLoss, useProfitAndLossDocuments } from './queries.js';
-
-type Calendar = 'ethiopian' | 'gregorian';
-
-function thisMonth(calendar: Calendar): PnlPeriodChoice {
-  const { year, month } = calendar === 'ethiopian' ? toEthiopian(today()) : parseIsoDate(today());
-  return { kind: 'month', calendar, year, month };
-}
 
 /** A line to open: which line, and for an expense, which category. */
 interface Opened {
@@ -183,132 +169,30 @@ function exportStatement(t: TFunction, report: ProfitAndLoss, rows: Row[], compa
  * documents and the stock ledger, and each line opens the documents behind it. Lot costs need costs.view.
  */
 export function ProfitAndLossPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { branch } = useSignedIn();
-  const calendar = useCalendar();
-  const language = i18n.language === 'am' ? 'am' : 'en';
-  const [choice, setChoice] = useState<PnlPeriodChoice>(() => thisMonth(calendar));
-  const [scope, setScope] = useState<PnlScope>('branch');
+  const period = useReportPeriod();
   const [compare, setCompare] = useState(false);
   const [opened, setOpened] = useState<Opened | null>(null);
-  const complete = choice.kind !== 'range' || (choice.from !== '' && choice.to !== '' && choice.from <= choice.to);
-  const query: ProfitAndLossQuery | null = complete ? { ...pnlPeriodRange(choice), scope } : null;
+  const { choice, query } = period;
   const previousQuery: ProfitAndLossQuery | null =
-    complete && compare ? { ...pnlPeriodRange(previousPnlPeriod(choice)), scope } : null;
+    query && compare ? { ...pnlPeriodRange(previousPnlPeriod(choice)), scope: query.scope } : null;
   const report = useProfitAndLoss(query);
   const previous = useProfitAndLoss(previousQuery);
-  const months = choice.kind === 'month' ? monthNames(choice.calendar, language) : [];
-  const setKind = (kind: PnlPeriodChoice['kind']) => {
-    setOpened(null);
-    if (kind === 'day') setChoice({ kind, day: today() });
-    else if (kind === 'month') setChoice(thisMonth(calendar));
-    else if (kind === 'fiscal_year') setChoice({ kind, year: ethiopianFiscalYear(today()).year });
-    else setChoice({ kind, ...pnlPeriodRange(choice) });
-  };
-  const choose = (next: PnlPeriodChoice) => {
-    setOpened(null);
-    setChoice(next);
-  };
-  const year = (value: string, apply: (year: number) => void) => {
-    const n = Number(value);
-    if (Number.isInteger(n) && n >= 1900 && n <= 2200) apply(n);
-  };
   return (
     <section aria-labelledby="page-title" className="pnl">
       <h1 id="page-title">{t('pnl.title')}</h1>
       <p role="note" className="notice">
         {t('pnl.notStatutory')}
       </p>
-      <div className="filters no-print" role="search" aria-label={t('pnl.filters')}>
-        <label>
-          {t('pnl.period')}
-          <select value={choice.kind} onChange={(event) => setKind(event.target.value as PnlPeriodChoice['kind'])}>
-            {(['day', 'month', 'fiscal_year', 'range'] as const).map((kind) => (
-              <option key={kind} value={kind}>
-                {t(`pnl.periods.${kind}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {choice.kind === 'day' && (
-          <DateField label={t('pnl.day')} value={choice.day} onChange={(day) => day && choose({ ...choice, day })} />
-        )}
-        {choice.kind === 'month' && (
-          <>
-            <label>
-              {t('pnl.calendar')}
-              <select value={choice.calendar} onChange={(event) => choose(thisMonth(event.target.value as Calendar))}>
-                <option value="ethiopian">{t('tax.calendars.ethiopian')}</option>
-                <option value="gregorian">{t('tax.calendars.gregorian')}</option>
-              </select>
-            </label>
-            <label>
-              {t('pnl.month')}
-              <select
-                value={choice.month}
-                onChange={(event) => choose({ ...choice, month: Number(event.target.value) })}
-              >
-                {months.map((name, i) => (
-                  <option key={name} value={i + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t('pnl.year')}
-              <input
-                type="number"
-                value={choice.year}
-                onChange={(event) => year(event.target.value, (n) => choose({ ...choice, year: n }))}
-              />
-            </label>
-          </>
-        )}
-        {choice.kind === 'fiscal_year' && (
-          <label>
-            {t('pnl.fiscalYear')}
-            <input
-              type="number"
-              value={choice.year}
-              onChange={(event) => year(event.target.value, (n) => choose({ ...choice, year: n }))}
-            />
-          </label>
-        )}
-        {choice.kind === 'range' && (
-          <>
-            <DateField
-              label={t('pnl.from')}
-              value={choice.from || null}
-              onChange={(from) => choose({ ...choice, from: from ?? '' })}
-            />
-            <DateField
-              label={t('pnl.to')}
-              value={choice.to || null}
-              onChange={(to) => choose({ ...choice, to: to ?? '' })}
-            />
-          </>
-        )}
-        <label>
-          {t('pnl.scope')}
-          <select
-            value={scope}
-            onChange={(event) => {
-              setOpened(null);
-              setScope(event.target.value as PnlScope);
-            }}
-          >
-            <option value="branch">{t('pnl.scopes.branch', { code: branch.code })}</option>
-            <option value="all">{t('pnl.scopes.all')}</option>
-          </select>
-        </label>
+      <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)}>
         <label className="checkbox">
           <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
           {t('pnl.compare')}
         </label>
-      </div>
+      </ReportPeriodFields>
       {query === null ? (
-        <p className="muted">{t('pnl.chooseRange')}</p>
+        <p className="muted">{t('report.chooseRange')}</p>
       ) : (
         <QueryState query={report}>
           {(data) => (
@@ -354,10 +238,10 @@ function Statement({
       {!data.costsShown && <p className="muted">{t('pnl.costsHidden')}</p>}
       <div className="no-print">
         <button type="button" onClick={() => exportStatement(t, data, rows, compared)}>
-          {t('pnl.export')}
+          {t('report.export')}
         </button>{' '}
         <button type="button" onClick={() => window.print()}>
-          {t('pnl.print')}
+          {t('report.print')}
         </button>
       </div>
       <div className="table-scroll">

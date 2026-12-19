@@ -517,6 +517,30 @@ their prices were last set, and no longer fits them: the cost moved by `pricing.
 more either way, a unit sells below cost or above the category's maximum, or a sellable unit has no price. Set a new
 price on the product page, or **Keep prices**: either takes the product off the list until its next cost.
 
+### Sales report
+
+**Sales report** (Sales menu, #135, FR-RPT-1; `reports.all` and `finance.manage`, and a seller with `pos.sell` for
+their own sales) shows what was sold in a day, a Gregorian or Ethiopian month, an Ethiopian fiscal year or any range,
+for this branch or all branches. The rows are by **day, shift, seller, product or category**. Each row shows:
+
+- sales after discounts and the discounts given;
+- returns and net sales;
+- VAT, under the VAT regime;
+- the number of sales and returns.
+
+The totals add cash rounding, so they equal the P&L's net sales. A sale in several rows (several products) counts
+once in the total. A **voided sale** is in no row and is counted apart. Returns count on the day they were taken back,
+by the user who took them.
+
+**Takings by payment method** come with every grouping. They are counted as the day close counts them: the payments
+of the period's sales, less those of the voids and the refunds dated in it. Credit customers paying back (#128) are
+money in but not sales, so they are shown apart. Each row opens the sales and returns behind it, linked to each
+receipt. The report exports to **CSV** (UTF-8, readable by Excel and accounting tools) and **Excel**, and prints;
+*Save as PDF* in the print dialogue gives a PDF.
+
+Every report takes its period from one shared component (`components/ReportPeriod.tsx`): a day, a month in either
+calendar, a fiscal year from Hamle 1, or a range of up to two years.
+
 ### Stock transfers
 
 **Stock transfers → New transfer** (`inventory.adjust`) moves stock between the locations of the branch: from the
