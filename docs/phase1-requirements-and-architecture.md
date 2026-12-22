@@ -424,7 +424,7 @@ packages/shared/src/       zod contracts, Money, Quantity, EthiopianDate, error 
 apps/web/src/features/<module>/{api,queries,components}
 ```
 Modules: `auth`, `users`, `settings`, `catalog`, `suppliers`, `purchasing`, `inventory`, `batches`, `pos`,
-`prescriptions`, `patients`, `finance`, `reports`, `audit`, `backup`, `sync` (outbox only in V1).
+`prescriptions`, `patients`, `finance`, `reports`, `audit`, `backup`, `sync` (later; the outbox is deferred until its first consumer, ADR-0003 amendment).
 
 Module dependency rule: `pos` calls `inventory`'s **service-level interface** (`allocateAndIssue`), never its tables.
 Only `inventory` writes stock tables.
@@ -489,7 +489,7 @@ The dashboard shows a **red banner** if the last successful backup is older than
 ### 7.10 Multi-branch readiness (designed, not built)
 - `branch_id` on every branch-owned table. Branch scope always comes from the authenticated user's context, never from the client.
 - Global master data (products, generics, suppliers, users) vs branch data (stock, prices if differentiated, sales, shifts).
-- An `outbox_event` row is written in each business transaction (V1: stored, not sent).
+- An `outbox_event` row is written in each business transaction. *Deferred until its first consumer (ADR-0003 amendment, 2026-12-22).*
 - A future sync service: hub (HQ) and spoke (branch) servers. Branches stay autonomous offline. Master data flows HQ → branch.
   Transactions flow branch → HQ. There are no shared mutable rows across branches. Conflicts are avoided by ownership rules rather than merged.
 

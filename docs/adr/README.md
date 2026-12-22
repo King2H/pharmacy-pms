@@ -4,7 +4,7 @@
 |---|---|
 | [0001](0001-modular-monolith-pern.md) | Modular monolith on the PERN stack |
 | [0002](0002-kysely-data-access.md) | Kysely for data access, node-pg-migrate for schema |
-| [0003](0003-single-organization-branch-ready.md) | Single organization per installation, ready for branches |
+| [0003](0003-single-organization-branch-ready.md) | Single organization per installation, ready for branches (§5 outbox deferred until its first consumer) |
 | [0004](0004-stock-ledger-batches-lots-fefo.md) | Stock ledger, batches and lots, FEFO |
 | [0005](0005-lan-first-on-premises-deployment.md) | LAN-first on-premises deployment |
 | [0006](0006-receipts-adapter-and-configurable-tax.md) | Receipts behind an adapter; configurable tax |
@@ -18,7 +18,7 @@
 | [0014](0014-selling-prices-markup-caps-module-boundaries.md) | Selling prices as history, markup caps over cost, and module boundaries for commercial data (*Proposed*) |
 | [0015](0015-module-public-interfaces.md) | Modules meet through public interfaces, with dependencies checked in CI (*Proposed*) |
 | [0016](0016-one-source-of-truth-stock-value-cost.md) | One source of truth for stock, its value and the costs built on it (*Proposed*) |
-| [0017](0017-attachments-in-the-database.md) | Attachments are kept in the database (*Proposed*) |
+| [0017](0017-attachments-in-the-database.md) | Attachments are kept in the database |
 
 Open: **D11**, the pilot pharmacy and the pharmacist and tax adviser who validate regulatory items R2–R12
 (Phase 1 §3.3, [`docs/compliance-checklist.md`](../compliance-checklist.md)). Until then the system is built
