@@ -1,6 +1,6 @@
 # ADR-0017: Attachments are kept in the database
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Decision owner:** King2H
 - **Related:** #111, ADR-0005 (LAN-first on-premises deployment); Phase 1 §3.2 R3, R5, R9 and §8.6
