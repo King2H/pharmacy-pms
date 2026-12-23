@@ -117,6 +117,20 @@ export interface AuditHead {
   seq: Int8 | null;
 }
 
+export interface BackupRun {
+  checks: Json | null;
+  error: string | null;
+  file_name: string | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  sha256: string | null;
+  size_bytes: Int8 | null;
+  started_at: Generated<Timestamp>;
+  status: Generated<string>;
+  verification: string | null;
+}
+
 export interface Batch {
   batch_no: string;
   created_at: Generated<Timestamp>;
@@ -1586,6 +1600,7 @@ export interface DB {
   attachment: Attachment;
   audit_event: AuditEvent;
   audit_head: AuditHead;
+  backup_run: BackupRun;
   batch: Batch;
   batch_block: BatchBlock;
   batch_recall: BatchRecall;

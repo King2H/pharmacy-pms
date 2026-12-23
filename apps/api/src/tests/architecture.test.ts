@@ -49,6 +49,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   payables: ['approvals', 'audit', 'finance', 'numbering', 'organization', 'settings', 'suppliers', 'tax'],
   tax: ['approvals', 'audit', 'organization'],
   pnl: [],
+  backup: ['audit', 'inventory'],
   reports: ['settings'],
   dashboard: ['inventory', 'organization', 'payables', 'pricing', 'reports', 'sales', 'shifts'],
   purchasing: [

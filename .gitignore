@@ -9,3 +9,5 @@ playwright-report/
 test-results/
 backups/
 logs/
+# The backup public key is per installation (docs/backup.md); a private key must never be here.
+deploy/backup-key/

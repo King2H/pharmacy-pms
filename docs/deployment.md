@@ -4,8 +4,9 @@ How a pharmacy's server is set up (ADR-0005): a dedicated PC with **Ubuntu Serve
 PostgreSQL 18, the application and Caddy (HTTPS) with `deploy/compose.yml`. Counter PCs only need Chrome or
 Edge. These are the same images CI tests with the E2E journeys.
 
-Backups, updates with a pre-upgrade backup, and the installer script come in later milestones (ADR-0005 §5).
-Until then, this guide is for trials, not for a pharmacy's real data.
+Nightly encrypted backups are set up with [backup.md](backup.md) (#151). Restoring onto a new server, updates
+with a pre-upgrade backup and the installer script come next (#151, CA-02, ADR-0005 §5); until the restore drill
+has passed, this guide is for trials, not for a pharmacy's real data.
 
 ## 1. Prepare the server (once)
 

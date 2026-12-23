@@ -46,6 +46,30 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Nightly encrypted backups, verified, rotated (#151, docs/backup.md). Built from the same Dockerfile on
+  # PostgreSQL 18, so pg_dump matches the server. `docker compose run --rm backup run` makes one now.
+  backup:
+    image: ${PMS_BACKUP_IMAGE:-pms-backup:local}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: backup
+    restart: unless-stopped
+    environment:
+      MIGRATION_DATABASE_URL: postgres://pms:${POSTGRES_PASSWORD}@postgres:5432/pms
+      BACKUP_TIME: ${BACKUP_TIME:-01:30}
+      BACKUP_TIME_ZONE: ${BACKUP_TIME_ZONE:-Africa/Addis_Ababa}
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-8}
+      BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-12}
+    volumes:
+      # Set BACKUP_DIR in deploy/.env to a folder on the second disk (docs/backup.md); unset, a Docker volume is used.
+      - ${BACKUP_DIR:-backups}:/backups
+      - ./backup-key:/backup-key:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -64,5 +88,6 @@ services:
 
 volumes:
   database:
+  backups:
   caddy-data:
   caddy-config:

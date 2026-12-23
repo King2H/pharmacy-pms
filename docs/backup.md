@@ -1,0 +1,131 @@
+# Backups
+
+How a pharmacy's data is backed up (#151, Phase 1 §7.9 layer L1, revised review CA-01). The `backup` service in
+`deploy/compose.yml` makes an encrypted, verified copy of the whole database every night. That includes
+prescription and expense attachments, which are stored in the database (ADR-0017).
+
+This guide covers backing up. A restore onto a new server, the configuration archive and the restore drill are
+added in the next parts of #151. Until the drill has passed, a backup is not yet a proven recovery.
+
+## How it works
+
+- **Every night** at `BACKUP_TIME` (default 01:30, `Africa/Addis_Ababa`), the service runs PostgreSQL 18's own
+  `pg_dump` as the database owner.
+  - If the server was off at that time, the backup runs as soon as the service starts again.
+  - If a backup fails, it is tried again 15 minutes later.
+- **Encrypted on the way to disk.** The dump is streamed through GPG to the owner's **public** key.
+  - No unencrypted copy is ever written.
+  - The server cannot read its own backups: only the owner's private key, kept off the server, can.
+- **Checked as it is written.** The same stream is read back in full by `pg_restore`. A dump that cannot be read is
+  recorded as failed.
+- **Restored as a test once a week.** The stream is restored into a scratch database. There, the audit chain
+  (`audit-verify`) and the stock ledger (`ledger-check`) are verified, and then the scratch database is dropped.
+- **Named only when everything succeeded.** The file is written as `….partial` and renamed only after every check
+  has passed. A failed or interrupted backup leaves no file.
+- **Recorded.** Every attempt is a row in `backup_run`: when, why, the outcome, the file, its size and SHA-256, how
+  it was verified, and the error if it failed.
+  - The rows are never deleted.
+  - The API can read them (the status banner comes with CA-02) but cannot change them.
+- **Rotated.** The service keeps:
+  - every backup from the last 14 days that have one;
+  - the newest backup of each of the last 8 weeks and of the last 12 months.
+
+  Only days, weeks and months that have a backup count, so a server that was off keeps its older copies. A
+  backup made by hand never pushes out that night's.
+
+Files are named `pms-<UTC time>-<kind>.dump.gpg`, for example `pms-20261222T223000Z-scheduled.dump.gpg`.
+
+## Set up (once, with the owner)
+
+### 1. The owner's key pair: made on the owner's own computer, never on the server
+
+```bash
+gpg --quick-gen-key 'Pharmacy name backups <owner@example.com>' rsa4096 encr never
+```
+
+```bash
+gpg --armor --export 'Pharmacy name backups' > public-key.asc
+```
+
+- **The private key and its passphrase are the only way to read the backups.** Lose them and every backup is
+  unreadable; this cannot be recovered. Store this export on two USB drives, kept in two different places (for
+  example, the owner's home and a bank safe):
+
+  ```bash
+  gpg --armor --export-secret-keys 'Pharmacy name backups' > private-key.asc
+  ```
+
+- Keep the passphrase on paper, apart from the drives.
+- Record who holds what in the key custody record (Part 2 of #151), and have the owner sign it.
+- The service refuses to run if it finds a private key on the server.
+
+### 2. Give the server the public key
+
+Copy `public-key.asc` to the server as `deploy/backup-key/public-key.asc`. The folder is in `.gitignore`.
+
+### 3. Choose where backups go: the second disk
+
+- Backups must not sit only on the database's own disk.
+- Mount the second disk (for example at `/mnt/backup`), make a folder owned by the service's user (uid 999), and
+  set `BACKUP_DIR` in `deploy/.env`:
+
+  ```bash
+  sudo mkdir -p /mnt/backup/pms
+  ```
+
+  ```bash
+  sudo chown 999:999 /mnt/backup/pms
+  ```
+
+  ```
+  BACKUP_DIR=/mnt/backup/pms
+  ```
+
+- Without `BACKUP_DIR`, backups go to a Docker volume on the system disk. That is fine for a trial, but not for a
+  pharmacy's real data.
+- The weekly copy to the rotating USB drives, and the off-site copy, are part of the agreed recovery plan (revised
+  review §9). Copying the newest `.dump.gpg` file is enough, because it is already encrypted.
+
+Optional settings in `deploy/.env`: `BACKUP_TIME`, `BACKUP_TIME_ZONE`, `BACKUP_KEEP_DAILY`,
+`BACKUP_KEEP_WEEKLY` and `BACKUP_KEEP_MONTHLY`.
+
+### 4. Start it and make the first backup
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+```
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env run --rm --no-deps backup run --restore-test
+```
+
+The last line it prints should end with `restored as a test: audit chain intact, stock ledger sound`.
+
+## Everyday commands
+
+The commands below start with `docker compose -f deploy/compose.yml --env-file deploy/.env`:
+
+| Command | What it does |
+|---|---|
+| `run --rm --no-deps backup run` | Makes a backup now. Exits 1 if it failed. |
+| `run --rm --no-deps backup run --restore-test` | Makes a backup now and restores it as a test. |
+| `run --rm --no-deps backup run --kind pre_upgrade` | Makes a backup before an upgrade. |
+| `run --rm --no-deps backup status` | Lists the last 20 backups and how each ended. |
+| `logs backup` | Shows what the nightly service did. |
+
+A failed backup says why. The usual causes:
+
+| What the error says | What to do |
+|---|---|
+| No backup public key | Step 2 was skipped. |
+| holds a PRIVATE key | Remove that file from the server at once, then do step 2 with the public key. |
+| No space left on device | The second disk is full. Lower the retention settings or use a larger disk. |
+| Another backup is running | Wait and try again. Only one backup runs at a time. |
+
+## What is not covered yet
+
+- **Restore and drill:** restore onto a new server, the configuration archive (`deploy/.env` and Caddy's
+  certificate), the runbook, and the measured restore drill. These are Parts 2 and 3 of #151.
+- **CA-02:** the status banner when the last backup is too old or failed, the upgrade script that makes a
+  `pre_upgrade` backup first, and alerts.
+- **CA-11:** continuous WAL archiving, which narrows what can be lost below one day, and the off-site network copy.

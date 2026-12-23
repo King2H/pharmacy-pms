@@ -15,6 +15,7 @@ await build({
     'app-role': 'scripts/app-role.ts',
     'audit-verify': 'scripts/audit-verify.ts',
     'ledger-check': 'scripts/ledger-check.ts',
+    backup: 'scripts/backup.ts',
   },
   bundle: true,
   platform: 'node',
