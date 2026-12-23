@@ -108,7 +108,7 @@ The commands below start with `docker compose -f deploy/compose.yml --env-file d
 |---|---|
 | `run --rm --no-deps backup run` | Makes a backup now. Exits 1 if it failed. |
 | `run --rm --no-deps backup run --restore-test` | Makes a backup now and restores it as a test. |
-| `run --rm --no-deps backup run --kind pre_upgrade` | Makes a backup before an upgrade. |
+| `run --rm --no-deps backup run --kind pre_upgrade` | Makes a backup before an upgrade; `deploy/upgrade.sh` does it for you ([upgrade.md](upgrade.md)). |
 | `run --rm --no-deps backup status` | Lists the last 20 backups and how each ended. |
 | `logs backup` | Shows what the nightly service did. |
 
@@ -153,7 +153,5 @@ The off-site copy appears only on the page, without a banner. Nothing is sent by
 
 - **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
   server, or one like it, before go-live.
-- **CA-02 part 2:** the upgrade script that makes a verified `pre_upgrade` backup before it migrates, and the
-  rollback (#155).
 - **Alerts by SMS or email:** the banner is only seen by someone signed in.
 - **CA-11:** continuous WAL archiving, which narrows what can be lost below one day, and the off-site network copy.

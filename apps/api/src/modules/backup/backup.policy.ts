@@ -192,3 +192,29 @@ export function parseRetention(env: { daily?: string; weekly?: string; monthly?:
     monthly: parse('monthly', env.monthly),
   };
 }
+
+/** How recent a pre-upgrade backup must be for migrations to run on a pharmacy's database (#155, CA-02). */
+export const PRE_UPGRADE_MAX_AGE_MS = 60 * 60_000;
+
+export type MigrationGate =
+  { allowed: true; reason: 'nothing_pending' | 'no_pharmacy' | 'recent_backup' | 'override' } | { allowed: false };
+
+/**
+ * Pure: may migrations run now? Always with nothing pending (a restart) or on a database without a pharmacy (a
+ * first install, or the empty database a restore starts from). Otherwise only after a pre-upgrade backup from the
+ * last hour, or when the owner overrides it knowingly.
+ */
+export function migrationGate(input: {
+  pending: readonly string[];
+  holdsPharmacy: boolean;
+  lastPreUpgradeAt: Date | null;
+  now: Date;
+  override: boolean;
+}): MigrationGate {
+  if (input.pending.length === 0) return { allowed: true, reason: 'nothing_pending' };
+  if (!input.holdsPharmacy) return { allowed: true, reason: 'no_pharmacy' };
+  const age = input.lastPreUpgradeAt ? input.now.getTime() - input.lastPreUpgradeAt.getTime() : Infinity;
+  if (age >= 0 && age <= PRE_UPGRADE_MAX_AGE_MS) return { allowed: true, reason: 'recent_backup' };
+  if (input.override) return { allowed: true, reason: 'override' };
+  return { allowed: false };
+}

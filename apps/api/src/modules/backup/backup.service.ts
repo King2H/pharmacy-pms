@@ -10,6 +10,8 @@ import { verifyAuditChain } from '../audit/index.js';
 import { reconcileLedger } from '../inventory/index.js';
 import {
   backupFileName,
+  migrationGate,
+  type MigrationGate,
   filesToDelete,
   isBackupDue,
   isRestoreTestDue,
@@ -544,6 +546,35 @@ export async function runSchedule(
   } finally {
     clearInterval(timer);
     await beating;
+    await database.close();
+  }
+}
+
+/**
+ * Before migrations run (deploy/migrate.sh, #155): the migration files not yet applied, and whether they may run.
+ * A pharmacy's database is only migrated after a pre-upgrade backup from the last hour (deploy/upgrade.sh makes
+ * one), unless `override` is set knowingly.
+ */
+export async function checkMigrationGate(
+  databaseUrl: string,
+  migrationsDir: string,
+  override: boolean,
+): Promise<MigrationGate & { pending: string[] }> {
+  const files = (await readdir(migrationsDir)).filter((name) => /\.(c?js|ts)$/.test(name));
+  const names = files.map((name) => name.replace(/\.[^.]+$/, '')).sort();
+  const database = createDatabase(databaseUrl, { max: 1 });
+  try {
+    const applied = new Set(await repo.appliedMigrations(database.db));
+    const pending = names.filter((name) => !applied.has(name));
+    const gate = migrationGate({
+      pending,
+      holdsPharmacy: pending.length > 0 && (await repo.holdsPharmacy(database.db)),
+      lastPreUpgradeAt: pending.length > 0 ? await repo.lastPreUpgradeBackup(database.db) : null,
+      now: new Date(),
+      override,
+    });
+    return { ...gate, pending };
+  } finally {
     await database.close();
   }
 }

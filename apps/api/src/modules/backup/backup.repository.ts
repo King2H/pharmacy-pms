@@ -173,10 +173,30 @@ export async function restoredRowCounts(
 }
 
 /** Whether a database already holds a pharmacy (it was set up): a restore must not overwrite one unasked. */
+/** The migrations already applied, by name; none before the first migration has made the table. */
+export async function appliedMigrations(db: Queryable): Promise<string[]> {
+  if (!(await tableExists(db, 'pgmigrations'))) return [];
+  const { rows } = await sql<{ name: string }>`SELECT name FROM pgmigrations`.execute(db);
+  return rows.map((row) => row.name);
+}
+
+/** When the newest successful pre-upgrade backup started; null if none (or before backups existed, 0044). */
+export async function lastPreUpgradeBackup(db: Queryable): Promise<Date | null> {
+  if (!(await tableExists(db, 'backup_run'))) return null;
+  const { rows } = await sql<{ at: Date | null }>`
+    SELECT max(started_at) AS at FROM backup_run WHERE kind = 'pre_upgrade' AND status = 'succeeded'`.execute(db);
+  return rows[0]?.at ?? null;
+}
+
+async function tableExists(db: Queryable, table: string): Promise<boolean> {
+  const { rows } = await sql<{ ok: boolean }>`SELECT to_regclass(${`public.${table}`}) IS NOT NULL AS ok`.execute(db);
+  return rows[0]?.ok ?? false;
+}
+
 export async function holdsPharmacy(db: Queryable): Promise<boolean> {
-  const { rows } = await sql<{ n: string | null }>`
-    SELECT CASE WHEN to_regclass('public.organization') IS NULL THEN NULL
-                ELSE (SELECT count(*) FROM organization)::text END AS n`.execute(db);
+  // Two statements: PostgreSQL resolves every table a statement names before running it, even in a branch it skips.
+  if (!(await tableExists(db, 'organization'))) return false;
+  const { rows } = await sql<{ n: string }>`SELECT count(*)::text AS n FROM organization`.execute(db);
   return Number(rows[0]?.n ?? 0) > 0;
 }
 

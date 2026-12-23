@@ -21,7 +21,7 @@ import {
 //   run [--kind manual|pre_upgrade] [--restore-test]   one backup now; exits 1 if it failed
 //   status                            the last 20 backups
 //   rotate                            delete the copies the retention no longer keeps
-//   restore <file> --private-key <path> [--passphrase-file <path>] [--replace]
+//   restore <file> --private-key <path> [--passphrase-file <path>] [--replace [--confirm-replace]]
 //                                     restore a backup into the database and verify it (docs/restore.md)
 
 function config(): BackupConfig {
@@ -132,7 +132,8 @@ try {
       throw new Error('Usage: restore <file> --private-key <path> [--passphrase-file <path>] [--replace]');
     }
     const replace = args.includes('--replace');
-    if (replace) {
+    // --confirm-replace: the caller has already asked the person (deploy/rollback.sh), or no one is there (CI).
+    if (replace && !args.includes('--confirm-replace')) {
       const typed = await ask(
         'This REPLACES all data in the database with the backup. Type REPLACE to continue: ',
         false,
