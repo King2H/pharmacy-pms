@@ -4,8 +4,8 @@ The runbook for when the server is lost, broken or stolen, or its database canno
 §7.9). It brings the pharmacy back from its newest backup onto a new (or reinstalled) server.
 
 Every step here was run on the production images: CI runs it on every pull request (`e2e/backup-check.sh`), on a
-second, empty stack. The measured drill on a real-sized database is Part 3 of #151; until it has passed, how long a
-restore takes is not yet known.
+second, empty stack. The [restore drill](restore-drill.md) followed it on the agreed synthetic volume (150,000
+sales, 5,000 prescription scans): the pharmacy was selling again 56 seconds after step 1 began, on a cloud machine.
 
 ## What you need
 
@@ -82,18 +82,21 @@ gpg asks for the passphrase. The folder now holds `env` and `caddy-data`.
 
 4. If the backup folder is a second disk, mount it and set `BACKUP_DIR` as in [backup.md](backup.md) step 3.
 
-## 3. First start: an empty pharmacy
+## 3. First start: an empty database only
+
+Build the images, then start only the database and set it up empty, at the current version:
 
 ```bash
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+docker compose -f deploy/compose.yml --env-file deploy/.env build
 ```
-
-This sets up an empty database at the current version. **Do not set up the pharmacy** (no `setup`, no
-`create-admin`): the restore brings all of that back. Then stop what uses the database:
 
 ```bash
-docker compose -f deploy/compose.yml --env-file deploy/.env stop api backup
+docker compose -f deploy/compose.yml --env-file deploy/.env run --rm migrate
 ```
+
+Do not start everything yet (`up`): the backup service would back up the empty database at once, and on a surviving
+backup disk that empty file would become the newest backup. **Do not set up the pharmacy** either (no `setup`, no
+`create-admin`): the restore brings all of that back.
 
 ## 4. Restore the database
 
@@ -124,7 +127,7 @@ Restore complete: audit chain intact, stock ledger sound, attachments intact.
 
 ## 5. Bring it up to date and start
 
-Apply any migrations newer than the backup, and set up the API's own database user:
+Apply any migrations newer than the backup, set up the API's own database user, and start everything:
 
 ```bash
 docker compose -f deploy/compose.yml --env-file deploy/.env run --rm migrate
