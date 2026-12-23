@@ -5,6 +5,8 @@
 # The Node.js 24 base (.nvmrc). A build argument only so a network that inspects HTTPS can supply a copy
 # that trusts its certificate; leave it as it is.
 ARG NODE_IMAGE=node:24-bookworm-slim
+# The PostgreSQL 18 image the backup service is built on, so its pg_dump matches the server (#151).
+ARG POSTGRES_IMAGE=postgres:18
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /src
@@ -27,6 +29,22 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev --workspace=apps/api --no-audit --no-fund && rm -rf node_modules/@pms
 
+# The backup service (#151, docs/backup.md): PostgreSQL 18's own pg_dump, pg_restore and gpg, with Node.js and the
+# API's bundled `backup` command. deploy/compose.yml builds it with `target: backup`.
+FROM ${NODE_IMAGE} AS node
+FROM ${POSTGRES_IMAGE} AS backup
+ENV NODE_ENV=production
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY --from=deps /app/node_modules node_modules
+COPY --from=build /src/apps/api/dist api/dist
+# Owned by postgres so a new named volume mounted there is writable by it.
+RUN mkdir -p /backups /backup-key && chown postgres:postgres /backups
+USER postgres
+ENTRYPOINT ["node", "--enable-source-maps", "/app/api/dist/backup.mjs"]
+CMD ["schedule"]
+
+# The application image (the default target, built last).
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production \
     WEB_DIR=/app/web \

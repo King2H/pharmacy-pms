@@ -114,6 +114,8 @@ jobs:
         run: $COMPOSE up -d --build --wait
       - name: E2E journeys
         run: npm run test:e2e
+      - name: Backups (encrypt, read back, restore test, rotation; #151)
+        run: e2e/backup-check.sh
       - name: Service logs
         if: failure()
         run: $COMPOSE logs --no-color > compose-logs.txt
