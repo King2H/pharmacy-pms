@@ -132,14 +132,34 @@ export async function dropScratchDatabase(db: Queryable): Promise<void> {
   await sql`DROP DATABASE IF EXISTS ${sql.id(SCRATCH_DATABASE)} WITH (FORCE)`.execute(db);
 }
 
-/** A few row counts of a restored copy, recorded with the checks so a restore test shows what it held. */
+/** What a restored copy holds, and whether every attachment's content still matches the fingerprint stored with it. */
 export async function restoredRowCounts(
   db: Queryable,
-): Promise<{ auditEvents: number; sales: number; attachments: number }> {
-  const { rows } = await sql<{ audit_events: string; sales: string; attachments: string }>`
+): Promise<{ auditEvents: number; sales: number; attachments: number; attachmentsChanged: number }> {
+  const { rows } = await sql<{ audit_events: string; sales: string; attachments: string; changed: string }>`
     SELECT (SELECT count(*) FROM audit_event) AS audit_events,
            (SELECT count(*) FROM sale) AS sales,
-           (SELECT count(*) FROM attachment) AS attachments`.execute(db);
+           (SELECT count(*) FROM attachment) AS attachments,
+           (SELECT count(*) FROM attachment WHERE encode(sha256(content), 'hex') <> sha256) AS changed`.execute(db);
   const row = rows[0]!;
-  return { auditEvents: Number(row.audit_events), sales: Number(row.sales), attachments: Number(row.attachments) };
+  return {
+    auditEvents: Number(row.audit_events),
+    sales: Number(row.sales),
+    attachments: Number(row.attachments),
+    attachmentsChanged: Number(row.changed),
+  };
+}
+
+/** Whether a database already holds a pharmacy (it was set up): a restore must not overwrite one unasked. */
+export async function holdsPharmacy(db: Queryable): Promise<boolean> {
+  const { rows } = await sql<{ n: string | null }>`
+    SELECT CASE WHEN to_regclass('public.organization') IS NULL THEN NULL
+                ELSE (SELECT count(*) FROM organization)::text END AS n`.execute(db);
+  return Number(rows[0]?.n ?? 0) > 0;
+}
+
+/** Replaces a database with an empty one (run from the maintenance database); its sessions are ended. */
+export async function recreateDatabase(maintenance: Queryable, name: string): Promise<void> {
+  await sql`DROP DATABASE IF EXISTS ${sql.id(name)} WITH (FORCE)`.execute(maintenance);
+  await sql`CREATE DATABASE ${sql.id(name)}`.execute(maintenance);
 }

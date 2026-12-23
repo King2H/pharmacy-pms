@@ -7,4 +7,14 @@ export {
   type Retention,
 } from './backup.policy.js';
 export { recentRuns, type BackupRunRow } from './backup.repository.js';
-export { rotate, runBackup, runSchedule, summarize, type BackupConfig, type BackupOutcome } from './backup.service.js';
+export {
+  CONFIG_ARCHIVE,
+  restoreBackup,
+  rotate,
+  runBackup,
+  runSchedule,
+  summarize,
+  type BackupConfig,
+  type BackupOutcome,
+  type RestoreOutcome,
+} from './backup.service.js';

@@ -4,8 +4,8 @@ How a pharmacy's data is backed up (#151, Phase 1 §7.9 layer L1, revised review
 `deploy/compose.yml` makes an encrypted, verified copy of the whole database every night. That includes
 prescription and expense attachments, which are stored in the database (ADR-0017).
 
-This guide covers backing up. A restore onto a new server, the configuration archive and the restore drill are
-added in the next parts of #151. Until the drill has passed, a backup is not yet a proven recovery.
+This guide covers backing up. Restoring onto a new server is in [restore.md](restore.md). The measured restore drill
+is Part 3 of #151; until it has passed, a backup is not yet a proven recovery.
 
 ## How it works
 
@@ -26,6 +26,9 @@ added in the next parts of #151. Until the drill has passed, a backup is not yet
   it was verified, and the error if it failed.
   - The rows are never deleted.
   - The API can read them (the status banner comes with CA-02) but cannot change them.
+- **Configuration archived with it.** Every successful backup also replaces `pms-config-latest.tar.gpg`, encrypted
+  the same way. It holds `deploy/.env` (with its passwords) and Caddy's data, whose certificate authority the counter
+  PCs trust. A new server needs both to take over (restore.md).
 - **Rotated.** The service keeps:
   - every backup from the last 14 days that have one;
   - the newest backup of each of the last 8 weeks and of the last 12 months.
@@ -56,7 +59,7 @@ gpg --armor --export 'Pharmacy name backups' > public-key.asc
   ```
 
 - Keep the passphrase on paper, apart from the drives.
-- Record who holds what in the key custody record (Part 2 of #151), and have the owner sign it.
+- Record who holds what in the [key custody record](key-custody-record.md), and have the owner sign it.
 - The service refuses to run if it finds a private key on the server.
 
 ### 2. Give the server the public key
@@ -66,15 +69,11 @@ Copy `public-key.asc` to the server as `deploy/backup-key/public-key.asc`. The f
 ### 3. Choose where backups go: the second disk
 
 - Backups must not sit only on the database's own disk.
-- Mount the second disk (for example at `/mnt/backup`), make a folder owned by the service's user (uid 999), and
-  set `BACKUP_DIR` in `deploy/.env`:
+- Mount the second disk (for example at `/mnt/backup`), make a folder for the backups, and set `BACKUP_DIR` in
+  `deploy/.env`:
 
   ```bash
   sudo mkdir -p /mnt/backup/pms
-  ```
-
-  ```bash
-  sudo chown 999:999 /mnt/backup/pms
   ```
 
   ```
@@ -84,7 +83,7 @@ Copy `public-key.asc` to the server as `deploy/backup-key/public-key.asc`. The f
 - Without `BACKUP_DIR`, backups go to a Docker volume on the system disk. That is fine for a trial, but not for a
   pharmacy's real data.
 - The weekly copy to the rotating USB drives, and the off-site copy, are part of the agreed recovery plan (revised
-  review §9). Copying the newest `.dump.gpg` file is enough, because it is already encrypted.
+  review §9). Copy the newest `.dump.gpg` file and `pms-config-latest.tar.gpg`. Both are already encrypted.
 
 Optional settings in `deploy/.env`: `BACKUP_TIME`, `BACKUP_TIME_ZONE`, `BACKUP_KEEP_DAILY`,
 `BACKUP_KEEP_WEEKLY` and `BACKUP_KEEP_MONTHLY`.
@@ -124,8 +123,8 @@ A failed backup says why. The usual causes:
 
 ## What is not covered yet
 
-- **Restore and drill:** restore onto a new server, the configuration archive (`deploy/.env` and Caddy's
-  certificate), the runbook, and the measured restore drill. These are Parts 2 and 3 of #151.
+- **The restore drill:** a timed restore onto a separate machine, on the agreed data volume, with the measured
+  recovery time and data loss recorded. This is Part 3 of #151.
 - **CA-02:** the status banner when the last backup is too old or failed, the upgrade script that makes a
   `pre_upgrade` backup first, and alerts.
 - **CA-11:** continuous WAL archiving, which narrows what can be lost below one day, and the off-site network copy.

@@ -1,9 +1,11 @@
+import { readFile } from 'node:fs/promises';
 import { createDatabase } from '../src/db/database.js';
 import {
   BACKUP_KINDS,
   parseBackupTime,
   parseRetention,
   recentRuns,
+  restoreBackup,
   rotate,
   runBackup,
   runSchedule,
@@ -19,6 +21,8 @@ import {
 //   run [--kind manual|pre_upgrade] [--restore-test]   one backup now; exits 1 if it failed
 //   status                            the last 20 backups
 //   rotate                            delete the copies the retention no longer keeps
+//   restore <file> --private-key <path> [--passphrase-file <path>] [--replace]
+//                                     restore a backup into the database and verify it (docs/restore.md)
 
 function config(): BackupConfig {
   const databaseUrl = process.env.MIGRATION_DATABASE_URL;
@@ -29,6 +33,7 @@ function config(): BackupConfig {
     publicKeyFile: process.env.BACKUP_PUBLIC_KEY ?? '/backup-key/public-key.asc',
     time: parseBackupTime(process.env.BACKUP_TIME ?? '01:30'),
     timeZone: process.env.BACKUP_TIME_ZONE ?? 'Africa/Addis_Ababa',
+    configDir: process.env.BACKUP_CONFIG_DIR ?? '/config',
     retention: parseRetention({
       daily: process.env.BACKUP_KEEP_DAILY,
       weekly: process.env.BACKUP_KEEP_WEEKLY,
@@ -38,6 +43,48 @@ function config(): BackupConfig {
 }
 
 const log = (message: string) => console.log(`${new Date().toISOString()} ${message}`);
+
+function option(name: string): string | undefined {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+}
+
+/** Asks on the terminal; `hidden` input (a passphrase) is not echoed. Refuses without a terminal. */
+async function ask(question: string, hidden: boolean): Promise<string> {
+  const input = process.stdin;
+  if (!input.isTTY)
+    throw new Error('No terminal to ask on: run with `docker compose run` (not -T), or pass --passphrase-file.');
+  process.stdout.write(question);
+  input.setRawMode(true);
+  input.resume();
+  input.setEncoding('utf8');
+  return new Promise<string>((resolve, reject) => {
+    let answer = '';
+    const onData = (chunk: string) => {
+      for (const ch of chunk) {
+        if (ch === '\r' || ch === '\n') {
+          input.setRawMode(false);
+          input.pause();
+          input.off('data', onData);
+          process.stdout.write('\n');
+          resolve(answer);
+          return;
+        }
+        if (ch === '\u0003') {
+          input.setRawMode(false);
+          reject(new Error('Cancelled; nothing was changed.'));
+          return;
+        }
+        if (ch === '\u007f' || ch === '\b') answer = answer.slice(0, -1);
+        else {
+          answer += ch;
+          if (!hidden) process.stdout.write(ch);
+        }
+      }
+    };
+    input.on('data', onData);
+  });
+}
 const [command = 'status', ...args] = process.argv.slice(2);
 
 try {
@@ -75,8 +122,39 @@ try {
   } else if (command === 'rotate') {
     const deleted = await rotate(settings);
     console.log(deleted.length === 0 ? 'Nothing to remove.' : `Removed: ${deleted.join(', ')}`);
+  } else if (command === 'restore') {
+    const file = args.find(
+      (a, i) => !a.startsWith('--') && !['--private-key', '--passphrase-file'].includes(args[i - 1] ?? ''),
+    );
+    const privateKeyFile = option('--private-key');
+    if (!file || !privateKeyFile) {
+      throw new Error('Usage: restore <file> --private-key <path> [--passphrase-file <path>] [--replace]');
+    }
+    const replace = args.includes('--replace');
+    if (replace) {
+      const typed = await ask(
+        'This REPLACES all data in the database with the backup. Type REPLACE to continue: ',
+        false,
+      );
+      if (typed.trim() !== 'REPLACE') throw new Error('Not confirmed; nothing was changed.');
+    }
+    const passphraseFile = option('--passphrase-file');
+    const passphrase = passphraseFile
+      ? (await readFile(passphraseFile, 'utf8')).replace(/\r?\n$/, '')
+      : await ask('Passphrase of the private key: ', true);
+    log(`Restoring ${file}…`);
+    const outcome = await restoreBackup(settings, { file, privateKeyFile, passphrase, replace });
+    console.log(JSON.stringify(outcome.checks));
+    if (outcome.checks.ok) {
+      log('Restore complete: audit chain intact, stock ledger sound, attachments intact. Next steps: docs/restore.md.');
+    } else {
+      console.error(
+        'Restored, but the copy FAILED its checks (above). Do not open the pharmacy on it; see docs/restore.md.',
+      );
+      process.exitCode = 1;
+    }
   } else {
-    throw new Error(`Unknown command "${command}": use schedule, run, status or rotate`);
+    throw new Error(`Unknown command "${command}": use schedule, run, status, rotate or restore`);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
