@@ -18,7 +18,7 @@ sql() { $COMPOSE exec -T postgres psql -U pms -d pms -tAXc "$1"; }
 
 # The nightly loop would race these runs for the backup lock.
 $COMPOSE stop backup >/dev/null
-mkdir -p "$KEY_DIR"
+[ -w "$KEY_DIR" ] || fail "$KEY_DIR is missing or not writable (it is kept in the repository)"
 rm -f "$KEY_DIR/public-key.asc"
 
 say 'Without a public key a backup fails, is recorded as failed and leaves no file'

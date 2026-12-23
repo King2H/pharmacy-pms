@@ -9,5 +9,7 @@ playwright-report/
 test-results/
 backups/
 logs/
-# The backup public key is per installation (docs/backup.md); a private key must never be here.
-deploy/backup-key/
+# The backup public key is per installation (docs/backup.md); a private key must never be here. The folder itself
+# is kept, so it exists before Docker mounts it (Docker would create a missing one as root).
+deploy/backup-key/*
+!deploy/backup-key/.gitkeep
