@@ -13,6 +13,7 @@ await build({
     setup: 'scripts/setup.ts',
     'create-admin': 'scripts/create-admin.ts',
     'app-role': 'scripts/app-role.ts',
+    'migrate-guard': 'scripts/migrate-guard.ts',
     'audit-verify': 'scripts/audit-verify.ts',
     'ledger-check': 'scripts/ledger-check.ts',
     backup: 'scripts/backup.ts',

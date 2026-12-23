@@ -13,3 +13,5 @@ logs/
 # is kept, so it exists before Docker mounts it (Docker would create a missing one as root).
 deploy/backup-key/*
 !deploy/backup-key/.gitkeep
+# What deploy/rollback.sh needs after an upgrade (docs/upgrade.md); per server.
+deploy/upgrade-last

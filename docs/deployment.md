@@ -6,9 +6,9 @@ Edge. These are the same images CI tests with the E2E journeys.
 
 Nightly encrypted backups are set up with [backup.md](backup.md), and a lost server is replaced with
 [restore.md](restore.md) (#151). Whoever looks after backups sees their state on the System status page, with a
-banner when one is overdue ([backup.md](backup.md#status-page-and-banner)). Updates with a pre-upgrade backup and the
-installer script come next (#155, ADR-0005 §5). The [restore drill](restore-drill.md) passed on a cloud machine and is to be repeated on the site's
-hardware. Until the release gates have passed, this guide is for trials, not for a pharmacy's real data.
+banner when one is overdue ([backup.md](backup.md#status-page-and-banner)). New versions are installed with
+[upgrade.md](upgrade.md): a verified backup first, and a rollback if needed (#155). The
+[restore drill](restore-drill.md) passed on a cloud machine and is to be repeated on the site's hardware. Until the release gates have passed, this guide is for trials, not for a pharmacy's real data.
 
 ## 1. Prepare the server (once)
 
@@ -71,7 +71,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env ps                 #
 docker compose -f deploy/compose.yml --env-file deploy/.env logs -f api        # the API's log
 docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/dist/audit-verify.mjs
 docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/dist/ledger-check.mjs
-git pull && docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait   # update
+git fetch --tags && deploy/upgrade.sh v1.1.0                                  # update (upgrade.md)
 ```
 
 Never run `down -v` on a pharmacy's server: `-v` deletes the database.

@@ -1,6 +1,9 @@
 export {
   BACKUP_KINDS,
   DEFAULT_RETENTION,
+  migrationGate,
+  PRE_UPGRADE_MAX_AGE_MS,
+  type MigrationGate,
   parseBackupTime,
   parseRetention,
   type BackupHistory,
@@ -9,6 +12,7 @@ export {
 } from './backup.policy.js';
 export { history as backupHistory, recentRuns, type BackupRunRow } from './backup.repository.js';
 export {
+  checkMigrationGate,
   CONFIG_ARCHIVE,
   restoreBackup,
   rotate,

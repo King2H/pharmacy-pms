@@ -8,6 +8,8 @@ import {
   isBackupDue,
   isRestoreTestDue,
   lastScheduledMoment,
+  migrationGate,
+  PRE_UPGRADE_MAX_AGE_MS,
   parseBackupTime,
   parseRetention,
 } from './backup.policy.js';
@@ -153,5 +155,37 @@ describe('retention settings', () => {
     for (const bad of ['0', '-1', '1.5', 'many', '1001']) {
       expect(() => parseRetention({ daily: bad })).toThrow(/BACKUP_KEEP_DAILY/);
     }
+  });
+});
+
+describe('migration gate (#155)', () => {
+  const now = new Date('2026-12-23T12:00:00Z');
+  const minutesAgo = (m: number) => new Date(now.getTime() - m * 60_000);
+  const gate = (over: Partial<Parameters<typeof migrationGate>[0]>) =>
+    migrationGate({
+      pending: ['0046_next'],
+      holdsPharmacy: true,
+      lastPreUpgradeAt: null,
+      now,
+      override: false,
+      ...over,
+    });
+
+  it('always lets a restart through, and a database without a pharmacy (first install, restore)', () => {
+    expect(gate({ pending: [] })).toEqual({ allowed: true, reason: 'nothing_pending' });
+    expect(gate({ holdsPharmacy: false })).toEqual({ allowed: true, reason: 'no_pharmacy' });
+  });
+
+  it('migrates a pharmacy only after a pre-upgrade backup from the last hour', () => {
+    expect(gate({ lastPreUpgradeAt: minutesAgo(59) })).toEqual({ allowed: true, reason: 'recent_backup' });
+    expect(gate({ lastPreUpgradeAt: minutesAgo(60) })).toEqual({ allowed: true, reason: 'recent_backup' });
+    expect(gate({ lastPreUpgradeAt: minutesAgo(61) })).toEqual({ allowed: false });
+    expect(gate({ lastPreUpgradeAt: null })).toEqual({ allowed: false });
+    expect(PRE_UPGRADE_MAX_AGE_MS).toBe(3_600_000);
+  });
+
+  it('does not count a backup dated in the future, and lets the owner override knowingly', () => {
+    expect(gate({ lastPreUpgradeAt: new Date(now.getTime() + 60_000) })).toEqual({ allowed: false });
+    expect(gate({ override: true })).toEqual({ allowed: true, reason: 'override' });
   });
 });
