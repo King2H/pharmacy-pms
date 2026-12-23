@@ -34,6 +34,7 @@ function config(): BackupConfig {
     time: parseBackupTime(process.env.BACKUP_TIME ?? '01:30'),
     timeZone: process.env.BACKUP_TIME_ZONE ?? 'Africa/Addis_Ababa',
     configDir: process.env.BACKUP_CONFIG_DIR ?? '/config',
+    databaseDir: process.env.BACKUP_DATABASE_DIR ?? '/database',
     retention: parseRetention({
       daily: process.env.BACKUP_KEEP_DAILY,
       weekly: process.env.BACKUP_KEEP_WEEKLY,

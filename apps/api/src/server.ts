@@ -5,6 +5,7 @@ import { assertLeastPrivilege } from './db/privileges.js';
 import { startDailyJobs } from './lib/dailyJobs.js';
 import { createLogger, logDestination } from './lib/log.js';
 import { checkLowStock, quarantineExpiredStock } from './modules/inventory/index.js';
+import { jobRecorder } from './modules/system/index.js';
 
 let config: Config;
 try {
@@ -43,6 +44,7 @@ const stopJobs = startDailyJobs(
     { name: 'low-stock', run: (now) => checkLowStock(database.db, now) },
   ],
   log,
+  jobRecorder(database.db),
 );
 
 // Docker and systemd stop the service with SIGTERM: finish open requests, close the pool, then exit.

@@ -131,6 +131,15 @@ export interface BackupRun {
   verification: string | null;
 }
 
+export interface BackupServiceStatus {
+  backup_free_bytes: Int8;
+  backup_total_bytes: Int8;
+  checked_at: Timestamp;
+  database_free_bytes: Int8 | null;
+  database_total_bytes: Int8 | null;
+  singleton: Generated<boolean>;
+}
+
 export interface Batch {
   batch_no: string;
   created_at: Generated<Timestamp>;
@@ -321,6 +330,14 @@ export interface CustomerPaymentAllocation {
   customer_payment_id: string;
   id: Generated<string>;
   sale_id: string;
+}
+
+export interface DailyJobStatus {
+  last_error: string | null;
+  last_failed_at: Timestamp | null;
+  last_started_at: Timestamp;
+  last_succeeded_at: Timestamp | null;
+  name: string;
 }
 
 export interface DayClose {
@@ -1601,6 +1618,7 @@ export interface DB {
   audit_event: AuditEvent;
   audit_head: AuditHead;
   backup_run: BackupRun;
+  backup_service_status: BackupServiceStatus;
   batch: Batch;
   batch_block: BatchBlock;
   batch_recall: BatchRecall;
@@ -1615,6 +1633,7 @@ export interface DB {
   customer_credit_entry: CustomerCreditEntry;
   customer_payment: CustomerPayment;
   customer_payment_allocation: CustomerPaymentAllocation;
+  daily_job_status: DailyJobStatus;
   day_close: DayClose;
   dispensing_label_print: DispensingLabelPrint;
   dispensing_order: DispensingOrder;

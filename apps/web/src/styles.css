@@ -926,6 +926,26 @@ td.number {
   border-left-color: var(--focus);
 }
 
+/* What needs action to keep the data safe (#155), across the top of every page for those who look after it. */
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--focus);
+  background: var(--surface);
+}
+
+.status-banner.critical {
+  border-left-color: var(--danger);
+}
+
+.status-banner ul {
+  flex: 1;
+  margin: 0;
+  padding-left: 1rem;
+}
+
 /* A one-time password, read aloud or copied by hand: large and unambiguous. */
 .one-time-password {
   font-size: 1.4rem;

@@ -21,6 +21,12 @@ sql() { $COMPOSE exec -T postgres psql -U pms -d pms -tAXc "$1"; }
 newsql() { $NEW exec -T postgres psql -U pms -d pms -tAXc "$1"; }
 gpgp() { gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" "$@"; }
 
+say 'The backup service reports that it runs, with the space on both disks, and the daily jobs record their runs (#155)'
+sql "SELECT checked_at > now() - interval '5 minutes' AND backup_total_bytes > 0 AND database_total_bytes > 0
+     FROM backup_service_status" | grep -qx t || fail 'no recent heartbeat with both disks from the backup service'
+[ "$(sql "SELECT count(*) FROM daily_job_status WHERE last_succeeded_at IS NOT NULL")" = 2 ] ||
+  fail 'the daily jobs did not record a successful run'
+
 # The nightly loop would race these runs for the backup lock.
 $COMPOSE stop backup >/dev/null
 [ -w "$KEY_DIR" ] || fail "$KEY_DIR is missing or not writable (it is kept in the repository)"

@@ -4,6 +4,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Outlet } from 'react-router';
 import { LanguageSwitch } from '../components/LanguageSwitch.js';
 import { useLogout, useSetPreferences, useSignedIn } from '../features/auth/index.js';
+import { StatusBanner } from '../features/system/index.js';
 import { Sidebar, useRail } from './Sidebar.js';
 import { SwitchUserDialog } from './SwitchUserDialog.js';
 
@@ -50,6 +51,7 @@ export function AppLayout() {
       </header>
       <Sidebar permissions={session.permissions} rail={rail} onExpand={expand} />
       <main id="content" className="content" tabIndex={-1}>
+        <StatusBanner enabled={session.permissions.includes('backups.manage')} />
         <Outlet />
       </main>
       {switching && <SwitchUserDialog onClose={closeSwitch} />}

@@ -93,7 +93,7 @@ export function createApp({
   const guard = sessionGuard(db, limits);
   // One count of wrong credentials per computer, whether typed to sign in or to approve (ADR-0010).
   const limiter = auth.limiter ?? new AttemptLimiter(CLIENT_LIMIT);
-  api.use(systemRoutes(db));
+  api.use(systemRoutes(db, guard));
   api.use(organizationRoutes(db, guard));
   api.use(
     authRoutes({

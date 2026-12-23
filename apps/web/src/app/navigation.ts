@@ -65,7 +65,8 @@ export interface PageRule {
     | 'users'
     | 'roles'
     | 'settings'
-    | 'audit';
+    | 'audit'
+    | 'systemStatus';
   /** The permission the page needs, or several of which any one will do. */
   permission?: PermissionCode | readonly PermissionCode[];
   /** false: a page reached from another (a form), not listed in the sidebar. */
@@ -299,6 +300,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/roles', label: 'roles', permission: 'roles.manage' },
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
   { path: '/audit', label: 'audit', permission: 'audit.view' },
+  { path: '/system-status', label: 'systemStatus', permission: 'backups.manage' },
   { path: '/reports/exceptions', label: 'exceptions', permission: 'audit.view' },
 ];
 
@@ -372,7 +374,7 @@ export const SECTIONS = [
       'taxSettings',
     ],
   },
-  { id: 'admin', labels: ['users', 'roles', 'settings', 'audit', 'exceptions'] },
+  { id: 'admin', labels: ['users', 'roles', 'settings', 'audit', 'exceptions', 'systemStatus'] },
 ] as const satisfies readonly { id: string; labels: readonly MenuLabel[] }[];
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

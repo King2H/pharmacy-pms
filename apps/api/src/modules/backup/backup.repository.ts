@@ -100,6 +100,28 @@ export async function history(db: Queryable): Promise<BackupHistory> {
   return { lastSucceededAt, lastFailedAt, lastRestoreTestAt: row.last_restored };
 }
 
+/** The service's heartbeat and the disk space it sees (#155): one row, replaced every minute. */
+export interface ServiceStatus {
+  checkedAt: Date;
+  backupDisk: { freeBytes: number; totalBytes: number };
+  databaseDisk: { freeBytes: number; totalBytes: number } | null;
+}
+
+export async function reportServiceStatus(db: Queryable, status: ServiceStatus): Promise<void> {
+  const values = {
+    checked_at: status.checkedAt,
+    backup_free_bytes: String(status.backupDisk.freeBytes),
+    backup_total_bytes: String(status.backupDisk.totalBytes),
+    database_free_bytes: status.databaseDisk ? String(status.databaseDisk.freeBytes) : null,
+    database_total_bytes: status.databaseDisk ? String(status.databaseDisk.totalBytes) : null,
+  };
+  await db
+    .insertInto('backup_service_status')
+    .values({ singleton: true, ...values })
+    .onConflict((oc) => oc.column('singleton').doUpdateSet(values))
+    .execute();
+}
+
 export async function recentRuns(db: Queryable, limit: number): Promise<BackupRunRow[]> {
   return db.selectFrom('backup_run').selectAll().orderBy('started_at', 'desc').limit(limit).execute();
 }
