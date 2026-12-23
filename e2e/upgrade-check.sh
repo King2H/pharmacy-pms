@@ -55,7 +55,7 @@ EOF
 git add apps/api/src/db/migrations/9999_upgrade_check.cjs
 git -c user.name='upgrade check' -c user.email='upgrade-check@example.invalid' commit --quiet -m 'upgrade check: next version'
 PMS_IMAGE=pms:next $COMPOSE build migrate >/dev/null 2>&1 || fail 'the next version did not build'
-git switch --quiet -
+git checkout --quiet "$start_ref"   # CI checks out a detached merge commit, so not `git switch -`
 
 say 'A plain migrate of the next version onto the pharmacy is refused without a pre-upgrade backup'
 if PMS_IMAGE=pms:next $COMPOSE run --rm -T migrate >"$work/out" 2>&1; then cat "$work/out"; fail 'it migrated'; fi
