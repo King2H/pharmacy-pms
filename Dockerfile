@@ -38,9 +38,9 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
 COPY --from=build /src/apps/api/dist api/dist
-# Owned by postgres so a new named volume mounted there is writable by it.
-RUN mkdir -p /backups /backup-key && chown postgres:postgres /backups
-USER postgres
+# Runs as root: it reads Caddy's certificate authority key (root-only) into the configuration archive, and writes to
+# the backup folder whoever owns it. It reaches the database over the network as the database owner.
+RUN mkdir -p /backups /backup-key /config
 ENTRYPOINT ["node", "--enable-source-maps", "/app/api/dist/backup.mjs"]
 CMD ["schedule"]
 

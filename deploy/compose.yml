@@ -66,6 +66,9 @@ services:
       # Set BACKUP_DIR in deploy/.env to a folder on the second disk (docs/backup.md); unset, a Docker volume is used.
       - ${BACKUP_DIR:-backups}:/backups
       - ./backup-key:/backup-key:ro
+      # Archived, encrypted, with every backup, so a new server can take over (docs/restore.md).
+      - ./.env:/config/env:ro
+      - caddy-data:/config/caddy-data:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

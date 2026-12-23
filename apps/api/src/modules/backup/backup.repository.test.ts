@@ -105,3 +105,44 @@ describe('backup runs', () => {
     await expect(repo.markFailed(app.db, id, 'forged', null)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe('restore checks', () => {
+  /** Runs `work` in a transaction that is always rolled back, so the shared test database is left as it was. */
+  async function rolledBack(work: (tx: typeof owner.db) => Promise<void>): Promise<void> {
+    const undo = new Error('rollback');
+    await owner.db
+      .transaction()
+      .execute(async (tx) => {
+        await work(tx);
+        throw undo;
+      })
+      .catch((error: unknown) => {
+        if (error !== undo) throw error;
+      });
+  }
+
+  it('finds an attachment whose content no longer matches its stored fingerprint', async () => {
+    await rolledBack(async (tx) => {
+      const before = await repo.restoredRowCounts(tx);
+      await sql`INSERT INTO attachment (owner_type, owner_id, file_name, media_type, byte_size, sha256, content)
+                VALUES ('prescription', uuidv7(), 'intact.png', 'image/png', 3,
+                        encode(sha256('\\x010203'::bytea), 'hex'), '\\x010203'::bytea),
+                       ('prescription', uuidv7(), 'changed.png', 'image/png', 3,
+                        encode(sha256('\\x010203'::bytea), 'hex'), '\\x010204'::bytea)`.execute(tx);
+      const after = await repo.restoredRowCounts(tx);
+      expect(after.attachments - before.attachments).toBe(2);
+      expect(after.attachmentsChanged - before.attachmentsChanged).toBe(1);
+    });
+  });
+
+  it('knows whether a database already holds a pharmacy', async () => {
+    await rolledBack(async (tx) => {
+      await sql`DELETE FROM organization`.execute(tx);
+      expect(await repo.holdsPharmacy(tx)).toBe(false);
+      await sql`INSERT INTO organization (name_en, name_am, licence_type) VALUES ('Test Pharmacy', 'ፋርማሲ', 'pharmacy')`.execute(
+        tx,
+      );
+      expect(await repo.holdsPharmacy(tx)).toBe(true);
+    });
+  });
+});

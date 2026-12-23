@@ -33,7 +33,12 @@ export interface BackupConfig {
   time: { hour: number; minute: number };
   timeZone: string;
   retention: Retention;
+  /** deploy/.env and Caddy's data, archived (encrypted) with every backup; skipped if not mounted. */
+  configDir: string;
 }
+
+/** The configuration archive: one file, replaced by every successful backup. */
+export const CONFIG_ARCHIVE = 'pms-config-latest.tar.gpg';
 
 export interface BackupOutcome {
   runId: string;
@@ -47,6 +52,8 @@ export interface BackupOutcome {
   deleted?: string[];
   /** Set when the backup succeeded but rotation could not delete an old copy. */
   rotationError?: string;
+  /** Whether the configuration archive was written with it, or why not. */
+  configArchive?: 'written' | 'not mounted' | { error: string };
 }
 
 const { SCRATCH_DATABASE } = repo;
@@ -221,7 +228,7 @@ async function backUpLocked(
 
     let verification: 'readable' | 'restored' = 'readable';
     if (restoreTest) {
-      checks = await verifyRestored(config.databaseUrl);
+      checks = await verifyDatabase(withDatabase(config.databaseUrl, SCRATCH_DATABASE));
       if (!checks.ok) throw new Error(`The restored copy failed its checks: ${JSON.stringify(checks)}`);
       verification = 'restored';
     }
@@ -230,12 +237,16 @@ async function backUpLocked(
     const sha256 = hash.digest('hex');
     const size = (await stat(finalPath)).size;
     await repo.markSucceeded(db, runId, { fileName, sizeBytes: size, sha256, verification, checks });
+    // Like rotation, the configuration archive never undoes a backup that succeeded; its outcome is reported.
+    const configArchive = await writeConfigArchive(config, gnupgHome).catch((error: unknown) => ({
+      error: error instanceof Error ? error.message : String(error),
+    }));
     // The backup stands even if rotation cannot delete an old copy; the next run tries again.
     const rotation = await rotate(config).then(
       (deleted) => ({ deleted }),
       (error: unknown) => ({ deleted: [], rotationError: error instanceof Error ? error.message : String(error) }),
     );
-    return { runId, ok: true, fileName, sizeBytes: size, sha256, verification, checks, ...rotation };
+    return { runId, ok: true, fileName, sizeBytes: size, sha256, verification, checks, configArchive, ...rotation };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     for (const program of started) program.child.kill('SIGTERM');
@@ -249,24 +260,175 @@ async function backUpLocked(
   }
 }
 
-/** The checks run on the restored copy: the same ones as `audit-verify` and `ledger-check` on the live database. */
-async function verifyRestored(databaseUrl: string): Promise<Record<string, unknown> & { ok: boolean }> {
-  const scratch = createDatabase(withDatabase(databaseUrl, SCRATCH_DATABASE), { max: 1 });
+/**
+ * The checks run on a restored copy (the weekly test, and every restore): the audit chain and the stock ledger, the
+ * same code as `audit-verify` and `ledger-check`, and every attachment's content against its stored SHA-256.
+ */
+async function verifyDatabase(url: string): Promise<Record<string, unknown> & { ok: boolean }> {
+  const restored = createDatabase(url, { max: 1 });
   try {
-    const audit = await verifyAuditChain(scratch.db);
-    const differences = await reconcileLedger(scratch.db);
-    const rows = await repo.restoredRowCounts(scratch.db);
+    const audit = await verifyAuditChain(restored.db);
+    const differences = await reconcileLedger(restored.db);
+    const rows = await repo.restoredRowCounts(restored.db);
     return {
-      ok: audit.ok && differences.length === 0,
+      ok: audit.ok && differences.length === 0 && rows.attachmentsChanged === 0,
       auditChain: audit.ok ? 'intact' : 'broken',
       auditEventsChecked: audit.checked,
       ledger: differences.length === 0 ? 'sound' : 'differs',
       ledgerDifferences: differences.length,
+      attachments: rows.attachmentsChanged === 0 ? 'intact' : 'changed',
       rows,
     };
   } finally {
-    await scratch.close();
+    await restored.close();
   }
+}
+
+/** Runs one program to the end, feeding it `input`; throws with what it said if it fails. */
+async function runToEnd(name: string, command: string, args: string[], input = ''): Promise<void> {
+  const program = start(name, command, args, {});
+  program.child.stdin!.end(input);
+  program.child.stdout!.resume();
+  const result = await program.finished;
+  if (result.code !== 0) throw new Error(describeFailure(result));
+}
+
+/**
+ * Archives the configuration a new server needs to take over (deploy/.env with its passwords, and Caddy's data, whose
+ * certificate authority the counter PCs trust), encrypted to the owner's public key like the backups.
+ */
+async function writeConfigArchive(config: BackupConfig, gnupgHome: string | null): Promise<'written' | 'not mounted'> {
+  const entries = (await readdir(config.configDir).catch(() => [] as string[])).filter((n) => !n.startsWith('.'));
+  if (entries.length === 0 || gnupgHome === null) return 'not mounted';
+  const target = join(config.backupDir, CONFIG_ARCHIVE);
+  const partial = `${target}.partial`;
+  const tar = start('tar', 'tar', ['--create', '--directory', config.configDir, ...entries.sort()], {});
+  const encrypt = start(
+    'gpg',
+    'gpg',
+    [
+      '--homedir',
+      gnupgHome,
+      '--batch',
+      '--yes',
+      '--trust-model',
+      'always',
+      '--recipient-file',
+      config.publicKeyFile,
+      '--encrypt',
+    ],
+    {},
+  );
+  tar.child.stdin!.end();
+  tar.child.stdout!.pipe(encrypt.child.stdin!);
+  const file = createWriteStream(partial, { mode: 0o600 });
+  const written = new Promise<null>((resolve, reject) => {
+    file.on('error', reject);
+    file.on('finish', () => resolve(null));
+  });
+  encrypt.child.stdout!.pipe(file);
+  try {
+    const results = await Promise.all([tar.finished, encrypt.finished, written]);
+    const failed = results.filter((r): r is Finished => r !== null && r.code !== 0);
+    if (failed.length > 0) throw new Error(failed.map(describeFailure).join('; '));
+    await syncFile(partial);
+    await rename(partial, target);
+    return 'written';
+  } catch (error) {
+    await unlink(partial).catch(() => {});
+    throw error;
+  }
+}
+
+export interface RestoreOptions {
+  /** The encrypted backup: a file name in the backup folder, or a path. */
+  file: string;
+  /** The owner's private key, brought to the server only for the restore. */
+  privateKeyFile: string;
+  /** Its passphrase, handed to gpg on a pipe (never an argument or an environment variable). */
+  passphrase: string;
+  /** Replace a database that already holds a pharmacy (only after the person confirmed it). */
+  replace: boolean;
+}
+
+export interface RestoreOutcome {
+  file: string;
+  checks: Record<string, unknown> & { ok: boolean };
+}
+
+/**
+ * Restores a backup into the server's database (#151 part 2, docs/restore.md). The whole file is decrypted once
+ * first, so a wrong key or passphrase, or a damaged file, changes nothing. Then the database is replaced by an empty
+ * one and the dump restored into it in a single transaction, so a failure leaves an empty database, never a
+ * half-restored one. Refuses a database that already holds a pharmacy unless `replace` is set. The restored copy is
+ * then verified like the weekly restore test; a copy that fails its checks is reported, not hidden.
+ */
+export async function restoreBackup(config: BackupConfig, options: RestoreOptions): Promise<RestoreOutcome> {
+  const file = options.file.includes('/') ? options.file : join(config.backupDir, options.file);
+  if (!/\.dump\.gpg$/.test(file)) throw new Error(`${file} is not a backup (a .dump.gpg file).`);
+  await stat(file).catch(() => {
+    throw new Error(`No backup at ${file}.`);
+  });
+  const key = await readFile(options.privateKeyFile, 'utf8').catch(() => {
+    throw new Error(`No private key at ${options.privateKeyFile}.`);
+  });
+  if (!key.includes('BEGIN PGP PRIVATE KEY BLOCK')) {
+    throw new Error(`${options.privateKeyFile} is not an armored GPG private key (docs/restore.md).`);
+  }
+
+  const name = decodeURIComponent(new URL(config.databaseUrl).pathname.replace(/^\//, ''));
+  const target = createDatabase(config.databaseUrl, { max: 1 });
+  try {
+    if ((await repo.holdsPharmacy(target.db)) && !options.replace) {
+      throw new Error(
+        `The database "${name}" already holds a pharmacy. Restoring would replace all of its data; ` +
+          'run again with --replace only if that is intended (docs/restore.md).',
+      );
+    }
+  } finally {
+    await target.close();
+  }
+
+  const gnupgHome = await mkdtemp(join(tmpdir(), 'pms-gpg-'));
+  try {
+    const loopback = ['--homedir', gnupgHome, '--batch', '--pinentry-mode', 'loopback', '--passphrase-fd', '0'];
+    await runToEnd('gpg --import', 'gpg', [...loopback, '--import', options.privateKeyFile], `${options.passphrase}\n`);
+    // Decrypt it all once before touching the database: a wrong key or passphrase, or a damaged file, stops here with
+    // the current database untouched (gpg checks the file's integrity to its end).
+    await runToEnd(
+      'gpg --decrypt',
+      'gpg',
+      [...loopback, '--output', '/dev/null', '--decrypt', file],
+      `${options.passphrase}\n`,
+    );
+
+    const maintenance = createDatabase(withDatabase(config.databaseUrl, 'postgres'), { max: 1 });
+    try {
+      await repo.recreateDatabase(maintenance.db, name);
+    } finally {
+      await maintenance.close();
+    }
+
+    const decrypt = start('gpg --decrypt', 'gpg', [...loopback, '--decrypt', file], {});
+    decrypt.child.stdin!.end(`${options.passphrase}\n`);
+    const restore = start(
+      'pg_restore',
+      'pg_restore',
+      ['--exit-on-error', '--single-transaction', '--no-password', '--dbname', name],
+      libpqEnvironment(config.databaseUrl),
+    );
+    decrypt.child.stdout!.pipe(restore.child.stdin!);
+    restore.child.stdout!.resume();
+    const results = await Promise.all([decrypt.finished, restore.finished]);
+    const failed = results.filter((r) => r.code !== 0);
+    if (failed.length > 0) {
+      throw new Error(`${failed.map(describeFailure).join('; ')}. The database "${name}" was left empty.`);
+    }
+  } finally {
+    await rm(gnupgHome, { recursive: true, force: true });
+  }
+
+  return { file, checks: await verifyDatabase(config.databaseUrl) };
 }
 
 async function syncFile(path: string): Promise<void> {
@@ -299,12 +461,18 @@ export function summarize(outcome: BackupOutcome): string {
   const mb = ((outcome.sizeBytes ?? 0) / 1_048_576).toFixed(1);
   const verified =
     outcome.verification === 'restored'
-      ? 'restored as a test: audit chain intact, stock ledger sound'
+      ? 'restored as a test: audit chain intact, stock ledger sound, attachments intact'
       : 'read back in full';
   const removed =
     outcome.deleted && outcome.deleted.length > 0 ? `; rotation removed ${outcome.deleted.length} old file(s)` : '';
-  const warning = outcome.rotationError ? ` WARNING: rotation failed: ${outcome.rotationError}` : '';
-  return `Backup written: ${outcome.fileName} (${mb} MB, sha256 ${outcome.sha256}), ${verified}${removed}.${warning}`;
+  const warnings = [
+    outcome.rotationError ? ` WARNING: rotation failed: ${outcome.rotationError}` : '',
+    typeof outcome.configArchive === 'object'
+      ? ` WARNING: configuration archive failed: ${outcome.configArchive.error}`
+      : '',
+    outcome.configArchive === 'not mounted' ? ' (no configuration mounted: configuration archive skipped)' : '',
+  ].join('');
+  return `Backup written: ${outcome.fileName} (${mb} MB, sha256 ${outcome.sha256}), ${verified}${removed}.${warnings}`;
 }
 
 /**
