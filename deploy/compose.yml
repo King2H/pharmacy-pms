@@ -69,6 +69,8 @@ services:
       # Archived, encrypted, with every backup, so a new server can take over (docs/restore.md).
       - ./.env:/config/env:ro
       - caddy-data:/config/caddy-data:ro
+      # Read-only, only to report the space left on the database's disk to the status page (docs/backup.md).
+      - database:/database:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

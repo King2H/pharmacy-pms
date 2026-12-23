@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockReading } from './system.policy.js';
+import { clockReading, overallLevel, STATUS_LIMITS, systemProblems, type StatusReadings } from './system.policy.js';
 
 describe('clockReading', () => {
   it('counts the business day in the time zone, with its Ethiopian date', () => {
@@ -9,5 +9,123 @@ describe('clockReading', () => {
       businessDate: '2026-12-07',
       ethiopianDate: { year: 2019, month: 3, day: 28 },
     });
+  });
+});
+
+const now = new Date('2026-12-23T12:00:00Z');
+const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
+const GB = 1024 ** 3;
+
+/** Everything healthy: a backup last night, a restore test this week, the service just reported, plenty of room. */
+function healthy(): StatusReadings {
+  return {
+    now,
+    backups: { lastSucceededAt: hoursAgo(10), lastFailedAt: null, lastRestoreTestAt: hoursAgo(50), lastSizeBytes: GB },
+    service: {
+      checkedAt: new Date(now.getTime() - 60_000),
+      backupDisk: { freeBytes: 400 * GB, totalBytes: 500 * GB },
+      databaseDisk: { freeBytes: 200 * GB, totalBytes: 250 * GB },
+    },
+    jobs: [{ name: 'low-stock', lastSucceededAt: hoursAgo(1), lastFailedAt: null }],
+  };
+}
+const codes = (readings: StatusReadings) => systemProblems(readings).map((p) => p.code);
+const banners = (readings: StatusReadings) =>
+  systemProblems(readings)
+    .filter((p) => p.banner)
+    .map((p) => p.code);
+
+describe('systemProblems (#155)', () => {
+  it('shows only the missing off-site copy, without a banner, when everything is healthy', () => {
+    expect(systemProblems(healthy())).toEqual([
+      { code: 'offsite_not_set_up', level: 'info', banner: false, since: null, subject: null },
+    ]);
+    expect(overallLevel(systemProblems(healthy()))).toBe('info');
+  });
+
+  it('raises a critical banner once the last good backup is more than 26 hours old, not before', () => {
+    const at = (hours: number) => ({
+      ...healthy(),
+      backups: { ...healthy().backups, lastSucceededAt: hoursAgo(hours) },
+    });
+    expect(banners(at(25.9))).toEqual([]);
+    expect(banners(at(26))).toEqual([]);
+    expect(systemProblems(at(26.1))[0]).toEqual({
+      code: 'backup_stale',
+      level: 'critical',
+      banner: true,
+      since: hoursAgo(26.1).toISOString(),
+      subject: null,
+    });
+    expect(STATUS_LIMITS.backupStaleMs).toBe(26 * 3_600_000);
+  });
+
+  it('raises a critical banner when no backup has ever succeeded, without asking for a restore test', () => {
+    const none = {
+      ...healthy(),
+      backups: { lastSucceededAt: null, lastFailedAt: null, lastRestoreTestAt: null, lastSizeBytes: null },
+    };
+    expect(banners(none)).toEqual(['backup_missing']);
+  });
+
+  it('warns of a failure since the last success, and of a restore test older than eight days', () => {
+    const r = healthy();
+    r.backups.lastFailedAt = hoursAgo(1);
+    r.backups.lastRestoreTestAt = hoursAgo(8 * 24 + 1);
+    expect(banners(r)).toEqual(['backup_failed', 'restore_test_stale']);
+  });
+
+  it('raises a critical banner when the backup service has not reported for ten minutes, or ever', () => {
+    const r = healthy();
+    r.service.checkedAt = new Date(now.getTime() - 9 * 60_000);
+    expect(codes(r)).not.toContain('backup_service_down');
+    r.service.checkedAt = new Date(now.getTime() - 11 * 60_000);
+    expect(banners(r)).toEqual(['backup_service_down']);
+    expect(banners({ ...healthy(), service: { checkedAt: null, backupDisk: null, databaseDisk: null } })).toEqual([
+      'backup_service_down',
+    ]);
+  });
+
+  it('warns of a job that failed since it last succeeded, naming it, and of one that has not succeeded for 26 hours', () => {
+    const r = healthy();
+    r.jobs = [
+      { name: 'expiry-quarantine', lastSucceededAt: hoursAgo(20), lastFailedAt: hoursAgo(1) },
+      { name: 'low-stock', lastSucceededAt: hoursAgo(27), lastFailedAt: null },
+      { name: 'recovered', lastSucceededAt: hoursAgo(1), lastFailedAt: hoursAgo(2) },
+    ];
+    const problems = systemProblems(r).filter((p) => p.code.startsWith('job_'));
+    expect(problems.map((p) => [p.code, p.subject, p.banner])).toEqual([
+      ['job_failed', 'expiry-quarantine', true],
+      ['job_stale', 'low-stock', true],
+    ]);
+  });
+
+  it('warns below 10 % free and is critical below 5 %, or when the backup disk cannot take the next backup', () => {
+    const disk = (free: number, total = 100 * GB) => ({ freeBytes: free, totalBytes: total });
+    const r = healthy();
+    r.service.backupDisk = disk(9 * GB);
+    r.service.databaseDisk = disk(4 * GB);
+    expect(
+      systemProblems(r)
+        .filter((p) => p.code.endsWith('disk_low'))
+        .map((p) => [p.code, p.level]),
+    ).toEqual([
+      ['database_disk_low', 'critical'],
+      ['backup_disk_low', 'warning'],
+    ]);
+    r.service.databaseDisk = disk(50 * GB);
+    r.service.backupDisk = disk(1.5 * GB, 2 * GB);
+    expect(codes(r)).toContain('backup_disk_low');
+    r.backups.lastSizeBytes = 2 * GB;
+    expect(systemProblems(r).find((p) => p.code === 'backup_disk_low')?.level).toBe('critical');
+  });
+
+  it('lists the worst first', () => {
+    const r = healthy();
+    r.backups.lastFailedAt = hoursAgo(1);
+    r.backups.lastSucceededAt = hoursAgo(30);
+    expect(systemProblems(r).map((p) => p.level)).toEqual(['critical', 'warning', 'info']);
+    expect(overallLevel(systemProblems(r))).toBe('critical');
+    expect(overallLevel([])).toBe('ok');
   });
 });

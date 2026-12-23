@@ -10,7 +10,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   audit: [],
   attachments: [],
   numbering: [],
-  system: [],
+  system: ['backup'],
   organization: ['audit'],
   settings: ['audit', 'organization'],
   access: ['audit'],

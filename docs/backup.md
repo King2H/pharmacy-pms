@@ -25,7 +25,7 @@ proved it is in [restore-drill.md](restore-drill.md).
 - **Recorded.** Every attempt is a row in `backup_run`: when, why, the outcome, the file, its size and SHA-256, how
   it was verified, and the error if it failed.
   - The rows are never deleted.
-  - The API can read them (the status banner comes with CA-02) but cannot change them.
+  - The API can read them (the [status page](#status-page-and-banner)) but cannot change them.
 - **Configuration archived with it.** Every successful backup also replaces `pms-config-latest.tar.gpg`, encrypted
   the same way. It holds `deploy/.env` (with its passwords) and Caddy's data, whose certificate authority the counter
   PCs trust. A new server needs both to take over (restore.md).
@@ -121,10 +121,39 @@ A failed backup says why. The usual causes:
 | No space left on device | The second disk is full. Lower the retention settings or use a larger disk. |
 | Another backup is running | Wait and try again. Only one backup runs at a time. |
 
+## Status page and banner
+
+**System status** (Administration menu) is for whoever holds *Run and restore backups* (`backups.manage`): the
+Owner and the Administrator by default (#155). It shows:
+
+- the last successful backup, the last restore test and the most recent backups with how each ended;
+- when the backup service last reported, and the free space on the backup disk and on the database's disk;
+- when each daily job (expiry quarantine, low-stock check) last succeeded and failed, with the error;
+- the off-site copy, which reads *not set up* until CA-11.
+
+The service reports every minute, also while a backup runs. For that it mounts the database's volume read-only,
+only to read the space left on its disk.
+
+When something needs action, the same users see a banner at the top of every page, read again every five minutes:
+
+| Banner | Level | When |
+|---|---|---|
+| No backup has ever succeeded | critical | No successful backup in `backup_run` |
+| No successful backup for more than 26 hours | critical | The last successful backup started more than 26 hours ago |
+| The backup service has not reported | critical | No report for more than 10 minutes |
+| The last backup failed | warning | A failure since the last success |
+| No restore test for more than 8 days | warning | The weekly restore test is overdue |
+| A daily job failed | warning | Its last run failed |
+| A daily job has not succeeded for more than 26 hours | warning | It has not run, or not succeeded |
+| A disk is nearly full | warning, critical | Under 10 % free, or under 5 %. The backup disk also counts as full when it has less room than the last backup took (critical) or twice that (warning) |
+
+The off-site copy appears only on the page, without a banner. Nothing is sent by SMS or email yet.
+
 ## What is not covered yet
 
 - **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
   server, or one like it, before go-live.
-- **CA-02:** the status banner when the last backup is too old or failed, the upgrade script that makes a
-  `pre_upgrade` backup first, and alerts.
+- **CA-02 part 2:** the upgrade script that makes a verified `pre_upgrade` backup before it migrates, and the
+  rollback (#155).
+- **Alerts by SMS or email:** the banner is only seen by someone signed in.
 - **CA-11:** continuous WAL archiving, which narrows what can be lost below one day, and the off-site network copy.

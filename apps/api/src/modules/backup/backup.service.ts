@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdtemp, open, readFile, readdir, rename, rm, stat, unlink } from 'node:fs/promises';
+import { mkdtemp, open, readFile, readdir, rename, rm, stat, statfs, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDatabase } from '../../db/database.js';
@@ -35,6 +35,8 @@ export interface BackupConfig {
   retention: Retention;
   /** deploy/.env and Caddy's data, archived (encrypted) with every backup; skipped if not mounted. */
   configDir: string;
+  /** The database's volume, mounted read-only, only to report the space left on its disk (#155). */
+  databaseDir: string;
 }
 
 /** The configuration archive: one file, replaced by every successful backup. */
@@ -479,13 +481,46 @@ export function summarize(outcome: BackupOutcome): string {
  * The nightly loop: every minute, makes the scheduled backup if it is due (it also catches up one missed while the
  * server was off), restoring it as a test once a week. Never returns unless stopped.
  */
+/** Free and total space on the disk holding `path`, as an unprivileged writer sees it; null if it is not there. */
+async function diskSpace(path: string): Promise<{ freeBytes: number; totalBytes: number } | null> {
+  try {
+    const fs = await statfs(path);
+    return { freeBytes: fs.bavail * fs.bsize, totalBytes: fs.blocks * fs.bsize };
+  } catch {
+    return null;
+  }
+}
+
+/** Tells the status page (#155) that the service is alive, and how much space is left where it writes. */
+async function reportStatus(db: Queryable, config: BackupConfig): Promise<void> {
+  const backupDisk = await diskSpace(config.backupDir);
+  if (!backupDisk) throw new Error(`The backup folder ${config.backupDir} is not there`);
+  await repo.reportServiceStatus(db, {
+    checkedAt: new Date(),
+    backupDisk,
+    databaseDisk: await diskSpace(config.databaseDir),
+  });
+}
+
 export async function runSchedule(
   config: BackupConfig,
   log: (message: string) => void,
   signal: AbortSignal,
   everyMs = 60_000,
 ): Promise<void> {
-  const database = createDatabase(config.databaseUrl, { max: 1 });
+  // Two connections: the heartbeat goes on every minute while a long backup or restore test runs.
+  const database = createDatabase(config.databaseUrl, { max: 2 });
+  const heartbeat = async () => {
+    try {
+      await reportStatus(database.db, config);
+    } catch (error) {
+      log(`Status report failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  let beating = heartbeat();
+  const timer = setInterval(() => {
+    beating = beating.then(heartbeat);
+  }, everyMs);
   try {
     while (!signal.aborted) {
       try {
@@ -507,6 +542,8 @@ export async function runSchedule(
       });
     }
   } finally {
+    clearInterval(timer);
+    await beating;
     await database.close();
   }
 }

@@ -44,6 +44,8 @@ test('first installation: administrator creates a user, who sees only permitted 
     en.nav.settings,
     en.nav.audit,
     en.nav.exceptions,
+    // Backups are the administrator's (backups.manage), so is their status page (#155).
+    en.nav.systemStatus,
   ]);
 
   // The menu folds to an icon rail and back; names stay as tooltips.
