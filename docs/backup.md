@@ -4,8 +4,8 @@ How a pharmacy's data is backed up (#151, Phase 1 §7.9 layer L1, revised review
 `deploy/compose.yml` makes an encrypted, verified copy of the whole database every night. That includes
 prescription and expense attachments, which are stored in the database (ADR-0017).
 
-This guide covers backing up. Restoring onto a new server is in [restore.md](restore.md). The measured restore drill
-is Part 3 of #151; until it has passed, a backup is not yet a proven recovery.
+This guide covers backing up. Restoring onto a new server is in [restore.md](restore.md), and the drill that
+proved it is in [restore-drill.md](restore-drill.md).
 
 ## How it works
 
@@ -123,8 +123,8 @@ A failed backup says why. The usual causes:
 
 ## What is not covered yet
 
-- **The restore drill:** a timed restore onto a separate machine, on the agreed data volume, with the measured
-  recovery time and data loss recorded. This is Part 3 of #151.
+- **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
+  server, or one like it, before go-live.
 - **CA-02:** the status banner when the last backup is too old or failed, the upgrade script that makes a
   `pre_upgrade` backup first, and alerts.
 - **CA-11:** continuous WAL archiving, which narrows what can be lost below one day, and the off-site network copy.

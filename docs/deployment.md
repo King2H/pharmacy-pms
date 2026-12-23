@@ -6,8 +6,8 @@ Edge. These are the same images CI tests with the E2E journeys.
 
 Nightly encrypted backups are set up with [backup.md](backup.md), and a lost server is replaced with
 [restore.md](restore.md) (#151). Updates with a pre-upgrade backup and the installer script come next (CA-02,
-ADR-0005 §5); until the restore drill (#151 Part 3) has passed, this guide is for trials, not for a pharmacy's real
-data.
+ADR-0005 §5). The [restore drill](restore-drill.md) passed on a cloud machine and is to be repeated on the site's
+hardware. Until the release gates have passed, this guide is for trials, not for a pharmacy's real data.
 
 ## 1. Prepare the server (once)
 
