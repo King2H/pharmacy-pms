@@ -146,6 +146,8 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+      - name: Who listens on ports 80 and 443 (Caddy needs both)
+        run: sudo ss -ltnp '( sport = :80 or sport = :443 )'; docker ps -a
       - name: Build and start the production images (deploy/compose.yml)
         run: $COMPOSE up -d --build --wait
       - name: Upgrade with a pre-upgrade backup, refusal without one, rollback (#155)
