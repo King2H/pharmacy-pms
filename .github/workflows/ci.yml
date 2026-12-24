@@ -110,6 +110,8 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          # Only the address the checks use: some runners already listen on 443 at another loopback address.
+          echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
       - name: Build and start the production images (deploy/compose.yml)
         run: $COMPOSE up -d --build --wait
       - name: E2E journeys
@@ -146,8 +148,14 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          # Only the address the checks use: some runners already listen on 443 at another loopback address.
+          echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
       - name: Who listens on ports 80 and 443 (Caddy needs both)
         run: sudo ss -ltnp '( sport = :80 or sport = :443 )'; docker ps -a
+      - name: Hold 443 at another loopback address, as some runners' proxies do (Caddy must still start)
+        run: |
+          sudo nohup python3 -c "import socket, time; s = socket.socket(); s.bind(('127.0.0.3', 443)); s.listen(); time.sleep(3600)" >/dev/null 2>&1 &
+          sleep 1 && sudo ss -ltn '( sport = :443 )'
       - name: Build and start the production images (deploy/compose.yml)
         run: $COMPOSE up -d --build --wait
       - name: Upgrade with a pre-upgrade backup, refusal without one, rollback (#155)
@@ -175,6 +183,8 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          # Only the address the checks use: some runners already listen on 443 at another loopback address.
+          echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
       - name: Build the production images (deploy/compose.yml)
         run: $COMPOSE build
       - name: Power cut and UPS shutdown during sales (#158)
