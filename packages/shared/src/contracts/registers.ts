@@ -38,6 +38,7 @@ export const REGISTER_ENTRY_KINDS = [
   'count',
   'disposal',
   'supplier_return',
+  'batch_correction',
   'other',
 ] as const;
 export type RegisterEntryKind = (typeof REGISTER_ENTRY_KINDS)[number];

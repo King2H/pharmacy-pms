@@ -96,7 +96,12 @@ function facts(p: ExceptionScope) {
     UNION ALL
     SELECT x.created_by, 'lateEntry', 'sale', x.id, x.number, x.business_date, x.branch_id, x.total, x.paper_slip, NULL
     FROM sale x
-    WHERE x.occurred_at IS NOT NULL AND ${inScope(p, sql`x.branch_id`, sql`x.business_date`)}`;
+    WHERE x.occurred_at IS NOT NULL AND ${inScope(p, sql`x.branch_id`, sql`x.business_date`)}
+    UNION ALL
+    SELECT x.created_by, 'batchCorrection', 'batch_correction', x.id, x.number, x.business_date, x.branch_id,
+           round(x.base_quantity * l.unit_cost, 2), x.reason, NULL
+    FROM batch_correction x JOIN lot l ON l.id = x.from_lot_id
+    WHERE x.created_by IS NOT NULL AND ${inScope(p, sql`x.branch_id`, sql`x.business_date`)}`;
 }
 
 export interface UserFigure {

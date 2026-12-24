@@ -24,6 +24,7 @@ const KINDS: Readonly<Record<string, RegisterEntryKind>> = {
   CNT: 'count',
   DSP: 'disposal',
   SUR: 'supplier_return',
+  BCR: 'batch_correction',
 };
 export const entryKind = (docType: string): RegisterEntryKind => KINDS[docType] ?? 'other';
 
@@ -45,8 +46,11 @@ export async function findRegisterProducts(
     SELECT jsonb_build_object('id', p.id, 'internalCode', p.internal_code, 'brandName', p.brand_name,
         'strength', p.strength_text, 'controlledSchedule', p.controlled_schedule) AS product,
       coalesce(sum(e.qty) FILTER (WHERE e.business_date < ${period.from}::date), 0)::int AS opening,
-      coalesce(sum(e.qty) FILTER (WHERE e.business_date >= ${period.from}::date AND e.qty > 0), 0)::int AS received,
-      coalesce(-sum(e.qty) FILTER (WHERE e.business_date >= ${period.from}::date AND e.qty < 0), 0)::int AS issued,
+      -- A batch correction (#167) moves stock from one batch to another of the product: nothing came or went.
+      coalesce(sum(e.qty) FILTER (WHERE e.business_date >= ${period.from}::date AND e.qty > 0
+        AND e.doc_type <> 'BCR'), 0)::int AS received,
+      coalesce(-sum(e.qty) FILTER (WHERE e.business_date >= ${period.from}::date AND e.qty < 0
+        AND e.doc_type <> 'BCR'), 0)::int AS issued,
       coalesce(sum(e.qty), 0)::int AS closing
     FROM controlled_register_entry e
     JOIN product p ON p.id = e.product_id
@@ -103,6 +107,7 @@ export async function findRegisterEntries(
         WHEN 'CNT' THEN (SELECT x.number FROM stock_count x WHERE x.id = e.doc_id)
         WHEN 'DSP' THEN (SELECT x.number FROM disposal x WHERE x.id = e.doc_id)
         WHEN 'SUR' THEN (SELECT x.number FROM supplier_return x WHERE x.id = e.doc_id)
+        WHEN 'BCR' THEN (SELECT x.number FROM batch_correction x WHERE x.id = e.doc_id)
       END) AS document,
       jsonb_build_object('id', b.id, 'batchNo', b.batch_no, 'expiryDate', b.expiry_date,
         'expiryPrecision', b.expiry_precision) AS batch,
@@ -124,6 +129,7 @@ export async function findRegisterEntries(
         WHEN 'SUR' THEN (SELECT x.reason FROM supplier_return x WHERE x.id = e.doc_id)
         WHEN 'VOD' THEN (SELECT x.reason FROM sale_void x WHERE x.sale_id = e.doc_id)
         WHEN 'SRT' THEN (SELECT x.reason FROM sale_return x WHERE x.id = e.doc_id)
+        WHEN 'BCR' THEN (SELECT x.reason FROM batch_correction x WHERE x.id = e.doc_id)
       END AS reason,
       CASE WHEN rx.id IS NULL THEN NULL ELSE jsonb_build_object(
         'sale', jsonb_build_object('id', sale.id, 'number', sale.number),

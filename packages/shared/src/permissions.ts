@@ -48,6 +48,10 @@ export const PERMISSIONS = {
   'inventory.adjust': { group: 'inventory', description: 'Stock adjustments (up to the limit of the role)' },
   'inventory.adjust_approve': { group: 'inventory', description: 'Approve stock adjustments and counts' },
   'batches.block': { group: 'inventory', description: 'Block and unblock batches; quarantine decisions' },
+  'batches.correct': {
+    group: 'inventory',
+    description: 'Correct a lot number or expiry mistyped on a receipt or opening stock',
+  },
   'inventory.dispose': { group: 'inventory', description: 'Record disposals' },
 
   'finance.manage': { group: 'finance', description: 'Supplier payments and expenses' },
@@ -132,6 +136,7 @@ export const DEFAULT_ROLES: readonly { code: string; nameEn: string; nameAm: str
         'inventory.fefo_override',
         'inventory.adjust',
         'batches.block',
+        'batches.correct',
         'inventory.dispose',
         'reports.stock',
         'reports.own_shift',

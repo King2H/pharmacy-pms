@@ -24,6 +24,7 @@ export * from './contracts/stockTransfers.js';
 export * from './contracts/stockAdjustments.js';
 export * from './contracts/stockCounts.js';
 export * from './contracts/batches.js';
+export * from './contracts/batchCorrections.js';
 export * from './contracts/trace.js';
 export * from './contracts/purchaseHistory.js';
 export * from './contracts/quarantine.js';

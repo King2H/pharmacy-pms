@@ -12,6 +12,11 @@ import {
   stockAdjustmentsController,
 } from './adjustments.controller.js';
 import {
+  batchCorrectionSchemas,
+  batchCorrectionsController,
+  createBatchCorrectionSchemas,
+} from './batchCorrections.controller.js';
+import {
   batchesController,
   batchSchemas,
   changeBatchStatusSchemas,
@@ -63,6 +68,7 @@ import { stockValuationSchemas, valuationController } from './valuation.controll
  * inventory.adjust or reports.stock and made with inventory.adjust; taking stock out of quarantine also needs
  * batches.block, which the service checks since it depends on the locations. Batches and recalls (#64) are read
  * with batches.block, inventory.adjust or reports.stock; blocking, unblocking and recalling need batches.block.
+ * Batch corrections (#167) are made with batches.correct and read with it or what reads batches.
  * Stock adjustments (#65) are read with inventory.adjust, inventory.adjust_approve or reports.stock and posted
  * with inventory.adjust; above the user's limit the request carries a second user's approval, checked against
  * `limiter` like a sign-in. Stock counts (#66) are read like adjustments; started, counted and submitted with
@@ -89,6 +95,9 @@ export function inventoryRoutes(
   const readTransfers = authorize('inventory.adjust', 'reports.stock');
   const batches = batchesController(db, options.lookups ?? {});
   const readBatches = authorize('batches.block', 'inventory.adjust', 'reports.stock');
+  const corrections = batchCorrectionsController(db);
+  const correct = authorize('batches.correct');
+  const readCorrections = authorize('batches.correct', 'batches.block', 'inventory.adjust', 'reports.stock');
   const counts = stockCountsController(db);
   const expiry = expiryController(db);
   const readExpiry = authorize('reports.stock', 'reports.all', 'inventory.adjust', 'batches.block');
@@ -175,6 +184,8 @@ export function inventoryRoutes(
     .get('/recalls', guard(), readBatches, validate(listRecallsSchemas), batches.listRecalls)
     .get('/recalls/:id', guard(), readBatches, validate(recallSchemas), batches.getRecall)
     .post('/recalls', guard(), decide, validate(createRecallSchemas), batches.createRecall)
+    .get('/batch-corrections/:id', guard(), readCorrections, validate(batchCorrectionSchemas), corrections.get)
+    .post('/batch-corrections', guard(), correct, validate(createBatchCorrectionSchemas), corrections.create)
     .get('/expiry', guard(), readExpiry, validate(expiryReportSchemas), expiry.report)
     .get('/expiry/calendar', guard(), readExpiry, validate(expiryCalendarSchemas), expiry.calendar)
     .get('/quarantine-stock', guard(), readQuarantine, disposals.quarantine)

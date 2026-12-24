@@ -185,6 +185,22 @@ export interface BatchBlock {
   reference: string | null;
 }
 
+export interface BatchCorrection {
+  /**
+   * What moved, in base units, across every location.
+   */
+  base_quantity: number;
+  branch_id: string;
+  business_date: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  from_lot_id: string;
+  id: Generated<string>;
+  number: string;
+  reason: string;
+  to_lot_id: string;
+}
+
 export interface BatchRecall {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -663,6 +679,10 @@ export interface Lot {
   doc_id: string;
   doc_type: string;
   id: Generated<string>;
+  /**
+   * For a lot made by a batch correction: the lot as first received, whose source, document and cost it keeps.
+   */
+  origin_lot_id: string | null;
   received_at: Generated<Timestamp>;
   source: string;
   /**
@@ -1682,6 +1702,7 @@ export interface DB {
   backup_service_status: BackupServiceStatus;
   batch: Batch;
   batch_block: BatchBlock;
+  batch_correction: BatchCorrection;
   batch_recall: BatchRecall;
   batch_recall_batch: BatchRecallBatch;
   branch: Branch;

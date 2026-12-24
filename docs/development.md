@@ -722,6 +722,20 @@ recall's reference (from EFDA or the manufacturer) and reason. Every batch with 
 good, and the branch's stock of them moves to Quarantine. From Quarantine, recalled, blocked and expired stock leaves
 only by a return to the supplier or a disposal (#68).
 
+A batch number or expiry mistyped on a posted goods receipt or opening stock is put right by a **batch correction**
+(#167, CA-19) with `POST /api/v1/batch-corrections` (`batches.correct`, Owner and Pharmacist by default): the lot, the
+batch number and expiry as printed on the packs, and a reason. Nothing posted is changed. What is left of the lot, at
+every location, moves into a new lot of the corrected batch (`batch_correction` movements, numbered BCR), at the same
+unit cost, from the same receipt and supplier, received at the same time; the new lot keeps the mistyped one as its
+origin (`lot.origin_lot_id`). FEFO, the expiry report and returns to the supplier (credited on the original receipt)
+then go by the corrected batch. Sales already made stay on the mistyped batch, and the forward trace links the two
+batches both ways (`linkedBatches`, and each sale's `batchNos`), so a recall of either finds every sale. In the
+controlled register a correction is an entry out of one batch and into the other, counted as neither received nor
+issued. Each correction is audited (`batch.corrected`) and listed in the exceptions report (`batchCorrection`). A lot
+found in a count or given back by a customer, a recalled batch, or a lot with nothing left is refused
+(`BATCH_NOT_CORRECTABLE`). A customer return of something sold under the mistyped batch goes back to the mistyped lot,
+which can then be corrected again.
+
 ### Stock adjustments
 
 **Stock adjustments → New adjustment** (`inventory.adjust`) records stock that was damaged, broken, lost or found, or

@@ -23,6 +23,10 @@ export const BatchSaleSchema = z
     businessDate: z.iso.date(),
     given: z.number().int().meta({ description: 'Base units of the batch the sale took.' }),
     returned: z.number().int().meta({ description: 'Base units given back by a void or returns.' }),
+    batchNos: z.array(z.string()).meta({
+      description:
+        "The batch numbers it went out under: a linked batch's, when it was sold before a correction (#167).",
+    }),
     voided: z.boolean(),
     customer: z
       .object({ id: z.uuid(), code: z.string(), name: z.string(), phone: z.string().nullable() })
@@ -43,9 +47,13 @@ export type BatchSale = z.output<typeof BatchSaleSchema>;
 export const BatchSalesSchema = z
   .object({
     batch: BatchRefSchema.extend({ product: ProductRefSchema }),
-    sales: z
-      .array(BatchSaleSchema)
-      .meta({ description: 'Every sale that took the batch at the branch, newest first.' }),
+    linkedBatches: z.array(BatchRefSchema).meta({
+      description:
+        'Batches linked to this one by a batch correction (#167): the same stock under a mistyped or a corrected number.',
+    }),
+    sales: z.array(BatchSaleSchema).meta({
+      description: 'Every sale at the branch that took the batch, or its stock under a linked batch, newest first.',
+    }),
     totals: z.object({
       given: z.number().int(),
       returned: z.number().int(),

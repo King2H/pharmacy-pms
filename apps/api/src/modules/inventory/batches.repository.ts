@@ -322,7 +322,7 @@ export async function findRecalls(
 /** The numbers of the inventory's own documents with these ids. */
 export async function findInventoryDocumentNumbers(
   db: Queryable,
-  docType: 'OPN' | 'TRF' | 'RCL' | 'ADJ' | 'CNT' | 'EXQ' | 'DSP',
+  docType: 'OPN' | 'TRF' | 'RCL' | 'ADJ' | 'CNT' | 'EXQ' | 'DSP' | 'BCR',
   ids: readonly string[],
 ): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
@@ -334,6 +334,7 @@ export async function findInventoryDocumentNumbers(
     CNT: sql`stock_count`,
     EXQ: sql`expiry_quarantine`,
     DSP: sql`disposal`,
+    BCR: sql`batch_correction`,
   }[docType];
   const rows = await sql<{ id: string; number: string }>`SELECT id, number FROM ${table}
     WHERE id = any(${[...ids]}::uuid[])`.execute(db);

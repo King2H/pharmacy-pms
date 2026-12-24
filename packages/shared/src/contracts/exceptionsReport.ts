@@ -16,6 +16,7 @@ import { PNL_SCOPES, reportPeriod, withinReportPeriod } from './profitAndLoss.js
  * - adjustmentAboveLimit: the user's stock adjustments above their role's limit, with an approval;
  * - allergyOverride: sales and dispensing orders the user verified past an allergy warning (#160), with the reason;
  * - lateEntry: paper sales the user entered afterwards (#164), at their totals, with the slip number.
+ * - batchCorrection: lots whose batch number or expiry the user corrected (#167), at the value moved, with the reason.
  */
 export const EXCEPTION_KINDS = [
   'shortage',
@@ -29,6 +30,7 @@ export const EXCEPTION_KINDS = [
   'adjustmentAboveLimit',
   'allergyOverride',
   'lateEntry',
+  'batchCorrection',
 ] as const;
 export type ExceptionKind = (typeof EXCEPTION_KINDS)[number];
 
@@ -107,7 +109,8 @@ export type ExceptionDocumentsQuery = z.infer<typeof ExceptionDocumentsQuerySche
 export const ExceptionDocumentSchema = z.object({
   type: z.string().meta({
     description:
-      'shift, sale, sale_void, sale_return, stock_adjustment, dispensing_order, or the document a reference is on.',
+      'shift, sale, sale_void, sale_return, stock_adjustment, dispensing_order, batch_correction, or the document a ' +
+      'reference is on.',
   }),
   id: z.uuid().meta({ description: 'The document; for a void, the sale it voided.' }),
   number: z.string().nullable(),

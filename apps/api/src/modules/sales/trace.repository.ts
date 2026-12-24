@@ -13,6 +13,7 @@ const lotDocumentNumber = sql<string | null>`
   END`;
 
 export type TracedBatch = BatchSales['batch'];
+type BatchRef = BatchSales['linkedBatches'][number];
 
 /** A batch with its product, if it exists. */
 export async function findTracedBatch(db: Queryable, batchId: string): Promise<TracedBatch | undefined> {
@@ -25,7 +26,28 @@ export async function findTracedBatch(db: Queryable, batchId: string): Promise<T
 }
 
 /**
- * Forward trace: every sale at the branch that took the batch, newest first, from the ledger. A sale's void and its
+ * The lots at the branch that hold the batch's stock: its own, and those linked to them by a batch correction (#167),
+ * the lots of one chain sharing their origin. A sale under a mistyped batch is found from the corrected one, and back.
+ */
+const tracedLots = (branchId: string, batchId: string) => sql`
+  SELECT l.id, l.batch_id FROM lot l
+  WHERE l.branch_id = ${branchId} AND (l.batch_id = ${batchId} OR coalesce(l.origin_lot_id, l.id) IN (
+    SELECT coalesce(o.origin_lot_id, o.id) FROM lot o WHERE o.batch_id = ${batchId} AND o.branch_id = ${branchId}))`;
+
+/** Other batches that hold the batch's stock at the branch, by a batch correction (#167). */
+export async function findLinkedBatches(db: Queryable, branchId: string, batchId: string): Promise<BatchRef[]> {
+  const rows = await sql<BatchRef>`
+    SELECT DISTINCT b.id, b.batch_no AS "batchNo", b.expiry_date::text AS "expiryDate",
+      b.expiry_precision AS "expiryPrecision"
+    FROM (${tracedLots(branchId, batchId)}) t JOIN batch b ON b.id = t.batch_id
+    WHERE b.id <> ${batchId}
+    ORDER BY "batchNo", "expiryDate"`.execute(db);
+  return rows.rows;
+}
+
+/**
+ * Forward trace: every sale at the branch that took the batch (or its stock under a linked batch), newest first, from
+ * the ledger. A sale's void and its
  * returns are what came back of it. The patient is named only `withPatient`.
  */
 export async function findBatchSales(
@@ -37,17 +59,20 @@ export async function findBatchSales(
   const rows = await sql<BatchSale>`
     WITH moved AS (
       SELECT CASE m.doc_type WHEN 'SRT' THEN (SELECT r.sale_id FROM sale_return r WHERE r.id = m.doc_id)
-        ELSE m.doc_id END AS sale_id, m.doc_type, m.qty_delta
-      FROM stock_movement m JOIN lot l ON l.id = m.lot_id
-      WHERE l.batch_id = ${batchId} AND m.branch_id = ${branchId} AND m.doc_type IN ('SAL', 'VOD', 'SRT')
+        ELSE m.doc_id END AS sale_id, m.doc_type, m.qty_delta, b.batch_no
+      FROM stock_movement m
+      JOIN (${tracedLots(branchId, batchId)}) t ON t.id = m.lot_id
+      JOIN batch b ON b.id = t.batch_id
+      WHERE m.branch_id = ${branchId} AND m.doc_type IN ('SAL', 'VOD', 'SRT')
     ),
     per_sale AS (
       SELECT sale_id, coalesce(sum(-qty_delta) FILTER (WHERE doc_type = 'SAL'), 0)::int AS given,
-        coalesce(sum(qty_delta) FILTER (WHERE doc_type <> 'SAL'), 0)::int AS returned
+        coalesce(sum(qty_delta) FILTER (WHERE doc_type <> 'SAL'), 0)::int AS returned,
+        array_agg(DISTINCT batch_no ORDER BY batch_no) AS batch_nos
       FROM moved GROUP BY sale_id
     )
     SELECT jsonb_build_object('id', s.id, 'number', s.number) AS sale, s.business_date::text AS "businessDate",
-      ps.given, ps.returned, EXISTS (SELECT 1 FROM sale_void v WHERE v.sale_id = s.id) AS voided,
+      ps.given, ps.returned, ps.batch_nos AS "batchNos", EXISTS (SELECT 1 FROM sale_void v WHERE v.sale_id = s.id) AS voided,
       CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object('id', c.id, 'code', c.code, 'name', c.name,
         'phone', c.phone) END AS customer,
       CASE WHEN rx.id IS NULL THEN NULL ELSE jsonb_build_object('id', rx.id, 'number', rx.number) END AS prescription,
