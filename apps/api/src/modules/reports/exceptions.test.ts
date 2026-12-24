@@ -254,6 +254,7 @@ describe('GET /reports/exceptions', () => {
       adjustmentAboveLimit: { count: 0, amount: '0.00' },
       allergyOverride: { count: 0, amount: '0.00' },
       lateEntry: { count: 0, amount: '0.00' },
+      batchCorrection: { count: 0, amount: '0.00' },
     });
     expect(k!.figures.overage).toEqual({ count: 1, amount: '5.00' });
     expect(t!.figures.adjustmentAboveLimit).toEqual({ count: 1, amount: '1200.00' });

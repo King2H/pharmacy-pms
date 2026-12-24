@@ -81,6 +81,9 @@ export interface NewLot {
   source: StockLot['source'];
   docType: string;
   docId: string;
+  /** A lot made by a batch correction (#167): the lot as first received, and when it was. */
+  originLotId?: string;
+  receivedAt?: string;
 }
 
 export async function insertLots(db: Queryable, lots: readonly NewLot[], userId: string | null): Promise<void> {
@@ -96,6 +99,8 @@ export async function insertLots(db: Queryable, lots: readonly NewLot[], userId:
           source: lot.source,
           doc_type: lot.docType,
           doc_id: lot.docId,
+          ...(lot.originLotId ? { origin_lot_id: lot.originLotId } : {}),
+          ...(lot.receivedAt ? { received_at: lot.receivedAt } : {}),
           created_by: userId,
         })),
       )

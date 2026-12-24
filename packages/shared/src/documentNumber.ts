@@ -29,6 +29,7 @@ export const DOCUMENT_TYPES = {
   RX: 'Prescription',
   EXP: 'Expense',
   CPY: 'Customer payment',
+  BCR: 'Batch correction',
 } as const satisfies Record<string, string>;
 
 export type DocumentType = keyof typeof DOCUMENT_TYPES;

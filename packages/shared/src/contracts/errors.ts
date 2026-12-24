@@ -279,6 +279,11 @@ export const ERROR_CODES = {
     description:
       "A late entry's real time is refused (`details.reason`): `future`, or `too_old`, more than `details.maxDays` days (`pos.late_entry_days`) before it is entered.",
   },
+  BATCH_NOT_CORRECTABLE: {
+    status: 409,
+    description:
+      "This lot's batch cannot be corrected (`details.reason`): `source`, it did not come on a goods receipt or opening stock; `recalled`, its batch is recalled; `empty`, nothing is left of it.",
+  },
   PAPER_SLIP_ENTERED: {
     status: 409,
     description: 'This paper slip was already entered at the branch, as sale `details.number`.',

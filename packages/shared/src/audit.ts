@@ -138,6 +138,11 @@ export const AUDIT_ACTIONS = {
     entity: 'batch_recall',
     description: "A recall recalled a product's batches and moved the branch's stock of them to Quarantine",
   },
+  'batch.corrected': {
+    entity: 'batch_correction',
+    description:
+      "A lot's mistyped batch number or expiry was corrected: what was left of it moved to the corrected batch",
+  },
   'expiry.quarantined': {
     entity: 'expiry_quarantine',
     description: "The daily expiry run moved the branch's expired stock to Quarantine",

@@ -15,12 +15,14 @@ const patient = { id: uuid(71), code: 'P000007', fullName: 'Almaz Kebede', phone
 
 const sales = (patientsShown: boolean): BatchSales => ({
   batch: { ...batchRef, product: amoxil },
+  linkedBatches: [],
   sales: [
     {
       sale: { id: uuid(61), number: 'B01-SAL-2026-000009' },
       businessDate: '2026-12-15',
       given: 5,
       returned: 5,
+      batchNos: ['AM2301'],
       voided: true,
       customer: { id: uuid(80), code: 'C0001', name: 'Abebe Clinic', phone: '0912000000' },
       prescription: null,
@@ -31,6 +33,7 @@ const sales = (patientsShown: boolean): BatchSales => ({
       businessDate: '2026-12-14',
       given: 6,
       returned: 2,
+      batchNos: ['AM2301'],
       voided: false,
       customer: null,
       prescription: { id: uuid(70), number: 'B01-RX-2026-000003' },

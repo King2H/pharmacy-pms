@@ -23,7 +23,10 @@ export async function findLotReceipts(
   }>`
     SELECT lot.id AS "lotId", r.id AS "goodsReceiptId", r.number, s.id AS "supplierId", s.name AS "supplierName"
     FROM unnest(${[...lotIds]}::uuid[]) AS lot(id)
-    JOIN goods_receipt_line rl ON rl.lot_id = lot.id OR rl.bonus_lot_id = lot.id
+    JOIN lot x ON x.id = lot.id
+    -- A lot made by a batch correction (#167) came on its origin's receipt line.
+    JOIN goods_receipt_line rl ON rl.lot_id = coalesce(x.origin_lot_id, x.id)
+      OR rl.bonus_lot_id = coalesce(x.origin_lot_id, x.id)
     JOIN goods_receipt r ON r.id = rl.goods_receipt_id
     JOIN supplier s ON s.id = r.supplier_id`.execute(db);
   return new Map(rows.rows.map(({ lotId, ...receipt }) => [lotId, receipt]));
