@@ -14,7 +14,8 @@ banner when one is overdue ([backup.md](backup.md#status-page-and-banner)). New 
 
 Ubuntu Server LTS, 4 cores, 8 GB RAM, SSD, on a UPS, with a fixed address on the pharmacy's network
 (e.g. `192.168.1.10`). Install Docker Engine with the Compose plugin
-(https://docs.docker.com/engine/install/ubuntu/) and Git.
+(https://docs.docker.com/engine/install/ubuntu/) and Git. Set up the UPS to shut the server down on low battery,
+and prepare a standby PC, as in [power.md](power.md).
 
 ```bash
 git clone https://github.com/King2H/pharmacy-pms.git
