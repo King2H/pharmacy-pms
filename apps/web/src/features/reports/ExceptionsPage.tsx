@@ -23,7 +23,7 @@ import { useExceptionDocuments, useExceptionsReport } from './queries.js';
 const PAGE_SIZE = 50;
 
 /** Kinds counted only: there is no amount to add up. */
-const COUNT_ONLY: ReadonlySet<ExceptionKind> = new Set(['fefoOverride', 'referenceOverride']);
+const COUNT_ONLY: ReadonlySet<ExceptionKind> = new Set(['fefoOverride', 'referenceOverride', 'allergyOverride']);
 
 /** Where each document opens; a return has no page of its own. A void opens the sale it voided. */
 const PAGES: Record<string, (id: string) => string> = {
@@ -31,6 +31,7 @@ const PAGES: Record<string, (id: string) => string> = {
   sale: (id) => `/sales/${id}/receipt`,
   sale_void: (id) => `/sales/${id}/receipt`,
   stock_adjustment: (id) => `/stock-adjustments/${id}`,
+  dispensing_order: (id) => `/dispensing-orders/${id}`,
   stock_transfer: (id) => `/stock-transfers/${id}`,
   disposal: (id) => `/disposals/${id}`,
   supplier_return: (id) => `/supplier-returns/${id}`,
@@ -318,7 +319,13 @@ function Documents({ report, opened, onClose }: { report: ExceptionsReport; open
                       </td>
                       <td>{doc.branchCode}</td>
                       {!counted && <td className="number">{doc.amount === null ? '—' : birr(doc.amount)}</td>}
-                      <td>{doc.note ?? '—'}</td>
+                      <td>
+                        {doc.note === null
+                          ? '—'
+                          : opened.kind === 'allergyOverride'
+                            ? t(`allergies.overrideReasons.${doc.note}`, { defaultValue: doc.note })
+                            : doc.note}
+                      </td>
                       <td>{doc.approvedBy ?? '—'}</td>
                     </tr>
                   ))}

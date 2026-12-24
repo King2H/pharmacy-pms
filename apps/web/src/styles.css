@@ -539,6 +539,13 @@ tr.warning td:first-child {
   margin: 0.5rem 0;
 }
 
+/* A medicine matches a recorded allergy (#160): it must not be missed. */
+.allergy-warning {
+  border: 2px solid var(--danger);
+  padding: 0.4rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
 /* Witnesses sign by hand on the printed disposal record: leave room for it. */
 table.signatures td {
   height: 2.5rem;

@@ -133,6 +133,7 @@ describe('the receipt', () => {
       patient: { id: uuid(71), code: 'P000007', fullName: 'Almaz Kebede' },
       prescriber: { id: uuid(72), fullName: 'Dr. Dawit Haile', licenceNumber: null },
       verifiedBy: { id: uuid(73), name: 'Pharmacist Hana' },
+      allergyCheck: null,
     };
     serve(() => dispensed, false);
     const { unmount } = renderApp(path);

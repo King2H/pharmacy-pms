@@ -13,7 +13,8 @@ import { PNL_SCOPES, reportPeriod, withinReportPeriod } from './profitAndLoss.js
  * - discount: the user's sales with a discount; discountAboveLimit: those that needed an approval;
  * - fefoOverride: stock the user took from another lot than FEFO picks (audit log);
  * - referenceOverride: payment references the user took again with an approval;
- * - adjustmentAboveLimit: the user's stock adjustments above their role's limit, with an approval.
+ * - adjustmentAboveLimit: the user's stock adjustments above their role's limit, with an approval;
+ * - allergyOverride: sales and dispensing orders the user verified past an allergy warning (#160), with the reason.
  */
 export const EXCEPTION_KINDS = [
   'shortage',
@@ -25,6 +26,7 @@ export const EXCEPTION_KINDS = [
   'fefoOverride',
   'referenceOverride',
   'adjustmentAboveLimit',
+  'allergyOverride',
 ] as const;
 export type ExceptionKind = (typeof EXCEPTION_KINDS)[number];
 
@@ -101,15 +103,19 @@ export const ExceptionDocumentsQuerySchema = withinReportPeriod(
 export type ExceptionDocumentsQuery = z.infer<typeof ExceptionDocumentsQuerySchema>;
 
 export const ExceptionDocumentSchema = z.object({
-  type: z
-    .string()
-    .meta({ description: 'shift, sale, sale_void, sale_return, stock_adjustment, or the document a reference is on.' }),
+  type: z.string().meta({
+    description:
+      'shift, sale, sale_void, sale_return, stock_adjustment, dispensing_order, or the document a reference is on.',
+  }),
   id: z.uuid().meta({ description: 'The document; for a void, the sale it voided.' }),
   number: z.string().nullable(),
   businessDate: z.iso.date(),
   branchCode: z.string(),
   amount: amount.nullable(),
-  note: z.string().nullable().meta({ description: 'The reason, variance note or the reference taken again.' }),
+  note: z.string().nullable().meta({
+    description:
+      "The reason, variance note or the reference taken again; for an allergy override, the reason's code (never the note).",
+  }),
   approvedBy: z.string().nullable().meta({ description: 'Who approved it, where it needed an approval.' }),
 });
 export type ExceptionDocument = z.infer<typeof ExceptionDocumentSchema>;

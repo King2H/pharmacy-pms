@@ -1,3 +1,4 @@
+export * from './allergyCheck.js';
 export * from './api.js';
 export * from './audit.js';
 export * from './barcode.js';

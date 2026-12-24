@@ -3,6 +3,7 @@ import { addDays, businessDate, type DispensingLabelSheet, type DispensingOrder,
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { withTransaction } from '../../db/tx.js';
+import { allergyCheckFor, noKnownAllergies } from '../../tests/allergies.js';
 import { openTestDatabases, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
 import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
 import { receiveStock } from '../inventory/index.js';
@@ -77,6 +78,7 @@ beforeEach(async () => {
       await db.selectFrom('administration_route').select('id').where('code', '=', 'oral').executeTakeFirstOrThrow()
     ).id,
   };
+  for (const patient of [ids.patient]) await noKnownAllergies(db, patient, managerId);
   const categoryId = (
     await db.selectFrom('product_category').select('id').where('code', '=', 'medicine').executeTakeFirstOrThrow()
   ).id;
@@ -146,6 +148,7 @@ const sell = async (
     prescriptionId: rx?.id ?? null,
     lines,
     payments: [{ methodId: cash, amount: `${lines.reduce((sum, line) => sum + line.quantity * 5, 0)}` }],
+    ...(rx ? { allergyCheck: await allergyCheckFor(db, rx.id) } : {}),
   });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
   return res.body as { id: string; number: string };
@@ -249,7 +252,9 @@ describe('dispensing labels', () => {
     const order = await prepare();
     const early = await as(app, technician, 'get', `/dispensing-orders/${order.id}/labels`);
     expect(early.body.error).toMatchObject({ code: 'LABELS_UNAVAILABLE', details: { reason: 'not_verified' } });
-    const verified = await as(app, pharmacist, 'post', `/dispensing-orders/${order.id}/verify`).send({});
+    const verified = await as(app, pharmacist, 'post', `/dispensing-orders/${order.id}/verify`).send({
+      allergyCheck: await allergyCheckFor(db, rx.id),
+    });
     expect(verified.status, JSON.stringify(verified.body)).toBe(200);
 
     const read = await sheet(`/dispensing-orders/${order.id}/labels`, technician);

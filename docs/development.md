@@ -327,6 +327,18 @@ entries and clears it; nothing is made from it automatically. The counter, the d
 the dispensing history all show the same record. Recording, removing and confirming are audited without the
 substance or reaction.
 
+**The allergy check at verification** (#160, CA-04): whoever verifies a prescription, at the counter or on a
+dispensing order, confirms the patient's allergy record as it stands (`allergyCheck.recordSeen`: its `changedAt`).
+A patient whose allergies are *not recorded* is not verified at all: ask them and record what they say first. A
+record that changed after it was confirmed is confirmed again. A medicine of a generic that a coded entry names is
+named on the screen and in `ALLERGY_CHECK_REQUIRED`, and is verified only with an override: a reason from a short
+list and a note. The rule is one function, in `packages/shared/src/allergyCheck.ts`, used by the server and the
+screens. The check is kept, unchangeable, in `allergy_check` (migration 0047), with the sale or the dispensing order
+it verified, and is shown on both. The audit event of the verification records the status, the number of warnings
+and the override's reason, never the note or the substance. Each override is listed in the exceptions report
+(*Allergy overrides*) under the pharmacist who verified. The reasons and the wording are to be signed off by the
+pilot pharmacist.
+
 **Reads are audited too** (#117, R10): opening a patient, one of their prescriptions or its photo, their
 dispensing history or the list of their prescriptions records who read which patient and when; a list or search of
 patients or prescriptions, and a register read with the patients named, records what was asked for (filters and

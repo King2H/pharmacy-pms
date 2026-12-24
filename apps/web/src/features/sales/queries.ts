@@ -1,5 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CloseDayRequest, ReceiptPrintRequest, SaleReturnRequest, VoidSaleRequest } from '@pms/shared';
+import type {
+  AllergyCheckInput,
+  CloseDayRequest,
+  ReceiptPrintRequest,
+  SaleReturnRequest,
+  VoidSaleRequest,
+} from '@pms/shared';
 import {
   salesApi,
   type LabelDocument,
@@ -143,8 +149,16 @@ function useOrderChange<T, R>(mutationFn: (input: T) => Promise<R>) {
 
 export const usePrepareOrder = () => useOrderChange((body: OrderRequest) => salesApi.prepareOrder(body));
 export const useVerifyOrder = () =>
-  useOrderChange(({ id, counsellingNote }: { id: string; counsellingNote: string }) =>
-    salesApi.verifyOrder(id, counsellingNote),
+  useOrderChange(
+    ({
+      id,
+      counsellingNote,
+      allergyCheck,
+    }: {
+      id: string;
+      counsellingNote: string;
+      allergyCheck: AllergyCheckInput | undefined;
+    }) => salesApi.verifyOrder(id, counsellingNote, allergyCheck),
   );
 export const useCancelOrder = () =>
   useOrderChange(({ id, reason }: { id: string; reason: string }) => salesApi.cancelOrder(id, reason));

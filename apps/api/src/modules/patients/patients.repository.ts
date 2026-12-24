@@ -1,6 +1,8 @@
 import {
   searchTokens,
   type AddPatientAllergyRequest,
+  type AllergyCheck,
+  type AllergyWarning,
   type AllergyRecord,
   type AllergyStatus,
   type Patient,
@@ -260,4 +262,81 @@ export async function markAllergyRemoved(
     .set({ removed_by: userId, removed_at: sql<Date>`now()`, removed_reason: reason })
     .where('id', '=', allergyId)
     .execute();
+}
+
+/** The allergy record under a share lock: it cannot change before the verifying transaction commits. */
+export async function findAllergyRecordForCheck(db: Queryable, patientId: string): Promise<AllergyRecord | undefined> {
+  const row = await db
+    .selectFrom('patient')
+    .select(sql<AllergyRecord>`patient_allergy_record(id)`.as('record'))
+    .where('id', '=', patientId)
+    .forShare()
+    .executeTakeFirst();
+  return row?.record;
+}
+
+export async function insertAllergyCheck(
+  db: Queryable,
+  check: {
+    patientId: string;
+    status: string;
+    recordAt: string;
+    warnings: readonly AllergyWarning[];
+    override: { reason: string; note: string } | null | undefined;
+  },
+  document: { branchId: string; saleId?: string; dispensingOrderId?: string; checkedBy: string },
+): Promise<void> {
+  await db
+    .insertInto('allergy_check')
+    .values({
+      branch_id: document.branchId,
+      patient_id: check.patientId,
+      sale_id: document.saleId ?? null,
+      dispensing_order_id: document.dispensingOrderId ?? null,
+      status: check.status,
+      record_at: check.recordAt,
+      warnings: JSON.stringify(check.warnings),
+      override_reason: check.override?.reason ?? null,
+      override_note: check.override?.note ?? null,
+      checked_by: document.checkedBy,
+    })
+    .execute();
+}
+
+/**
+ * The check kept with a sale, else with the dispensing order the sale paid; or with an order. `recordAt` keeps the
+ * microseconds, as the allergy record's `changedAt` does.
+ */
+export async function findAllergyCheck(
+  db: Queryable,
+  document: { saleId?: string; dispensingOrderId?: string },
+): Promise<AllergyCheck | undefined> {
+  let query = db
+    .selectFrom('allergy_check as c')
+    .innerJoin('app_user as u', 'u.id', 'c.checked_by')
+    .select([
+      sql<AllergyCheck['status']>`c.status`.as('status'),
+      sql<string>`to_char(c.record_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as('recordAt'),
+      sql<AllergyWarning[]>`c.warnings`.as('warnings'),
+      sql<AllergyCheck['override']>`CASE WHEN c.override_reason IS NULL THEN NULL
+        ELSE json_build_object('reason', c.override_reason, 'note', c.override_note) END`.as('override'),
+      sql<AllergyCheck['checkedBy']>`json_build_object('id', u.id, 'name', u.full_name)`.as('checkedBy'),
+      sql<string>`to_char(c.checked_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`.as('checkedAt'),
+    ]);
+  if (document.saleId) {
+    const saleId = document.saleId;
+    query = query.where((eb) =>
+      eb.or([
+        eb('c.sale_id', '=', saleId),
+        eb(
+          'c.dispensing_order_id',
+          '=',
+          eb.selectFrom('dispensing_order as o').select('o.id').where('o.sale_id', '=', saleId),
+        ),
+      ]),
+    );
+  } else {
+    query = query.where('c.dispensing_order_id', '=', document.dispensingOrderId as string);
+  }
+  return query.executeTakeFirst();
 }

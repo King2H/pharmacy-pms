@@ -1,4 +1,5 @@
 import type {
+  AllergyCheckInput,
   CloseDayRequest,
   CompleteSaleRequest,
   CounterProduct,
@@ -88,8 +89,8 @@ export const salesApi = {
     }),
   order: (id: string, signal?: AbortSignal) => api.get<DispensingOrder>(`/dispensing-orders/${id}`, { signal }),
   prepareOrder: (body: OrderRequest) => api.post<DispensingOrder>('/dispensing-orders', body),
-  verifyOrder: (id: string, counsellingNote: string) =>
-    api.post<DispensingOrder>(`/dispensing-orders/${id}/verify`, { counsellingNote }),
+  verifyOrder: (id: string, counsellingNote: string, allergyCheck: AllergyCheckInput | undefined) =>
+    api.post<DispensingOrder>(`/dispensing-orders/${id}/verify`, { counsellingNote, allergyCheck }),
   cancelOrder: (id: string, reason: string) => api.post<DispensingOrder>(`/dispensing-orders/${id}/cancel`, { reason }),
   payOrder: (id: string, body: OrderPaymentRequest) => api.post<Sale>(`/dispensing-orders/${id}/pay`, body),
 };

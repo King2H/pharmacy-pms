@@ -4,5 +4,6 @@ export {
   dispense,
   giveBackDispensed,
   verifyingPermission,
+  type DispensedPrescription,
   type DispensingLine,
 } from './dispensing.service.js';

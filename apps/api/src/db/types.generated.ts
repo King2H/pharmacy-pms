@@ -51,6 +51,27 @@ export interface Alert {
   severity: string;
 }
 
+export interface AllergyCheck {
+  branch_id: string;
+  checked_at: Generated<Timestamp>;
+  checked_by: string;
+  dispensing_order_id: string | null;
+  id: Generated<string>;
+  override_note: string | null;
+  override_reason: string | null;
+  patient_id: string;
+  /**
+   * The version of the allergy record the pharmacist acknowledged.
+   */
+  record_at: Timestamp;
+  sale_id: string | null;
+  status: string;
+  /**
+   * Exact generic matches raised, as they were: [{allergyId, genericId, innName, severity, productId, brandName}].
+   */
+  warnings: Generated<Json>;
+}
+
 export interface Approval {
   approved_by: string;
   branch_id: string;
@@ -1643,6 +1664,7 @@ export interface UserRole {
 export interface DB {
   administration_route: AdministrationRoute;
   alert: Alert;
+  allergy_check: AllergyCheck;
   app_user: AppUser;
   approval: Approval;
   attachment: Attachment;

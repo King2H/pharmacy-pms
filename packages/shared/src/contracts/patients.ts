@@ -162,6 +162,13 @@ const patientFields = {
   notes: optionalText(2000),
 };
 
+const requiredText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/\s+/g, ' '))
+    .pipe(z.string().min(1).max(max));
+
 const issue = (path: string, message: string) => ({ code: 'custom' as const, path: [path], message });
 
 /** The ID document is its type and number together, or neither; a change gives both. */
@@ -218,13 +225,6 @@ export type PatientListResponse = z.infer<typeof PatientListResponseSchema>;
 export type CreatePatientRequest = z.output<typeof CreatePatientRequestSchema>;
 export type UpdatePatientRequest = z.output<typeof UpdatePatientRequestSchema>;
 
-const requiredText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/\s+/g, ' '))
-    .pipe(z.string().min(1).max(max));
-
 /** `POST /patients/{id}/allergies`: one entry, coded (a generic) or uncoded (the substance as the patient said it). */
 export const AddPatientAllergyRequestSchema = z
   .object({
@@ -249,6 +249,61 @@ export const SetAllergyStatusRequestSchema = z.object({ status: z.literal('no_kn
 
 export const PatientAllergyParamsSchema = z.object({ id: z.uuid(), allergyId: z.uuid() });
 
+/**
+ * The allergy check at verification (#160 Part 2). The pharmacist acknowledges the record they saw (`recordSeen`, its
+ * `changedAt`): a patient never asked (*not recorded*) is asked and recorded first, and a record that changed since is
+ * shown again. A current entry coded with the generic of a product being dispensed raises a warning; it never passes
+ * silently: the pharmacist goes on only with an override, a reason from the list and a note. Free text is never
+ * matched, nor ingredients or classes. The reasons and their wording await the pilot pharmacist's sign-off.
+ */
+export const ALLERGY_OVERRIDE_REASONS = [
+  'tolerated_before',
+  'prescriber_confirmed',
+  'entry_incorrect',
+  'benefit_outweighs_risk',
+  'other',
+] as const;
+export type AllergyOverrideReason = (typeof ALLERGY_OVERRIDE_REASONS)[number];
+
+/** Why a verification was refused for its allergy check (`details.reason` of ALLERGY_CHECK_REQUIRED). */
+export const ALLERGY_CHECK_PROBLEMS = ['not_recorded', 'not_acknowledged', 'changed', 'override_required'] as const;
+export type AllergyCheckProblem = (typeof ALLERGY_CHECK_PROBLEMS)[number];
+
+export const AllergyCheckInputSchema = z
+  .strictObject({
+    recordSeen: z.string().min(1).meta({ description: "The allergy record's changedAt as the pharmacist saw it." }),
+    override: z
+      .strictObject({ reason: z.enum(ALLERGY_OVERRIDE_REASONS), note: requiredText(500) })
+      .optional()
+      .meta({ description: 'Needed when a warning is raised: the reason and a note.' }),
+  })
+  .meta({ id: 'AllergyCheckInput' });
+
+export const AllergyWarningSchema = z
+  .object({
+    allergyId: z.uuid(),
+    genericId: z.uuid(),
+    innName: z.string(),
+    severity: z.enum(ALLERGY_SEVERITIES),
+    productId: z.uuid(),
+    brandName: z.string(),
+  })
+  .meta({ id: 'AllergyWarning' });
+
+export const AllergyCheckSchema = z
+  .object({
+    status: z.enum(ALLERGY_STATUSES),
+    recordAt: z.string(),
+    warnings: z.array(AllergyWarningSchema),
+    override: z.object({ reason: z.enum(ALLERGY_OVERRIDE_REASONS), note: z.string() }).nullable(),
+    checkedBy: AllergyUserSchema,
+    checkedAt: z.string(),
+  })
+  .meta({ id: 'AllergyCheck' });
+
+export type AllergyCheckInput = z.output<typeof AllergyCheckInputSchema>;
+export type AllergyWarning = z.infer<typeof AllergyWarningSchema>;
+export type AllergyCheck = z.infer<typeof AllergyCheckSchema>;
 export type PatientAllergy = z.infer<typeof PatientAllergySchema>;
 export type AllergyRecord = z.infer<typeof AllergyRecordSchema>;
 export type AddPatientAllergyRequest = z.infer<typeof AddPatientAllergyRequestSchema>;

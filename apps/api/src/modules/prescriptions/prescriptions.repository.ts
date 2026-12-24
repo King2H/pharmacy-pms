@@ -207,6 +207,7 @@ export async function lockForDispensing(db: Queryable, id: string) {
     .select([
       'rx.id',
       'rx.number',
+      'rx.patient_id as patientId',
       sql<PrescriptionKind>`rx.kind`.as('kind'),
       iso('rx.valid_until').as('validUntil'),
       'rx.cancelled_at as cancelledAt',

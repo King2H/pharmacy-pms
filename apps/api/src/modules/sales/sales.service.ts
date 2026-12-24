@@ -35,6 +35,7 @@ import {
 import { allocateStockLines, postMovements } from '../inventory/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, type BranchRow, postingDate } from '../organization/index.js';
+import { allergyAudit, allergyCheckOf, checkAllergies, recordAllergyCheck } from '../patients/index.js';
 import { dispense, verifyingPermission, type DispensingLine } from '../prescriptions/index.js';
 import { findCurrentUnitPrices } from '../pricing/index.js';
 import { readSetting } from '../settings/index.js';
@@ -76,12 +77,17 @@ const fieldError = (path: (string | number)[], message: string) =>
 
 /**
  * The request's fingerprint: the same idempotency key with another request is refused. The approval and the
- * verification are left out: the sale sent again after APPROVAL_REQUIRED or VERIFICATION_REQUIRED, or with another
- * user typing, is still the same sale.
+ * verification and the allergy check are left out: the sale sent again after APPROVAL_REQUIRED, VERIFICATION_REQUIRED
+ * or ALLERGY_CHECK_REQUIRED, or with another user typing, is still the same sale.
  */
+/** Who may see a patient's health information on a sale or order (the allergy check, #160). */
+export const seesPatients = (permissions: readonly string[]) =>
+  permissions.includes('patients.view') || permissions.includes('patients.manage');
+
 const fingerprint = ({
   approval: _approval,
   verification: _verification,
+  allergyCheck: _allergyCheck,
   referenceApproval: _referenceApproval,
   ...input
 }: CompleteSaleRequest) => createHash('sha256').update(JSON.stringify(input)).digest('hex');
@@ -228,8 +234,17 @@ async function verifyDispensing(
   return { verifierId: approval.approverId, approval };
 }
 
-/** Use case: one sale of the branch; lot costs only with costs.view. */
-export async function getSale(db: Queryable, branchId: string, saleId: string, withCost: boolean): Promise<Sale> {
+/**
+ * Use case: one sale of the branch; lot costs only with costs.view, and the allergy check (health information: the
+ * warnings and the override's note) only to those who see patients.
+ */
+export async function getSale(
+  db: Queryable,
+  branchId: string,
+  saleId: string,
+  withCost: boolean,
+  withAllergyCheck = false,
+): Promise<Sale> {
   const header = await findSaleHeader(db, branchId, saleId);
   if (!header) throw new NotFoundError('No such sale', { id: saleId });
   const [lines, lots, payments, voided, returns, returned] = await Promise.all([
@@ -241,8 +256,13 @@ export async function getSale(db: Queryable, branchId: string, saleId: string, w
     findReturnedQuantities(db, saleId),
   ]);
   const change = Money.sum(payments.map((payment) => Money.of(payment.change ?? '0')));
+  const dispensing = header.dispensing && {
+    ...header.dispensing,
+    allergyCheck: withAllergyCheck ? await allergyCheckOf(db, { saleId }) : null,
+  };
   return {
     ...header,
+    dispensing,
     change: change.toFixed(),
     voided,
     returns,
@@ -383,6 +403,7 @@ export async function completeSale(
 ): Promise<{ sale: Sale; replayed: boolean }> {
   const requestHash = fingerprint(input);
   const withCost = actor.permissions.includes('costs.view');
+  const withAllergyCheck = seesPatients(actor.permissions);
   const limit = await discountLimit(db, actor.userId);
   const approval = await approveDiscount(db, context, actor, branchId, input, limit);
   const verification = order ? order.verification : await verifyDispensing(db, context, actor, branchId, input);
@@ -403,7 +424,7 @@ export async function completeSale(
       if (earlier.requestHash !== requestHash || earlier.branchId !== branchId) {
         throw new AppError('IDEMPOTENCY_KEY_REUSED', 'This key was used for another sale', { number: earlier.number });
       }
-      return { sale: await getSale(tx, branchId, earlier.id, withCost), replayed: true };
+      return { sale: await getSale(tx, branchId, earlier.id, withCost, withAllergyCheck), replayed: true };
     }
 
     await order?.claim(tx);
@@ -423,6 +444,16 @@ export async function completeSale(
         : await dispense(tx, { prescriptionId: input.prescriptionId, today, lines: dispensingLines(input, priced) });
     // Only a sale this key already made skips the verification, and it was returned above.
     if (prescription && !verification) throw new Error('A sale that dispenses a prescription is verified first');
+    // A dispensing order's allergies were checked when it was verified; a sale at the counter checks them now (#160).
+    const allergy =
+      prescription && !order
+        ? await checkAllergies(tx, {
+            patientId: prescription.patientId,
+            products: priced.map(({ unit }) => unit),
+            input: input.allergyCheck,
+            disclose: withAllergyCheck,
+          })
+        : null;
     const methods = await payingMethods(tx, input);
 
     const vat = await salesTaxOn(tx, today);
@@ -567,6 +598,9 @@ export async function completeSale(
       lots,
       payments,
     );
+    if (allergy) {
+      await recordAllergyCheck(tx, allergy, { branchId, saleId, checkedBy: verification!.verifierId });
+    }
     await claimReferences(
       tx,
       references,
@@ -616,10 +650,11 @@ export async function completeSale(
         ...(prescription
           ? { prescription: prescription.number, verifiedBy: verification!.verifierId, verificationApprovalId }
           : {}),
+        ...(allergy ? allergyAudit(allergy) : {}),
         ...(order ? { dispensingOrder: order.number } : {}),
         payments: payments.map((payment, index) => ({ method: methods[index]!.code, amount: payment.amount })),
       },
     });
-    return { sale: await getSale(tx, branchId, saleId, withCost), replayed: false };
+    return { sale: await getSale(tx, branchId, saleId, withCost, withAllergyCheck), replayed: false };
   });
 }

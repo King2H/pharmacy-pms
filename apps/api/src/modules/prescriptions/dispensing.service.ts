@@ -11,6 +11,14 @@ export { verifyingPermission } from './dispensing.policy.js';
 const saleFieldError = (path: (string | number)[], message: string) =>
   new ValidationError(message, { issues: [{ path: ['body', ...path], message, code: 'custom' }] });
 
+/** The prescription a sale or order dispenses from, with the patient it is for (their allergies are checked, #160). */
+export interface DispensedPrescription {
+  id: string;
+  number: string;
+  kind: PrescriptionKind;
+  patientId: string;
+}
+
 /**
  * Checks that lines may be dispensed from a prescription (#112, FR-RX-4), giving nothing: the prescription is locked,
  * must be open or partly dispensed on `today` (PRESCRIPTION_STATUS), each line must be the medicine of one of its
@@ -21,7 +29,7 @@ const saleFieldError = (path: (string | number)[], message: string) =>
 export async function checkDispensing(
   tx: Queryable,
   request: { prescriptionId: string; today: string; lines: readonly DispensingLine[] },
-): Promise<{ id: string; number: string; kind: PrescriptionKind }> {
+): Promise<DispensedPrescription> {
   const prescription = await lockForDispensing(tx, request.prescriptionId);
   if (!prescription) throw saleFieldError(['prescriptionId'], 'No such prescription');
   const refuse = (reason: 'cancelled' | 'dispensed' | 'expired', message: string) =>
@@ -63,7 +71,12 @@ export async function checkDispensing(
     }
   }
 
-  return { id: prescription.id, number: prescription.number, kind: prescription.kind };
+  return {
+    id: prescription.id,
+    number: prescription.number,
+    kind: prescription.kind,
+    patientId: prescription.patientId,
+  };
 }
 
 /**
@@ -73,7 +86,7 @@ export async function checkDispensing(
 export async function dispense(
   tx: Queryable,
   request: { prescriptionId: string; today: string; lines: readonly DispensingLine[] },
-): Promise<{ id: string; number: string; kind: PrescriptionKind }> {
+): Promise<DispensedPrescription> {
   const prescription = await checkDispensing(tx, request);
   const given = new Map<string, number>();
   for (const line of request.lines) given.set(line.itemId, (given.get(line.itemId) ?? 0) + line.baseQuantity);

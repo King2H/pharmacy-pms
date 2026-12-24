@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AMOUNT_PATTERN, Money } from '../money.js';
 import { ApprovalInputSchema } from './access.js';
 import { PIN_PATTERN, UsernameSchema } from './auth.js';
+import { AllergyCheckInputSchema, AllergyCheckSchema } from './patients.js';
 import { PRESCRIPTION_KINDS } from './prescriptions.js';
 import { PAYMENT_METHOD_KINDS } from './paymentMethods.js';
 import { PRODUCT_CLASSES, TAX_CATEGORIES } from './products.js';
@@ -187,6 +188,11 @@ export const CompleteSaleRequestSchema = z
         'rx.dispense (and rx.controlled for a controlled line), or a second user who types their credentials here ' +
         '(VERIFICATION_REQUIRED without them). Not part of the request the idempotency key stands for.',
     }),
+    allergyCheck: AllergyCheckInputSchema.optional().meta({
+      description:
+        "The pharmacist's acknowledgement of the patient's allergy record, with an override where a warning is " +
+        'raised (#160; ALLERGY_CHECK_REQUIRED without it). Not part of the request the idempotency key stands for.',
+    }),
   })
   .superRefine(checkPrescriptionLinks);
 
@@ -269,6 +275,11 @@ export const SaleSchema = z
         patient: z.object({ id: z.uuid(), code: z.string(), fullName: z.string() }),
         prescriber: z.object({ id: z.uuid(), fullName: z.string(), licenceNumber: z.string().nullable() }),
         verifiedBy: z.object({ id: z.uuid(), name: z.string() }),
+        allergyCheck: AllergyCheckSchema.nullable().meta({
+          description:
+            'What the pharmacist acknowledged of the allergy record (#160), at the counter or on the dispensing ' +
+            'order the sale paid; null for a sale made before allergy checks.',
+        }),
       })
       .nullable()
       .meta({ description: 'The prescription the sale dispensed and the pharmacist who verified it (#112).' }),
