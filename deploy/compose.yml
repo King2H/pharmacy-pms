@@ -90,9 +90,11 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    # Every address of the server unless PMS_BIND_ADDRESS names one: CI binds 127.0.0.1, because some runners
+    # already listen on 443 at another loopback address, and binding every address then fails.
     ports:
-      - '80:80'
-      - '443:443'
+      - '${PMS_BIND_ADDRESS:-0.0.0.0}:80:80'
+      - '${PMS_BIND_ADDRESS:-0.0.0.0}:443:443'
     environment:
       PMS_HOST: ${PMS_HOST:-localhost}
     volumes:
