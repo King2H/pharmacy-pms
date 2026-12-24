@@ -3203,6 +3203,7 @@ export const am: Messages = {
       referenceOverride: 'በድጋሚ የተወሰዱ ማጣቀሻዎች',
       adjustmentAboveLimit: 'ከገደብ በላይ ማስተካከያዎች',
       allergyOverride: 'የአለርጂ ማስጠንቀቂያ ማለፊያዎች',
+      lateEntry: 'ዘግይተው የገቡ የወረቀት ሽያጮች',
     },
     amount: 'መጠን',
     voidShare: 'ስረዛ፣ ከሽያጭ %',

@@ -56,6 +56,9 @@ export const DayReportSchema = z
     sales: CountedSchema.meta({ description: 'Sales of the day, voided ones included, at their totals.' }),
     voids: CountedSchema.meta({ description: 'Voids made that day, at the totals of the sales they reverse.' }),
     returns: CountedSchema.meta({ description: 'Returns made that day, at what was refunded.' }),
+    lateEntries: CountedSchema.meta({
+      description: "The day's sales entered afterwards from paper slips (#164), already counted in `sales`.",
+    }),
     methods: z
       .array(
         z.object({

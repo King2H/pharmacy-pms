@@ -14,7 +14,8 @@ import { PNL_SCOPES, reportPeriod, withinReportPeriod } from './profitAndLoss.js
  * - fefoOverride: stock the user took from another lot than FEFO picks (audit log);
  * - referenceOverride: payment references the user took again with an approval;
  * - adjustmentAboveLimit: the user's stock adjustments above their role's limit, with an approval;
- * - allergyOverride: sales and dispensing orders the user verified past an allergy warning (#160), with the reason.
+ * - allergyOverride: sales and dispensing orders the user verified past an allergy warning (#160), with the reason;
+ * - lateEntry: paper sales the user entered afterwards (#164), at their totals, with the slip number.
  */
 export const EXCEPTION_KINDS = [
   'shortage',
@@ -27,6 +28,7 @@ export const EXCEPTION_KINDS = [
   'referenceOverride',
   'adjustmentAboveLimit',
   'allergyOverride',
+  'lateEntry',
 ] as const;
 export type ExceptionKind = (typeof EXCEPTION_KINDS)[number];
 

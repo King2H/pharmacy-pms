@@ -2,6 +2,7 @@ import {
   CancelDispensingOrderRequestSchema,
   CloseDayRequestSchema,
   CompleteSaleRequestSchema,
+  LateEntrySaleRequestSchema,
   DayReportQuerySchema,
   DispensingOrderQuerySchema,
   HeldSaleQuerySchema,
@@ -38,6 +39,7 @@ import { findSaleByNumber, getSaleReturn, returnSale, voidSale } from './returns
 import { completeSale, getSale, seesPatients, type SaleActor } from './sales.service.js';
 
 export const completeSaleSchemas = { body: CompleteSaleRequestSchema };
+export const lateEntrySchemas = { body: LateEntrySaleRequestSchema };
 export const getSaleSchemas = { params: IdParamsSchema };
 export const counterProductSchemas = { params: IdParamsSchema };
 export const getReceiptSchemas = { params: IdParamsSchema };
@@ -110,6 +112,13 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
       const { params, body } = valid(req, payDispensingOrderSchemas);
       const context = { limiter, client: clientOf(req) };
       const { sale, replayed } = await payDispensingOrder(db, context, actorOf(req), branchOf(req), params.id, body);
+      res.status(replayed ? 200 : 201).json(sale);
+    },
+
+    async lateEntry(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, lateEntrySchemas);
+      const context = { limiter, client: clientOf(req) };
+      const { sale, replayed } = await completeSale(db, context, actorOf(req), branchOf(req), body);
       res.status(replayed ? 200 : 201).json(sale);
     },
 

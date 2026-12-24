@@ -4,6 +4,7 @@ import {
   CustomerStatementQuerySchema,
   HeldSaleQuerySchema,
   HoldSaleRequestSchema,
+  LateEntrySaleRequestSchema,
   SaleNumberParamsSchema,
   SaleReturnRequestSchema,
   VoidSaleRequestSchema,
@@ -185,5 +186,42 @@ describe('credit sales', () => {
       to: '2026-11-30',
     });
     expect(CustomerStatementQuerySchema.safeParse({ from: '2026-12-01', to: '2026-11-30' }).success).toBe(false);
+  });
+});
+
+describe('LateEntrySaleRequestSchema', () => {
+  const request = {
+    idempotencyKey: id(1),
+    lines: [{ unitId: id(2), quantity: 2 }],
+    payments: [{ methodId: id(3), amount: '10' }],
+    lateEntry: { occurredAt: '2026-12-23T08:15:00+03:00', paperSlip: ' P-001 ' },
+  };
+
+  it('takes a paper sale with its real time and slip, and dispenses no prescription', () => {
+    const parsed = LateEntrySaleRequestSchema.parse(request);
+    expect(parsed.prescriptionId).toBeNull();
+    expect(parsed.lateEntry).toEqual({ occurredAt: '2026-12-23T08:15:00+03:00', paperSlip: 'P-001' });
+    expect(parsed.lines[0]!.prescriptionItemId).toBeNull();
+  });
+
+  it('refuses a prescription, a line from one, a blank slip and a time without an offset', () => {
+    expect(LateEntrySaleRequestSchema.safeParse({ ...request, prescriptionId: id(4) }).success).toBe(false);
+    expect(LateEntrySaleRequestSchema.safeParse({ ...request, verification: {} }).success).toBe(false);
+    const linked = LateEntrySaleRequestSchema.safeParse({
+      ...request,
+      lines: [{ unitId: id(2), quantity: 2, prescriptionItemId: id(5) }],
+    });
+    expect(linked.error?.issues.map((issue) => issue.path)).toEqual([['lines', 0, 'prescriptionItemId']]);
+    expect(
+      LateEntrySaleRequestSchema.safeParse({ ...request, lateEntry: { ...request.lateEntry, paperSlip: '  ' } })
+        .success,
+    ).toBe(false);
+    expect(
+      LateEntrySaleRequestSchema.safeParse({
+        ...request,
+        lateEntry: { ...request.lateEntry, occurredAt: '2026-12-23T08:15:00' },
+      }).success,
+    ).toBe(false);
+    expect(LateEntrySaleRequestSchema.safeParse({ ...request, lateEntry: undefined }).success).toBe(false);
   });
 });

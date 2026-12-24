@@ -73,7 +73,7 @@ export async function findDayDocuments(
   db: Queryable,
   branchId: string,
   date: string,
-): Promise<{ sales: Counted; voids: Counted; returns: Counted }> {
+): Promise<{ sales: Counted; voids: Counted; returns: Counted; lateEntries: Counted }> {
   const counted = (count: string, total: string) => ({ count: Number(count), total });
   const totals = await sql<{ kind: string; count: string; total: string }>`
     SELECT 'sales' AS kind, count(*)::text AS count, coalesce(sum(total), 0)::numeric(14, 2)::text AS total
@@ -84,12 +84,15 @@ export async function findDayDocuments(
     UNION ALL
     SELECT 'returns', count(*)::text, coalesce(sum(total), 0)::numeric(14, 2)::text
       FROM sale_return WHERE branch_id = ${branchId} AND business_date = ${date}
+    UNION ALL
+    SELECT 'lateEntries', count(*)::text, coalesce(sum(total), 0)::numeric(14, 2)::text
+      FROM sale WHERE branch_id = ${branchId} AND business_date = ${date} AND occurred_at IS NOT NULL
   `.execute(db);
   const of = (kind: string) => {
     const row = totals.rows.find((r) => r.kind === kind);
     return row ? counted(row.count, row.total) : { count: 0, total: '0.00' };
   };
-  return { sales: of('sales'), voids: of('voids'), returns: of('returns') };
+  return { sales: of('sales'), voids: of('voids'), returns: of('returns'), lateEntries: of('lateEntries') };
 }
 
 /**

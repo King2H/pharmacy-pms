@@ -25,7 +25,7 @@ const dayOf = (at: RawBuilder<unknown>) =>
  * the user's own; voids, returns and adjustments are charged to who made them; discounts and their approvals to the
  * seller (voided sales left out: nothing was given away); FEFO overrides come from the audit log, reference
  * overrides from their approvals, allergy overrides from the checks kept at verification (charged to the pharmacist
- * who verified; the reason's code only, the note is health information).
+ * who verified; the reason's code only, the note is health information), late entries to who entered the paper sale.
  */
 function facts(p: ExceptionScope) {
   return sql`
@@ -92,7 +92,11 @@ function facts(p: ExceptionScope) {
                     (SELECT d.number FROM dispensing_order d WHERE d.id = x.dispensing_order_id)),
            ${dayOf(sql`x.checked_at`)}, x.branch_id, NULL, x.override_reason, NULL
     FROM allergy_check x
-    WHERE x.override_reason IS NOT NULL AND ${inScope(p, sql`x.branch_id`, dayOf(sql`x.checked_at`))}`;
+    WHERE x.override_reason IS NOT NULL AND ${inScope(p, sql`x.branch_id`, dayOf(sql`x.checked_at`))}
+    UNION ALL
+    SELECT x.created_by, 'lateEntry', 'sale', x.id, x.number, x.business_date, x.branch_id, x.total, x.paper_slip, NULL
+    FROM sale x
+    WHERE x.occurred_at IS NOT NULL AND ${inScope(p, sql`x.branch_id`, sql`x.business_date`)}`;
 }
 
 export interface UserFigure {

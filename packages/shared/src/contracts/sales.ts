@@ -196,6 +196,54 @@ export const CompleteSaleRequestSchema = z
   })
   .superRefine(checkPrescriptionLinks);
 
+/** What a paper slip adds to a sale entered afterwards (#164, CA-18). */
+export const LateEntrySchema = z.strictObject({
+  occurredAt: z.iso.datetime({ offset: true }).meta({
+    description:
+      'When the paper sale really happened: not in the future, and at most `pos.late_entry_days` days back ' +
+      '(LATE_ENTRY_TIME). The sale is dated on that day, or on the first open day after it when that day is closed.',
+  }),
+  paperSlip: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .meta({
+      description:
+        'The number written on the paper slip. A slip is entered once per branch, compared without case or spacing ' +
+        '(PAPER_SLIP_ENTERED).',
+    }),
+});
+
+const saleFields = CompleteSaleRequestSchema.shape;
+
+/**
+ * `POST /sales/late-entries` (#164, CA-18, Phase 1 G28): a paper sale made while the server was down, entered
+ * afterwards with its real time. It is completed like any sale in the enterer's open shift, whose drawer takes the
+ * slip's cash, and is flagged as a late entry everywhere. It never dispenses a prescription. Needs sales.late_entry.
+ */
+export const LateEntrySaleRequestSchema = z
+  // Strict: a prescription, a verification or an allergy check sent with a late entry is refused, not dropped.
+  .strictObject({
+    idempotencyKey: saleFields.idempotencyKey,
+    lines: z
+      .array(
+        SaleLineRequestSchema.refine((line) => line.prescriptionItemId === null, {
+          path: ['prescriptionItemId'],
+          message: 'A late entry dispenses no prescription',
+        }),
+      )
+      .min(1)
+      .max(100),
+    payments: saleFields.payments,
+    discount: saleFields.discount,
+    approval: saleFields.approval,
+    referenceApproval: saleFields.referenceApproval,
+    customerId: saleFields.customerId,
+    lateEntry: LateEntrySchema,
+  })
+  .transform((request) => ({ ...request, prescriptionId: null }));
+
 const unitCost = z.string().nullable().meta({ description: 'Cost of one base unit; null without costs.view.' });
 
 export const SaleLineLotSchema = z.object({
@@ -283,6 +331,17 @@ export const SaleSchema = z
       })
       .nullable()
       .meta({ description: 'The prescription the sale dispensed and the pharmacist who verified it (#112).' }),
+    lateEntry: z
+      .object({
+        occurredAt: z.iso.datetime({ offset: true }),
+        paperSlip: z.string(),
+      })
+      .nullable()
+      .meta({
+        description:
+          'A paper sale entered afterwards (#164): when it really happened and its slip. `createdAt` and `soldBy` ' +
+          'are its entry and who entered it.',
+      }),
     voided: z
       .object({
         number: z.string().meta({ description: 'B01-VOD-2026-000001' }),
@@ -583,6 +642,8 @@ export const StaleHeldSalesRemovedSchema = z
 export type SaleLineRequest = z.input<typeof SaleLineRequestSchema>;
 export type SalePaymentRequest = z.input<typeof SalePaymentRequestSchema>;
 export type CompleteSaleRequest = z.output<typeof CompleteSaleRequestSchema>;
+export type LateEntry = z.infer<typeof LateEntrySchema>;
+export type LateEntrySaleRequest = z.output<typeof LateEntrySaleRequestSchema>;
 export type VerificationInput = z.infer<typeof VerificationInputSchema>;
 export type SaleLineLot = z.infer<typeof SaleLineLotSchema>;
 export type SaleLine = z.infer<typeof SaleLineSchema>;

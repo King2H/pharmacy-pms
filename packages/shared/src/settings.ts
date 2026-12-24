@@ -98,6 +98,13 @@ export const SETTINGS = {
     default: null,
     branchOverride: true,
   }),
+  'pos.late_entry_days': define({
+    description:
+      'How many days back a paper sale may have happened to be entered afterwards (late entry, #164). Older paper slips are handled outside the system.',
+    schema: z.int().min(1).max(31),
+    default: 7,
+    branchOverride: true,
+  }),
   'pos.receipt_width': define({
     description:
       'The width of the receipt printer, in millimetres: 58 or 80. A receipt can still be printed at the other.',

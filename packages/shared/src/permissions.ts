@@ -20,6 +20,10 @@ export const PERMISSIONS = {
   'pos.return': { group: 'sales', description: 'Take customer returns and refund' },
   'shift.own': { group: 'sales', description: 'Open and close one’s own shift' },
   'day.close': { group: 'sales', description: 'Close the business day' },
+  'sales.late_entry': {
+    group: 'sales',
+    description: 'Enter paper sales made while the server was down (late entry)',
+  },
 
   'rx.dispense': {
     group: 'clinical',
@@ -132,6 +136,7 @@ export const DEFAULT_ROLES: readonly { code: string; nameEn: string; nameAm: str
         'reports.stock',
         'reports.own_shift',
         'expenses.record',
+        'sales.late_entry',
       ],
     },
     {

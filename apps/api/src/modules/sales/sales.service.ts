@@ -9,6 +9,7 @@ import {
   saleTotals,
   withinDiscountLimit,
   type CompleteSaleRequest,
+  type LateEntry,
   type PaymentMethod,
   type Sale,
   type SaleTotals,
@@ -43,10 +44,11 @@ import { recordShiftCash, requireOpenShift } from '../shifts/index.js';
 import { takeCredit } from '../receivables/index.js';
 import { salesTaxOn } from '../tax/index.js';
 import { internalReceiptIssuer, type ReceiptIssuer } from './receiptIssuer.js';
-import { lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
+import { lateEntryProblem, lineBelowCost, lineProblem, paymentProblem, type PaymentProblem } from './sale.policy.js';
 import { findReturnedQuantities, findSaleReturns, findSaleVoid } from './returns.repository.js';
 import {
   findSaleByKey,
+  findSaleBySlip,
   findSaleHeader,
   findSaleLineLots,
   findSaleLines,
@@ -379,6 +381,36 @@ async function payingMethods(tx: Queryable, input: CompleteSaleRequest): Promise
   );
 }
 
+/** A sale's request: one made at the counter, or a paper sale entered afterwards (#164). */
+export type SaleInput = CompleteSaleRequest & { lateEntry?: LateEntry };
+
+const paperSlipEntered = (number: string) =>
+  new AppError('PAPER_SLIP_ENTERED', 'This paper slip was already entered', { number });
+
+/**
+ * A late entry's real time must be in the past and within `pos.late_entry_days` of now, and its slip new at the
+ * branch (#164).
+ */
+async function checkLateEntry(tx: Queryable, branchId: string, lateEntry: LateEntry, now = new Date()): Promise<void> {
+  const maxDays = await readSetting(tx, 'pos.late_entry_days', branchId);
+  const reason = lateEntryProblem(new Date(lateEntry.occurredAt), now, maxDays);
+  if (reason) {
+    throw new AppError('LATE_ENTRY_TIME', `The paper sale's time is refused (${reason})`, { reason, maxDays });
+  }
+  const earlier = await findSaleBySlip(tx, branchId, lateEntry.paperSlip);
+  if (earlier) throw paperSlipEntered(earlier.number);
+}
+
+/** Two entries of one slip racing: the second meets the unique index and is refused like the first check would. */
+async function refuseSlipRace(db: Queryable, branchId: string, input: SaleInput, error: unknown): Promise<never> {
+  const failure = error as { code?: string; constraint?: string };
+  if (input.lateEntry && failure.code === '23505' && failure.constraint === 'sale_paper_slip_idx') {
+    const earlier = await findSaleBySlip(db, branchId, input.lateEntry.paperSlip);
+    if (earlier) throw paperSlipEntered(earlier.number);
+  }
+  throw error;
+}
+
 /**
  * Use case: complete a sale (#87, Phase 1 §5.2) in one transaction: the seller's open shift, the lines at the prices
  * in force with their tax, stock by FEFO (a chosen lot needs inventory.fefo_override unless FEFO would pick it), the
@@ -392,15 +424,21 @@ async function payingMethods(tx: Queryable, input: CompleteSaleRequest): Promise
  *
  * Paying a dispensing order (#113) completes a sale the same way, from the order's lines, verified when the order was
  * (`order`); without one, a sale that dispenses a prescription is refused where the counter works in two steps.
+ *
+ * A late entry (#164) is a paper sale completed the same way in the enterer's shift, dated on the day it really
+ * happened, or the first open day after it when that day is closed. It never dispenses a prescription.
  */
 export async function completeSale(
   db: Queryable,
   context: SaleContext,
   actor: SaleActor,
   branchId: string,
-  input: CompleteSaleRequest,
+  input: SaleInput,
   order?: OrderPayment,
 ): Promise<{ sale: Sale; replayed: boolean }> {
+  if (input.lateEntry && (input.prescriptionId !== null || order)) {
+    throw new Error('A late entry dispenses no prescription');
+  }
   const requestHash = fingerprint(input);
   const withCost = actor.permissions.includes('costs.view');
   const withAllergyCheck = seesPatients(actor.permissions);
@@ -417,6 +455,7 @@ export async function completeSale(
         references,
         input.referenceApproval,
       );
+  const lateEntry = input.lateEntry ?? null;
   return withTransaction(db, async (tx) => {
     await lockIdempotencyKey(tx, input.idempotencyKey);
     const earlier = await findSaleByKey(tx, input.idempotencyKey);
@@ -427,10 +466,12 @@ export async function completeSale(
       return { sale: await getSale(tx, branchId, earlier.id, withCost, withAllergyCheck), replayed: true };
     }
 
+    if (lateEntry) await checkLateEntry(tx, branchId, lateEntry);
     await order?.claim(tx);
     const shift = await requireOpenShift(tx, branchId, actor.userId);
     const branch = await branchOf(tx, branchId);
-    const today = await postingDate(tx, branch);
+    // A late entry is dated on the day it happened, or the first open day after it (#164).
+    const today = await postingDate(tx, branch, lateEntry ? new Date(lateEntry.occurredAt) : undefined);
     // A line applies its product's tax category in force on the business date (#129).
     const listed = await pricedUnits(tx, input);
     const categories = await taxCategoriesOn(tx, [...new Set(listed.map(({ unit }) => unit.productId))], today);
@@ -593,6 +634,7 @@ export async function completeSale(
         idempotencyKey: input.idempotencyKey,
         requestHash,
         userId: actor.userId,
+        lateEntry,
       },
       lines,
       lots,
@@ -652,9 +694,10 @@ export async function completeSale(
           : {}),
         ...(allergy ? allergyAudit(allergy) : {}),
         ...(order ? { dispensingOrder: order.number } : {}),
+        ...(lateEntry ? { lateEntry } : {}),
         payments: payments.map((payment, index) => ({ method: methods[index]!.code, amount: payment.amount })),
       },
     });
     return { sale: await getSale(tx, branchId, saleId, withCost, withAllergyCheck), replayed: false };
-  });
+  }).catch((error: unknown) => refuseSlipRace(db, branchId, input, error));
 }

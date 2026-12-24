@@ -22,6 +22,7 @@ const laterPermissions = [
   load('../db/migrations/0033_patients.cjs').seed,
   load('../db/migrations/0040_payment_references.cjs').seed,
   load('../db/migrations/0041_expenses.cjs').seed,
+  load('../db/migrations/0048_late_entry.cjs').seed,
 ] as {
   PERMISSIONS: [code: string, description: string][];
   GRANTS: Record<string, string[]>;

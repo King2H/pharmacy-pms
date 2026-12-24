@@ -15,6 +15,7 @@ import {
   getSaleReturnSchemas,
   getSaleSchemas,
   labelsSchemas,
+  lateEntrySchemas,
   heldSaleSchemas,
   holdSaleSchemas,
   listDispensingOrdersSchemas,
@@ -48,6 +49,9 @@ import { batchSalesSchemas, saleTraceSchemas, traceController } from './trace.co
  * Dispensing labels (#115) of a sale or a verified dispensing order are read and printed by sellers and pharmacists
  * alike: whoever hands the medicine over sticks them on. A reprint is audited.
  *
+ * Paper sales made while the server was down are entered afterwards with `sales.late_entry` (#164), in the
+ * enterer's open shift.
+ *
  * Batch trace both ways (#140) is read by those who read batches and by every-report readers: forward from a batch to
  * its sales (patients named only with patients.view, audited), backward from a sale to its batches and suppliers.
  */
@@ -62,6 +66,7 @@ export function salesRoutes(db: Queryable, guard: Guard, limiter: AttemptLimiter
     .get('/counter/settings', guard(), sell, sales.counterSettings)
     .get('/counter/products/:id', guard(), sell, validate(counterProductSchemas), sales.counterProduct)
     .post('/sales', guard(), sell, validate(completeSaleSchemas), sales.complete)
+    .post('/sales/late-entries', guard(), authorize('sales.late_entry'), validate(lateEntrySchemas), sales.lateEntry)
     .get('/sales/by-number/:number', guard(), readSales, validate(saleByNumberSchemas), sales.byNumber)
     .get('/sales/:id', guard(), readSales, validate(getSaleSchemas), sales.get)
     .post('/sales/:id/void', guard(), authorize('pos.void'), validate(voidSaleSchemas), sales.void)
