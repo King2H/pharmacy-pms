@@ -12,7 +12,7 @@ import type {
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
-import { recordedAllergies } from '../../tests/allergies.js';
+import { notRecorded, recordedAllergies } from '../../tests/allergies.js';
 
 const uuid = (n: number) => `0190a6a2-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const shift = {
@@ -100,10 +100,17 @@ const order = (change: Partial<DispensingOrder> = {}): DispensingOrder => ({
   cancelled: null,
   sale: null,
   counsellingNote: null,
+  allergyCheck: null,
   lines: [
     {
       lineNo: 1,
-      product: { id: amoxil.id, internalCode: 'P000002', brandName: 'Amoxil', productClass: 'rx' },
+      product: {
+        id: amoxil.id,
+        internalCode: 'P000002',
+        brandName: 'Amoxil',
+        productClass: 'rx',
+        genericId: amoxil.genericId,
+      },
       unit: { id: tablet.id, nameEn: 'Tablet', nameAm: null },
       quantity: 2,
       baseQuantity: 2,
@@ -225,11 +232,14 @@ describe('two-step counter (#113)', () => {
     const form = screen.getByRole('form', { name: "Pharmacist's verification" });
     expect(screen.queryByRole('link', { name: 'Dispensing labels' })).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText('Counselling note'), 'With food');
+    await user.click(within(form).getByLabelText('I reviewed the recorded allergies above with the patient.'));
     await user.click(within(form).getByRole('button', { name: 'Verify' }));
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: "Pharmacist's verification" })).not.toBeInTheDocument(),
     );
-    expect(body(calls, `/dispensing-orders/${current.id}/verify`)).toEqual([{ counsellingNote: 'With food' }]);
+    expect(body(calls, `/dispensing-orders/${current.id}/verify`)).toEqual([
+      { counsellingNote: 'With food', allergyCheck: { recordSeen: recordedAllergies.changedAt } },
+    ]);
     expect(screen.getByText(/Pharmacist Hana/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Take payment' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Dispensing labels' })).toHaveAttribute(
@@ -246,6 +256,71 @@ describe('two-step counter (#113)', () => {
     );
     expect(screen.queryByRole('form', { name: "Pharmacist's verification" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Benzylpenicillin/)).not.toBeInTheDocument();
+  });
+
+  it('has the pharmacist record the allergies of a patient never asked before verifying (#160)', async () => {
+    const calls = twoSteps(
+      ['rx.dispense', 'patients.view'],
+      on('GET', `/dispensing-orders/${order().id}`, ok(order())),
+      on(
+        'GET',
+        `/prescriptions/${prescription.id}`,
+        ok({ ...prescription, patient: { ...prescription.patient, allergyRecord: notRecorded } }),
+      ),
+    );
+    renderApp(`/dispensing-orders/${order().id}`);
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: "Pharmacist's verification" });
+    const check = await within(form).findByRole('group', { name: 'Allergy check' });
+    expect(within(check).getByRole('alert')).toHaveTextContent("The patient's allergies are not recorded");
+    expect(within(check).getByRole('link', { name: 'Record the allergies' })).toHaveAttribute(
+      'href',
+      `/patients/${prescription.patient.id}/edit#allergies`,
+    );
+    expect(within(check).queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Verify' }));
+    expect(body(calls, `/dispensing-orders/${order().id}/verify`)).toEqual([]);
+  });
+
+  it('names a medicine of a generic the patient is allergic to, and verifies it only with a reason and a note', async () => {
+    const allergic = {
+      ...recordedAllergies,
+      entries: [{ ...recordedAllergies.entries[0]!, generic: { id: amoxil.genericId!, innName: 'Amoxicillin' } }],
+    };
+    const calls = twoSteps(
+      ['rx.dispense', 'patients.view'],
+      on('GET', `/dispensing-orders/${order().id}`, ok(order())),
+      on('POST', `/dispensing-orders/${order().id}/verify`, ok(verified)),
+      on(
+        'GET',
+        `/prescriptions/${prescription.id}`,
+        ok({ ...prescription, patient: { ...prescription.patient, allergyRecord: allergic } }),
+      ),
+    );
+    renderApp(`/dispensing-orders/${order().id}`);
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: "Pharmacist's verification" });
+    const check = await within(form).findByRole('group', { name: 'Allergy check' });
+    expect(within(check).getByRole('alert')).toHaveTextContent(
+      'Amoxil is Amoxicillin: the patient is recorded as allergic to Amoxicillin (Severe).',
+    );
+    await user.click(within(check).getByLabelText('I reviewed the recorded allergies above with the patient.'));
+    await user.click(within(form).getByRole('button', { name: 'Verify' }));
+    expect(within(check).getByText('Choose the reason.')).toBeInTheDocument();
+    expect(within(check).getByText('Write a note.')).toBeInTheDocument();
+    expect(body(calls, `/dispensing-orders/${order().id}/verify`)).toEqual([]);
+
+    await user.selectOptions(within(check).getByLabelText('Reason'), 'Taken before without a reaction');
+    await user.type(within(check).getByLabelText('Note'), 'Took Amoxil in March, no rash');
+    await user.click(within(form).getByRole('button', { name: 'Verify' }));
+    await waitFor(() => expect(body(calls, `/dispensing-orders/${order().id}/verify`)).toHaveLength(1));
+    expect(body(calls, `/dispensing-orders/${order().id}/verify`)[0]).toEqual({
+      counsellingNote: '',
+      allergyCheck: {
+        recordSeen: allergic.changedAt,
+        override: { reason: 'tolerated_before', note: 'Took Amoxil in March, no rash' },
+      },
+    });
   });
 
   it('takes payment for a verified order at the counter, with its lines as verified', async () => {

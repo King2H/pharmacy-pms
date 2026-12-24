@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApprovalInputSchema } from './access.js';
+import { AllergyCheckInputSchema, AllergyCheckSchema } from './patients.js';
 import { PRESCRIPTION_KINDS } from './prescriptions.js';
 import { PRODUCT_CLASSES } from './products.js';
 import { checkPrescriptionLinks, DiscountSchema, SaleLineRequestSchema, SalePaymentsSchema } from './sales.js';
@@ -53,6 +54,11 @@ export const VerifyDispensingOrderRequestSchema = z.object({
     .nullish()
     .transform((value) => value || null)
     .meta({ description: 'What the patient was told about taking the medicines (Phase 1 §5.3); optional.' }),
+  allergyCheck: AllergyCheckInputSchema.optional().meta({
+    description:
+      "The pharmacist's acknowledgement of the patient's allergy record, with an override where a warning is raised " +
+      '(#160; ALLERGY_CHECK_REQUIRED without it).',
+  }),
 });
 
 /** `POST /dispensing-orders/{id}/cancel`. */
@@ -115,6 +121,10 @@ export const DispensingOrderSummarySchema = z
 
 export const DispensingOrderSchema = DispensingOrderSummarySchema.extend({
   counsellingNote: z.string().nullable(),
+  allergyCheck: AllergyCheckSchema.nullable().meta({
+    description:
+      'What the pharmacist acknowledged at verification (#160); null before, or for an order verified earlier.',
+  }),
   lines: z.array(
     z.object({
       lineNo: z.number().int(),
@@ -123,6 +133,7 @@ export const DispensingOrderSchema = DispensingOrderSummarySchema.extend({
         internalCode: z.string(),
         brandName: z.string(),
         productClass: z.enum(PRODUCT_CLASSES),
+        genericId: z.uuid().nullable().meta({ description: 'Its generic: what a coded allergy is checked against.' }),
       }),
       unit: z.object({ id: z.uuid(), nameEn: z.string(), nameAm: z.string().nullable() }),
       quantity: z.number().int(),

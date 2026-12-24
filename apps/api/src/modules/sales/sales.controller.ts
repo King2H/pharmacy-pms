@@ -35,7 +35,7 @@ import { getLabels, printLabels, type LabelDocument } from './labels.service.js'
 import { getReceipt, printReceipt } from './receipts.service.js';
 import { closeDay, getDayReport } from './dayClose.service.js';
 import { findSaleByNumber, getSaleReturn, returnSale, voidSale } from './returns.service.js';
-import { completeSale, getSale, type SaleActor } from './sales.service.js';
+import { completeSale, getSale, seesPatients, type SaleActor } from './sales.service.js';
 
 export const completeSaleSchemas = { body: CompleteSaleRequestSchema };
 export const getSaleSchemas = { params: IdParamsSchema };
@@ -122,7 +122,7 @@ export function salesController(db: Queryable, limiter: AttemptLimiter) {
 
     async get(req: Request, res: Response): Promise<void> {
       const { params } = valid(req, getSaleSchemas);
-      res.json(await getSale(db, branchOf(req), params.id, withCost(req)));
+      res.json(await getSale(db, branchOf(req), params.id, withCost(req), seesPatients(signedIn(req).permissions)));
     },
 
     async byNumber(req: Request, res: Response): Promise<void> {
