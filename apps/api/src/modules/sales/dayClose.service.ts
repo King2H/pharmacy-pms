@@ -137,6 +137,7 @@ export async function closeDay(
         sales: report.sales,
         voids: report.voids,
         returns: report.returns,
+        lateEntries: report.lateEntries,
         methods: report.methods.map((row) => ({ method: row.method.code, net: row.net })),
         customerPayments: report.customerPayments.received,
         cash: report.cash,

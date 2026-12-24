@@ -33,6 +33,7 @@ const report = (overrides: Partial<DayReport> = {}): DayReport => ({
   sales: { count: 3, total: '60.00' },
   voids: { count: 1, total: '5.00' },
   returns: { count: 1, total: '5.00' },
+  lateEntries: { count: 0, total: '0.00' },
   methods: [
     { method: cash, taken: '50.00', refunded: '5.00', received: '0.00', net: '45.00' },
     { method: telebirr, taken: '10.00', refunded: '5.00', received: '20.00', net: '25.00' },

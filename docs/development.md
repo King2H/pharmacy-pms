@@ -598,6 +598,18 @@ their prices were last set, and no longer fits them: the cost moved by `pricing.
 more either way, a unit sells below cost or above the category's maximum, or a sellable unit has no price. Set a new
 price on the product page, or **Keep prices**: either takes the product off the list until its next cost.
 
+### Late entry of paper sales
+
+While the server is down, the counters sell on paper slips (#164, CA-18). Afterwards a user with `sales.late_entry`
+(Owner and Pharmacist by default) enters each slip with `POST /api/v1/sales/late-entries`: the lines and payments as
+for any sale, plus `lateEntry.occurredAt`, when it really happened, and `lateEntry.paperSlip`, the slip's number. The
+sale goes into the enterer's open shift, whose drawer takes the slip's cash, at today's prices. It is dated on the day
+it happened, or on the first open day after it when that day is closed, and keeps its real time. A time in the
+future, or more than `pos.late_entry_days` (7) days back, is refused (`LATE_ENTRY_TIME`), and so is a slip already
+entered at the branch, compared without case or spacing (`PAPER_SLIP_ENTERED`). A late entry dispenses no
+prescription. It is flagged on the sale (`lateEntry`), in its `sale.completed` audit event, in the day report
+(`lateEntries`) and in the exceptions report (`lateEntry`). The screens and the paper procedure follow in part 2.
+
 ### Report periods, exports and cross-checks
 
 Every report follows the same rules (#140, FR-RPT-2 to FR-RPT-7). A report over a period takes it from the shared

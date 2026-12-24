@@ -72,3 +72,15 @@ export function lineBelowCost(
   );
   return index === -1 ? null : index;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Why a paper sale's real time can't be entered (#164), if it can't: it is after the entry, or more than `maxDays`
+ * days before it (`pos.late_entry_days`). A time exactly at the limit is accepted.
+ */
+export function lateEntryProblem(occurredAt: Date, enteredAt: Date, maxDays: number): 'future' | 'too_old' | null {
+  if (occurredAt.getTime() > enteredAt.getTime()) return 'future';
+  if (enteredAt.getTime() - occurredAt.getTime() > maxDays * DAY_MS) return 'too_old';
+  return null;
+}

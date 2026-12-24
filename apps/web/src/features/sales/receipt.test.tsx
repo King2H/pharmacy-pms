@@ -22,6 +22,7 @@ const receipt = (overrides: Partial<Receipt> = {}): Receipt => ({
     change: '4.50',
     customer: null,
     dispensing: null,
+    lateEntry: null,
     voided: null,
     returns: [],
     lines: [

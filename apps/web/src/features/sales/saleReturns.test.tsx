@@ -53,6 +53,7 @@ const sale = (overrides: Partial<Sale> = {}): Sale => ({
   change: '0.00',
   customer: null,
   dispensing: null,
+  lateEntry: null,
   voided: null,
   returns: [],
   lines: [line(1, 'Panadol', 2, '90.00'), line(2, 'Amoxil', 1, '45.00')],

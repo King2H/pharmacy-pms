@@ -1,6 +1,13 @@
 import { Money } from '@pms/shared';
 import { describe, expect, it } from 'vitest';
-import { lineBelowCost, lineProblem, paymentProblem, type PayingMethod, type SellableUnit } from './sale.policy.js';
+import {
+  lateEntryProblem,
+  lineBelowCost,
+  lineProblem,
+  paymentProblem,
+  type PayingMethod,
+  type SellableUnit,
+} from './sale.policy.js';
 
 const unit: SellableUnit = { productActive: true, productClass: 'otc', unitActive: true, unitSellable: true };
 
@@ -80,5 +87,26 @@ describe('lineBelowCost', () => {
 
   it('never refuses a line without a discount, even priced below cost', () => {
     expect(lineBelowCost([line('5', '5', [[1, '6.0000']])])).toBeNull();
+  });
+});
+
+describe('lateEntryProblem', () => {
+  const entered = new Date('2026-12-24T09:00:00Z');
+  const before = (ms: number) => new Date(entered.getTime() - ms);
+  const day = 24 * 60 * 60 * 1000;
+
+  it('accepts a time in the past within the limit, up to the limit itself', () => {
+    expect(lateEntryProblem(before(60_000), entered, 7)).toBeNull();
+    expect(lateEntryProblem(entered, entered, 7)).toBeNull();
+    expect(lateEntryProblem(before(7 * day), entered, 7)).toBeNull();
+  });
+
+  it('refuses a time after the entry', () => {
+    expect(lateEntryProblem(new Date(entered.getTime() + 1), entered, 7)).toBe('future');
+  });
+
+  it('refuses a time older than the limit', () => {
+    expect(lateEntryProblem(before(7 * day + 1), entered, 7)).toBe('too_old');
+    expect(lateEntryProblem(before(2 * day), entered, 1)).toBe('too_old');
   });
 });

@@ -274,6 +274,15 @@ export const ERROR_CODES = {
     description:
       'The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid.',
   },
+  LATE_ENTRY_TIME: {
+    status: 422,
+    description:
+      "A late entry's real time is refused (`details.reason`): `future`, or `too_old`, more than `details.maxDays` days (`pos.late_entry_days`) before it is entered.",
+  },
+  PAPER_SLIP_ENTERED: {
+    status: 409,
+    description: 'This paper slip was already entered at the branch, as sale `details.number`.',
+  },
   ALLERGY_CHECK_REQUIRED: {
     status: 409,
     description:

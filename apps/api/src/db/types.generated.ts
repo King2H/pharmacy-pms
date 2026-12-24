@@ -1089,6 +1089,14 @@ export interface Sale {
   idempotency_key: string;
   number: string;
   /**
+   * A late entry (#164): when the paper sale really happened. Null for a sale made at the counter.
+   */
+  occurred_at: Timestamp | null;
+  /**
+   * A late entry (#164): the paper slip number, entered once per branch.
+   */
+  paper_slip: string | null;
+  /**
    * The prescription the sale dispenses (#112), if any.
    */
   prescription_id: string | null;

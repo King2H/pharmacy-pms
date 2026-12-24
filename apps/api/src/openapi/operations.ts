@@ -93,6 +93,7 @@ import {
   CloseDayRequestSchema,
   CloseShiftRequestSchema,
   CompleteSaleRequestSchema,
+  LateEntrySaleRequestSchema,
   CounterProductSchema,
   CounterSettingsSchema,
   CreateCashDrawerRequestSchema,
@@ -763,6 +764,22 @@ export const operations: ApiOperation[] = [
     permission: 'catalog.manage',
     request: { params: IdParamsSchema, body: ScheduleProductTaxCategoryRequestSchema },
     responses: { 201: { description: 'The categories', schema: ProductTaxCategoriesSchema } },
+    errors: [400, 401, 403, 404, 409, 422, 423],
+  },
+  {
+    operationId: 'enterLateSale',
+    method: 'post',
+    path: '/sales/late-entries',
+    summary:
+      "Enter a paper sale made while the server was down, with its real time and slip, in the enterer's open shift; dated on the day it happened, or the first open day after it; the same idempotency key returns the same sale",
+    tag: 'Sales',
+    auth: true,
+    permission: 'sales.late_entry',
+    request: { body: LateEntrySaleRequestSchema },
+    responses: {
+      201: { description: 'The sale, flagged as a late entry', schema: SaleSchema },
+      200: { description: 'The sale this idempotency key already made', schema: SaleSchema },
+    },
     errors: [400, 401, 403, 404, 409, 422, 423],
   },
   {

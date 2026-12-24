@@ -25,6 +25,21 @@ export async function findSaleByKey(
     .executeTakeFirst();
 }
 
+/** The sale a paper slip was already entered as at the branch (#164), compared as the unique index compares it. */
+export async function findSaleBySlip(
+  db: Queryable,
+  branchId: string,
+  slip: string,
+): Promise<{ number: string } | undefined> {
+  return db
+    .selectFrom('sale')
+    .select('number')
+    .where('branch_id', '=', branchId)
+    .where('paper_slip', 'is not', null)
+    .where(sql<string>`paper_slip_key(paper_slip)`, '=', sql<string>`paper_slip_key(${slip})`)
+    .executeTakeFirst();
+}
+
 export async function newIds(db: Queryable, count: number): Promise<string[]> {
   const rows = await sql<{ id: string }>`SELECT uuidv7() AS id FROM generate_series(1, ${count}::int)`.execute(db);
   return rows.rows.map((row) => row.id);
@@ -49,6 +64,8 @@ export interface NewSale {
   idempotencyKey: string;
   requestHash: string;
   userId: string;
+  /** A paper sale entered afterwards (#164). */
+  lateEntry: { occurredAt: string; paperSlip: string } | null;
 }
 
 export interface NewSaleLine {
@@ -115,6 +132,8 @@ export async function insertSale(
       idempotency_key: sale.idempotencyKey,
       request_hash: sale.requestHash,
       created_by: sale.userId,
+      occurred_at: sale.lateEntry?.occurredAt ?? null,
+      paper_slip: sale.lateEntry?.paperSlip ?? null,
     })
     .execute();
   await db
@@ -181,6 +200,7 @@ export interface SaleHeaderRow {
   rounding: string;
   total: string;
   customer: { id: string; code: string; name: string } | null;
+  lateEntry: Sale['lateEntry'];
   /** Without the allergy check, which the patients module keeps (`allergyCheckOf`). */
   dispensing: Omit<NonNullable<Sale['dispensing']>, 'allergyCheck'> | null;
 }
@@ -210,6 +230,8 @@ export async function findSaleHeader(db: Queryable, branchId: string, id: string
       text('s.tax_total').as('taxTotal'),
       text('s.rounding').as('rounding'),
       text('s.total').as('total'),
+      sql<SaleHeaderRow['lateEntry']>`CASE WHEN s.occurred_at IS NULL THEN NULL ELSE json_build_object(
+        'occurredAt', to_json(s.occurred_at)#>>'{}', 'paperSlip', s.paper_slip) END`.as('lateEntry'),
       sql<SaleHeaderRow['dispensing']>`CASE WHEN rx.id IS NULL THEN NULL ELSE json_build_object(
         'prescription', json_build_object('id', rx.id, 'number', rx.number, 'kind', rx.kind,
           'serialNumber', rx.serial_number),

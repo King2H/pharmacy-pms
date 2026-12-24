@@ -3268,6 +3268,7 @@ export const en = {
       referenceOverride: 'References reused',
       adjustmentAboveLimit: 'Adjustments above limit',
       allergyOverride: 'Allergy overrides',
+      lateEntry: 'Paper sales entered late',
     },
     amount: 'Amount',
     voidShare: 'Voids, % of sales',
