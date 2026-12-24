@@ -524,6 +524,21 @@ tr.warning td:first-child {
   padding: 0.4rem 0.75rem;
 }
 
+/* A patient's allergy record (#160): not asked and recorded entries stand out; "no known" is quiet but present. */
+.allergy-record {
+  border-left: 3px solid var(--danger);
+  padding: 0.4rem 0.75rem;
+  margin: 1rem 0;
+}
+
+.allergy-record.allergy-no-known {
+  border-left-color: var(--primary);
+}
+
+.allergy-record table {
+  margin: 0.5rem 0;
+}
+
 /* Witnesses sign by hand on the printed disposal record: leave room for it. */
 table.signatures td {
   height: 2.5rem;

@@ -1,4 +1,12 @@
-import { searchTokens, type Patient, type PatientIdType, type PatientQuery } from '@pms/shared';
+import {
+  searchTokens,
+  type AddPatientAllergyRequest,
+  type AllergyRecord,
+  type AllergyStatus,
+  type Patient,
+  type PatientIdType,
+  type PatientQuery,
+} from '@pms/shared';
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
 
@@ -16,7 +24,8 @@ function patientQuery(db: Queryable) {
       sql<PatientIdType | null>`id_type`.as('idType'),
       'id_number as idNumber',
       'address',
-      'allergies',
+      sql<AllergyRecord>`patient_allergy_record(id)`.as('allergyRecord'),
+      'allergies as earlierAllergyNotes',
       'notes',
       'is_active as isActive',
     ]);
@@ -88,7 +97,7 @@ export async function nextPatientCode(db: Queryable): Promise<string> {
   return (rows[0] as { code: string }).code;
 }
 
-export type PatientRow = Omit<Patient, 'id' | 'code' | 'isActive'>;
+export type PatientRow = Omit<Patient, 'id' | 'code' | 'isActive' | 'allergyRecord' | 'earlierAllergyNotes'>;
 
 const COLUMNS = {
   fullName: 'full_name',
@@ -99,7 +108,7 @@ const COLUMNS = {
   idType: 'id_type',
   idNumber: 'id_number',
   address: 'address',
-  allergies: 'allergies',
+  earlierAllergyNotes: 'allergies',
   notes: 'notes',
   isActive: 'is_active',
 } as const;
@@ -122,7 +131,6 @@ export async function insertPatient(
       id_type: patient.idType,
       id_number: patient.idNumber,
       address: patient.address,
-      allergies: patient.allergies,
       notes: patient.notes,
       created_by: userId,
       updated_by: userId,
@@ -135,7 +143,7 @@ export async function insertPatient(
 export async function updatePatient(
   db: Queryable,
   id: string,
-  changes: Partial<Omit<Patient, 'id' | 'code'>> & { userId: string | null },
+  changes: Partial<Omit<Patient, 'id' | 'code' | 'allergyRecord'>> & { userId: string | null },
 ): Promise<void> {
   const set: Record<string, unknown> = { updated_by: changes.userId };
   for (const [field, column] of Object.entries(COLUMNS)) {
@@ -143,4 +151,113 @@ export async function updatePatient(
     if (value !== undefined) set[column] = value;
   }
   await db.updateTable('patient').set(set).where('id', '=', id).execute();
+}
+
+/** The patient's allergy status, locked: allergy changes and acknowledgements of one patient go one at a time. */
+export async function lockAllergyStatus(
+  db: Queryable,
+  patientId: string,
+): Promise<{ status: AllergyStatus; isActive: boolean } | undefined> {
+  return db
+    .selectFrom('patient')
+    .select([sql<AllergyStatus>`allergy_status`.as('status'), 'is_active as isActive'])
+    .where('id', '=', patientId)
+    .forUpdate()
+    .executeTakeFirst();
+}
+
+/** The status, changed now by `userId` (no one, when it goes back to not recorded). */
+export async function setAllergyStatus(
+  db: Queryable,
+  patientId: string,
+  status: AllergyStatus,
+  userId: string | null,
+): Promise<void> {
+  const recorded = status !== 'not_recorded';
+  await db
+    .updateTable('patient')
+    .set({
+      allergy_status: status,
+      allergy_status_at: recorded ? sql<Date>`now()` : null,
+      allergy_status_by: recorded ? userId : null,
+      updated_by: userId,
+    })
+    .where('id', '=', patientId)
+    .execute();
+}
+
+export async function insertAllergy(
+  db: Queryable,
+  patientId: string,
+  entry: AddPatientAllergyRequest,
+  userId: string,
+): Promise<string> {
+  const row = await db
+    .insertInto('patient_allergy')
+    .values({
+      patient_id: patientId,
+      generic_id: entry.genericId ?? null,
+      substance_text: entry.substance ?? null,
+      reaction_type: entry.reactionType,
+      reaction: entry.reaction,
+      severity: entry.severity,
+      source: entry.source,
+      recorded_by: userId,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** An entry of the patient not removed, or undefined. */
+export async function findCurrentAllergy(
+  db: Queryable,
+  patientId: string,
+  allergyId: string,
+): Promise<{ id: string; genericId: string | null } | undefined> {
+  return db
+    .selectFrom('patient_allergy')
+    .select(['id', 'generic_id as genericId'])
+    .where('id', '=', allergyId)
+    .where('patient_id', '=', patientId)
+    .where('removed_at', 'is', null)
+    .executeTakeFirst();
+}
+
+/** The patient's entry for this generic not removed, if any. */
+export async function findCurrentAllergyToGeneric(
+  db: Queryable,
+  patientId: string,
+  genericId: string,
+): Promise<{ id: string } | undefined> {
+  return db
+    .selectFrom('patient_allergy')
+    .select('id')
+    .where('patient_id', '=', patientId)
+    .where('generic_id', '=', genericId)
+    .where('removed_at', 'is', null)
+    .executeTakeFirst();
+}
+
+export async function countCurrentAllergies(db: Queryable, patientId: string): Promise<number> {
+  const row = await db
+    .selectFrom('patient_allergy')
+    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .where('patient_id', '=', patientId)
+    .where('removed_at', 'is', null)
+    .executeTakeFirstOrThrow();
+  return Number(row.n);
+}
+
+export async function markAllergyRemoved(
+  db: Queryable,
+  allergyId: string,
+  userId: string,
+  reason: string,
+): Promise<void> {
+  await db
+    .updateTable('patient_allergy')
+    .set({ removed_by: userId, removed_at: sql<Date>`now()`, removed_reason: reason })
+    .where('id', '=', allergyId)
+    .execute();
 }

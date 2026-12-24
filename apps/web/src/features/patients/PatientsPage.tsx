@@ -125,7 +125,7 @@ export function PatientsPage() {
                           )}
                         </td>
                         <td>{patient.phone ?? t('common.none')}</td>
-                        <td>{patient.allergies ?? t('common.none')}</td>
+                        <td>{t(`allergies.status.${patient.allergyRecord.status}`)}</td>
                         <td>{patient.isActive ? t('common.yes') : t('common.no')}</td>
                         <td>
                           <Link

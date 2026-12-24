@@ -110,7 +110,8 @@ async function findHeader(db: Queryable, id: string, today: string): Promise<Pre
         Prescription['branch']
       >`json_build_object('id', b.id, 'code', b.code, 'nameEn', b.name_en, 'nameAm', b.name_am)`.as('branch'),
       sql<Prescription['patient']>`json_build_object('id', pt.id, 'code', pt.code, 'fullName', pt.full_name,
-        'sex', pt.sex, 'birthDate', to_char(pt.birth_date, 'YYYY-MM-DD'), 'allergies', pt.allergies)`.as('patient'),
+        'sex', pt.sex, 'birthDate', to_char(pt.birth_date, 'YYYY-MM-DD'),
+        'allergyRecord', patient_allergy_record(pt.id), 'earlierAllergyNotes', pt.allergies)`.as('patient'),
       sql<Prescription['prescriber']>`json_build_object('id', pr.id, 'fullName', pr.full_name,
         'licenceNumber', pr.licence_number)`.as('prescriber'),
       sql<Prescription['facility']>`CASE WHEN f.id IS NULL THEN NULL

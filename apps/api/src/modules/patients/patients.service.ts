@@ -93,7 +93,7 @@ function idTakenByConstraint(error: unknown): boolean {
  * information, and the audit log is read by people who may not see patient records.
  */
 const changedFields = (before: Patient, after: Patient) =>
-  (Object.keys(after) as (keyof Patient)[]).filter((key) => before[key] !== after[key]);
+  (Object.keys(after) as (keyof Patient)[]).filter((key) => key !== 'allergyRecord' && before[key] !== after[key]);
 
 /** Use case: register a patient (G20: name, sex and date of birth or age at least), numbered P000001, P000002, … */
 export async function createPatient(db: Queryable, actor: AuditActor, input: CreatePatientRequest): Promise<Patient> {
@@ -102,8 +102,8 @@ export async function createPatient(db: Queryable, actor: AuditActor, input: Cre
     return await withTransaction(db, async (tx) => {
       await refuseIdTaken(tx, input);
       const code = await nextPatientCode(tx);
-      const { fullName, sex, phone, idType, idNumber, address, allergies, notes } = input;
-      const row = { fullName, sex, phone, idType, idNumber, address, allergies, notes, ...birth };
+      const { fullName, sex, phone, idType, idNumber, address, notes } = input;
+      const row = { fullName, sex, phone, idType, idNumber, address, notes, ...birth };
       const id = await insertPatient(tx, code, row, actor.userId);
       const patient = (await findPatient(tx, id)) as Patient;
       await recordAuditEvent(tx, { actor, action: 'patient.created', entityId: id, data: { code } });

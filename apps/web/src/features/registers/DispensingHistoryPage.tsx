@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { allPages, ReportActions } from '../../components/ReportActions.js';
-import { usePatient } from '../patients/index.js';
+import { AllergySummary, usePatient } from '../patients/index.js';
 import { registersApi } from './api.js';
 import { dispensingSheet, DispensingTable, Pager } from './DispensingTable.js';
 import { useRegisterFilters } from './period.js';
@@ -47,7 +47,9 @@ export function DispensingHistoryPage() {
         sheet={sheet}
         disabled={!history.data || history.data.total === 0}
       />
-      {patient.data?.allergies && <p role="note">{t('registers.allergies', { allergies: patient.data.allergies })}</p>}
+      {patient.data && (
+        <AllergySummary record={patient.data.allergyRecord} earlierNotes={patient.data.earlierAllergyNotes} />
+      )}
       <QueryState query={history}>
         {(read) =>
           read.total === 0 ? (

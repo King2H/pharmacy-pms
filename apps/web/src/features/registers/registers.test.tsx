@@ -7,6 +7,7 @@ import { captureDownloads } from '../../tests/downloads.js';
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
+import { notRecorded } from '../../tests/allergies.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const signedIn = (permissions: string[]) =>
@@ -110,7 +111,8 @@ const patient: Patient = {
   idType: 'kebele_id',
   idNumber: 'AA-123456',
   address: null,
-  allergies: 'Penicillin',
+  allergyRecord: notRecorded,
+  earlierAllergyNotes: 'Penicillin',
   notes: null,
   isActive: true,
 };
@@ -246,7 +248,9 @@ describe('the registers (#114)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Dispensing history: Tesfaye Alemu (P000001)' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent('Allergies: Penicillin');
+    const allergies = screen.getByRole('note', { name: 'Allergies' });
+    expect(allergies).toHaveTextContent('Allergies not recorded');
+    expect(allergies).toHaveTextContent('Earlier notes, never checked: Penicillin');
     expect(await screen.findByRole('row', { name: /B01-SAL-2026-000011/ })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Patient' })).not.toBeInTheDocument();
     const files = captureDownloads();

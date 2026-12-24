@@ -12,6 +12,7 @@ import type {
 import { fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
+import { recordedAllergies } from '../../tests/allergies.js';
 
 const uuid = (n: number) => `0190a6a2-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const shift = {
@@ -66,7 +67,8 @@ const prescription: Prescription = {
     fullName: 'Almaz Kebede',
     sex: 'female',
     birthDate: '1990-01-01',
-    allergies: 'Penicillin rash as a child',
+    allergyRecord: recordedAllergies,
+    earlierAllergyNotes: null,
   },
   prescriber: { id: uuid(83), fullName: 'Dr Dawit Haile', licenceNumber: 'MD-1234' },
   facility: null,
@@ -153,7 +155,9 @@ describe('two-step counter (#113)', () => {
     renderApp('/dispensing-orders/new');
     const user = userEvent.setup();
     await pick(user, 'Prescription to dispense (F5)', 'almaz', /B01-RX-2026-000001/);
-    expect(await screen.findByRole('note')).toHaveTextContent('Allergies: Penicillin rash as a child');
+    expect(await screen.findByRole('note', { name: 'Allergies' })).toHaveTextContent(
+      'BenzylpenicillinAllergySevereRash as a child',
+    );
     await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox{Enter}');
     const row = (await screen.findByLabelText('Unit of Amoxil')).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('item 1 of the prescription');
@@ -215,7 +219,9 @@ describe('two-step counter (#113)', () => {
     );
     const { unmount } = renderApp(`/dispensing-orders/${current.id}`);
     const user = userEvent.setup();
-    expect(await screen.findByRole('note')).toHaveTextContent('Allergies: Penicillin rash as a child');
+    expect(await screen.findByRole('note', { name: 'Allergies' })).toHaveTextContent(
+      'BenzylpenicillinAllergySevereRash as a child',
+    );
     const form = screen.getByRole('form', { name: "Pharmacist's verification" });
     expect(screen.queryByRole('link', { name: 'Dispensing labels' })).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText('Counselling note'), 'With food');
@@ -239,7 +245,7 @@ describe('two-step counter (#113)', () => {
       `/counter?order=${verified.id}`,
     );
     expect(screen.queryByRole('form', { name: "Pharmacist's verification" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Penicillin/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Benzylpenicillin/)).not.toBeInTheDocument();
   });
 
   it('takes payment for a verified order at the counter, with its lines as verified', async () => {

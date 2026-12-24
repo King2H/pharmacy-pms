@@ -18,7 +18,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   purchasing: ['auth', 'catalogue', 'inventory', 'suppliers'],
   payables: ['auth', 'suppliers'],
   customers: ['auth'],
-  patients: ['auth'],
+  patients: ['auth', 'catalogue'],
   prescribers: ['auth'],
   prescriptions: ['auth', 'catalogue', 'patients', 'prescribers'],
   registers: ['catalogue', 'patients'],
@@ -30,7 +30,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   tax: ['auth', 'shifts'],
   pnl: ['auth', 'shifts'],
   reports: ['auth', 'shifts'],
-  sales: ['auth', 'catalogue', 'customers', 'finance', 'prescriptions', 'shifts'],
+  sales: ['auth', 'catalogue', 'customers', 'finance', 'patients', 'prescriptions', 'shifts'],
 };
 
 const featuresDir = resolve(__dirname, '../features');

@@ -11,4 +11,5 @@ export {
   type UnitRef,
 } from './lookup.repository.js';
 export { referenceRoutes } from './reference.routes.js';
+export { findGeneric } from './generics.repository.js';
 export { productExists } from './units.repository.js';
