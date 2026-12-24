@@ -6,13 +6,16 @@
  *   node e2e/drill/generate.ts load      products, stock, patients, prescriptions with scans, sales on closed shifts
  *   node e2e/drill/generate.ts sell      one sale on a new shift: the "first sale" after a restore
  *   node e2e/drill/generate.ts report    today's day report and one prescription scan's SHA-256, as JSON
+ *   node e2e/drill/generate.ts stream    sells without pause until the server goes away (#158, e2e/power-check.sh)
  *
  * Settings (environment): PMS_URL (https://localhost), NODE_EXTRA_CA_CERTS (Caddy's root certificate),
  * DRILL_ADMIN_PASSWORD (the one-time password create-admin printed; load only), DRILL_SALES (150000),
  * DRILL_SALES_PER_SHIFT (150), DRILL_PRODUCTS (1500), DRILL_PATIENTS (3000), DRILL_PRESCRIPTIONS (5000),
- * DRILL_SCAN_KB (150, average), DRILL_CONCURRENCY (6).
+ * DRILL_SCAN_KB (150, average), DRILL_CONCURRENCY (6), DRILL_CONFIRMED (stream: the file of confirmed sales),
+ * DRILL_STREAM_LIMIT (stream: stop after this many; no limit).
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { closeSync, fsyncSync, openSync, writeSync } from 'node:fs';
 
 const BASE = `${process.env.PMS_URL ?? 'https://localhost'}/api/v1`;
 const OWNER = 'drillowner';
@@ -284,10 +287,63 @@ async function report(): Promise<void> {
   console.log(JSON.stringify({ day, scan: { id: attachment.id, bytes: content.length, sha256 } }));
 }
 
+/**
+ * Counters selling without pause, DRILL_CONCURRENCY at a time, until the server goes away (a power cut in
+ * e2e/power-check.sh). Each sale the API confirmed is written to DRILL_CONFIRMED and flushed to disk before the next
+ * one starts, so the file lists exactly what a cashier would have handed a receipt for. A request cut off by the
+ * power is not in it: whether that sale was committed is not known, which is the case a counter has to live with.
+ */
+async function stream(): Promise<void> {
+  const path = process.env.DRILL_CONFIRMED;
+  if (!path) throw new Error('Set DRILL_CONFIRMED to the file for the confirmed sales.');
+  const owner = await ownerClient();
+  const methodId = await cashMethod(owner);
+  // After a power cut the shift is still open; selling on it is what the counter does next.
+  let shift = (await owner.request('GET', '/shifts/current')).shift;
+  if (!shift) {
+    const drawer = (await owner.request('GET', '/cash-drawers')).drawers[0];
+    shift = await owner.request('POST', '/shifts', { drawerId: drawer.id, openingFloat: '500' });
+  }
+  const found = await owner.request('GET', '/products?search=DRL-0000');
+  const units = await Promise.all(
+    found.products.map(async (p: { id: string }) => (await owner.request('GET', `/counter/products/${p.id}`)).units[0]),
+  );
+  const file = openSync(path, 'a');
+  const limit = setting('DRILL_STREAM_LIMIT', Infinity);
+  let confirmed = 0;
+  let stopped = false;
+  const counter = async () => {
+    while (!stopped && confirmed < limit) {
+      const unit = pick(units);
+      let sale;
+      try {
+        sale = await owner.request('POST', '/sales', {
+          idempotencyKey: randomUUID(),
+          lines: [{ unitId: unit.id, quantity: 1 }],
+          payments: [{ methodId, amount: unit.price, tendered: unit.price }],
+        });
+      } catch (error) {
+        stopped = true;
+        const message = (error as Error).message.split('\n')[0];
+        // A refusal (4xx) is a failure; anything else means the server went away, which ends the run.
+        if (/: 4\d\d /.test(message)) throw error;
+        console.log(`Counters stopped: ${message}`);
+        return;
+      }
+      writeSync(file, `${sale.id} ${sale.number} ${sale.total}\n`);
+      fsyncSync(file);
+      confirmed += 1;
+    }
+  };
+  await Promise.all(Array.from({ length: setting('DRILL_CONCURRENCY', 6) }, counter));
+  closeSync(file);
+  console.log(`${confirmed} sales confirmed on shift ${shift.number}.`);
+}
+
 const command = process.argv[2];
-const commands: Record<string, () => Promise<void>> = { load, sell, report };
+const commands: Record<string, () => Promise<void>> = { load, sell, report, stream };
 if (!commands[command]) {
-  console.error('Usage: node e2e/drill/generate.ts load|sell|report');
+  console.error('Usage: node e2e/drill/generate.ts load|sell|report|stream');
   process.exit(2);
 }
 await commands[command]();
