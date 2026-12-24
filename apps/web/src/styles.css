@@ -1252,3 +1252,64 @@ td.number {
 .warning-text strong {
   color: var(--danger);
 }
+
+.paper-slip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+  margin: 0.5rem 0 1rem;
+}
+
+.paper-slips {
+  display: grid;
+  gap: 1rem;
+}
+
+.paper-slip-sheet {
+  max-width: 40rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+}
+
+.paper-slip-sheet h2 {
+  margin: 0.25rem 0;
+  font-size: 1.1rem;
+}
+
+.paper-slip-sheet table {
+  width: 100%;
+}
+
+.paper-slip-sheet td {
+  height: 1.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.paper-slip-sheet dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 0.75rem;
+}
+
+.paper-slip-sheet dd {
+  margin: 0;
+}
+
+.slip-blank {
+  display: inline-block;
+  min-width: 10rem;
+  min-height: 1.2rem;
+  border-bottom: 1px solid currentcolor;
+}
+
+.slip-blank.short {
+  min-width: 5rem;
+}
+
+@media print {
+  .paper-slip-sheet {
+    break-inside: avoid;
+    border-color: #000;
+  }
+}

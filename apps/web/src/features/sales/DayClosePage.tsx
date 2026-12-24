@@ -74,6 +74,12 @@ function DayView({ day }: { day: DayReport }) {
             <dd>{t('dayClose.counted', { count: day[kind].count, total: birr(day[kind].total) })}</dd>
           </div>
         ))}
+        {day.lateEntries.count > 0 && (
+          <div>
+            <dt>{t('dayClose.lateEntries')}</dt>
+            <dd>{t('dayClose.counted', { count: day.lateEntries.count, total: birr(day.lateEntries.total) })}</dd>
+          </div>
+        )}
       </dl>
 
       <h2>{t('dayClose.methods')}</h2>

@@ -12,6 +12,7 @@ import {
   type OrderListQuery,
   type OrderPaymentRequest,
   type OrderRequest,
+  type LateEntryRequest,
   type SaleRequest,
 } from './api.js';
 
@@ -45,6 +46,15 @@ export function useCompleteSale() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: SaleRequest) => salesApi.complete(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: salesKeys.all }),
+  });
+}
+
+/** Enters a paper sale late (#164): sold and counted like any sale. */
+export function useLateEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: LateEntryRequest) => salesApi.lateEntry(body),
     onSuccess: () => client.invalidateQueries({ queryKey: salesKeys.all }),
   });
 }

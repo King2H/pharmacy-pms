@@ -12,6 +12,7 @@ import type {
   HeldSale,
   HeldSaleList,
   HoldSaleRequest,
+  LateEntry,
   PayDispensingOrderRequest,
   PrepareDispensingOrderRequest,
   Receipt,
@@ -51,6 +52,11 @@ export type SaleRequest = Omit<CompleteSaleRequest, 'payments' | 'lines' | 'cust
   payments: SalePaymentRequest[];
 };
 
+/** A paper sale entered late (#164): a sale as the counter sends it, with no prescription, and its slip. */
+export type LateEntryRequest = Omit<SaleRequest, 'prescriptionId' | 'verification' | 'allergyCheck'> & {
+  lateEntry: LateEntry;
+};
+
 /** Where dispensing labels are printed from: a sale, or a verified dispensing order. */
 export interface LabelDocument {
   type: 'sale' | 'dispensing_order';
@@ -62,6 +68,7 @@ export const salesApi = {
   settings: (signal?: AbortSignal) => api.get<CounterSettings>('/counter/settings', { signal }),
   product: (id: string, signal?: AbortSignal) => api.get<CounterProduct>(`/counter/products/${id}`, { signal }),
   complete: (body: SaleRequest) => api.post<Sale>('/sales', body),
+  lateEntry: (body: LateEntryRequest) => api.post<Sale>('/sales/late-entries', body),
   receipt: (id: string, signal?: AbortSignal) => api.get<Receipt>(`/sales/${id}/receipt`, { signal }),
   printReceipt: (id: string, body: ReceiptPrintRequest) => api.post<ReceiptPrint>(`/sales/${id}/receipt/prints`, body),
   /** Dispensing labels (#115) of a sale or of a dispensing order. */

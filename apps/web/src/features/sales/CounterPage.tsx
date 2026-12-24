@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReferenceReuseFields, referenceUse, useReferenceReuse } from '../../components/ReferenceReuse.js';
@@ -62,6 +63,7 @@ import {
   useCompleteSale,
   useCounterSettings,
   useHoldSale,
+  useLateEntry,
   usePayOrder,
   useRecallSale,
 } from './queries.js';
@@ -86,17 +88,26 @@ import {
  * Where the counter works in two steps (#113), a prescription is dispensed through a dispensing order, prepared and
  * verified elsewhere: here F5 finds an order to pay (or `?order=` brings one from its page), whose lines are taken as
  * they were verified. Only the sale's own discount and the payment are entered; payment completes the sale.
+ *
+ * `/late-entries` is the same counter for the paper slips written while the server was down (#164): each slip is
+ * rung up as it reads, with its number and the date and time written on it, and goes into the enterer's open shift.
+ * Nothing is held or dispensed there: a late entry dispenses no prescription.
  */
-export function CounterPage() {
+export function CounterPage({ late = false }: { late?: boolean }) {
   const { t } = useTranslation();
   const current = useCurrentShift();
   return (
     <section aria-labelledby="page-title" className="counter">
-      <h1 id="page-title">{t('counter.title')}</h1>
+      <h1 id="page-title">{t(late ? 'lateEntry.title' : 'counter.title')}</h1>
+      {late && (
+        <p className="muted">
+          {t('lateEntry.explain')} <Link to="/paper-slips">{t('lateEntry.printSlips')}</Link>
+        </p>
+      )}
       <QueryState query={current}>
         {({ shift }) =>
           shift ? (
-            <CounterData shiftNumber={shift.number} drawer={shift.drawer.name} />
+            <CounterData shiftNumber={shift.number} drawer={shift.drawer.name} late={late} />
           ) : (
             <p role="alert">
               {t('counter.noShift')} <Link to="/shift">{t('nav.myShift')}</Link>
@@ -108,7 +119,7 @@ export function CounterPage() {
   );
 }
 
-function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: string }) {
+function CounterData({ shiftNumber, drawer, late }: { shiftNumber: string; drawer: string; late: boolean }) {
   const { t } = useTranslation();
   const settings = useCounterSettings();
   const methods = usePaymentMethods({ status: 'active' });
@@ -121,7 +132,8 @@ function CounterData({ shiftNumber, drawer }: { shiftNumber: string; drawer: str
             {({ paymentMethods: list }) => (
               <Counter
                 cashRounding={cashRounding}
-                twoSteps={counterMode === 'two_step'}
+                twoSteps={!late && counterMode === 'two_step'}
+                late={late}
                 discountLimit={discountLimitPercent}
                 methods={list.filter((method) => method.isActive)}
               />
@@ -138,11 +150,13 @@ const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', ref
 function Counter({
   cashRounding,
   twoSteps,
+  late,
   discountLimit,
   methods,
 }: {
   cashRounding: string | null;
   twoSteps: boolean;
+  late: boolean;
   discountLimit: string | null;
   methods: PaymentMethod[];
 }) {
@@ -152,6 +166,7 @@ function Counter({
   const completeSale = useCompleteSale();
   const payOrder = usePayOrder();
   const holdSale = useHoldSale();
+  const enterLate = useLateEntry();
   const recall = useRecallSale();
   const navigate = useNavigate();
   const cash = methods.find((method) => method.kind === 'cash');
@@ -173,10 +188,15 @@ function Counter({
   const [verifier, setVerifier] = useState(noApproval);
   const [allergy, setAllergy] = useState(emptyAllergyCheck);
   const [paying, setPaying] = useState<DispensingOrder | null>(null);
+  // A paper slip (#164): its number, and the day and time written on it (Addis Ababa, 24-hour clock).
+  const [slip, setSlip] = useState('');
+  const [slipDay, setSlipDay] = useState<string | null>(null);
+  const [slipTime, setSlipTime] = useState('');
+  const [entered, setEntered] = useState<{ slip: string; sale: Sale } | null>(null);
   const [params, setParams] = useSearchParams();
   const orderParam = params.get('order');
   // Whichever is sending: the sale rung up, or the payment of a dispensing order.
-  const complete = paying ? payOrder : completeSale;
+  const complete = late ? enterLate : paying ? payOrder : completeSale;
   const session = useSignedIn();
   const prescription = usePrescription(picked?.id);
   const prescriptionRef = useRef<HTMLInputElement>(null);
@@ -189,7 +209,7 @@ function Counter({
   const noteRef = useRef<HTMLInputElement>(null);
   const heldSearchRef = useRef<HTMLInputElement>(null);
   const hasLines = lines.length > 0;
-  const canHold = hasLines && !paying;
+  const canHold = hasLines && !paying && !late;
 
   const receiptOf = done ? `/sales/${done.id}/receipt` : null;
   useEffect(() => {
@@ -230,7 +250,7 @@ function Counter({
         setHolding(true);
         setShowHeld(false);
         noteRef.current?.focus();
-      } else if (event.key === 'F1') {
+      } else if (event.key === 'F1' && !late) {
         event.preventDefault();
         setShowHeld(true);
         setHolding(false);
@@ -239,7 +259,7 @@ function Counter({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canHold]);
+  }, [canHold, late]);
 
   const name = (entry: { nameEn: string; nameAm: string | null }) => unitName(entry, i18n.language);
   const paysCash = rows.some((row) => row.method.kind === 'cash');
@@ -260,9 +280,18 @@ function Counter({
       : credit.data && onCredit.greaterThan(Money.of(credit.data.available))
         ? 'creditLimit'
         : null;
-  const canDispense = (['patients.view', 'patients.manage'] as const).some((code) =>
-    session.permissions.includes(code),
-  );
+  const canDispense =
+    !late && (['patients.view', 'patients.manage'] as const).some((code) => session.permissions.includes(code));
+  const occurredAt = slipDay && /^([01]\d|2[0-3]):[0-5]\d$/.test(slipTime) ? `${slipDay}T${slipTime}:00+03:00` : null;
+  const slipIssue = !late
+    ? null
+    : !slip.trim()
+      ? 'slip'
+      : !occurredAt
+        ? 'time'
+        : new Date(occurredAt) > new Date()
+          ? 'future'
+          : null;
   const items = picked ? (prescription.data?.items ?? []) : [];
   // An order's lines were linked when it was prepared and verified: they are taken as they are.
   const links = paying ? lines.map(() => ({ item: null, issue: null })) : dispensing(lines, items);
@@ -300,7 +329,8 @@ function Counter({
     !discounts.lines.some(Boolean) &&
     readyToDispense &&
     (!approving || !Object.values(approvalIssues(approval)).some(Boolean)) &&
-    reuse.complete;
+    reuse.complete &&
+    slipIssue === null;
   const refusedKey =
     reuse.asked && !approving && !verifying
       ? 'referenceReuse.refused'
@@ -350,6 +380,31 @@ function Counter({
       clearSale();
       setDone(sale);
     };
+    if (late && occurredAt) {
+      const lateEntry = { occurredAt, paperSlip: slip.trim() };
+      enterLate.mutate(
+        {
+          idempotencyKey: key,
+          ...discountOf(saleDiscount),
+          ...(approving ? { approval: approvalInput(approval) } : {}),
+          ...reuse.input(),
+          ...(paysCredit && customer ? { customerId: customer.id } : {}),
+          lines: lines.map((line) => ({ unitId: line.unitId, quantity: line.quantity, ...discountOf(line.discount) })),
+          payments,
+          lateEntry,
+        },
+        {
+          onSuccess: (sale) => {
+            clearSale();
+            // The next slip is usually from the same day: the day stays, the number and time are typed anew.
+            setSlip('');
+            setSlipTime('');
+            setEntered({ slip: lateEntry.paperSlip, sale });
+          },
+        },
+      );
+      return;
+    }
     if (paying) {
       payOrder.mutate(
         {
@@ -413,6 +468,8 @@ function Counter({
     setHeldNotice(null);
     completeSale.reset();
     payOrder.reset();
+    enterLate.reset();
+    setEntered(null);
     searchRef.current?.focus();
   }
 
@@ -499,7 +556,7 @@ function Counter({
   return (
     <>
       <p className="muted" aria-label={t('counter.keysLabel')}>
-        {t('counter.keys')}
+        {t(late ? 'lateEntry.keys' : 'counter.keys')}
       </p>
       {heldNotice && (
         <p role="status" className="notice">
@@ -512,21 +569,66 @@ function Counter({
           <Link to={`/sales/${done.id}/receipt?print=1`}>{t('counter.printReceipt')}</Link>
         </p>
       )}
-      <div className="actions">
-        <button
-          type="button"
-          disabled={!canHold}
-          onClick={() => {
-            setHolding(true);
-            setShowHeld(false);
-          }}
-        >
-          {t('counter.hold')}
-        </button>
-        <button type="button" onClick={() => setShowHeld((open) => !open)} aria-expanded={showHeld}>
-          {t('counter.heldSales')}
-        </button>
-      </div>
+      {entered && (
+        <p role="status" className="notice">
+          {t('lateEntry.done', {
+            slip: entered.slip,
+            number: entered.sale.number,
+            total: birr(entered.sale.total),
+            day: entered.sale.businessDate,
+          })}{' '}
+          <Link to={`/sales/${entered.sale.id}/receipt`}>{t('lateEntry.receipt')}</Link>
+        </p>
+      )}
+      {late && (
+        <fieldset className="paper-slip">
+          <legend>{t('lateEntry.slip')}</legend>
+          <label>
+            {t('lateEntry.slipNumber')}
+            <input
+              value={slip}
+              maxLength={40}
+              autoComplete="off"
+              aria-invalid={checked && slipIssue === 'slip'}
+              onChange={(event) => setSlip(event.target.value)}
+            />
+          </label>
+          <DateField label={t('lateEntry.day')} value={slipDay} onChange={setSlipDay} />
+          <label>
+            {t('lateEntry.time')}
+            <input
+              value={slipTime}
+              inputMode="numeric"
+              placeholder="14:30"
+              maxLength={5}
+              aria-invalid={checked && (slipIssue === 'time' || slipIssue === 'future')}
+              onChange={(event) => setSlipTime(event.target.value.trim())}
+            />
+          </label>
+          {checked && slipIssue && (
+            <p role="alert" className="form-error">
+              {t(`lateEntry.issues.${slipIssue}`)}
+            </p>
+          )}
+        </fieldset>
+      )}
+      {!late && (
+        <div className="actions">
+          <button
+            type="button"
+            disabled={!canHold}
+            onClick={() => {
+              setHolding(true);
+              setShowHeld(false);
+            }}
+          >
+            {t('counter.hold')}
+          </button>
+          <button type="button" onClick={() => setShowHeld((open) => !open)} aria-expanded={showHeld}>
+            {t('counter.heldSales')}
+          </button>
+        </div>
+      )}
       {holding && canHold && (
         <form
           className="hold-form"
@@ -968,7 +1070,7 @@ function Counter({
           </p>
         )}
         <button type="submit" disabled={complete.isPending || lines.length === 0}>
-          {t(approving ? 'counter.completeApproved' : 'counter.complete')}
+          {late ? t('lateEntry.enter') : t(approving ? 'counter.completeApproved' : 'counter.complete')}
         </button>
       </form>
     </>

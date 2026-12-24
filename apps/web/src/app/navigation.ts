@@ -56,6 +56,7 @@ export interface PageRule {
     | 'facilities'
     | 'paymentMethods'
     | 'counter'
+    | 'lateEntry'
     | 'dispensingOrders'
     | 'myShift'
     | 'saleReturns'
@@ -198,6 +199,9 @@ export const PAGES: readonly PageRule[] = [
   { path: '/tax-settings', label: 'taxSettings', permission: ['settings.manage', 'finance.manage', 'reports.all'] },
   { path: '/tax-summary', label: 'taxSummary', permission: ['finance.manage', 'reports.all'] },
   { path: '/counter', label: 'counter', permission: 'pos.sell' },
+  // Paper sales entered after the server was down (#164), and the blank slips printed ahead for it.
+  { path: '/late-entries', label: 'lateEntry', permission: 'sales.late_entry' },
+  { path: '/paper-slips', label: 'lateEntry', permission: ['pos.sell', 'sales.late_entry'], inMenu: false },
   { path: '/dispensing-orders', label: 'dispensingOrders', permission: ORDER_READERS },
   { path: '/dispensing-orders/new', label: 'dispensingOrders', permission: 'pos.sell', inMenu: false },
   { path: '/dispensing-orders/:id', label: 'dispensingOrders', permission: ORDER_READERS, inMenu: false },
@@ -321,6 +325,7 @@ export const SECTIONS = [
     id: 'sales',
     labels: [
       'counter',
+      'lateEntry',
       'dispensingOrders',
       'saleReturns',
       'myShift',
