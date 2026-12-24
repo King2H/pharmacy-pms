@@ -9,6 +9,7 @@ import { today } from '../../lib/dates.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName } from '../catalogue/index.js';
+import { AllergySummary } from '../patients/index.js';
 import { prescriptionsApi } from './api.js';
 import { StateBadge } from './StateBadge.js';
 import { useAttachFile, useCancelPrescription, usePrescription } from './queries.js';
@@ -80,11 +81,7 @@ function PrescriptionView({ rx }: { rx: Prescription }) {
         </Fact>
         {rx.notes && <Fact label={t('prescriptions.notes')}>{rx.notes}</Fact>}
       </dl>
-      {rx.patient.allergies && (
-        <p className="notice" role="note">
-          <strong>{t('prescriptions.allergies')}:</strong> {rx.patient.allergies}
-        </p>
-      )}
+      <AllergySummary record={rx.patient.allergyRecord} earlierNotes={rx.patient.earlierAllergyNotes} />
       {rx.cancellation && (
         <p className="notice" role="note">
           {t('prescriptions.cancelledNote', { by: rx.cancellation.by ?? '', reason: rx.cancellation.reason })}{' '}

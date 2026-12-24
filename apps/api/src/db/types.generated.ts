@@ -715,7 +715,16 @@ export interface Organization {
 
 export interface Patient {
   address: string | null;
+  /**
+   * Free text from before structured allergy records (#160): shown as earlier notes, never matched; only cleared.
+   */
   allergies: string | null;
+  allergy_status: Generated<string>;
+  /**
+   * When the allergy record last changed: its version.
+   */
+  allergy_status_at: Timestamp | null;
+  allergy_status_by: string | null;
   birth_date: string;
   /**
    * Worked out from the age the patient gave, not a known date.
@@ -735,6 +744,28 @@ export interface Patient {
   sex: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface PatientAllergy {
+  /**
+   * Coded: the generic the patient reacts to. Only coded entries are checked.
+   */
+  generic_id: string | null;
+  id: Generated<string>;
+  patient_id: string;
+  reaction: string | null;
+  reaction_type: string;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: string;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  removed_reason: string | null;
+  severity: string;
+  source: string;
+  /**
+   * Uncoded: what the patient said, as written. Never matched.
+   */
+  substance_text: string | null;
 }
 
 export interface PaymentMethod {
@@ -1659,6 +1690,7 @@ export interface DB {
   opening_stock_line: OpeningStockLine;
   organization: Organization;
   patient: Patient;
+  patient_allergy: PatientAllergy;
   payment_method: PaymentMethod;
   payment_reference: PaymentReference;
   permission: Permission;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate } from '../dates.js';
+import { AllergyRecordSchema } from './patients.js';
 
 /**
  * Prescriptions (#111, FR-RX-3, G19, R3–R4): a paper prescription as the pharmacy received it, its items, what was
@@ -88,7 +89,12 @@ export const PrescriptionSchema = z
     id: z.uuid(),
     number: z.string(),
     branch: z.object({ id: z.uuid(), code: z.string(), nameEn: z.string(), nameAm: z.string() }),
-    patient: party.patient.extend({ sex: z.string(), birthDate: z.string(), allergies: z.string().nullable() }),
+    patient: party.patient.extend({
+      sex: z.string(),
+      birthDate: z.string(),
+      allergyRecord: AllergyRecordSchema,
+      earlierAllergyNotes: z.string().nullable(),
+    }),
     prescriber: party.prescriber,
     facility: z.object({ id: z.uuid(), name: z.string(), town: z.string().nullable() }).nullable(),
     issueDate: z.string(),

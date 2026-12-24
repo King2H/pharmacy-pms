@@ -31,6 +31,55 @@ export function ageOn(birthDate: string, today: string): number {
   return now.year - born.year - (birthdayPassed ? 0 : 1);
 }
 
+/**
+ * The allergy record (#160, revised review CA-04 §4.1). Its status tells *not asked* (not recorded) from *none* (no
+ * known allergies, confirmed by a user on a date) and from *has entries*. An entry's substance is a generic of the
+ * catalogue (coded: the only kind ever checked against what is dispensed) or free text (uncoded: never matched).
+ */
+export const ALLERGY_STATUSES = ['not_recorded', 'no_known', 'recorded'] as const;
+export const ALLERGY_REACTION_TYPES = ['allergy', 'intolerance', 'other_reaction', 'unknown'] as const;
+export const ALLERGY_SEVERITIES = ['mild', 'moderate', 'severe', 'unknown'] as const;
+export const ALLERGY_SOURCES = ['patient_reported', 'clinician_documented'] as const;
+
+export type AllergyStatus = (typeof ALLERGY_STATUSES)[number];
+export type AllergyReactionType = (typeof ALLERGY_REACTION_TYPES)[number];
+export type AllergySeverity = (typeof ALLERGY_SEVERITIES)[number];
+export type AllergySource = (typeof ALLERGY_SOURCES)[number];
+
+const AllergyUserSchema = z.object({ id: z.uuid(), name: z.string() });
+
+export const PatientAllergySchema = z
+  .object({
+    id: z.uuid(),
+    generic: z
+      .object({ id: z.uuid(), innName: z.string() })
+      .nullable()
+      .meta({ description: 'Coded: the generic the patient reacts to. Null for an uncoded entry.' }),
+    substance: z
+      .string()
+      .nullable()
+      .meta({ description: 'Uncoded: what the patient said, as written. Never matched.' }),
+    reactionType: z.enum(ALLERGY_REACTION_TYPES),
+    reaction: z.string().nullable(),
+    severity: z.enum(ALLERGY_SEVERITIES),
+    source: z.enum(ALLERGY_SOURCES),
+    recordedBy: AllergyUserSchema,
+    recordedAt: z.string(),
+  })
+  .meta({ id: 'PatientAllergy' });
+
+export const AllergyRecordSchema = z
+  .object({
+    status: z.enum(ALLERGY_STATUSES),
+    changedAt: z
+      .string()
+      .nullable()
+      .meta({ description: 'When the record last changed (its version); null while not recorded.' }),
+    changedBy: AllergyUserSchema.nullable(),
+    entries: z.array(PatientAllergySchema).meta({ description: 'The entries not removed, oldest first.' }),
+  })
+  .meta({ id: 'AllergyRecord' });
+
 export const PatientSchema = z
   .object({
     id: z.uuid(),
@@ -43,7 +92,11 @@ export const PatientSchema = z
     idType: z.enum(PATIENT_ID_TYPES).nullable(),
     idNumber: z.string().nullable(),
     address: z.string().nullable(),
-    allergies: z.string().nullable(),
+    allergyRecord: AllergyRecordSchema,
+    earlierAllergyNotes: z
+      .string()
+      .nullable()
+      .meta({ description: 'Free text from before structured records: shown, never matched; may only be cleared.' }),
     notes: z.string().nullable(),
     isActive: z.boolean(),
   })
@@ -106,7 +159,6 @@ const patientFields = {
     .transform((value) => (value === '' ? null : value))
     .nullable(),
   address: optionalText(500),
-  allergies: optionalText(1000),
   notes: optionalText(2000),
 };
 
@@ -135,7 +187,6 @@ export const CreatePatientRequestSchema = z
     idType: patientFields.idType.optional().default(null),
     idNumber: patientFields.idNumber.optional().default(null),
     address: patientFields.address.optional().default(null),
-    allergies: patientFields.allergies.optional().default(null),
     notes: patientFields.notes.optional().default(null),
   })
   .superRefine((body, context) => {
@@ -147,7 +198,11 @@ export const CreatePatientRequestSchema = z
 
 /** The number is fixed once created; patients are deactivated, never deleted. */
 export const UpdatePatientRequestSchema = z
-  .object({ ...patientFields, isActive: z.boolean() })
+  .object({
+    ...patientFields,
+    isActive: z.boolean(),
+    earlierAllergyNotes: z.null().meta({ description: 'Clears the earlier notes, once moved into entries.' }),
+  })
   .partial()
   .superRefine((body, context) => {
     if (Object.keys(body).length === 0) context.addIssue(issue('', 'Change at least one field'));
@@ -162,3 +217,40 @@ export type PatientQuery = z.output<typeof PatientQuerySchema>;
 export type PatientListResponse = z.infer<typeof PatientListResponseSchema>;
 export type CreatePatientRequest = z.output<typeof CreatePatientRequestSchema>;
 export type UpdatePatientRequest = z.output<typeof UpdatePatientRequestSchema>;
+
+const requiredText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/\s+/g, ' '))
+    .pipe(z.string().min(1).max(max));
+
+/** `POST /patients/{id}/allergies`: one entry, coded (a generic) or uncoded (the substance as the patient said it). */
+export const AddPatientAllergyRequestSchema = z
+  .object({
+    genericId: z.uuid().optional(),
+    substance: requiredText(200).optional(),
+    reactionType: z.enum(ALLERGY_REACTION_TYPES),
+    reaction: optionalText(500).optional().default(null),
+    severity: z.enum(ALLERGY_SEVERITIES),
+    source: z.enum(ALLERGY_SOURCES),
+  })
+  .superRefine((body, context) => {
+    if ((body.genericId === undefined) === (body.substance === undefined)) {
+      context.addIssue(issue('genericId', 'Choose a generic, or write the substance if it is not in the list'));
+    }
+  });
+
+/** `POST /patients/{id}/allergies/{allergyId}/remove`: an entry made in error; it stays on file. */
+export const RemovePatientAllergyRequestSchema = z.object({ reason: requiredText(500) });
+
+/** `PUT /patients/{id}/allergy-status`: the patient confirmed they have no known allergies. */
+export const SetAllergyStatusRequestSchema = z.object({ status: z.literal('no_known') });
+
+export const PatientAllergyParamsSchema = z.object({ id: z.uuid(), allergyId: z.uuid() });
+
+export type PatientAllergy = z.infer<typeof PatientAllergySchema>;
+export type AllergyRecord = z.infer<typeof AllergyRecordSchema>;
+export type AddPatientAllergyRequest = z.infer<typeof AddPatientAllergyRequestSchema>;
+export type RemovePatientAllergyRequest = z.infer<typeof RemovePatientAllergyRequestSchema>;
+export type SetAllergyStatusRequest = z.infer<typeof SetAllergyStatusRequestSchema>;

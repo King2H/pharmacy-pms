@@ -107,6 +107,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 409 | `CONTROLLED_DETAILS_MISSING` | A controlled medicine is dispensed only with the details R4 asks for: `details.missing` lists `prescriberLicence` and/or `patientIdDocument`. |
 | 409 | `COUNTER_MODE` | Not done in the branch's counter mode (`details.mode`, pos.counter_mode): in `two_step` a prescription is dispensed through a dispensing order, in `single_step` there are no dispensing orders. |
 | 409 | `DISPENSING_ORDER_STATUS` | The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid. |
+| 409 | `ALLERGY_STATUS` | The patient's allergy status does not allow this (`details.status`): *no known allergies* is confirmed only for a patient without allergy entries. |
 | 409 | `CONTROLLED_SIGN_OFF_REQUIRED` | A count that holds controlled medicines is posted only once a pharmacist (rx.controlled) has signed them off (R4); `details.lines` counts its controlled lines. |
 | 409 | `LABELS_UNAVAILABLE` | Dispensing labels cannot be printed (`details.reason`): `voided` sale, `cancelled` order, order `not_verified` yet, or `nothing` to label (no line gives a prescription item). |
 | 409 | `ATTACHMENT_LIMIT` | The record already has as many attachments as it may (`details.limit`). |

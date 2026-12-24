@@ -153,6 +153,15 @@ export const AUDIT_ACTIONS = {
   'customer.updated': { entity: 'customer', description: 'A credit customer was changed or deactivated' },
   'patient.created': { entity: 'patient', description: 'A patient was registered' },
   'patient.updated': { entity: 'patient', description: 'A patient record was changed or deactivated' },
+  'patient.allergy_added': { entity: 'patient', description: 'An allergy entry was recorded for a patient (#160)' },
+  'patient.allergy_removed': {
+    entity: 'patient',
+    description: "An allergy entry made in error was removed from a patient's record, with a reason",
+  },
+  'patient.allergy_status_confirmed': {
+    entity: 'patient',
+    description: 'A patient was confirmed to have no known allergies',
+  },
   'facility.created': { entity: 'health_facility', description: 'A health facility was added' },
   'facility.updated': { entity: 'health_facility', description: 'A health facility was changed or deactivated' },
   'prescriber.created': { entity: 'prescriber', description: 'A prescriber was added' },

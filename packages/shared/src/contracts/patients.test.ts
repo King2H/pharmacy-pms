@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AddPatientAllergyRequestSchema,
   ageOn,
   birthDateForAge,
   CreatePatientRequestSchema,
   PatientQuerySchema,
+  RemovePatientAllergyRequestSchema,
+  SetAllergyStatusRequestSchema,
   UpdatePatientRequestSchema,
 } from './patients.js';
 
@@ -35,7 +38,6 @@ describe('Patient requests', () => {
       idType: null,
       idNumber: null,
       address: null,
-      allergies: null,
       notes: null,
     });
   });
@@ -49,13 +51,13 @@ describe('Patient requests', () => {
         phone: '+251  911 234567',
         idType: 'kebele_id',
         idNumber: ' ab-123 ',
-        allergies: ' ',
+        notes: ' ',
         address: ' Bole ',
       }),
     ).toMatchObject({
       phone: '+251 911 234567',
       idNumber: 'AB-123',
-      allergies: null,
+      notes: null,
       address: 'Bole',
       birthDate: '1990-05-01',
     });
@@ -107,5 +109,41 @@ describe('Patient requests', () => {
       page: 1,
       pageSize: 50,
     });
+  });
+});
+
+describe('Allergy requests (#160)', () => {
+  const entry = { reactionType: 'allergy', severity: 'severe', source: 'patient_reported' };
+  const genericId = '0190a6a2-0000-7000-8000-000000000001';
+
+  it('takes a coded entry (a generic) or an uncoded one (the substance), never both or neither', () => {
+    expect(AddPatientAllergyRequestSchema.parse({ ...entry, genericId })).toEqual({
+      ...entry,
+      genericId,
+      reaction: null,
+    });
+    expect(AddPatientAllergyRequestSchema.parse({ ...entry, substance: '  Bee   stings ', reaction: ' ' })).toEqual({
+      ...entry,
+      substance: 'Bee stings',
+      reaction: null,
+    });
+    expect(AddPatientAllergyRequestSchema.safeParse(entry).success).toBe(false);
+    expect(AddPatientAllergyRequestSchema.safeParse({ ...entry, genericId, substance: 'Amoxil' }).success).toBe(false);
+    expect(AddPatientAllergyRequestSchema.safeParse({ ...entry, substance: '   ' }).success).toBe(false);
+  });
+
+  it('asks for the type, severity and source, from their lists', () => {
+    for (const field of ['reactionType', 'severity', 'source'] as const) {
+      expect(AddPatientAllergyRequestSchema.safeParse({ ...entry, genericId, [field]: undefined }).success).toBe(false);
+      expect(AddPatientAllergyRequestSchema.safeParse({ ...entry, genericId, [field]: 'other' }).success).toBe(false);
+    }
+  });
+
+  it('removes only with a reason, confirms only "no known", and only clears the earlier notes', () => {
+    expect(RemovePatientAllergyRequestSchema.safeParse({ reason: '  ' }).success).toBe(false);
+    expect(SetAllergyStatusRequestSchema.safeParse({ status: 'no_known' }).success).toBe(true);
+    expect(SetAllergyStatusRequestSchema.safeParse({ status: 'recorded' }).success).toBe(false);
+    expect(UpdatePatientRequestSchema.parse({ earlierAllergyNotes: null })).toEqual({ earlierAllergyNotes: null });
+    expect(UpdatePatientRequestSchema.safeParse({ earlierAllergyNotes: 'Sulfa' }).success).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { today } from '../../lib/dates.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
+import { AllergySection } from './AllergySection.js';
 import { useCreatePatient, usePatient, useUpdatePatient } from './queries.js';
 
 /** Every field as the form holds it: text, '' for none. */
@@ -32,12 +33,11 @@ interface PatientForm {
   idType: PatientIdType | '';
   idNumber: string;
   address: string;
-  allergies: string;
   notes: string;
   isActive: boolean;
 }
 
-const TEXT_FIELDS = ['phone', 'address', 'allergies', 'notes'] as const;
+const TEXT_FIELDS = ['phone', 'address', 'notes'] as const;
 
 function formValues(patient?: Patient): PatientForm {
   return {
@@ -50,7 +50,6 @@ function formValues(patient?: Patient): PatientForm {
     idType: patient?.idType ?? '',
     idNumber: patient?.idNumber ?? '',
     address: patient?.address ?? '',
-    allergies: patient?.allergies ?? '',
     notes: patient?.notes ?? '',
     isActive: patient?.isActive ?? true,
   };
@@ -109,9 +108,14 @@ function PatientEditor({ patient }: { patient?: Patient }) {
       ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, orNull(form[field])])),
       ...birthOf(form, patient),
     };
-    const done = () => void navigate('/patients');
-    if (patient) update.mutate({ ...body, isActive: form.isActive } as UpdatePatientRequest, { onSuccess: done });
-    else create.mutate(body, { onSuccess: done });
+    if (patient) {
+      update.mutate({ ...body, isActive: form.isActive } as UpdatePatientRequest, {
+        onSuccess: () => void navigate('/patients'),
+      });
+    } else {
+      // A new patient's allergies are recorded next, on their page (#160).
+      create.mutate(body, { onSuccess: (created) => void navigate(`/patients/${created.id}/edit#allergies`) });
+    }
   });
 
   return (
@@ -218,12 +222,6 @@ function PatientEditor({ patient }: { patient?: Patient }) {
         </fieldset>
         <fieldset>
           <legend>{t('patients.clinical')}</legend>
-          <FormField
-            label={t('patients.allergies')}
-            hint={t('patients.allergiesHint')}
-            error={error('allergies')}
-            {...register('allergies')}
-          />
           <FormField label={t('patients.notes')} error={error('notes')} {...register('notes')} />
           {patient && (
             <div className="field">
@@ -237,6 +235,7 @@ function PatientEditor({ patient }: { patient?: Patient }) {
           {patient ? t('common.save') : t('patients.add')}
         </button>
       </form>
+      {patient ? <AllergySection patient={patient} /> : <p className="muted">{t('patients.allergiesNext')}</p>}
     </section>
   );
 }

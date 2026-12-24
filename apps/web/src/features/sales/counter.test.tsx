@@ -30,6 +30,7 @@ import {
   type CartLine,
   type PaymentRow,
 } from './cart.js';
+import { recordedAllergies } from '../../tests/allergies.js';
 
 const uuid = (n: number) => `0190a6a2-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const shift = {
@@ -666,7 +667,8 @@ describe('dispensing a prescription (#112)', () => {
       fullName: 'Almaz Kebede',
       sex: 'female',
       birthDate: '1990-01-01',
-      allergies: 'Penicillin rash as a child',
+      allergyRecord: recordedAllergies,
+      earlierAllergyNotes: null,
     },
     prescriber: { id: uuid(83), fullName: 'Dr Dawit Haile', licenceNumber: 'MD-1234' },
     facility: null,
@@ -701,7 +703,9 @@ describe('dispensing a prescription (#112)', () => {
     renderApp('/counter');
     const user = userEvent.setup();
     await pick(user, 'Prescription to dispense (F5)', 'almaz', /B01-RX-2026-000001/);
-    expect(await screen.findByRole('note')).toHaveTextContent('Allergies: Penicillin rash as a child');
+    expect(await screen.findByRole('note', { name: 'Allergies' })).toHaveTextContent(
+      /^Has recorded allergies.*BenzylpenicillinAllergySevereRash as a child/,
+    );
     const items = screen.getByRole('table', { name: 'Prescribed items' });
     expect(within(items).getByRole('row', { name: /Amoxicillin/ })).toHaveTextContent('21 base units');
 

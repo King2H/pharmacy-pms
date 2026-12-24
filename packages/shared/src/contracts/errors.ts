@@ -274,6 +274,11 @@ export const ERROR_CODES = {
     description:
       'The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid.',
   },
+  ALLERGY_STATUS: {
+    status: 409,
+    description:
+      "The patient's allergy status does not allow this (`details.status`): *no known allergies* is confirmed only for a patient without allergy entries.",
+  },
   CONTROLLED_SIGN_OFF_REQUIRED: {
     status: 409,
     description:

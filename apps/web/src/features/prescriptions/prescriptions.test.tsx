@@ -5,6 +5,7 @@ import { today } from '../../lib/dates.js';
 import { fail, fakeApi, ok, on, session, type Call } from '../../tests/fakeApi.js';
 import { pick } from '../../tests/pick.js';
 import { renderApp } from '../../tests/renderApp.js';
+import { notRecorded, recordedAllergies } from '../../tests/allergies.js';
 
 const almaz: Patient = {
   id: '0190a6a2-0000-7000-8000-000000000041',
@@ -17,7 +18,8 @@ const almaz: Patient = {
   idType: null,
   idNumber: null,
   address: null,
-  allergies: 'Penicillin',
+  allergyRecord: notRecorded,
+  earlierAllergyNotes: null,
   notes: null,
   isActive: true,
 };
@@ -44,7 +46,8 @@ const rx: Prescription = {
     fullName: almaz.fullName,
     sex: 'female',
     birthDate: almaz.birthDate,
-    allergies: 'Penicillin',
+    allergyRecord: recordedAllergies,
+    earlierAllergyNotes: 'Penicillin',
   },
   prescriber: { id: dawit.id, fullName: dawit.fullName, licenceNumber: 'MD-1234' },
   facility: dawit.facility,
@@ -194,7 +197,10 @@ describe('A prescription', () => {
     );
     renderApp(`/prescriptions/${rx.id}`);
     expect(await screen.findByRole('heading', { name: 'Prescription B01-RX-2026-000003' })).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent('Allergies: Penicillin');
+    const allergies = screen.getByRole('note', { name: 'Allergies' });
+    expect(allergies).toHaveTextContent('Has recorded allergies');
+    expect(allergies).toHaveTextContent('BenzylpenicillinAllergySevereRash as a child');
+    expect(allergies).toHaveTextContent('Earlier notes, never checked: Penicillin');
     const items = within(screen.getByRole('table', { name: 'Prescribed medicines' })).getAllByRole('row');
     expect(items[1]).toHaveTextContent('Amoxicillin (any brand)');
     expect(items[1]).toHaveTextContent('500 mg · Three times a day · 7 days');

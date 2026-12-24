@@ -315,6 +315,18 @@ auditor reads them (`patients.view`); a cashier does not see them. Patients are 
 trail records who registered or changed which patient and which fields, not the values: patient details are health
 information, and the audit log has readers who may not see patient records.
 
+**Allergies** (#160, CA-04) are recorded entry by entry, on the patient's page, once registered. A patient's
+allergy status is *not recorded* (nobody asked yet), *no known allergies* (confirmed by a user, with the time) or
+*has recorded allergies*. Each entry names the substance, either as a generic of the catalogue (*coded*) or in the
+patient's words (*uncoded*), with its type, severity, source and the reaction, and who recorded it and when. Only a
+coded entry can ever be checked against what is dispensed, and only for that exact generic. Ingredients, classes and
+free text are never matched. An entry made in error is removed with the reason and stays on file; removing the last
+one makes the status *not recorded* again, never *no known allergies*. Migration 0046 starts every patient as *not
+recorded*. The free text from before stays visible as **earlier notes, never checked**, until someone records it as
+entries and clears it; nothing is made from it automatically. The counter, the dispensing order, the prescription and
+the dispensing history all show the same record. Recording, removing and confirming are audited without the
+substance or reaction.
+
 **Reads are audited too** (#117, R10): opening a patient, one of their prescriptions or its photo, their
 dispensing history or the list of their prescriptions records who read which patient and when; a list or search of
 patients or prescriptions, and a register read with the patients named, records what was asked for (filters and

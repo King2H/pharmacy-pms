@@ -1,6 +1,7 @@
 import type { Prescription } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
+import { AllergySummary } from '../patients/index.js';
 
 /**
  * The prescription being dispensed at the counter (#112) or on a dispensing order (#113): who it is for, their
@@ -36,11 +37,10 @@ export function DispensingPanel({
           <DateText value={prescription.validUntil} />
         </dd>
       </dl>
-      {prescription.patient.allergies && (
-        <p className="notice" role="note">
-          <strong>{t('counter.rx.allergies')}</strong> {prescription.patient.allergies}
-        </p>
-      )}
+      <AllergySummary
+        record={prescription.patient.allergyRecord}
+        earlierNotes={prescription.patient.earlierAllergyNotes}
+      />
       <table aria-label={t('counter.rx.items')}>
         <thead>
           <tr>
