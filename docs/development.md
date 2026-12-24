@@ -608,7 +608,10 @@ it happened, or on the first open day after it when that day is closed, and keep
 future, or more than `pos.late_entry_days` (7) days back, is refused (`LATE_ENTRY_TIME`), and so is a slip already
 entered at the branch, compared without case or spacing (`PAPER_SLIP_ENTERED`). A late entry dispenses no
 prescription. It is flagged on the sale (`lateEntry`), in its `sale.completed` audit event, in the day report
-(`lateEntries`) and in the exceptions report (`lateEntry`). The screens and the paper procedure follow in part 2.
+(`lateEntries`) and in the exceptions report (`lateEntry`). **Late entry of paper sales** (`/late-entries`) is the
+counter for it: the slip's number, and the date and time written on it, with no held sales, prescription or
+dispensing order. **Paper sale slips** (`/paper-slips`, also for `pos.sell`) prints the blank slips, numbered from a
+first number or blank. The procedure is `docs/paper-fallback.md`.
 
 ### Report periods, exports and cross-checks
 

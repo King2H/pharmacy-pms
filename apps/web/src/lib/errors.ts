@@ -59,6 +59,8 @@ const TRANSLATED = new Set([
   'TAX_CHANGE_DATE',
   'TAX_CHANGE_EXISTS',
   'TAX_CHANGE_STARTED',
+  'LATE_ENTRY_TIME',
+  'PAPER_SLIP_ENTERED',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */
@@ -70,6 +72,8 @@ export function errorMessage(t: TFunction, error: unknown): string {
       minutes: Math.max(1, Math.ceil(seconds / 60)),
       reference: String(error.details.reference ?? ''),
       number: String(document?.number ?? ''),
+      sale: String(error.details.number ?? ''),
+      days: String(error.details.maxDays ?? ''),
     });
   }
   return t('errors.generic');

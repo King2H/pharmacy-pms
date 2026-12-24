@@ -94,6 +94,7 @@ import { SystemStatusPage } from '../features/system/index.js';
 import { TaxSettingsPage, TaxSummaryPage } from '../features/tax/index.js';
 import {
   CounterPage,
+  PaperSlipsPage,
   DayClosePage,
   DispensingLabelsPage,
   DispensingOrderPage,
@@ -341,6 +342,22 @@ export const routes: RouteObject[] = [
         element: (
           <Guarded path="/counter">
             <CounterPage />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'late-entries',
+        element: (
+          <Guarded path="/late-entries">
+            <CounterPage late />
+          </Guarded>
+        ),
+      },
+      {
+        path: 'paper-slips',
+        element: (
+          <Guarded path="/paper-slips">
+            <PaperSlipsPage />
           </Guarded>
         ),
       },

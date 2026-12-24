@@ -107,6 +107,8 @@ describe('day close', () => {
     const user = userEvent.setup();
     expect(await screen.findByText(/Open: the day can still take sales/)).toBeInTheDocument();
     expect(screen.getByText('3: ETB 60.00')).toBeInTheDocument();
+    // Late-entered paper sales (#164) are listed only on a day that has some.
+    expect(screen.queryByText('Of which paper sales entered late')).not.toBeInTheDocument();
     const methods = within(screen.getAllByRole('table')[0]!).getAllByRole('row');
     expect(methods[1]).toHaveTextContent('CashETB 50.00ETB 5.00ETB 0.00ETB 45.00');
     expect(methods[2]).toHaveTextContent('telebirrETB 10.00ETB 5.00ETB 20.00ETB 25.00');
@@ -166,10 +168,12 @@ describe('day close', () => {
   it('lets finance read a day from the address, without closing it', async () => {
     const calls = fakeApi(
       signedIn(['finance.manage']),
-      on('GET', '/day-close', ok(report({ businessDate: '2026-12-10' }))),
+      on('GET', '/day-close', ok(report({ businessDate: '2026-12-10', lateEntries: { count: 2, total: '25.00' } }))),
     );
     renderApp('/day-close?date=2026-12-10');
     expect(await screen.findByText('3: ETB 60.00')).toBeInTheDocument();
+    // Counted in the sales above, and shown apart as paper sales entered late (#164).
+    expect(screen.getByText('Of which paper sales entered late').nextElementSibling).toHaveTextContent('2: ETB 25.00');
     await waitFor(() =>
       expect(query(calls.find((call) => call.path.startsWith('/day-close'))!).get('date')).toBe('2026-12-10'),
     );

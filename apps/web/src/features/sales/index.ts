@@ -1,5 +1,6 @@
 export { CounterPage } from './CounterPage.js';
 export { DayClosePage } from './DayClosePage.js';
+export { PaperSlipsPage } from './PaperSlipsPage.js';
 export { DispensingOrderPage } from './DispensingOrderPage.js';
 export { DispensingOrdersPage } from './DispensingOrdersPage.js';
 export { PrepareOrderPage } from './PrepareOrderPage.js';
