@@ -195,7 +195,7 @@ export async function findDispensingOrder(
   branchId: string,
   id: string,
   withPatient: boolean,
-): Promise<DispensingOrder | undefined> {
+): Promise<Omit<DispensingOrder, 'allergyCheck'> | undefined> {
   const header = await summaryQuery(db, branchId, withPatient).where('o.id', '=', id).executeTakeFirst();
   if (!header) return undefined;
   const rows = await db
@@ -209,6 +209,7 @@ export async function findDispensingOrder(
       'p.internal_code as internalCode',
       'p.brand_name as brandName',
       sql<DispensingOrder['lines'][number]['product']['productClass']>`p.product_class`.as('productClass'),
+      'p.generic_id as genericId',
       'u.id as unitId',
       'u.name_en as nameEn',
       'u.name_am as nameAm',
@@ -229,6 +230,7 @@ export async function findDispensingOrder(
         internalCode: row.internalCode,
         brandName: row.brandName,
         productClass: row.productClass,
+        genericId: row.genericId,
       },
       unit: { id: row.unitId, nameEn: row.nameEn, nameAm: row.nameAm },
       quantity: row.quantity,

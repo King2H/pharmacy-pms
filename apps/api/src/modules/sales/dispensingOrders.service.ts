@@ -14,7 +14,8 @@ import { AppError, NotFoundError } from '../../lib/errors.js';
 import { recordAuditEvent } from '../audit/index.js';
 import { nextDocumentNumber } from '../numbering/index.js';
 import { findBranch, postingDate } from '../organization/index.js';
-import { checkDispensing, verifyingPermission } from '../prescriptions/index.js';
+import { allergyAudit, allergyCheckOf, checkAllergies, recordAllergyCheck } from '../patients/index.js';
+import { checkDispensing, verifyingPermission, type DispensedPrescription } from '../prescriptions/index.js';
 import { readSetting } from '../settings/index.js';
 import { orderActionAllowed, type DispensingOrderAction } from './dispensingOrder.policy.js';
 import {
@@ -27,7 +28,14 @@ import {
   markPaid,
   markVerified,
 } from './dispensingOrders.repository.js';
-import { completeSale, dispensingLines, pricedUnits, type SaleActor, type SaleContext } from './sales.service.js';
+import {
+  completeSale,
+  dispensingLines,
+  pricedUnits,
+  seesPatients,
+  type SaleActor,
+  type SaleContext,
+} from './sales.service.js';
 
 /**
  * Dispensing orders: the two-step counter (#113, Phase 1 §5.3; ADR-0007 point 1). Where `pos.counter_mode` is
@@ -41,8 +49,6 @@ import { completeSale, dispensingLines, pricedUnits, type SaleActor, type SaleCo
 const DOCUMENT = 'DO';
 
 /** Who may see the patient of an order: whoever may read patient records. */
-const seesPatients = (actor: SaleActor) =>
-  actor.permissions.includes('patients.view') || actor.permissions.includes('patients.manage');
 
 async function today(db: Queryable, branchId: string) {
   const branch = await findBranch(db, branchId);
@@ -51,9 +57,11 @@ async function today(db: Queryable, branchId: string) {
 }
 
 async function readOrder(db: Queryable, actor: SaleActor, branchId: string, id: string): Promise<DispensingOrder> {
-  const order = await findDispensingOrder(db, branchId, id, seesPatients(actor));
+  const withPatient = seesPatients(actor.permissions);
+  const order = await findDispensingOrder(db, branchId, id, withPatient);
   if (!order) throw new NotFoundError('No such dispensing order', { id });
-  return order;
+  // The allergy check is health information: shown to those who see patients.
+  return { ...order, allergyCheck: withPatient ? await allergyCheckOf(db, { dispensingOrderId: id }) : null };
 }
 
 const MESSAGES: Record<DispensingOrderAction, string> = {
@@ -80,14 +88,15 @@ async function checkLines(
 ) {
   const priced = await pricedUnits(tx, order);
   const dated = await today(tx, branchId);
-  if (order.prescriptionId !== null) {
-    await checkDispensing(tx, {
-      prescriptionId: order.prescriptionId,
-      today: dated.today,
-      lines: dispensingLines(order, priced),
-    });
-  }
-  return { ...dated, units: priced.map(({ unit }) => unit) };
+  const prescription =
+    order.prescriptionId === null
+      ? null
+      : await checkDispensing(tx, {
+          prescriptionId: order.prescriptionId,
+          today: dated.today,
+          lines: dispensingLines(order, priced),
+        });
+  return { ...dated, prescription, units: priced.map(({ unit }) => unit) };
 }
 
 /** Use case: prepare an order from what was rung up, at a branch whose counter works in two steps. */
@@ -140,7 +149,7 @@ export async function verifyDispensingOrder(
   await withTransaction(db, async (tx) => {
     const order = await lockFor(tx, branchId, id, 'verify');
     const lines = await dispensingOrderLines(tx, id);
-    const { units } = await checkLines(tx, branchId, { lines, prescriptionId: order.prescriptionId });
+    const { units, prescription } = await checkLines(tx, branchId, { lines, prescriptionId: order.prescriptionId });
     const permission = verifyingPermission(units.map((unit) => unit.productClass));
     if (!actor.permissions.includes(permission)) {
       throw actor.granted.includes(permission)
@@ -150,12 +159,25 @@ export async function verifyDispensingOrder(
           })
         : new AppError('FORBIDDEN', 'You do not have permission to do this', { permission });
     }
+    // Only an order that dispenses a prescription is verified (lockFor), so it has a patient.
+    const allergy = await checkAllergies(tx, {
+      patientId: (prescription as DispensedPrescription).patientId,
+      products: units,
+      input: input.allergyCheck,
+      disclose: seesPatients(actor.permissions),
+    });
     await markVerified(tx, id, actor.userId, input.counsellingNote);
+    await recordAllergyCheck(tx, allergy, { branchId, dispensingOrderId: id, checkedBy: actor.userId });
     await recordAuditEvent(tx, {
       actor,
       action: 'dispensing_order.verified',
       entityId: id,
-      data: { number: order.number, permission, counselled: input.counsellingNote !== null },
+      data: {
+        number: order.number,
+        permission,
+        counselled: input.counsellingNote !== null,
+        ...allergyAudit(allergy),
+      },
     });
   });
   return readOrder(db, actor, branchId, id);
@@ -235,5 +257,5 @@ export function listDispensingOrders(
   branchId: string,
   query: DispensingOrderQuery,
 ): Promise<DispensingOrderList> {
-  return findDispensingOrders(db, branchId, query, seesPatients(actor));
+  return findDispensingOrders(db, branchId, query, seesPatients(actor.permissions));
 }

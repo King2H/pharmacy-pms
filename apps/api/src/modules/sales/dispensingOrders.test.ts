@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { withTransaction } from '../../db/tx.js';
+import { allergyCheckFor, noKnownAllergies } from '../../tests/allergies.js';
 import { openTestDatabases, pgErrorCode, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
 import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
 import { receiveStock } from '../inventory/index.js';
@@ -105,6 +106,7 @@ beforeEach(async () => {
     amoxicillin: await generic('Amoxicillin'),
     morphine: await generic('Morphine'),
   };
+  for (const patient of [ids.patient, ids.patientWithId]) await noKnownAllergies(db, patient, managerId);
   const categoryId = (
     await db.selectFrom('product_category').select('id').where('code', '=', 'medicine').executeTakeFirstOrThrow()
   ).id;
@@ -168,8 +170,12 @@ const prepared = async (rx: Prescription | null, lines: Line[]) => {
   expect(res.status, JSON.stringify(res.body)).toBe(201);
   return res.body as DispensingOrder;
 };
-const verify = (order: DispensingOrder, who = pharmacist, counsellingNote?: string) =>
-  as(app, who, 'post', `/dispensing-orders/${order.id}/verify`).send({ counsellingNote });
+// The allergy check has tests of its own (patients/allergyCheck.test.ts).
+const verify = async (order: DispensingOrder, who = pharmacist, counsellingNote?: string) =>
+  as(app, who, 'post', `/dispensing-orders/${order.id}/verify`).send({
+    counsellingNote,
+    ...(order.prescription ? { allergyCheck: await allergyCheckFor(db, order.prescription.id) } : {}),
+  });
 const pay = (order: DispensingOrder, amount: string, idempotencyKey = randomUUID()) =>
   as(app, cashier, 'post', `/dispensing-orders/${order.id}/pay`).send({
     idempotencyKey,

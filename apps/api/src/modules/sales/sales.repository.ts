@@ -181,7 +181,8 @@ export interface SaleHeaderRow {
   rounding: string;
   total: string;
   customer: { id: string; code: string; name: string } | null;
-  dispensing: Sale['dispensing'];
+  /** Without the allergy check, which the patients module keeps (`allergyCheckOf`). */
+  dispensing: Omit<NonNullable<Sale['dispensing']>, 'allergyCheck'> | null;
 }
 
 export async function findSaleHeader(db: Queryable, branchId: string, id: string): Promise<SaleHeaderRow | undefined> {
@@ -209,7 +210,7 @@ export async function findSaleHeader(db: Queryable, branchId: string, id: string
       text('s.tax_total').as('taxTotal'),
       text('s.rounding').as('rounding'),
       text('s.total').as('total'),
-      sql<Sale['dispensing']>`CASE WHEN rx.id IS NULL THEN NULL ELSE json_build_object(
+      sql<SaleHeaderRow['dispensing']>`CASE WHEN rx.id IS NULL THEN NULL ELSE json_build_object(
         'prescription', json_build_object('id', rx.id, 'number', rx.number, 'kind', rx.kind,
           'serialNumber', rx.serial_number),
         'patient', json_build_object('id', pt.id, 'code', pt.code, 'fullName', pt.full_name),

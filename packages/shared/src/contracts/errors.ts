@@ -274,6 +274,11 @@ export const ERROR_CODES = {
     description:
       'The dispensing order is not in a status that allows this (`details.status`): only an open order is verified, only an open or verified one is cancelled, and only a verified one (or an open one that dispenses no prescription) is paid.',
   },
+  ALLERGY_CHECK_REQUIRED: {
+    status: 409,
+    description:
+      "The verification needs the pharmacist's allergy check (`details.reason`): `not_recorded` (ask the patient and record their allergies first), `not_acknowledged` (send `allergyCheck.recordSeen`), `changed` (the record changed since it was seen), or `override_required` (`details.warnings`, given only to a requester who may see patients, lists the exact generic matches; send `allergyCheck.override` with a reason and a note). `details.status` and `details.changedAt` give the record as it stands.",
+  },
   ALLERGY_STATUS: {
     status: 409,
     description:

@@ -7,6 +7,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { unitName } from '../catalogue/index.js';
+import { AllergyCheckFields, allergyCheckOf, emptyAllergyCheck } from '../patients/index.js';
 import { usePrescription } from '../prescriptions/index.js';
 import { DispensingPanel } from './DispensingPanel.js';
 import { OrderStatusBadge } from './DispensingOrdersPage.js';
@@ -36,6 +37,8 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
   const [counselling, setCounselling] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
+  const [allergy, setAllergy] = useState(emptyAllergyCheck);
+  const [checked, setChecked] = useState(false);
   const sees = order.patient !== null;
   const prescription = usePrescription(sees ? order.prescription?.id : undefined);
 
@@ -48,6 +51,13 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
     order.prescription !== null &&
     (order.status === 'verified' || order.status === 'paid') &&
     canPrintLabels(permissions);
+  const record = prescription.data?.patient.allergyRecord;
+  const products = order.lines.map((line) => ({
+    productId: line.product.id,
+    brandName: line.product.brandName,
+    genericId: line.product.genericId,
+  }));
+  const allergyCheck = record ? allergyCheckOf(record, products, allergy) : null;
   const given = (itemId: string) =>
     order.lines.reduce((sum, line) => (line.prescriptionItem?.id === itemId ? sum + line.baseQuantity : sum), 0);
 
@@ -158,11 +168,33 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
           aria-labelledby="verify-title"
           onSubmit={(event) => {
             event.preventDefault();
-            verify.mutate({ id: order.id, counsellingNote: counselling.trim() });
+            setChecked(true);
+            if (!allergyCheck?.complete) return;
+            verify.mutate(
+              { id: order.id, counsellingNote: counselling.trim(), allergyCheck: allergyCheck.input },
+              // The record may have changed meanwhile: it is read again, and the pharmacist confirms it again.
+              { onError: () => void prescription.refetch() },
+            );
           }}
         >
           <h2 id="verify-title">{t('orders.verifyTitle')}</h2>
           <p className="muted">{t(order.controlled ? 'orders.verifyControlled' : 'orders.verifyExplain')}</p>
+          {record && prescription.data ? (
+            <AllergyCheckFields
+              record={record}
+              patientId={prescription.data.patient.id}
+              products={products}
+              value={allergy}
+              onChange={setAllergy}
+              checked={checked}
+            />
+          ) : (
+            !sees && (
+              <p role="alert" className="form-error">
+                {t('allergyCheck.needsPatients')}
+              </p>
+            )
+          )}
           <label>
             {t('orders.counselling')}
             <textarea

@@ -11,6 +11,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { withTransaction } from '../../db/tx.js';
+import { allergyCheckFor, noKnownAllergies } from '../../tests/allergies.js';
 import { openTestDatabases, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
 import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
 import { receiveStock } from '../inventory/index.js';
@@ -105,6 +106,7 @@ beforeEach(async () => {
     morphine: await generic('Morphine'),
     amoxicillin: await generic('Amoxicillin'),
   };
+  for (const patient of [ids.patient]) await noKnownAllergies(db, patient, managerId);
   const categoryId = (
     await db.selectFrom('product_category').select('id').where('code', '=', 'medicine').executeTakeFirstOrThrow()
   ).id;
@@ -163,6 +165,7 @@ const dispense = async (rx: Prescription, unitId: string, quantity: number) => {
     prescriptionId: rx.id,
     lines: [{ unitId, quantity, prescriptionItemId: rx.items[0]!.id }],
     payments: [{ methodId: cash, amount: `${quantity * 5}` }],
+    allergyCheck: await allergyCheckFor(db, rx.id),
   });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
   return res.body as { id: string; number: string };

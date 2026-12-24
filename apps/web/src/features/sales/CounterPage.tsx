@@ -23,6 +23,7 @@ import { useSignedIn } from '../auth/index.js';
 import { ProductPicker, unitName, type PickedProduct } from '../catalogue/index.js';
 import { CustomerPicker, useCustomerCredit } from '../customers/index.js';
 import { usePaymentMethods } from '../finance/index.js';
+import { AllergyCheckFields, allergyCheckOf, emptyAllergyCheck } from '../patients/index.js';
 import { PrescriptionPicker, prescriptionKeys, usePrescription } from '../prescriptions/index.js';
 import { useBirr, useCurrentShift } from '../shifts/index.js';
 import {
@@ -170,6 +171,7 @@ function Counter({
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [picked, setPicked] = useState<PrescriptionSummary | null>(null);
   const [verifier, setVerifier] = useState(noApproval);
+  const [allergy, setAllergy] = useState(emptyAllergyCheck);
   const [paying, setPaying] = useState<DispensingOrder | null>(null);
   const [params, setParams] = useSearchParams();
   const orderParam = params.get('order');
@@ -272,8 +274,17 @@ function Counter({
   const reuseAsked = referenceUse(complete.error) !== null;
   const askedToVerify = complete.error instanceof ApiError && complete.error.code === 'VERIFICATION_REQUIRED';
   const verifying = dispenses && (!session.permissions.includes(verifyWith) || askedToVerify);
+  // The allergy check (#160), on every line of the sale, by the rule the server applies.
+  const record = dispenses ? prescription.data?.patient.allergyRecord : undefined;
+  const allergyProducts = lines.map((line) => ({
+    productId: line.product.id,
+    brandName: line.product.brandName,
+    genericId: line.product.genericId,
+  }));
+  const allergyCheck = record ? allergyCheckOf(record, allergyProducts, allergy) : null;
   const readyToDispense =
     links.every((link) => link.issue === null) &&
+    (!dispenses || allergyCheck?.complete === true) &&
     (!picked || prescription.data !== undefined) &&
     (!verifying || !Object.values(verificationIssues(verifier)).some(Boolean));
   // The server asks too when the seller's limit changed since the counter read it.
@@ -365,6 +376,7 @@ function Counter({
         ...(paysCredit && customer ? { customerId: customer.id } : {}),
         ...(dispenses && picked ? { prescriptionId: picked.id } : {}),
         ...(verifying ? { verification: verificationInput(verifier) } : {}),
+        ...(dispenses && allergyCheck?.input ? { allergyCheck: allergyCheck.input } : {}),
         lines: lines.map((line, index) => ({
           unitId: line.unitId,
           quantity: line.quantity,
@@ -373,7 +385,13 @@ function Counter({
         })),
         payments,
       },
-      { onSuccess },
+      {
+        onSuccess,
+        // The allergy record changed meanwhile: it is read again, and the pharmacist confirms it again.
+        onError: (error) => {
+          if (error instanceof ApiError && error.code === 'ALLERGY_CHECK_REQUIRED') void prescription.refetch();
+        },
+      },
     );
   };
   /** A fresh sale: what was rung up was sold or held. */
@@ -385,6 +403,7 @@ function Counter({
     setPicked(null);
     setPaying(null);
     setVerifier(noApproval);
+    setAllergy(emptyAllergyCheck);
     setApproval(noApproval);
     reuse.reset();
     setChecked(false);
@@ -905,6 +924,16 @@ function Counter({
               </button>
             ))}
         </div>
+        {record && prescription.data && (
+          <AllergyCheckFields
+            record={record}
+            patientId={prescription.data.patient.id}
+            products={allergyProducts}
+            value={allergy}
+            onChange={setAllergy}
+            checked={checked}
+          />
+        )}
         {verifying && (
           <ApprovalFields
             title={t('counter.rx.verifyTitle')}

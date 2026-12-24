@@ -24,7 +24,8 @@ const dayOf = (at: RawBuilder<unknown>) =>
  * Every exception of the period, one row per document: who it is charged to, its kind and its figures. Shifts are
  * the user's own; voids, returns and adjustments are charged to who made them; discounts and their approvals to the
  * seller (voided sales left out: nothing was given away); FEFO overrides come from the audit log, reference
- * overrides from their approvals.
+ * overrides from their approvals, allergy overrides from the checks kept at verification (charged to the pharmacist
+ * who verified; the reason's code only, the note is health information).
  */
 function facts(p: ExceptionScope) {
   return sql`
@@ -82,7 +83,16 @@ function facts(p: ExceptionScope) {
            x.value, x.reason, ${approver}
     FROM stock_adjustment x
     WHERE x.approval_id IS NOT NULL AND x.created_by IS NOT NULL
-      AND ${inScope(p, sql`x.branch_id`, sql`x.business_date`)}`;
+      AND ${inScope(p, sql`x.branch_id`, sql`x.business_date`)}
+    UNION ALL
+    SELECT x.checked_by, 'allergyOverride',
+           CASE WHEN x.sale_id IS NULL THEN 'dispensing_order' ELSE 'sale' END,
+           coalesce(x.sale_id, x.dispensing_order_id),
+           coalesce((SELECT d.number FROM sale d WHERE d.id = x.sale_id),
+                    (SELECT d.number FROM dispensing_order d WHERE d.id = x.dispensing_order_id)),
+           ${dayOf(sql`x.checked_at`)}, x.branch_id, NULL, x.override_reason, NULL
+    FROM allergy_check x
+    WHERE x.override_reason IS NOT NULL AND ${inScope(p, sql`x.branch_id`, dayOf(sql`x.checked_at`))}`;
 }
 
 export interface UserFigure {

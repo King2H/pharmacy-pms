@@ -165,6 +165,8 @@ export const en = {
     COUNTER_MODE:
       'Not at this branch: where the counter works in two steps, a prescription is dispensed through a dispensing order.',
     ALLERGY_STATUS: 'The patient has allergy entries, so “no known allergies” cannot be confirmed.',
+    ALLERGY_CHECK_REQUIRED:
+      'The allergy check is not complete, or the allergy record changed: review it and confirm again.',
     DISPENSING_ORDER_STATUS: 'This order has moved on: it was verified, paid or cancelled meanwhile.',
     LABELS_UNAVAILABLE:
       'No labels to print: the sale was voided, the order was cancelled or is not verified yet, or nothing on it was given for a prescription.',
@@ -1335,6 +1337,25 @@ export const en = {
     showing: '{{first}}–{{last}} of {{total}}',
     backToPatients: 'Back to patients',
   },
+  allergyCheck: {
+    title: 'Allergy check',
+    notRecorded: "The patient's allergies are not recorded. Ask the patient and record them before verifying.",
+    record: 'Record the allergies',
+    ackNoKnown: 'I confirmed with the patient that they have no known allergies.',
+    ackReviewed: 'I reviewed the recorded allergies above with the patient.',
+    ackRequired: 'Confirm the allergy check to verify.',
+    changed: 'The allergy record changed since you confirmed it. Review it again.',
+    warningTitle: 'A medicine matches a recorded allergy',
+    warning: '{{brand}} is {{generic}}: the patient is recorded as allergic to {{generic}} ({{severity}}).',
+    overrideExplain: 'To dispense it anyway, give the reason and a note. Both are kept with the sale and reviewed.',
+    reason: 'Reason',
+    chooseReason: 'Choose a reason',
+    reasonRequired: 'Choose the reason.',
+    note: 'Note',
+    noteHint: 'What was checked, and with whom',
+    noteRequired: 'Write a note.',
+    needsPatients: 'The allergy check needs permission to see patients (patients.view): ask a manager.',
+  },
   allergies: {
     title: 'Allergies',
     status: {
@@ -1358,6 +1379,13 @@ export const en = {
     severity: 'Severity',
     severities: { mild: 'Mild', moderate: 'Moderate', severe: 'Severe', unknown: 'Unknown' },
     source: 'Source',
+    overrideReasons: {
+      tolerated_before: 'Taken before without a reaction',
+      prescriber_confirmed: 'The prescriber confirmed, knowing of the allergy',
+      entry_incorrect: 'The recorded allergy is wrong (correct the record)',
+      benefit_outweighs_risk: 'The benefit outweighs the risk, agreed with the patient',
+      other: 'Other (explain in the note)',
+    },
     sources: { patient_reported: 'Reported by the patient', clinician_documented: 'Documented by a clinician' },
     recorded: 'Recorded',
     checkScope:
@@ -3239,6 +3267,7 @@ export const en = {
       fefoOverride: 'FEFO overrides',
       referenceOverride: 'References reused',
       adjustmentAboveLimit: 'Adjustments above limit',
+      allergyOverride: 'Allergy overrides',
     },
     amount: 'Amount',
     voidShare: 'Voids, % of sales',
@@ -3263,6 +3292,7 @@ export const en = {
       sale_void: 'Void',
       sale_return: 'Return',
       stock_adjustment: 'Stock adjustment',
+      dispensing_order: 'Dispensing order',
       stock_transfer: 'Transfer',
       disposal: 'Disposal',
       supplier_return: 'Supplier return',

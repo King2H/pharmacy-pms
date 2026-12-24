@@ -718,12 +718,20 @@ describe('dispensing a prescription (#112)', () => {
     await user.type(within(verify).getByLabelText('Pharmacist (username)'), 'pharmacist');
     await user.type(within(verify).getByLabelText("Approver's PIN"), '4821');
     expect(within(verify).queryByLabelText('Why it is approved')).not.toBeInTheDocument();
+    // The allergy check (#160): not done, the sale is not sent.
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(screen.getByText('Confirm the allergy check to verify.')).toBeInTheDocument();
+    expect(body(calls, '/sales')).toEqual([]);
+    const allergyCheck = screen.getByRole('group', { name: 'Allergy check' });
+    await user.click(within(allergyCheck).getByLabelText('I reviewed the recorded allergies above with the patient.'));
     await user.click(screen.getByRole('button', { name: 'Complete sale' }));
     await screen.findByText(/B01-SAL-2026-000001/);
     expect(body(calls, '/sales')).toMatchObject([
       {
         prescriptionId: prescription.id,
         verification: { username: 'pharmacist', pin: '4821' },
+        // Amoxil is not of the generic the patient is allergic to: no override.
+        allergyCheck: { recordSeen: recordedAllergies.changedAt },
         lines: [{ unitId: brand.units[0]!.id, quantity: 1, prescriptionItemId: prescription.items[0]!.id }],
       },
     ]);
@@ -738,6 +746,7 @@ describe('dispensing a prescription (#112)', () => {
     await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox{Enter}');
     await screen.findByLabelText('Unit of Amoxil');
     expect(screen.queryByRole('group', { name: "Pharmacist's verification" })).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('I reviewed the recorded allergies above with the patient.'));
     await user.click(screen.getByRole('button', { name: 'Complete sale' }));
     await screen.findByText(/B01-SAL-2026-000001/);
     expect(body(calls, '/sales')[0]).not.toHaveProperty('verification');

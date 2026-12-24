@@ -4,10 +4,12 @@ import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { withTransaction } from '../../db/tx.js';
+import { allergyCheckFor, noKnownAllergies } from '../../tests/allergies.js';
 import { openTestDatabases, pgErrorCode, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
 import { addStaff, as, signIn, STAFF_PASSWORD, type Signed } from '../../tests/staff.js';
 import { receiveStock } from '../inventory/index.js';
 import { setupInstallation } from '../organization/organization.service.js';
+import { getSale } from './sales.service.js';
 
 /**
  * Dispensing a prescription at the sale (#112, FR-RX-4, R3–R4): prescription and controlled medicines are sold only
@@ -88,6 +90,7 @@ beforeEach(async () => {
     amoxicillin: await generic('Amoxicillin'),
     morphine: await generic('Morphine'),
   };
+  for (const patient of [ids.patient, ids.patientWithId]) await noKnownAllergies(db, patient, managerId);
   const categoryId = (
     await db.selectFrom('product_category').select('id').where('code', '=', 'medicine').executeTakeFirstOrThrow()
   ).id;
@@ -157,7 +160,7 @@ const prescribe = async (overrides: object = {}): Promise<Prescription> => {
 
 type Line = { unitId: string; quantity: number; prescriptionItemId?: string };
 const verifiedBy = (username: string) => ({ username, password: STAFF_PASSWORD });
-const dispense = (
+const dispense = async (
   who: Signed,
   rx: Prescription | null,
   lines: Line[],
@@ -170,6 +173,8 @@ const dispense = (
     payments: [{ methodId: cash, amount }],
     prescriptionId: rx?.id ?? null,
     ...(extra.verification ? { verification: extra.verification } : {}),
+    // The allergy check has tests of its own (patients/allergyCheck.test.ts).
+    ...(rx ? { allergyCheck: await allergyCheckFor(db, rx.id) } : {}),
   });
 };
 const reread = async (rx: Prescription) =>
@@ -237,6 +242,18 @@ describe('dispensing a prescription at the sale', () => {
       patient: { id: ids.patient, code: rx.patient.code, fullName: 'Almaz Kebede' },
       prescriber: { id: ids.prescriber, fullName: 'Dr Dawit Haile', licenceNumber: 'MD-1234' },
       verifiedBy: { id: pharmacistId, name: 'pharmacist Bekele' },
+      // The cashier does not see patients: the allergy check (#160) is not shown to them.
+      allergyCheck: null,
+    });
+    // It is kept with the sale and charged to the pharmacist who verified it, not the cashier.
+    const read = await getSale(db, branchId, sale.id, false, true);
+    expect(read.dispensing!.allergyCheck).toEqual({
+      status: 'no_known',
+      recordAt: (await allergyCheckFor(db, rx.id)).recordSeen,
+      warnings: [],
+      override: null,
+      checkedBy: { id: pharmacistId, name: 'pharmacist Bekele' },
+      checkedAt: expect.any(String),
     });
     expect(sale.lines.map((line) => line.prescriptionItem)).toEqual([{ id: rx.items[0]!.id, lineNo: 1 }, null]);
 
