@@ -16,6 +16,7 @@ export { BatchesPage } from './BatchesPage.js';
 export { BatchPage } from './BatchPage.js';
 export { RecallFormPage } from './RecallFormPage.js';
 export { RecallPage } from './RecallPage.js';
+export { BatchCorrectionPage } from './BatchCorrectionPage.js';
 export { RecallsPage } from './RecallsPage.js';
 export { AlertsPanel } from './AlertsPanel.js';
 export { ExpiryCalendarPage } from './ExpiryCalendarPage.js';

@@ -734,7 +734,10 @@ controlled register a correction is an entry out of one batch and into the other
 issued. Each correction is audited (`batch.corrected`) and listed in the exceptions report (`batchCorrection`). A lot
 found in a count or given back by a customer, a recalled batch, or a lot with nothing left is refused
 (`BATCH_NOT_CORRECTABLE`). A customer return of something sold under the mistyped batch goes back to the mistyped lot,
-which can then be corrected again.
+which can then be corrected again. On a batch's page, **Correct batch or expiry** on a lot's row (`batches.correct`)
+takes the batch number and expiry from the packs and a reason, and opens the correction (`/batch-corrections/:id`).
+The sales trace names a linked batch and the batch each sale went out under. The procedure is
+`docs/batch-correction.md`.
 
 ### Stock adjustments
 
