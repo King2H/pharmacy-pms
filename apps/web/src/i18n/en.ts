@@ -2536,6 +2536,8 @@ export const en = {
     },
   },
   batchTrace: {
+    linked: 'Linked by a batch correction, the same stock under another number:',
+    batch: 'Batch',
     salesLink: 'Sales of this batch',
     backToBatch: 'Back to the batch',
     salesTitle: 'Sales of batch {{batchNo}} of {{product}}',
@@ -2774,6 +2776,26 @@ export const en = {
     quantity: 'Base units',
     value: 'Value at cost',
     total: 'Total',
+  },
+  batchCorrection: {
+    correct: 'Correct batch or expiry',
+    formTitle: 'Correct the batch number or expiry of the lot from {{document}}',
+    explain:
+      'Type the batch number and expiry exactly as printed on the packs. What is left of this lot, {{count}} units at every location, moves to the corrected batch at the same cost, from the same receipt and supplier. Sales already made stay on this batch and stay linked to it.',
+    batchNo: 'Batch number on the pack',
+    expiry: 'Expiry on the pack',
+    expiryHint: 'A date (2027-03-15) or a month (03/2027).',
+    reason: 'Why it was wrong',
+    submit: 'Correct the batch',
+    title: 'Batch correction {{number}}',
+    pageExplain:
+      'What was left of a lot with a mistyped batch number or expiry moved to the corrected batch, at the same cost and from the same receipt. Sales made before it stay on the mistyped batch; the trace of either batch shows them all.',
+    toBatch: 'To the corrected batch',
+    from: 'Mistyped batch',
+    to: 'Corrected batch',
+    document: 'Came on',
+    moved: 'Units moved',
+    by: 'Corrected on, by',
   },
   recalls: {
     title: 'Recalls',

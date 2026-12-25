@@ -24,6 +24,7 @@ import {
   OpeningStockPage,
   RecallFormPage,
   RecallPage,
+  BatchCorrectionPage,
   RecallsPage,
   ExpiryCalendarPage,
   ExpiryPage,
@@ -1013,6 +1014,14 @@ export const routes: RouteObject[] = [
             ),
           },
         ],
+      },
+      {
+        path: 'batch-corrections/:id',
+        element: (
+          <Guarded path="/batch-corrections/:id">
+            <BatchCorrectionPage />
+          </Guarded>
+        ),
       },
       {
         path: 'recalls',

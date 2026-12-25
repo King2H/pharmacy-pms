@@ -285,6 +285,12 @@ export const PAGES: readonly PageRule[] = [
   { path: '/recalls', label: 'recalls', permission: ['batches.block', 'inventory.adjust', 'reports.stock'] },
   { path: '/recalls/new', label: 'recalls', permission: 'batches.block', inMenu: false },
   {
+    path: '/batch-corrections/:id',
+    label: 'batches',
+    permission: ['batches.correct', 'batches.block', 'inventory.adjust', 'reports.stock'],
+    inMenu: false,
+  },
+  {
     path: '/recalls/:id',
     label: 'recalls',
     permission: ['batches.block', 'inventory.adjust', 'reports.stock'],
