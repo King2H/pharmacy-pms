@@ -11,12 +11,15 @@ import { useBatchSales } from './queries.js';
 /** The sales of a batch as one sheet, quantities as numbers; patient columns only for those who see patients. */
 function batchSalesSheet(t: TFunction, trace: BatchSales): SheetData {
   const withPatients = trace.patientsShown;
+  // Sales under a batch linked by a correction (#167) say which batch number they went out under.
+  const linked = trace.linkedBatches.length > 0;
   return {
     name: t('batchTrace.salesSheet'),
     rows: [
       [
         t('batchTrace.sale'),
         t('batchTrace.date'),
+        ...(linked ? [t('batchTrace.batch')] : []),
         t('batchTrace.given'),
         t('batchTrace.returned'),
         t('batchTrace.voided'),
@@ -28,6 +31,7 @@ function batchSalesSheet(t: TFunction, trace: BatchSales): SheetData {
       ...trace.sales.map((sale) => [
         sale.sale.number,
         sale.businessDate,
+        ...(linked ? [sale.batchNos.join(', ')] : []),
         String(sale.given),
         String(sale.returned),
         sale.voided ? t('batchTrace.yes') : '',
@@ -39,8 +43,8 @@ function batchSalesSheet(t: TFunction, trace: BatchSales): SheetData {
           : []),
       ]),
     ],
-    numberColumns: [2, 3],
-    widths: [20, 12, 10, 10, 8, 28, 14, 18, 28, 14],
+    numberColumns: linked ? [3, 4] : [2, 3],
+    widths: [20, 12, ...(linked ? [14] : []), 10, 10, 8, 28, 14, 18, 28, 14],
   };
 }
 
@@ -57,7 +61,8 @@ export function BatchSalesPage() {
 
 function BatchSalesView({ trace }: { trace: BatchSales }) {
   const { t } = useTranslation();
-  const { batch, sales, totals, patientsShown } = trace;
+  const { batch, linkedBatches, sales, totals, patientsShown } = trace;
+  const linked = linkedBatches.length > 0;
   const none = t('common.none');
   return (
     <section aria-labelledby="page-title">
@@ -72,6 +77,18 @@ function BatchSalesView({ trace }: { trace: BatchSales }) {
         {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
       </p>
       <p className="muted">{t('batchTrace.salesExplain')}</p>
+      {linked && (
+        <p>
+          {t('batchTrace.linked')}{' '}
+          {linkedBatches.map((other, index) => (
+            <span key={other.id}>
+              {index > 0 && ', '}
+              <Link to={`/batches/${other.id}`}>{other.batchNo}</Link> (
+              {formatExpiry({ date: other.expiryDate, precision: other.expiryPrecision })})
+            </span>
+          ))}
+        </p>
+      )}
       {!patientsShown && <p className="muted">{t('batchTrace.patientsHidden')}</p>}
       {sales.length === 0 ? (
         <p className="muted">{t('batchTrace.noSales')}</p>
@@ -91,6 +108,7 @@ function BatchSalesView({ trace }: { trace: BatchSales }) {
               <tr>
                 <th scope="col">{t('batchTrace.sale')}</th>
                 <th scope="col">{t('batchTrace.date')}</th>
+                {linked && <th scope="col">{t('batchTrace.batch')}</th>}
                 <th scope="col" className="number">
                   {t('batchTrace.given')}
                 </th>
@@ -112,6 +130,7 @@ function BatchSalesView({ trace }: { trace: BatchSales }) {
                   <td>
                     <DateText value={sale.businessDate} />
                   </td>
+                  {linked && <td>{sale.batchNos.join(', ')}</td>}
                   <td className="number">{sale.given}</td>
                   <td className="number">{sale.returned || ''}</td>
                   <td>

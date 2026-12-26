@@ -30,6 +30,7 @@ export const CreateBatchCorrectionRequestSchema = z
   })
   .meta({ id: 'CreateBatchCorrectionRequest' });
 export type CreateBatchCorrectionRequest = z.output<typeof CreateBatchCorrectionRequestSchema>;
+export type CreateBatchCorrectionBody = z.input<typeof CreateBatchCorrectionRequestSchema>;
 
 export const BatchCorrectionParamsSchema = z.object({ id: z.uuid() });
 

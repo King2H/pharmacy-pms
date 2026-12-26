@@ -10,6 +10,7 @@ import type {
   BatchStatusChangeBody,
   CancelStockTransferRequest,
   CreateRecallBody,
+  CreateBatchCorrectionBody,
   CreateStockAdjustmentBody,
   CreateStockCountBody,
   RecordStockCountRequest,
@@ -139,6 +140,7 @@ export const batchKeys = {
   one: (id: string) => [...batchKeys.all, 'one', id] as const,
   recalls: (query: Partial<RecallQuery>) => [...batchKeys.all, 'recalls', query] as const,
   recall: (id: string) => [...batchKeys.all, 'recall', id] as const,
+  correction: (id: string) => [...batchKeys.all, 'correction', id] as const,
   sales: (id: string) => [...batchKeys.all, 'sales', id] as const,
   saleTrace: (saleId: string) => [...batchKeys.all, 'sale-trace', saleId] as const,
 };
@@ -184,6 +186,21 @@ export function useCreateRecall() {
     mutationFn: (body: CreateRecallBody) => batchesApi.createRecall(body),
     onSuccess: async (recall) => {
       client.setQueryData(batchKeys.recall(recall.id), recall);
+      await client.invalidateQueries({ queryKey: inventoryKeys.all });
+    },
+  });
+}
+
+export const useBatchCorrection = (id: string) =>
+  useQuery({ queryKey: batchKeys.correction(id), queryFn: ({ signal }) => batchesApi.correction(id, signal) });
+
+/** A correction moves a lot's stock to another batch: every stock view is refetched. */
+export function useCorrectBatch() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateBatchCorrectionBody) => batchesApi.correct(body),
+    onSuccess: async (correction) => {
+      client.setQueryData(batchKeys.correction(correction.id), correction);
       await client.invalidateQueries({ queryKey: inventoryKeys.all });
     },
   });

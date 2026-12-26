@@ -24,6 +24,8 @@ import type {
   BatchStatusChangeBody,
   BranchLocationEntry,
   CreateRecallBody,
+  BatchCorrection,
+  CreateBatchCorrectionBody,
   Recall,
   RecallListResponse,
   RecallQuery,
@@ -85,6 +87,9 @@ export const batchesApi = {
     api.get<RecallListResponse>('/recalls', { query, signal }),
   recall: (id: string, signal?: AbortSignal) => api.get<Recall>(`/recalls/${id}`, { signal }),
   createRecall: (body: CreateRecallBody) => api.post<Recall>('/recalls', body),
+  /** A lot's mistyped batch number or expiry, corrected (#167). */
+  correction: (id: string, signal?: AbortSignal) => api.get<BatchCorrection>(`/batch-corrections/${id}`, { signal }),
+  correct: (body: CreateBatchCorrectionBody) => api.post<BatchCorrection>('/batch-corrections', body),
   /** Batch trace both ways (#140): forward, the sales that took a batch; backward, where a sale's batches came from. */
   sales: (id: string, signal?: AbortSignal) => api.get<BatchSales>(`/batches/${id}/sales`, { signal }),
   saleTrace: (saleId: string, signal?: AbortSignal) => api.get<SaleTrace>(`/sales/${saleId}/trace`, { signal }),

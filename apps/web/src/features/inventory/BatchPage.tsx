@@ -1,16 +1,25 @@
 import { formatExpiry, type Batch } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName } from '../catalogue/index.js';
 import { DocumentLink } from './DocumentLink.js';
-import { useBatch, useChangeBatchStatus } from './queries.js';
+import { useBatch, useChangeBatchStatus, useCorrectBatch } from './queries.js';
 
-/** One batch (#64): its status, block or unblock, and its trace: where it came from and where it went. */
+type BatchLot = Batch['lots'][number];
+
+/** Lots whose batch and expiry were typed in, with stock left, can be corrected (#167); a recalled batch cannot. */
+const correctable = (batch: Batch, lot: BatchLot) =>
+  (lot.source === 'receipt' || lot.source === 'opening') && lot.onHand > 0 && batch.status !== 'recalled';
+
+/**
+ * One batch (#64): its status, block or unblock, and its trace: where it came from and where it went. A lot with a
+ * mistyped batch number or expiry is corrected from here (#167).
+ */
 export function BatchPage() {
   const { id = '' } = useParams();
   const batch = useBatch(id);
@@ -26,6 +35,8 @@ function BatchView({ batch }: { batch: Batch }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [reference, setReference] = useState('');
+  const [correcting, setCorrecting] = useState<BatchLot | null>(null);
+  const canCorrect = permissions.includes('batches.correct');
   const none = t('common.none');
   return (
     <section aria-labelledby="page-title">
@@ -47,6 +58,7 @@ function BatchView({ batch }: { batch: Batch }) {
           {errorMessage(t, change.error)}
         </p>
       )}
+      {correcting && <CorrectionForm batch={batch} lot={correcting} onClose={() => setCorrecting(null)} />}
       {open && action && (
         <form
           className="panel"
@@ -189,6 +201,7 @@ function BatchView({ batch }: { batch: Batch }) {
               <th scope="col">{t('batches.source')}</th>
               <th scope="col">{t('batches.document')}</th>
               <th scope="col">{t('batches.onHand')}</th>
+              {canCorrect && <th scope="col" aria-label={t('batchCorrection.correct')} />}
             </tr>
           </thead>
           <tbody>
@@ -202,6 +215,15 @@ function BatchView({ batch }: { batch: Batch }) {
                   <DocumentLink document={lot.document} />
                 </td>
                 <td>{lot.onHand}</td>
+                {canCorrect && (
+                  <td>
+                    {correctable(batch, lot) && correcting?.lotId !== lot.lotId && (
+                      <button type="button" onClick={() => setCorrecting(lot)}>
+                        {t('batchCorrection.correct')}
+                      </button>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -236,5 +258,78 @@ function BatchView({ batch }: { batch: Batch }) {
         </tbody>
       </table>
     </section>
+  );
+}
+
+/** Correct one lot's batch number or expiry to what the packs say (#167); opens the correction when it is posted. */
+function CorrectionForm({ batch, lot, onClose }: { batch: Batch; lot: BatchLot; onClose: () => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const correct = useCorrectBatch();
+  const [batchNo, setBatchNo] = useState(batch.batchNo);
+  const [expiry, setExpiry] = useState(formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision }));
+  const [reason, setReason] = useState('');
+  const ready = batchNo.trim() !== '' && expiry.trim() !== '' && reason.trim().length >= 3;
+  return (
+    <form
+      className="panel"
+      aria-labelledby="correction-title"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!ready) return;
+        correct.mutate(
+          { lotId: lot.lotId, batchNo, expiry, reason: reason.trim() },
+          { onSuccess: (correction) => void navigate(`/batch-corrections/${correction.id}`) },
+        );
+      }}
+    >
+      <h2 id="correction-title">
+        {t('batchCorrection.formTitle', { document: lot.document.number ?? t(`batches.sources.${lot.source}`) })}
+      </h2>
+      <p className="muted">{t('batchCorrection.explain', { count: lot.onHand })}</p>
+      {correct.error && (
+        <p role="alert" className="form-error">
+          {errorMessage(t, correct.error)}
+        </p>
+      )}
+      <div className="field">
+        <label htmlFor="correction-batch">{t('batchCorrection.batchNo')}</label>
+        <input
+          id="correction-batch"
+          maxLength={40}
+          autoFocus
+          value={batchNo}
+          onChange={(event) => setBatchNo(event.target.value)}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="correction-expiry">{t('batchCorrection.expiry')}</label>
+        <input
+          id="correction-expiry"
+          maxLength={10}
+          aria-describedby="correction-expiry-hint"
+          value={expiry}
+          onChange={(event) => setExpiry(event.target.value)}
+        />
+        <small id="correction-expiry-hint" className="muted">
+          {t('batchCorrection.expiryHint')}
+        </small>
+      </div>
+      <div className="field">
+        <label htmlFor="correction-reason">{t('batchCorrection.reason')}</label>
+        <input
+          id="correction-reason"
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </div>
+      <button type="submit" className="primary" disabled={!ready || correct.isPending}>
+        {t('batchCorrection.submit')}
+      </button>{' '}
+      <button type="button" onClick={onClose}>
+        {t('transfers.keep')}
+      </button>
+    </form>
   );
 }
