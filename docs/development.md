@@ -19,8 +19,15 @@ Check: `node -v` shows `v24.x`, `npm -v` shows `11.x`, `docker version` answers.
 ```bash
 git clone https://github.com/King2H/pharmacy-pms.git
 cd pharmacy-pms
-npm install
+npm ci
 ```
+
+`npm ci` installs exactly what `package-lock.json` lists and leaves it unchanged; `npm install` may rewrite it.
+
+npm 11 runs a package's install script only once it is approved in `allowScripts` in the root `package.json`. The
+approval names an exact version: when an update changes the version of a package listed there (today only esbuild,
+whose script checks its platform binary), update the entry in the same change, or npm warns again at install.
+npm 10 ignores the setting.
 
 ## 3. Database
 

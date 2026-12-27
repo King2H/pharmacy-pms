@@ -34,7 +34,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/supertest": "^7.2.1",
-    "esbuild": "^0.27.0",
+    "esbuild": "^0.28.2",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "@types/pg": "^8.23.1",
