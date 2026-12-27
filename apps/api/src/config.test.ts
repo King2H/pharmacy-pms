@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from './config.js';
 
 const DATABASE_URL = 'postgres://pms_api:secret@localhost:5433/pms';
+const MFA_KEY = '0f'.repeat(32);
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
-    expect(loadConfig({ DATABASE_URL })).toEqual({
+    expect(loadConfig({ DATABASE_URL, MFA_KEY })).toEqual({
       DATABASE_URL,
+      MFA_KEY: Buffer.alloc(32, 0x0f),
       PORT: 3000,
       LOG_LEVEL: 'info',
       LOG_KEEP_DAYS: 30,
@@ -20,6 +22,7 @@ describe('loadConfig', () => {
   it('reads and converts settings', () => {
     const config = loadConfig({
       DATABASE_URL,
+      MFA_KEY,
       PORT: '8080',
       LOG_LEVEL: 'debug',
       LOG_DIR: '/var/log/pms',
@@ -44,7 +47,7 @@ describe('loadConfig', () => {
   });
 
   it('treats empty values as not set', () => {
-    const config = loadConfig({ DATABASE_URL, PORT: '', LOG_DIR: '' });
+    const config = loadConfig({ DATABASE_URL, MFA_KEY, PORT: '', LOG_DIR: '' });
     expect(config.PORT).toBe(3000);
     expect(config.LOG_DIR).toBeUndefined();
   });
@@ -58,6 +61,7 @@ describe('loadConfig', () => {
       message = (error as Error).message;
     }
     expect(message).toContain('DATABASE_URL: is required');
+    expect(message).toContain('MFA_KEY: is required');
     expect(message).toContain('PORT:');
     expect(message).toContain('LOG_LEVEL:');
     expect(message).toContain('SESSION_COOKIE_SECURE: must be true or false');
@@ -65,6 +69,14 @@ describe('loadConfig', () => {
   });
 
   it('refuses a database address that is not PostgreSQL', () => {
-    expect(() => loadConfig({ DATABASE_URL: 'mysql://x@y/z' })).toThrow('must be a postgres:// connection address');
+    expect(() => loadConfig({ DATABASE_URL: 'mysql://x@y/z', MFA_KEY })).toThrow(
+      'must be a postgres:// connection address',
+    );
+  });
+
+  it('refuses a two-step key that is not 32 bytes of hexadecimal', () => {
+    for (const key of ['change-me', '0f'.repeat(16), 'zz'.repeat(32)]) {
+      expect(() => loadConfig({ DATABASE_URL, MFA_KEY: key })).toThrow('MFA_KEY: must be 64 hexadecimal characters');
+    }
   });
 });

@@ -102,6 +102,34 @@ export function effectivePermissions(granted: Iterable<string>, qualification: Q
   });
 }
 
+/**
+ * Two-step sign-in (#170, CA-08): a user whose roles grant any of these must enter a code from an authenticator app
+ * after the password (owner's decision of 2026-12-26). Anyone else may turn it on.
+ */
+export const TWO_STEP_PERMISSIONS = [
+  'users.manage',
+  'roles.manage',
+  'settings.manage',
+  'backups.manage',
+  'prices.change',
+  'rx.controlled',
+] as const satisfies readonly PermissionCode[];
+
+/**
+ * A session opened by a PIN switch is for counter work: these need a sign-in with the password (and the code), so a
+ * PIN alone never administers the installation (#170).
+ */
+export const FULL_SIGN_IN_PERMISSIONS = [
+  'users.manage',
+  'roles.manage',
+  'settings.manage',
+  'backups.manage',
+] as const satisfies readonly PermissionCode[];
+
+/** Whether a user with these granted permissions must use two-step sign-in. */
+export const needsTwoStep = (granted: readonly string[]): boolean =>
+  TWO_STEP_PERMISSIONS.some((code) => granted.includes(code));
+
 /** Permissions that let someone keep the installation administrable; at least one active user must hold each. */
 export const ADMINISTRATION_PERMISSIONS = ['users.manage', 'roles.manage'] as const satisfies readonly PermissionCode[];
 

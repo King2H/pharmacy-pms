@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { API_BASE_PATH, type HealthResponse } from '@pms/shared';
@@ -45,6 +46,11 @@ export interface AuthOptions extends AuthLimits {
   cookieSecure: boolean;
   /** Failed sign-ins per computer; tests pass their own to control it. */
   limiter?: AttemptLimiter;
+  /**
+   * MFA_KEY, which seals the two-step secrets (#170). The server always passes the configured one; without it (tests)
+   * a key is made for this process, so secrets set up in it do not survive a restart.
+   */
+  twoStepKey?: Buffer;
 }
 
 export const DEFAULT_AUTH: AuthOptions = { idleTimeoutMinutes: 480, absoluteTimeoutHours: 12, cookieSecure: true };
@@ -101,6 +107,7 @@ export function createApp({
       limits,
       limiter,
       cookieSecure: auth.cookieSecure,
+      twoStepKey: auth.twoStepKey ?? randomBytes(32),
     }),
   );
   api.use(accessRoutes(db, guard));

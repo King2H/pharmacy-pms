@@ -18,9 +18,25 @@ export const AUDIT_ACTIONS = {
     entity: 'user',
     description: 'A wrong password when confirming a change of password or PIN',
   },
+  'auth.two_step_failed': {
+    entity: 'user',
+    description: 'A wrong or reused two-step code or recovery code at sign-in or when changing two-step sign-in',
+  },
+  'auth.two_step_set_up': { entity: 'user', description: 'Set up two-step sign-in with an authenticator app' },
+  'auth.two_step_turned_off': { entity: 'user', description: 'Turned off their own two-step sign-in' },
+  'auth.recovery_code_used': { entity: 'user', description: 'Signed in with a one-time recovery code' },
+  'auth.recovery_codes_renewed': { entity: 'user', description: 'Replaced their recovery codes with new ones' },
   'user.created': { entity: 'user', description: 'A user was created' },
   'user.updated': { entity: 'user', description: "A user's details, roles, branches or activation changed" },
   'user.password_reset': { entity: 'user', description: "A user's password was reset" },
+  'user.two_step_reset': {
+    entity: 'user',
+    description: "A user's two-step sign-in was reset: they set it up again at the next sign-in",
+  },
+  'user.break_glass': {
+    entity: 'user',
+    description: "Break-glass at the server console: an administrator's password and two-step sign-in were reset",
+  },
   'role.created': { entity: 'role', description: 'A role was created' },
   'role.updated': {
     entity: 'role',

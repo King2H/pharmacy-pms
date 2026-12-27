@@ -32,6 +32,7 @@ describe('settings registry', () => {
       'rx.controlled_validity_days': 7,
       'rx.validity_days': 30,
       'security.idle_lock_minutes': 5,
+      'security.two_step_required': false,
       'shift.variance_note_threshold': '0',
       'ui.default_language': 'am',
     });

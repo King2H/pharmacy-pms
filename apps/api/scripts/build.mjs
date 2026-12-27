@@ -12,6 +12,7 @@ await build({
     server: 'src/server.ts',
     setup: 'scripts/setup.ts',
     'create-admin': 'scripts/create-admin.ts',
+    'break-glass': 'scripts/break-glass.ts',
     'app-role': 'scripts/app-role.ts',
     'migrate-guard': 'scripts/migrate-guard.ts',
     'audit-verify': 'scripts/audit-verify.ts',

@@ -59,6 +59,10 @@ password is changed (`POST /api/v1/auth/password`), every other request answers 
 rules (cookie, CSRF header, idle lock, PIN switch) are in `docs/api-errors.md` and ADR-0009; permissions and roles
 in ADR-0010. `GET /api/v1/auth/session` lists what the signed-in user may do (`permissions`).
 
+Two-step sign-in ([two-step-sign-in.md](two-step-sign-in.md)) is off in development until the setting
+`security.two_step_required` is turned on. `MFA_KEY` in `.env` (copied from `.env.example`) encrypts the app secrets.
+`npm run break-glass -- admin` gives an administrator a new one-time password and removes their two-step sign-in.
+
 Sign-ins, failed sign-ins and changes to users, roles and settings are recorded in the audit trail
 (`GET /api/v1/audit-events`, permission `audit.view`). Check that nobody has changed it with:
 

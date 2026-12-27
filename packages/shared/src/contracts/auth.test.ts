@@ -5,6 +5,8 @@ import {
   PreferencesRequestSchema,
   SetPinRequestSchema,
   SwitchUserRequestSchema,
+  TurnOffTwoStepRequestSchema,
+  VerifyTwoStepRequestSchema,
 } from './auth.js';
 
 describe('sign-in contracts', () => {
@@ -45,5 +47,30 @@ describe('sign-in contracts', () => {
       'Change at least one preference',
     ]);
     expect(PreferencesRequestSchema.safeParse({ language: 'fr' }).success).toBe(false);
+  });
+});
+
+describe('two-step sign-in contracts (#170)', () => {
+  it('take a 6-digit code or a recovery code as printed, not both', () => {
+    expect(VerifyTwoStepRequestSchema.parse({ code: ' 012345 ' })).toEqual({ code: '012345' });
+    expect(VerifyTwoStepRequestSchema.parse({ recoveryCode: 'abcd-efgh ijkl-mn27' })).toEqual({
+      recoveryCode: 'ABCDEFGHIJKLMN27',
+    });
+    for (const body of [
+      { code: '12345' },
+      { recoveryCode: 'ABCD-EFGH' },
+      { recoveryCode: 'ABCD-EFGH-IJKL-MN01' },
+      {},
+    ]) {
+      expect(VerifyTwoStepRequestSchema.safeParse(body).success).toBe(false);
+    }
+    expect(VerifyTwoStepRequestSchema.safeParse({ code: '012345', recoveryCode: 'ABCDEFGHIJKLMN27' }).success).toBe(
+      false,
+    );
+  });
+
+  it('turning it off needs the password and a code', () => {
+    expect(TurnOffTwoStepRequestSchema.safeParse({ password: 'x', code: '123456' }).success).toBe(true);
+    expect(TurnOffTwoStepRequestSchema.safeParse({ code: '123456' }).success).toBe(false);
   });
 });

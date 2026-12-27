@@ -4,6 +4,7 @@ import {
   DEFAULT_ROLES,
   effectivePermissions,
   isPermissionCode,
+  needsTwoStep,
   PERMISSION_CODES,
   PERMISSIONS,
   requiredQualifications,
@@ -68,5 +69,20 @@ describe('default roles (Phase 1 §4.2)', () => {
       expect({ code, unknown: permissions.filter((p) => !isPermissionCode(p)) }).toEqual({ code, unknown: [] });
       expect(new Set(permissions).size).toBe(permissions.length);
     }
+  });
+});
+
+describe('two-step sign-in (#170)', () => {
+  it('is required by the default Owner, Administrator and Pharmacist roles only', () => {
+    const roles = Object.fromEntries(DEFAULT_ROLES.map((role) => [role.code, needsTwoStep(role.permissions)]));
+    expect(roles).toEqual({
+      owner: true,
+      administrator: true,
+      pharmacist: true,
+      technician: false,
+      cashier: false,
+      inventory_manager: false,
+      auditor: false,
+    });
   });
 });

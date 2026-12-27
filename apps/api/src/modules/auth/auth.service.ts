@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { effectivePermissions } from '@pms/shared';
+import { effectivePermissions, FULL_SIGN_IN_PERMISSIONS, needsTwoStep } from '@pms/shared';
 import type {
   ChangePasswordRequest,
   PreferencesRequest,
@@ -28,11 +28,14 @@ import {
   recordSignInFailure,
   recordSignInSuccess,
   touchSession,
+  twoStepEnabled,
   updatePassword,
   updatePin,
   updatePreferences,
   type BranchSummary,
+  type SecondFactor,
   type SessionRow,
+  type SignIn,
   type UserForSignIn,
 } from './auth.repository.js';
 
@@ -40,6 +43,9 @@ export interface AuthLimits {
   idleTimeoutMinutes: number;
   absoluteTimeoutHours: number;
 }
+
+/** A session waiting for its two-step code or set-up ends after this long. */
+export const TWO_STEP_PENDING_MINUTES = 10;
 
 export interface ClientInfo {
   ip: string | undefined;
@@ -54,7 +60,7 @@ export interface FailedAttempt {
   username: string;
 }
 
-const actorAt = (userId: string | null, branchId: string | null, client: ClientInfo): AuditActor => ({
+export const actorAt = (userId: string | null, branchId: string | null, client: ClientInfo): AuditActor => ({
   userId,
   branchId,
   ip: client.ip ?? null,
@@ -72,6 +78,10 @@ export interface SessionContext {
   permissions: PermissionCode[];
   locked: boolean;
   expiresAt: Date;
+  signIn: SignIn;
+  /** Two-step sign-in still to do; until it is done the session reaches nothing but the two-step routes. */
+  secondFactor: SecondFactor | null;
+  twoStep: { enabled: boolean; required: boolean; recoveryCodesLeft: number };
 }
 
 /** A new session: the token goes only into the cookie; the database keeps its SHA-256. */
@@ -92,10 +102,13 @@ export function describeSession(context: SessionContext): SessionResponse {
     csrfToken: context.csrfToken,
     locked: context.locked,
     expiresAt: context.expiresAt.toISOString(),
+    signIn: context.signIn,
+    secondFactor: context.secondFactor,
+    twoStep: context.twoStep,
   };
 }
 
-function refuseWhileLimited(limiter: AttemptLimiter, client: ClientInfo): void {
+export function refuseWhileLimited(limiter: AttemptLimiter, client: ClientInfo): void {
   const retryAfterSeconds = limiter.retryAfterSeconds(client.ip ?? 'unknown');
   if (retryAfterSeconds > 0) {
     throw new AppError('TOO_MANY_ATTEMPTS', 'Too many failed sign-ins from this computer; wait and try again', {
@@ -148,9 +161,14 @@ async function openSession(
   client: ClientInfo,
   userId: string,
   branchId: string,
+  signIn: SignIn,
+  secondFactor: SecondFactor | null,
 ): Promise<string> {
   const token = randomToken();
   await insertSession(tx, {
+    signIn,
+    secondFactor,
+    pendingMinutes: TWO_STEP_PENDING_MINUTES,
     tokenHash: hashToken(token),
     csrfToken: randomToken(),
     userId,
@@ -189,13 +207,27 @@ export async function login(
     throw new AppError('NO_BRANCH_ACCESS', message, { reason: choice.problem });
   }
   const branchId = choice.branch.id;
+  const secondFactor = await secondFactorAtSignIn(db, user.id);
   const token = await withTransaction(db, async (tx) => {
+    // With two-step sign-in, the sign-in is complete (and audited, and the failures cleared) only after the code.
+    if (secondFactor) return openSession(tx, limits, client, user.id, branchId, 'password', secondFactor);
     await recordSignInSuccess(tx, user.id);
-    const opened = await openSession(tx, limits, client, user.id, branchId);
+    const opened = await openSession(tx, limits, client, user.id, branchId, 'password', null);
     await recordAuditEvent(tx, { actor: actorAt(user.id, branchId, client), action: 'auth.login', entityId: user.id });
     return opened;
   });
   return opened(db, limits, token);
+}
+
+/** Whether the right password is enough: `code` when the user set up two-step sign-in, `setup` when it is required. */
+async function secondFactorAtSignIn(db: Queryable, userId: string): Promise<SecondFactor | null> {
+  if (await twoStepEnabled(db, userId)) return 'code';
+  return (await twoStepRequired(db, await findGrantedPermissions(db, userId))) ? 'setup' : null;
+}
+
+/** Whether these permissions require two-step sign-in, while the rollout setting is on (#170). */
+async function twoStepRequired(db: Queryable, granted: readonly string[]): Promise<boolean> {
+  return needsTwoStep(granted) && (await readSetting(db, 'security.two_step_required', null));
 }
 
 /**
@@ -222,10 +254,12 @@ export async function switchUser(
   if (!branches.some((b) => b.id === current.branch.id)) {
     throw new AppError('NO_BRANCH_ACCESS', 'This user does not work in this branch', { reason: 'not_your_branch' });
   }
+  // A PIN opens counter work only; unlocking one's own terminal keeps how the session was signed in (#170).
+  const signIn = user.id === current.user.id ? current.signIn : 'pin';
   const token = await withTransaction(db, async (tx) => {
     await endSession(tx, current.sessionId, 'switched');
     await recordSignInSuccess(tx, user.id);
-    const opened = await openSession(tx, limits, client, user.id, current.branch.id);
+    const opened = await openSession(tx, limits, client, user.id, current.branch.id, signIn, null);
     await recordAuditEvent(tx, {
       actor: actorAt(user.id, current.branch.id, client),
       action: 'auth.switch',
@@ -252,8 +286,12 @@ export async function logout(db: Queryable, context: SessionContext, client: Cli
  * The session a token belongs to, with its lock state. Throws UNAUTHENTICATED for an unknown or ended
  * session (or a deactivated user), SESSION_EXPIRED for one past its idle or absolute limit, ending it.
  */
-export async function resolveSession(db: Queryable, limits: AuthLimits, token: string): Promise<SessionContext> {
-  const row = await findSessionByTokenHash(db, hashToken(token));
+export async function resolveSession(
+  db: Queryable,
+  limits: AuthLimits,
+  token: string | { id: string },
+): Promise<SessionContext> {
+  const row = await findSessionByTokenHash(db, typeof token === 'string' ? hashToken(token) : token);
   if (!row || row.endedAt !== null) throw new AppError('UNAUTHENTICATED', 'Sign in first');
   if (!row.user.isActive) {
     await endSession(db, row.id, 'deactivated');
@@ -273,10 +311,25 @@ export async function resolveSession(db: Queryable, limits: AuthLimits, token: s
     user: { id, username, fullName, qualification, language, calendar, hasPin, mustChangePassword },
     branch: row.branch,
     granted,
-    permissions: effectivePermissions(granted, qualification),
+    permissions: sessionPermissions(effectivePermissions(granted, qualification), row.signIn, row.secondFactor),
     locked: state === 'locked',
     expiresAt: row.expiresAt,
+    signIn: row.signIn,
+    secondFactor: row.secondFactor,
+    twoStep: { ...row.twoStep, required: await twoStepRequired(db, granted) },
   };
+}
+
+/** None until two-step sign-in is done; from a PIN switch, counter work only (owner's decision of 2026-12-26). */
+function sessionPermissions(
+  permissions: PermissionCode[],
+  signIn: SignIn,
+  secondFactor: SecondFactor | null,
+): PermissionCode[] {
+  if (secondFactor) return [];
+  if (signIn === 'pin')
+    return permissions.filter((code) => !(FULL_SIGN_IN_PERMISSIONS as readonly string[]).includes(code));
+  return permissions;
 }
 
 /** A request was made: the idle clocks (lock and timeout) start again. */
@@ -285,7 +338,7 @@ export async function recordActivity(db: Queryable, context: SessionContext): Pr
 }
 
 /** Re-entering the password for a sensitive change; a wrong one counts towards the lockout. */
-async function confirmPassword(
+export async function confirmPassword(
   db: Queryable,
   context: SessionContext,
   client: ClientInfo,

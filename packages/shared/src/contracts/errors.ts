@@ -19,6 +19,25 @@ export const ERROR_CODES = {
     status: 403,
     description: 'The password must be changed (`POST /auth/password`) before anything else.',
   },
+  TWO_STEP_REQUIRED: {
+    status: 403,
+    description:
+      'The code from the authenticator app (or a recovery code) is still to be entered: `POST /auth/two-step/verify`.',
+  },
+  TWO_STEP_SETUP_REQUIRED: {
+    status: 403,
+    description:
+      'This user must set up two-step sign-in first: `POST /auth/two-step/setup`, then `POST /auth/two-step/confirm`.',
+  },
+  INVALID_TWO_STEP_CODE: {
+    status: 401,
+    description: 'The code is wrong, expired or already used, or the recovery code is wrong or already used.',
+  },
+  TWO_STEP_NOT_ALLOWED: {
+    status: 409,
+    description:
+      'Two-step sign-in cannot be changed this way (`details.reason`): not_set_up, not_pending (no code is waiting), nothing_to_confirm, required (it cannot be turned off for this user), needs_password_sign_in (not from a PIN session), own_account (reset your own from your account).',
+  },
   NO_BRANCH_ACCESS: {
     status: 403,
     description: 'The user does not work in that branch, or must name one (`branchCode`).',

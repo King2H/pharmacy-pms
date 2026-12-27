@@ -167,6 +167,13 @@ export const SETTINGS = {
     default: 7,
     branchOverride: false,
   }),
+  'security.two_step_required': define({
+    description:
+      'Users whose roles grant administration, price or controlled-medicine permissions must use two-step sign-in (#170). Off only while it is rolled out.',
+    schema: z.boolean(),
+    default: false,
+    branchOverride: false,
+  }),
   'security.idle_lock_minutes': define({
     description:
       'A signed-in terminal locks after this many idle minutes; a PIN unlocks it. Null: it never locks (not advised).',

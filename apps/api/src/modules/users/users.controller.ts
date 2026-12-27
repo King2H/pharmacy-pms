@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import type { Queryable } from '../../db/tx.js';
 import { auditActor } from '../../middleware/session.js';
 import { valid } from '../../middleware/validate.js';
-import { createUser, listUsers, resetPassword, updateUser } from './users.service.js';
+import { createUser, listUsers, resetPassword, resetTwoStep, updateUser } from './users.service.js';
 
 export const listUsersSchemas = { query: UserQuerySchema };
 export const createUserSchemas = { body: CreateUserRequestSchema };
@@ -34,6 +34,11 @@ export function usersController(db: Queryable) {
     async resetPassword(req: Request, res: Response): Promise<void> {
       const { params } = valid(req, userIdSchemas);
       res.set('Cache-Control', 'no-store').json(await resetPassword(db, auditActor(req), params.id));
+    },
+
+    async resetTwoStep(req: Request, res: Response): Promise<void> {
+      const { params } = valid(req, userIdSchemas);
+      res.json(await resetTwoStep(db, auditActor(req), params.id));
     },
   };
 }

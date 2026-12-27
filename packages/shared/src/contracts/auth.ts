@@ -47,6 +47,46 @@ export const ChangePasswordRequestSchema = z
 
 export const SetPinRequestSchema = z.object({ password: EnteredPasswordSchema, pin: PinSchema });
 
+/** A code from an authenticator app: 6 digits. */
+export const TwoStepCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'The 6 digits from the authenticator app');
+/** A recovery code as printed (four groups of four letters and digits); case, spaces and dashes do not matter. */
+export const RecoveryCodeSchema = z
+  .string()
+  .transform((value) => value.toUpperCase().replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^[A-Z2-7]{16}$/, 'A recovery code is 16 letters and digits'));
+
+/** `POST /auth/two-step/verify`: the second step of a sign-in, with the code or one recovery code. */
+export const VerifyTwoStepRequestSchema = z.union([
+  z.strictObject({ code: TwoStepCodeSchema }),
+  z.strictObject({ recoveryCode: RecoveryCodeSchema }),
+]);
+
+/** `POST /auth/two-step/setup`: a new secret for the app. The password is needed except right after sign-in. */
+export const SetUpTwoStepRequestSchema = z.strictObject({ password: EnteredPasswordSchema.optional() });
+export const TwoStepSetupSchema = z
+  .object({
+    secret: z.string().meta({ description: 'Base32, to type into the app when it cannot read the QR code.' }),
+    uri: z.string().meta({ description: 'The otpauth:// address to show as a QR code.' }),
+  })
+  .meta({ id: 'TwoStepSetup' });
+
+/** `POST /auth/two-step/confirm`: a code from the new app; answers the recovery codes, shown only this once. */
+export const ConfirmTwoStepRequestSchema = z.strictObject({ code: TwoStepCodeSchema });
+export const RecoveryCodesSchema = z
+  .object({
+    recoveryCodes: z
+      .array(z.string())
+      .meta({ description: 'Ten one-time codes, shown only now: print or write them down and keep them safe.' }),
+  })
+  .meta({ id: 'RecoveryCodes' });
+
+/** `POST /auth/two-step/off` (only when not required) and `POST /auth/two-step/recovery-codes`. */
+export const TurnOffTwoStepRequestSchema = z.strictObject({ password: EnteredPasswordSchema, code: TwoStepCodeSchema });
+export const RenewRecoveryCodesRequestSchema = z.strictObject({ password: EnteredPasswordSchema });
+
 export const QualificationSchema = z.enum(['pharmacist', 'druggist', 'none']);
 
 /** The signed-in session, as `POST /auth/login`, `POST /auth/switch` and `GET /auth/session` answer it. */
@@ -76,6 +116,18 @@ export const SessionResponseSchema = z
       description: 'Idle for longer than the lock time: unlock with POST /auth/switch (the same or another user).',
     }),
     expiresAt: z.iso.datetime().meta({ description: 'The absolute end of the session, however active it is.' }),
+    signIn: z.enum(['password', 'pin']).meta({
+      description: 'How it was opened. A PIN session is for counter work: administration needs the password.',
+    }),
+    secondFactor: z.enum(['code', 'setup']).nullable().meta({
+      description:
+        'Two-step sign-in still to do: `code` (enter it), `setup` (set up the app); null when the session is open. Until then permissions are empty.',
+    }),
+    twoStep: z.object({
+      enabled: z.boolean(),
+      required: z.boolean().meta({ description: 'Required by the roles: it cannot be turned off.' }),
+      recoveryCodesLeft: z.int().min(0),
+    }),
   })
   .meta({ id: 'SessionResponse' });
 
@@ -91,4 +143,11 @@ export type SwitchUserRequest = z.output<typeof SwitchUserRequestSchema>;
 export type ChangePasswordRequest = z.output<typeof ChangePasswordRequestSchema>;
 export type SetPinRequest = z.output<typeof SetPinRequestSchema>;
 export type Qualification = z.infer<typeof QualificationSchema>;
+export type VerifyTwoStepRequest = z.output<typeof VerifyTwoStepRequestSchema>;
+export type SetUpTwoStepRequest = z.output<typeof SetUpTwoStepRequestSchema>;
+export type TwoStepSetup = z.infer<typeof TwoStepSetupSchema>;
+export type ConfirmTwoStepRequest = z.output<typeof ConfirmTwoStepRequestSchema>;
+export type RecoveryCodes = z.infer<typeof RecoveryCodesSchema>;
+export type TurnOffTwoStepRequest = z.output<typeof TurnOffTwoStepRequestSchema>;
+export type RenewRecoveryCodesRequest = z.output<typeof RenewRecoveryCodesRequestSchema>;
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;

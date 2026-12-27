@@ -23,5 +23,12 @@ export function usersRoutes(db: Queryable, guard: Guard): Router {
       authorize('users.manage'),
       validate(userIdSchemas),
       controller.resetPassword,
+    )
+    .post(
+      '/users/:id/two-step/reset',
+      guard(),
+      authorize('users.manage'),
+      validate(userIdSchemas),
+      controller.resetTwoStep,
     );
 }

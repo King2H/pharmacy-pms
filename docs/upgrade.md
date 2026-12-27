@@ -27,7 +27,8 @@ kept in two places:
   plus the migrations and a restart.
 - **Check the System status page.** The nightly backups and the backup service should be working
   ([backup.md](backup.md#status-page-and-banner)). The upgrade uses the same backup service.
-- **Read the release notes** for the version, and note its tag, for example `v1.1.0`.
+- **Read the release notes** for the version, and note its tag, for example `v1.1.0`. A version can need a new line in
+  `deploy/.env`: the one with two-step sign-in needs `MFA_KEY` ([two-step-sign-in.md](two-step-sign-in.md#upgrading-to-the-version-with-two-step-sign-in)).
 - The private key is not needed to upgrade. It is needed only to roll back after the database has changed, so know
   where the owner keeps it ([key-custody-record.md](key-custody-record.md)).
 
