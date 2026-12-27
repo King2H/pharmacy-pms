@@ -28,8 +28,8 @@ Each answer below either confirms a default or becomes dated configuration.
 | R4 | Controlled medicines: the special prescription form (serial numbers?), the register's columns, how often reports go and to whom, refill rules, who may dispense | | Controlled register report; M5 |
 | R5 | Expired and damaged medicines: the disposal procedure, the form, the witnesses and who must be present | | Disposal document (#68): method, date, 2–6 witnesses with their role, authority reference; printed for signatures. Confirm the minimum of two witnesses and the methods allowed |
 | R6 | Recalls: how EFDA announces them, and what the pharmacy must report back | | Recall block and trace report |
-| R9 | Retention periods for prescriptions, controlled registers and dispensing records | | Archiving setting |
-| R10 | Patient data: what may be collected, consent, and who may see it (Personal Data Protection Proclamation, 2024) | | Patient fields; permissions |
+| R9 | Retention periods for prescriptions, controlled registers and dispensing records | | Archiving setting; the questions in [data-retention.md](data-retention.md) |
+| R10 | Patient data: what may be collected, consent, and who may see it (Personal Data Protection Proclamation, 2024). Erasure requests and breach notification: [data-retention.md](data-retention.md), [incident-response.md](incident-response.md) | | Patient fields; permissions; retention decision; incident procedure |
 | R11 | Price controls or maximum markups on any medicines? | | Max markup per category |
 | R12 | Should selling a product without an EFDA registration number be **blocked** or only reported? | | Product rule |
 
@@ -39,7 +39,7 @@ Each answer below either confirms a default or becomes dated configuration.
 |---|---|---|---|
 | R7 | VAT 15%: which medicines are exempt or zero-rated? Turnover tax rates? Withholding tax on purchases: rate and threshold? Must the TIN be on every invoice? | | Tax categories and dated rates |
 | R8 | Electronic invoicing (Directive No. 1142): how is software accredited, when must retail pharmacies join, and may a sale be completed offline and registered later? Are internal receipts acceptable for non-VAT pharmacies? | | ADR-0013 §3–4 |
-| R9 | Retention periods for invoices and accounting records | | Archiving setting |
+| R9 | Retention periods for invoices and accounting records | | Archiving setting; [data-retention.md](data-retention.md) |
 | R14 | Reports by the Ethiopian fiscal year (Hamle 1): which ones does the pharmacy need to file? | | Report periods |
 
 ## D. Sign-off
