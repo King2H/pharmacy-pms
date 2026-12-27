@@ -1,4 +1,5 @@
 import {
+  UserRound,
   ArrowDownUp,
   ArrowLeftRight,
   BadgePercent,
@@ -129,6 +130,7 @@ export const PAGE_ICONS: Record<PageRule['label'], LucideIcon> = {
   audit: ScrollText,
   exceptions: ShieldAlert,
   systemStatus: HardDrive,
+  account: UserRound,
 };
 
 export const SECTION_ICONS: Record<SectionId, LucideIcon> = {

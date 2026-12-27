@@ -21,6 +21,7 @@ export const adminApi = {
   createUser: (body: CreateUserRequest) => api.post<TemporaryPasswordResponse>('/users', body),
   updateUser: (id: string, body: UpdateUserRequest) => api.patch<User>(`/users/${id}`, body),
   resetPassword: (id: string) => api.post<TemporaryPasswordResponse>(`/users/${id}/reset-password`, {}),
+  resetTwoStep: (id: string) => api.post<User>(`/users/${id}/two-step/reset`, {}),
   roles: (signal?: AbortSignal) => api.get<Role[]>('/roles', { signal }),
   updateRole: (id: string, body: UpdateRoleRequest) => api.patch<Role>(`/roles/${id}`, body),
   permissions: (signal?: AbortSignal) => api.get<PermissionList>('/permissions', { signal }),

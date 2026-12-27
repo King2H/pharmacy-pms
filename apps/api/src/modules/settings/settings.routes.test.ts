@@ -1,7 +1,7 @@
 import { SETTING_KEYS } from '@pms/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { openTestDatabases, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
+import { openTestDatabases, resetBusinessData, setupRequest, useInstalledSettings } from '../../tests/fixtures.js';
 import { addStaff, as, signIn, type Signed } from '../../tests/staff.js';
 import { insertBranch } from '../organization/organization.repository.js';
 import { setupInstallation } from '../organization/organization.service.js';
@@ -26,6 +26,7 @@ beforeEach(async () => {
   app = createApp({ db });
   adminId = await addStaff(db, 'admin', { branchIds: [branchId], roles: ['administrator'] });
   admin = await signIn(app, 'admin');
+  await useInstalledSettings(owner);
 });
 
 describe('GET /settings', () => {

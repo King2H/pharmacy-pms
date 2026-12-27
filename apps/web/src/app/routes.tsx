@@ -14,7 +14,7 @@ import {
   ReferencePage,
 } from '../features/catalogue/index.js';
 import { MarkupCapsPage, PriceReviewPage } from '../features/pricing/index.js';
-import { LoginPage, useSession } from '../features/auth/index.js';
+import { AccountPage, LoginPage, useSession } from '../features/auth/index.js';
 import {
   BatchesPage,
   BatchPage,
@@ -1081,6 +1081,7 @@ export const routes: RouteObject[] = [
       guarded('/audit', <AuditLogPage />),
       guarded('/reports/exceptions', <ExceptionsPage />),
       guarded('/system-status', <SystemStatusPage />),
+      guarded('/account', <AccountPage />),
       { path: '*', element: <NotFound /> },
     ],
   },

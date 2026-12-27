@@ -67,7 +67,8 @@ export interface PageRule {
     | 'roles'
     | 'settings'
     | 'audit'
-    | 'systemStatus';
+    | 'systemStatus'
+    | 'account';
   /** The permission the page needs, or several of which any one will do. */
   permission?: PermissionCode | readonly PermissionCode[];
   /** false: a page reached from another (a form), not listed in the sidebar. */
@@ -311,6 +312,7 @@ export const PAGES: readonly PageRule[] = [
   { path: '/settings', label: 'settings', permission: 'settings.manage' },
   { path: '/audit', label: 'audit', permission: 'audit.view' },
   { path: '/system-status', label: 'systemStatus', permission: 'backups.manage' },
+  { path: '/account', label: 'account', inMenu: false },
   { path: '/reports/exceptions', label: 'exceptions', permission: 'audit.view' },
 ];
 

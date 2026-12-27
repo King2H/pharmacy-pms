@@ -14,7 +14,7 @@
  * DRILL_SCAN_KB (150, average), DRILL_CONCURRENCY (6), DRILL_CONFIRMED (stream: the file of confirmed sales),
  * DRILL_STREAM_LIMIT (stream: stop after this many; no limit).
  */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { closeSync, fsyncSync, openSync, writeSync } from 'node:fs';
 
 const BASE = `${process.env.PMS_URL ?? 'https://localhost'}/api/v1`;
@@ -22,6 +22,18 @@ const OWNER = 'drillowner';
 const OWNER_PASSWORD = 'drill owner password 2026';
 const ADMIN_PASSWORD = 'drill administrator password 2026';
 const setting = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
+
+/** The code an authenticator app shows now for a base32 key (RFC 6238: SHA-1, 30 seconds, 6 digits). */
+function totp(secret: string): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const offset = mac[mac.length - 1]! & 0x0f;
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
 
 class Client {
   private cookie = '';
@@ -136,13 +148,19 @@ async function load(): Promise<void> {
   const patients = setting('DRILL_PATIENTS', 3000);
   const prescriptions = setting('DRILL_PRESCRIPTIONS', 5000);
 
-  // The administrator chooses a password and adds the owner (separation of duties: an administrator does not sell).
+  // The administrator sets up two-step sign-in (#170), chooses a password and adds the owner (separation of
+  // duties: an administrator does not sell).
   const admin = new Client();
   await admin.login('admin', process.env.DRILL_ADMIN_PASSWORD ?? '');
+  const { secret } = await admin.request('POST', '/auth/two-step/setup', {});
+  await admin.request('POST', '/auth/two-step/confirm', { code: totp(secret) });
   await admin.request('POST', '/auth/password', {
     currentPassword: process.env.DRILL_ADMIN_PASSWORD,
     newPassword: ADMIN_PASSWORD,
   });
+  // The drill measures the data, not the sign-in: its owner, who signs in again in every later step (sell, report,
+  // stream), does so with the password alone. Two-step sign-in has its own journeys (e2e/journeys).
+  await admin.request('PUT', '/settings/security.two_step_required', { scope: 'organization', value: false });
   const session = await admin.request('GET', '/auth/session');
   const roles = await admin.request('GET', '/roles');
   const ownerRole = roles.find((r: { code: string }) => r.code === 'owner');

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { en } from '../../apps/web/src/i18n/en.js';
+import { addAccount, nextCode } from './totp.js';
 
 /** Opens every collapsed menu section, so that all the links the role allows are visible. */
 export async function openAllSections(nav: Locator) {
@@ -37,4 +38,28 @@ export async function addUser(
   const password = page.getByLabel(texts.users.oneTimePassword);
   await expect(password).toBeVisible();
   return (await password.textContent())!.trim();
+}
+
+/**
+ * The first sign-in of a user whose roles need two-step sign-in (#170): the key is added to the authenticator app,
+ * its first code confirms it, and the recovery codes are kept. Returns the recovery codes.
+ */
+export async function setUpTwoStep(page: Page, texts: typeof en, username: string): Promise<string[]> {
+  await expect(page.getByRole('heading', { name: texts.twoStep.setUpTitle })).toBeVisible();
+  await expect(page.getByRole('img', { name: texts.twoStep.qrLabel })).toBeVisible();
+  addAccount(username, (await page.getByLabel(texts.twoStep.secret, { exact: true }).textContent())!);
+  await page.getByLabel(texts.twoStep.firstCode, { exact: true }).fill(await nextCode(username));
+  await page.getByRole('button', { name: texts.twoStep.confirmApp }).click();
+  const list = page.getByRole('list', { name: texts.twoStep.recoveryCodes });
+  await expect(list.getByRole('listitem')).toHaveCount(10);
+  const codes = (await list.getByRole('listitem').allTextContents()).map((code) => code.trim());
+  await page.getByRole('button', { name: texts.twoStep.codesKept }).click();
+  return codes;
+}
+
+/** The second step of a sign-in: the code the app shows now. */
+export async function enterTwoStepCode(page: Page, texts: typeof en, username: string) {
+  await expect(page.getByRole('heading', { name: texts.twoStep.title })).toBeVisible();
+  await page.getByLabel(texts.twoStep.code, { exact: true }).fill(await nextCode(username));
+  await page.getByRole('button', { name: texts.twoStep.continue }).click();
 }

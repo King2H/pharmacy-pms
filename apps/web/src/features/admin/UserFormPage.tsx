@@ -15,7 +15,7 @@ import { SelectField } from '../../components/SelectField.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
-import { useCreateUser, useResetPassword, useRoles, useUpdateUser, useUsers } from './queries.js';
+import { useCreateUser, useResetPassword, useResetTwoStep, useRoles, useUpdateUser, useUsers } from './queries.js';
 
 interface UserForm {
   username: string;
@@ -77,7 +77,8 @@ function NoSuchUser() {
 
 function UserEditor({ user, roles }: { user?: User; roles: Role[] }) {
   const { t, i18n } = useTranslation();
-  const { branch } = useSignedIn();
+  const session = useSignedIn();
+  const { branch } = session;
   const create = useCreateUser();
   const update = useUpdateUser(user?.id ?? '');
   const mutation = user ? update : create;
@@ -214,6 +215,48 @@ function UserEditor({ user, roles }: { user?: User; roles: Role[] }) {
         </button>
       </form>
       {user && <ResetPassword user={user} />}
+      {user && user.id !== session.user.id && <ResetTwoStep user={user} />}
+    </section>
+  );
+}
+
+/**
+ * For a user who lost their phone and their recovery codes (#170): they are signed out everywhere and set up
+ * two-step sign-in again at the next sign-in. Not offered for one's own account (the server refuses it too).
+ */
+function ResetTwoStep({ user }: { user: User }) {
+  const { t } = useTranslation();
+  const reset = useResetTwoStep(user.id);
+  const [asking, setAsking] = useState(false);
+  return (
+    <section aria-labelledby="reset-two-step-title" className="product-form">
+      <h2 id="reset-two-step-title">{t('twoStep.resetTitle')}</h2>
+      {reset.isSuccess ? (
+        <p role="status" className="notice">
+          {t('twoStep.resetDone', { name: user.fullName })}
+        </p>
+      ) : asking ? (
+        <>
+          <p>{t('twoStep.resetConfirm', { name: user.fullName })}</p>
+          <p className="actions">
+            <button type="button" className="primary" disabled={reset.isPending} onClick={() => reset.mutate()}>
+              {t('twoStep.resetYes')}
+            </button>
+            <button type="button" onClick={() => setAsking(false)}>
+              {t('common.cancel')}
+            </button>
+          </p>
+        </>
+      ) : (
+        <button type="button" onClick={() => setAsking(true)}>
+          {t('twoStep.reset')}
+        </button>
+      )}
+      {reset.error && (
+        <p role="alert" className="form-error">
+          {errorMessage(t, reset.error)}
+        </p>
+      )}
     </section>
   );
 }

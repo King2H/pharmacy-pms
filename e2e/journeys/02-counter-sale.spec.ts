@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
-import { addUser, choosePassword, signIn } from '../support/ui.js';
+import { addUser, choosePassword, enterTwoStepCode, setUpTwoStep, signIn } from '../support/ui.js';
 
 /**
  * The counter (#88): an owner sets up a product with a barcode, a price and opening stock, opens a shift, and
@@ -24,6 +24,7 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   // The administrator (separation of duties: no selling) adds the owner on the Users page.
   await page.goto('/');
   await signIn(page, 'admin', 'administrator password 2026');
+  await enterTwoStepCode(page, en, 'admin');
   await expect(page.getByRole('navigation')).toBeVisible();
   const temporaryPassword = await addUser(page, en, {
     username: 'selam',
@@ -34,6 +35,8 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
 
   await page.goto('/');
   await signIn(page, 'selam', temporaryPassword);
+  // An owner sets prices: two-step sign-in first (#170), then their own password.
+  await setUpTwoStep(page, am, 'selam');
   await expect(page.getByRole('heading', { name: am.auth.changePasswordTitle })).toBeVisible();
   await page.getByRole('button', { name: 'English' }).click();
   await choosePassword(page, en, temporaryPassword, 'owner password 2026');

@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router';
 import {
   ChangePasswordPage,
   LockScreen,
+  TwoStepPage,
   SignedInContext,
   signedOutOnPurpose,
   useSession,
@@ -13,7 +14,8 @@ import { errorMessage } from '../lib/errors.js';
 import { AppLayout } from './AppLayout.js';
 
 /**
- * Everything but the sign-in page goes through here: no session → sign in (and come back); a password set by
+ * Everything but the sign-in page goes through here: no session → sign in (and come back); the second step of
+ * the sign-in, if it is waiting (#170); a password set by
  * someone else → change it; idle → the lock screen. Only then the app. The server decides each of these; the
  * session is read again every 30 seconds and after any answer saying it changed.
  */
@@ -53,7 +55,8 @@ export function SessionGate() {
     return <Navigate to={back ? `/login?next=${encodeURIComponent(next)}` : '/login'} replace />;
   }
   let screen = <AppLayout />;
-  if (session.data.user.mustChangePassword) screen = <ChangePasswordPage />;
+  if (session.data.secondFactor) screen = <TwoStepPage />;
+  else if (session.data.user.mustChangePassword) screen = <ChangePasswordPage />;
   else if (session.data.locked) screen = <LockScreen />;
   return <SignedInContext value={session.data}>{screen}</SignedInContext>;
 }

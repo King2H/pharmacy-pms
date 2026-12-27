@@ -31,6 +31,7 @@ export const useCreateUser = () => useUserMutation((body: CreateUserRequest) => 
 export const useUpdateUser = (id: string) =>
   useUserMutation((body: UpdateUserRequest) => adminApi.updateUser(id, body));
 export const useResetPassword = (id: string) => useUserMutation((_: void) => adminApi.resetPassword(id));
+export const useResetTwoStep = (id: string) => useUserMutation((_: void) => adminApi.resetTwoStep(id));
 export const useRoles = () =>
   useQuery({ queryKey: adminKeys.roles(), queryFn: ({ signal }) => adminApi.roles(signal) });
 export function useUpdateRole(id: string) {
