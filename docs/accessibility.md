@@ -75,6 +75,7 @@ large text):
 | At the two-step code, choosing the other language switched back at once: the session's saved language was applied again on every render. | 3.1.1, and it blocked an Amharic sign-in | `apps/web/src/app/SessionGate.tsx` applies the saved language only when it first arrives or changes. Regression test: `features/auth/twoStep.test.tsx`. |
 | The counter's keys hint had an `aria-label` on a plain paragraph, which is not announced (axe: `aria-prohibited-attr`). | 4.1.2 | The hint is a `role="note"` with its label. |
 | At 320 pixels (400% zoom), or 200% on a small screen, every signed-in page scrolled sideways: the menu kept its 220-pixel column. On the counter, the sale's table widened the whole page. | 1.4.10 | Below 40rem the shell is one column: the top bar wraps, the menu sits above the page. The counter's table scrolls in its own box (`.scroll-x`). |
+| On the product list at 320 pixels, the search box and its button ran past the window (seen in CI, whose fonts are a little wider). | 1.4.10 | The search form wraps: the box narrows and the button moves below it. |
 
 ## Accepted
 

@@ -316,8 +316,15 @@ a.button.primary {
 
 .filters form {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.5rem;
+  max-width: 100%;
+}
+
+/* The search box narrows, and its button moves below it, rather than running off a narrow window (#173). */
+.filters form .field {
+  min-width: 0;
 }
 
 .filters form button {
