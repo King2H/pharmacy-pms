@@ -555,7 +555,7 @@ function Counter({
 
   return (
     <>
-      <p className="muted" aria-label={t('counter.keysLabel')}>
+      <p className="muted" role="note" aria-label={t('counter.keysLabel')}>
         {t(late ? 'lateEntry.keys' : 'counter.keys')}
       </p>
       {heldNotice && (
@@ -751,119 +751,121 @@ function Counter({
       {lines.length === 0 ? (
         <p className="muted">{t('counter.empty')}</p>
       ) : (
-        <table aria-label={t('counter.lines')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('counter.product')}</th>
-              <th scope="col">{t('counter.unit')}</th>
-              <th scope="col">{t('counter.quantity')}</th>
-              <th scope="col">{t('counter.price')}</th>
-              <th scope="col">{t('counter.discount')}</th>
-              <th scope="col">{t('counter.lineTotal')}</th>
-              <th scope="col">{t('counter.stockLeft')}</th>
-              <th scope="col">{t('counter.nearestExpiry')}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t('counter.remove')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => {
-              const unit = line.product.units.find((u) => u.id === line.unitId);
-              const leftOver = stockLeft(lines, line);
-              const product = line.product.brandName;
-              return (
-                <tr key={`${line.product.id}-${line.unitId}`}>
-                  <th scope="row">
-                    {product}{' '}
-                    {line.product.productClass !== 'otc' && (
-                      <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
-                    )}
-                    {dispenses && links[index]?.item && links[index].issue === null && (
-                      <span className="muted"> {t('counter.rx.fromItem', { line: links[index].item.lineNo })}</span>
-                    )}
-                    {paying?.lines[index]?.prescriptionItem && (
-                      <span className="muted">
-                        {' '}
-                        {t('counter.rx.fromItem', { line: paying.lines[index].prescriptionItem.lineNo })}
-                      </span>
-                    )}
-                    {links[index]?.issue && (
-                      <span className="form-error" role="alert">
-                        {' '}
-                        {t(`counter.rx.issues.${links[index].issue}`)}
-                      </span>
-                    )}
-                  </th>
-                  <td>
-                    <select
-                      aria-label={t('counter.unitOf', { product })}
-                      ref={index === last ? unitRef : undefined}
-                      value={line.unitId}
-                      disabled={paying !== null}
-                      onChange={(event) => updateLine(index, { unitId: event.target.value })}
-                      onKeyDown={backToSearch}
-                    >
-                      {line.product.units.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {name(option)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      aria-label={t('counter.quantityOf', { product })}
-                      ref={index === last ? quantityRef : undefined}
-                      type="number"
-                      min={1}
-                      step={1}
-                      inputMode="numeric"
-                      value={line.quantity}
-                      disabled={paying !== null}
-                      onChange={(event) => {
-                        const quantity = Number(event.target.value);
-                        if (Number.isInteger(quantity) && quantity >= 1) updateLine(index, { quantity });
-                      }}
-                      onKeyDown={backToSearch}
-                    />
-                  </td>
-                  <td>{unit ? birr(unit.price) : ''}</td>
-                  <td>
-                    <input
-                      aria-label={t('counter.discountOf', { product })}
-                      ref={index === last ? discountRef : undefined}
-                      className="discount"
-                      value={line.discount}
-                      disabled={paying !== null}
-                      placeholder={t('counter.discountHint')}
-                      aria-invalid={discounts.lines[index]}
-                      onChange={(event) => updateLine(index, { discount: event.target.value })}
-                      onKeyDown={backToSearch}
-                    />
-                  </td>
-                  <td>{birr(totals.lines[index]?.lineTotal.toFixed() ?? '0')}</td>
-                  <td className={leftOver < 0 ? 'form-error' : undefined}>
-                    {leftOver < 0
-                      ? t('counter.short', { count: -leftOver })
-                      : t('counter.baseUnits', { count: leftOver })}
-                  </td>
-                  <td>{line.product.nearestExpiry ? <DateText value={line.product.nearestExpiry} /> : '—'}</td>
-                  <td>
-                    <button
-                      type="button"
-                      disabled={paying !== null}
-                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-                      aria-label={t('counter.removeLine', { product })}
-                    >
-                      ×
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="scroll-x">
+          <table aria-label={t('counter.lines')}>
+            <thead>
+              <tr>
+                <th scope="col">{t('counter.product')}</th>
+                <th scope="col">{t('counter.unit')}</th>
+                <th scope="col">{t('counter.quantity')}</th>
+                <th scope="col">{t('counter.price')}</th>
+                <th scope="col">{t('counter.discount')}</th>
+                <th scope="col">{t('counter.lineTotal')}</th>
+                <th scope="col">{t('counter.stockLeft')}</th>
+                <th scope="col">{t('counter.nearestExpiry')}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t('counter.remove')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line, index) => {
+                const unit = line.product.units.find((u) => u.id === line.unitId);
+                const leftOver = stockLeft(lines, line);
+                const product = line.product.brandName;
+                return (
+                  <tr key={`${line.product.id}-${line.unitId}`}>
+                    <th scope="row">
+                      {product}{' '}
+                      {line.product.productClass !== 'otc' && (
+                        <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
+                      )}
+                      {dispenses && links[index]?.item && links[index].issue === null && (
+                        <span className="muted"> {t('counter.rx.fromItem', { line: links[index].item.lineNo })}</span>
+                      )}
+                      {paying?.lines[index]?.prescriptionItem && (
+                        <span className="muted">
+                          {' '}
+                          {t('counter.rx.fromItem', { line: paying.lines[index].prescriptionItem.lineNo })}
+                        </span>
+                      )}
+                      {links[index]?.issue && (
+                        <span className="form-error" role="alert">
+                          {' '}
+                          {t(`counter.rx.issues.${links[index].issue}`)}
+                        </span>
+                      )}
+                    </th>
+                    <td>
+                      <select
+                        aria-label={t('counter.unitOf', { product })}
+                        ref={index === last ? unitRef : undefined}
+                        value={line.unitId}
+                        disabled={paying !== null}
+                        onChange={(event) => updateLine(index, { unitId: event.target.value })}
+                        onKeyDown={backToSearch}
+                      >
+                        {line.product.units.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {name(option)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        aria-label={t('counter.quantityOf', { product })}
+                        ref={index === last ? quantityRef : undefined}
+                        type="number"
+                        min={1}
+                        step={1}
+                        inputMode="numeric"
+                        value={line.quantity}
+                        disabled={paying !== null}
+                        onChange={(event) => {
+                          const quantity = Number(event.target.value);
+                          if (Number.isInteger(quantity) && quantity >= 1) updateLine(index, { quantity });
+                        }}
+                        onKeyDown={backToSearch}
+                      />
+                    </td>
+                    <td>{unit ? birr(unit.price) : ''}</td>
+                    <td>
+                      <input
+                        aria-label={t('counter.discountOf', { product })}
+                        ref={index === last ? discountRef : undefined}
+                        className="discount"
+                        value={line.discount}
+                        disabled={paying !== null}
+                        placeholder={t('counter.discountHint')}
+                        aria-invalid={discounts.lines[index]}
+                        onChange={(event) => updateLine(index, { discount: event.target.value })}
+                        onKeyDown={backToSearch}
+                      />
+                    </td>
+                    <td>{birr(totals.lines[index]?.lineTotal.toFixed() ?? '0')}</td>
+                    <td className={leftOver < 0 ? 'form-error' : undefined}>
+                      {leftOver < 0
+                        ? t('counter.short', { count: -leftOver })
+                        : t('counter.baseUnits', { count: leftOver })}
+                    </td>
+                    <td>{line.product.nearestExpiry ? <DateText value={line.product.nearestExpiry} /> : '—'}</td>
+                    <td>
+                      <button
+                        type="button"
+                        disabled={paying !== null}
+                        onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                        aria-label={t('counter.removeLine', { product })}
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <label className="sale-discount">

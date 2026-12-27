@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { am } from '../../i18n/am.js';
 import { fail, fakeApi, ok, on, session } from '../../tests/fakeApi.js';
 import { renderApp } from '../../tests/renderApp.js';
 
@@ -42,6 +43,17 @@ describe('Two-step sign-in (#170)', () => {
     await user.type(screen.getByLabelText('Code from the app'), '123456');
     await user.keyboard('{Enter}');
     await screen.findByRole('heading', { name: 'Audit log' });
+  });
+
+  it('switches to the other language at the second step and keeps it (#173)', async () => {
+    fakeApi(on('GET', '/auth/session', ok(session({ secondFactor: 'code' }))));
+    renderApp('/');
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Two-step sign-in' });
+    await user.click(screen.getByRole('button', { name: 'አማርኛ' }));
+    expect(await screen.findByRole('heading', { name: am.twoStep.title })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByRole('heading', { name: am.twoStep.title })).toBeInTheDocument();
   });
 
   it('takes a recovery code instead', async () => {

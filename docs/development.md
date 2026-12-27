@@ -887,6 +887,8 @@ The journeys (`e2e/`) drive Chromium against the same images a pharmacy server r
 https://localhost (ports 80 and 443; the development database on 5433 is not touched). They need a fresh
 installation, so start from empty volumes. They run in file order and build on each other: the first sets up
 the installation and its administrator, the next ones sign in with them.
+Journey 03 checks the core screens' accessibility in both languages, and journeys 02 and 04 count the steps of the
+everyday tasks; both are recorded in [accessibility.md](accessibility.md).
 
 ```bash
 copy deploy\.env.example deploy\.env        # once; macOS/Linux: cp deploy/.env.example deploy/.env

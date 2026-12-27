@@ -1,6 +1,8 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
+import { api } from '../support/api.js';
+import { countSteps, measureTask } from '../support/steps.js';
 import { addUser, choosePassword, enterTwoStepCode, setUpTwoStep, signIn } from '../support/ui.js';
 
 /**
@@ -11,7 +13,7 @@ import { addUser, choosePassword, enterTwoStepCode, setUpTwoStep, signIn } from 
  * recalled (#91); then the second sale is voided and part of the first taken back to Quarantine (#92).
  * Follows the first-installation journey, whose administrator is already set up.
  */
-test('counter: a three-item cash sale by keyboard', async ({ page }) => {
+test('counter: a three-item cash sale by keyboard', async ({ page }, testInfo) => {
   // The browser's print dialog is counted instead of opened.
   await page.addInitScript(() => {
     const counted = window as unknown as { printed: number };
@@ -21,6 +23,7 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
     };
   });
   const printed = () => page.evaluate(() => (window as unknown as { printed: number }).printed);
+  await countSteps(page);
   // The administrator (separation of duties: no selling) adds the owner on the Users page.
   await page.goto('/');
   await signIn(page, 'admin', 'administrator password 2026');
@@ -69,6 +72,7 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   await expect(find).toBeFocused();
 
   const started = Date.now();
+  const sale = await measureTask(page, testInfo, 'three-item cash sale');
   // A strip is scanned by its barcode; tablets are found by the product's code (the smallest unit).
   await page.keyboard.type(barcode);
   await page.keyboard.press('Enter');
@@ -93,6 +97,7 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
     'ETB 29.00, change ETB 21.00',
   );
   expect(Date.now() - started, 'a three-item sale takes under 15 seconds').toBeLessThan(15_000);
+  await sale.stop('By keyboard: a strip scanned (the scanner types its Enter too), tablets by the product code.');
   await expect(find).toBeFocused();
 
   // F9: its receipt prints at once, at the branch's 80 mm, in the language of printed documents (Amharic by
@@ -190,6 +195,7 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
 
   // Day close (#94): once the shift is counted, the manager closes the day; what comes later is dated the next day.
   await shop.post(`/shifts/${shift.id}/close`, { denominations: { '200': 2, '100': 1 }, varianceNote: 'E2E count' });
+  const dayClose = await measureTask(page, testInfo, 'day close');
   await nav.getByRole('link', { name: en.nav.dayClose }).click();
   await expect(page.getByText(en.dayClose.open)).toBeVisible();
   const methods = page.getByRole('table').first();
@@ -198,26 +204,8 @@ test('counter: a three-item cash sale by keyboard', async ({ page }) => {
   await page.getByRole('button', { name: en.dayClose.close }).click();
   await page.getByRole('button', { name: en.dayClose.closeConfirmed }).click();
   await expect(page.getByText(/Closed by Selam Bekele: nothing more is dated on this day/)).toBeVisible();
+  await dayClose.stop('From the menu, once the shift is counted.');
   const closedDay = (await shop.get('/day-close')).businessDate as string;
   const next = await shop.post('/shifts', { drawerId: drawer.id, openingFloat: '0' });
   expect(next.businessDate > closedDay, 'a shift opened after the close is dated the next day').toBe(true);
 });
-
-/** JSON calls as the signed-in user, with the CSRF token their session gives. */
-async function api(request: APIRequestContext) {
-  const session = await (await request.get('/api/v1/auth/session')).json();
-  const headers = { 'X-CSRF-Token': session.csrfToken };
-  return {
-    branchId: session.branch.id as string,
-    async get(path: string) {
-      const response = await request.get(`/api/v1${path}`);
-      expect(response.status(), `GET ${path}: ${await response.text()}`).toBe(200);
-      return response.json();
-    },
-    async post(path: string, data: object, status?: number) {
-      const response = await request.post(`/api/v1${path}`, { headers, data });
-      expect([status ?? 200, status ?? 201], `POST ${path}: ${await response.text()}`).toContain(response.status());
-      return response.status() === 204 ? null : response.json();
-    },
-  };
-}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
 import {
@@ -25,8 +25,13 @@ export function SessionGate() {
   const session = useSession();
   const language = session.data?.user.language;
 
+  // The user's own language is taken when it is first known or changes (#173): not again on every render, which
+  // would undo a switch made before it is saved, as at the second step of the sign-in.
+  const applied = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (language && i18n.language !== language) {
+    if (!language || applied.current === language) return;
+    applied.current = language;
+    if (i18n.language !== language) {
       void i18n.changeLanguage(language);
       rememberLanguage(language);
     }
