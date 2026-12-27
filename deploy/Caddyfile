@@ -1,5 +1,11 @@
 # HTTPS for the pharmacy's local network (ADR-0005). `tls internal` makes Caddy its own certificate authority:
 # install its root certificate once on each counter PC (docs/deployment.md). Plain HTTP is redirected.
+{
+	# A client that names no server gets this site's certificate instead of a failed handshake: Java leaves the name
+	# out for a one-word host such as localhost, so the ZAP scan needs it (#175). Browsers always send the name.
+	default_sni {$PMS_HOST}
+}
+
 {$PMS_HOST} {
 	tls internal
 	encode zstd gzip

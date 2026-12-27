@@ -889,6 +889,8 @@ installation, so start from empty volumes. They run in file order and build on e
 the installation and its administrator, the next ones sign in with them.
 Journey 03 checks the core screens' accessibility in both languages, and journeys 02 and 04 count the steps of the
 everyday tasks; both are recorded in [accessibility.md](accessibility.md).
+After the journeys, CI runs the ZAP baseline scan (`e2e/zap-scan.sh`), and the counter load test runs on demand
+(`npm run test:load`); both are described in [performance.md](performance.md).
 
 ```bash
 copy deploy\.env.example deploy\.env        # once; macOS/Linux: cp deploy/.env.example deploy/.env
