@@ -8,7 +8,9 @@ Nightly encrypted backups are set up with [backup.md](backup.md), and a lost ser
 [restore.md](restore.md) (#151). Whoever looks after backups sees their state on the System status page, with a
 banner when one is overdue ([backup.md](backup.md#status-page-and-banner)). New versions are installed with
 [upgrade.md](upgrade.md): a verified backup first, and a rollback if needed (#155). The
-[restore drill](restore-drill.md) passed on a cloud machine and is to be repeated on the site's hardware. Until the release gates have passed, this guide is for trials, not for a pharmacy's real data.
+[restore drill](restore-drill.md) passed on a cloud machine and is to be repeated on the site's hardware. What to do if data
+may have been exposed or changed is in [incident-response.md](incident-response.md), beside the
+[threat model](threat-model.md) it answers. Print the procedure and keep it by the server. Until the release gates have passed, this guide is for trials, not for a pharmacy's real data.
 
 ## 1. Prepare the server (once)
 
