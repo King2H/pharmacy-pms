@@ -1,0 +1,61 @@
+name: Counter load test
+
+# On demand (#175, CA-10): six tills at peak on the production images, with reports and the day close. Timings on
+# shared runners vary from run to run, so this does not gate pull requests; the owner runs it before a release and
+# on the pharmacy's own server (docs/performance.md).
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: How long the tills sell, in seconds
+        default: '300'
+      products:
+        description: Products in the catalogue
+        default: '1000'
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    name: Counter load test (production images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPOSE: docker compose -f deploy/compose.yml --env-file deploy/.env
+      LOAD_SECONDS: ${{ inputs.seconds }}
+      LOAD_PRODUCTS: ${{ inputs.products }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Settings for this run (fresh passwords, never reused)
+        run: |
+          cp deploy/.env.example deploy/.env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^MFA_KEY=.*/MFA_KEY=$(openssl rand -hex 32)/" deploy/.env
+          echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
+      - name: The runner
+        run: nproc && free -m
+      - name: Build and start the production images (deploy/compose.yml)
+        run: $COMPOSE up -d --build --wait
+      - name: Load test
+        run: npm run test:load
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 30
+      - name: Stop the services
+        if: always()
+        run: $COMPOSE down -v
