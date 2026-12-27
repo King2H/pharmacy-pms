@@ -1313,3 +1313,39 @@ td.number {
     border-color: #000;
   }
 }
+
+/* Two-step sign-in (#170): the QR code on white with room around it, and the recovery codes in two columns. */
+.qr-code {
+  display: block;
+  margin: 0.5rem 0;
+  border: 1px solid #ddd;
+}
+
+.recovery-codes ol {
+  columns: 2;
+  font-family: monospace;
+  font-size: 1.05rem;
+  padding-left: 1.75rem;
+}
+
+.recovery-codes li {
+  margin-bottom: 0.35rem;
+}
+
+/* A page showing recovery codes prints only them. */
+@media print {
+  body:has(.recovery-codes) * {
+    visibility: hidden;
+  }
+
+  body:has(.recovery-codes) .recovery-codes,
+  body:has(.recovery-codes) .recovery-codes * {
+    visibility: visible;
+  }
+
+  body:has(.recovery-codes) .recovery-codes {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}

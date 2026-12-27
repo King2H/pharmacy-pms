@@ -16,6 +16,7 @@
     "fflate": "^0.8.4",
     "i18next": "^27.2.11",
     "lucide-react": "^1.90.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",

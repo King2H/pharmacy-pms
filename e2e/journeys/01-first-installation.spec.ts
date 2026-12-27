@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
 import { installPharmacy, runInApi } from '../support/server.js';
-import { addUser, choosePassword, openAllSections, signIn } from '../support/ui.js';
+import { addUser, choosePassword, openAllSections, setUpTwoStep, signIn } from '../support/ui.js';
 
 /**
  * A new pharmacy, from an empty server to a second user at work: set up the installation, the administrator
@@ -14,12 +14,14 @@ test('first installation: administrator creates a user, who sees only permitted 
 
   const admin = installPharmacy();
 
-  // The administrator signs in with the one-time password and must choose their own. The app is in Amharic
-  // (the default, and the administrator's own language); they switch to English, which is saved for them.
+  // The administrator signs in with the one-time password. Their role needs two-step sign-in (#170): they add the
+  // pharmacy to an authenticator app and keep the recovery codes. Then they must choose their own password. The
+  // app is in Amharic (the default, and the administrator's own language); they switch to English, which is saved.
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: am.auth.signInTitle })).toBeVisible();
   await signIn(page, admin.username, admin.oneTimePassword);
+  await setUpTwoStep(page, am, admin.username);
   await expect(page.getByRole('heading', { name: am.auth.changePasswordTitle })).toBeVisible();
   await page.getByRole('button', { name: 'English' }).click();
   await choosePassword(page, en, admin.oneTimePassword, 'administrator password 2026');
@@ -53,6 +55,11 @@ test('first installation: administrator creates a user, who sees only permitted 
   await expect(nav.getByRole('link', { name: en.nav.home })).toHaveAttribute('title', en.nav.home);
   await page.getByRole('button', { name: en.nav.expandMenu }).click();
 
+  // Their account page says two-step sign-in is on, with ten recovery codes, and cannot be turned off.
+  await page.getByRole('link', { name: en.nav.account }).click();
+  await expect(page.getByText(en.twoStep.statusOn_other.replace('{{count}}', '10'))).toBeVisible();
+  await expect(page.getByText(en.twoStep.requiredForRoles)).toBeVisible();
+
   // A new auditor (read-only: audit log and reports), added on the Users page; the one-time password is shown once.
   const temporaryPassword = await addUser(page, en, {
     username: 'almaz',
@@ -66,7 +73,8 @@ test('first installation: administrator creates a user, who sees only permitted 
   await page.getByRole('button', { name: en.nav.logout }).click();
   await expect(page).toHaveURL(/\/login$/);
 
-  // The new user works in Amharic (the default for new users): the app follows their preference.
+  // The new user works in Amharic (the default for new users): the app follows their preference. An auditor's role
+  // does not need two-step sign-in: the password is enough.
   await signIn(page, 'almaz', temporaryPassword);
   await choosePassword(page, am, temporaryPassword, 'auditor password 2026');
   await expect(page.getByRole('heading', { name: am.home.title })).toBeVisible();
@@ -128,7 +136,12 @@ test('first installation: administrator creates a user, who sees only permitted 
   // The audit log, which the role allows, shows the whole story in the user's language.
   await page.goto('/audit');
   const log = page.getByRole('table');
-  for (const action of ['installation.set_up', 'user.created', 'auth.password_changed'] as const) {
+  for (const action of [
+    'installation.set_up',
+    'user.created',
+    'auth.two_step_set_up',
+    'auth.password_changed',
+  ] as const) {
     await expect(log.getByRole('cell', { name: am.audit.actions[action], exact: true }).first()).toBeVisible();
   }
 

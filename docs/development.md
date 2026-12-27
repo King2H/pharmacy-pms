@@ -59,8 +59,11 @@ password is changed (`POST /api/v1/auth/password`), every other request answers 
 rules (cookie, CSRF header, idle lock, PIN switch) are in `docs/api-errors.md` and ADR-0009; permissions and roles
 in ADR-0010. `GET /api/v1/auth/session` lists what the signed-in user may do (`permissions`).
 
-Two-step sign-in ([two-step-sign-in.md](two-step-sign-in.md)) is off in development until the setting
-`security.two_step_required` is turned on. `MFA_KEY` in `.env` (copied from `.env.example`) encrypts the app secrets.
+Two-step sign-in ([two-step-sign-in.md](two-step-sign-in.md)) is on: the first administrator sets it up at the first
+sign-in, with any authenticator app (or `oathtool --totp -b <key>`). To work without it in development, turn off
+`security.two_step_required` on the Settings page. `MFA_KEY` in `.env` (copied from `.env.example`) encrypts the keys.
+The API tests run with it off (`resetBusinessData` in `tests/fixtures.ts`); a suite that needs the installed
+settings, such as `auth/twoStep.test.ts`, calls `useInstalledSettings`.
 `npm run break-glass -- admin` gives an administrator a new one-time password and removes their two-step sign-in.
 
 Sign-ins, failed sign-ins and changes to users, roles and settings are recorded in the audit trail

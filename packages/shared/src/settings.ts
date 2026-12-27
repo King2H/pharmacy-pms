@@ -169,9 +169,9 @@ export const SETTINGS = {
   }),
   'security.two_step_required': define({
     description:
-      'Users whose roles grant administration, price or controlled-medicine permissions must use two-step sign-in (#170). Off only while it is rolled out.',
+      'Users whose roles grant administration, price or controlled-medicine permissions must use two-step sign-in (#170).',
     schema: z.boolean(),
-    default: false,
+    default: true,
     branchOverride: false,
   }),
   'security.idle_lock_minutes': define({

@@ -74,3 +74,15 @@ export const useSwitchUser = () => useSessionMutation(authApi.switchUser);
 export const useLogout = () => useSessionMutation(authApi.logout, true);
 export const useChangePassword = () => useSessionMutation(authApi.changePassword);
 export const useSetPreferences = () => useSessionMutation(authApi.setPreferences);
+export const useVerifyTwoStep = () => useSessionMutation(authApi.verifyTwoStep);
+export const useTurnOffTwoStep = () => useSessionMutation(authApi.turnOffTwoStep);
+/** A new secret, or a new set of recovery codes: neither changes the session until a code confirms the secret. */
+export const useSetUpTwoStep = () => useMutation({ mutationFn: authApi.setUpTwoStep });
+export const useConfirmTwoStep = () => useMutation({ mutationFn: authApi.confirmTwoStep });
+export const useRenewRecoveryCodes = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.renewRecoveryCodes,
+    onSuccess: () => void client.invalidateQueries({ queryKey: sessionKey }),
+  });
+};

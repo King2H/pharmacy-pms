@@ -21,6 +21,9 @@ export function session(overrides: {
   user?: Partial<SessionResponse['user']>;
   permissions?: SessionResponse['permissions'];
   locked?: boolean;
+  signIn?: SessionResponse['signIn'];
+  secondFactor?: SessionResponse['secondFactor'];
+  twoStep?: Partial<SessionResponse['twoStep']>;
 }): SessionResponse {
   return {
     user: {
@@ -39,9 +42,9 @@ export function session(overrides: {
     csrfToken: 'csrf-token',
     locked: overrides.locked ?? false,
     expiresAt: '2099-01-01T00:00:00.000Z',
-    signIn: 'password',
-    secondFactor: null,
-    twoStep: { enabled: false, required: false, recoveryCodesLeft: 0 },
+    signIn: overrides.signIn ?? 'password',
+    secondFactor: overrides.secondFactor ?? null,
+    twoStep: { enabled: false, required: false, recoveryCodesLeft: 0, ...overrides.twoStep },
   };
 }
 

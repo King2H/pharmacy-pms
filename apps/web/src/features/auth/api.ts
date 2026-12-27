@@ -1,5 +1,12 @@
 import type {
   ChangePasswordRequest,
+  ConfirmTwoStepRequest,
+  RecoveryCodes,
+  RenewRecoveryCodesRequest,
+  SetUpTwoStepRequest,
+  TurnOffTwoStepRequest,
+  TwoStepSetup,
+  VerifyTwoStepRequest,
   LoginRequest,
   PreferencesRequest,
   SessionResponse,
@@ -25,4 +32,11 @@ export const authApi = {
   logout: () => api.post<void>('/auth/logout'),
   changePassword: (body: ChangePasswordRequest) => api.post<SessionResponse>('/auth/password', body),
   setPreferences: (body: PreferencesRequest) => api.put<SessionResponse>('/auth/preferences', body),
+  verifyTwoStep: (body: VerifyTwoStepRequest) => api.post<SessionResponse>('/auth/two-step/verify', body),
+  setUpTwoStep: (body: SetUpTwoStepRequest) => api.post<TwoStepSetup>('/auth/two-step/setup', body),
+  confirmTwoStep: (body: ConfirmTwoStepRequest) =>
+    api.post<RecoveryCodes & { session: SessionResponse }>('/auth/two-step/confirm', body),
+  turnOffTwoStep: (body: TurnOffTwoStepRequest) => api.post<SessionResponse>('/auth/two-step/off', body),
+  renewRecoveryCodes: (body: RenewRecoveryCodesRequest) =>
+    api.post<RecoveryCodes>('/auth/two-step/recovery-codes', body),
 };

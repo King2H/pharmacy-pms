@@ -155,6 +155,25 @@ describe('users', () => {
     expect(await screen.findByLabelText('One-time password')).toHaveTextContent('abeba-gize-1029');
   });
 
+  it('resets another user’s two-step sign-in after asking, never one’s own (#170)', async () => {
+    const calls = manager(
+      on('GET', '/users', ok([admin, selam])),
+      on('POST', `/users/${selam.id}/two-step/reset`, ok(selam)),
+    );
+    const { unmount } = renderApp(`/users/${admin.id}`);
+    await screen.findByRole('checkbox', { name: 'Administrator' });
+    expect(screen.queryByRole('button', { name: 'Reset two-step sign-in…' })).not.toBeInTheDocument();
+    unmount();
+
+    renderApp(`/users/${selam.id}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Reset two-step sign-in…' }));
+    expect(sent(calls, 'POST', `/users/${selam.id}/two-step/reset`)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Reset two-step sign-in' }));
+    expect(await screen.findByText(/Two-step sign-in is reset\. Selam Bekele sets it up again/)).toBeInTheDocument();
+    expect(sent(calls, 'POST', `/users/${selam.id}/two-step/reset`)).toEqual([{}]);
+  });
+
   it('is closed to those who do not manage users', async () => {
     fakeApi(on('GET', '/auth/session', ok(session({ permissions: ['audit.view'] }))));
     renderApp('/users/new');

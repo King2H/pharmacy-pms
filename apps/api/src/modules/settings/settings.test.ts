@@ -1,7 +1,7 @@
 import { defaultSettings } from '@pms/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { SYSTEM_ACTOR } from '../audit/audit.service.js';
-import { openTestDatabases, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
+import { openTestDatabases, resetBusinessData, setupRequest, useInstalledSettings } from '../../tests/fixtures.js';
 import { setupInstallation } from '../organization/organization.service.js';
 import { clearSetting, readSetting, readSettings, writeSetting } from './settings.service.js';
 
@@ -15,6 +15,7 @@ afterAll(async () => {
 let branchId: string;
 beforeEach(async () => {
   await resetBusinessData(owner);
+  await useInstalledSettings(owner);
   branchId = (await setupInstallation(db, setupRequest())).branch.id;
 });
 

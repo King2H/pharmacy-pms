@@ -62,10 +62,27 @@ const TRANSLATED = new Set([
   'LATE_ENTRY_TIME',
   'BATCH_NOT_CORRECTABLE',
   'PAPER_SLIP_ENTERED',
+  'TWO_STEP_REQUIRED',
+  'TWO_STEP_SETUP_REQUIRED',
+  'INVALID_TWO_STEP_CODE',
+]);
+
+/** TWO_STEP_NOT_ALLOWED says why in `reason` (docs/api-errors.md); each has its own words. */
+const TWO_STEP_REASONS = new Set([
+  'not_set_up',
+  'not_pending',
+  'nothing_to_confirm',
+  'required',
+  'needs_password_sign_in',
+  'own_account',
 ]);
 
 /** A failure, in words for the user (never the server's own message, which is English and may change). */
 export function errorMessage(t: TFunction, error: unknown): string {
+  if (error instanceof ApiError && error.code === 'TWO_STEP_NOT_ALLOWED') {
+    const reason = String(error.details.reason ?? '');
+    return TWO_STEP_REASONS.has(reason) ? t(`twoStep.notAllowed.${reason}`) : t('errors.generic');
+  }
   if (error instanceof ApiError && TRANSLATED.has(error.code)) {
     const seconds = Number(error.details.retryAfterSeconds ?? 0);
     const document = error.details.document as { number?: unknown } | undefined;

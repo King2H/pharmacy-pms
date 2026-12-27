@@ -4,9 +4,12 @@ Two-step sign-in (CA-08, #170) asks for a 6-digit code from an authenticator app
 password. The app works offline: it needs no internet, no SMS and no account with anyone. Any app that reads an
 `otpauth://totp/` address works (for example Google Authenticator, Microsoft Authenticator, Aegis or FreeOTP).
 
-Part 1 of #170 is the server side described here. The screens (setting it up with a QR code, the code step at sign-in,
-printing the recovery codes, the reset button on the user page) come in Part 2. Until then the rule is switched off
-(`security.two_step_required` is `false`), and nobody is asked for a code.
+Each user manages their own on **My account** (the link at the top of every page). Administrators reset another
+user's on that user's page.
+
+The rule is the setting `security.two_step_required`, on by default. Someone with `settings.manage` can turn it off on
+the Settings page; the change is recorded in the audit trail like every setting. Turning it off is for a pharmacy that
+has decided so, not for convenience: it removes the protection for every administrator at once.
 
 ## Who must use it
 
@@ -32,8 +35,11 @@ The rule above is the owner's decision (2026-12-26), not a legal requirement.
 1. The user signs in with their username and password.
 2. If they already use two-step sign-in, they type the code their app shows. A code is accepted once: the same code
    cannot open a second session.
-3. If they must use it and have not set it up yet, they set it up now: the screen shows a QR code (and the secret as
-   text), they add it to the app, and type the first code. They then get **ten recovery codes**, shown only once.
+3. If they must use it and have not set it up yet, they set it up now: the screen shows a QR code (and the key as
+   text, for an app that cannot scan), they add it to the app, and type the first code. They then get **ten recovery
+   codes**, shown only once, with a button to print them. The app opens when they say they have kept them.
+
+A one-time password from an administrator is changed after the second step.
 
 Until the second step is done the session can do nothing else, and it ends after 10 minutes. A wrong code counts like
 a wrong password: after the same number of tries the account is locked for the same time.
@@ -47,14 +53,17 @@ session was signed in.
 
 ## Recovery codes
 
-Each recovery code is used instead of the app's code, once, for example after a phone is lost. They look like
+Each recovery code is used instead of the app's code, once, for example after a phone is lost (**Use a recovery code
+instead** at sign-in). They look like
 `ABCD-EFGH-IJKL-MN23`; spaces, dashes and small letters do not matter when typing one. Keep them on paper, apart from
-the phone. A user can replace all ten with new ones (with their password); the old ones stop working.
+the phone. On **My account** a user can get ten new ones (with their password); the old ones stop working. There too: **Use a
+new phone** (the old phone keeps working until the new one is confirmed; then the user's other sessions end) and, for a
+user whose roles do not need it, **Turn off two-step sign-in** (password and a code).
 
 ## If a user loses their phone and their recovery codes
 
-- **Another user:** someone with `users.manage` resets their two-step sign-in (`POST /api/v1/users/{id}/two-step/reset`;
-  the button comes in Part 2). Their sessions end and they set it up again at the next sign-in. It is recorded in the
+- **Another user:** someone with `users.manage` opens the user's page and chooses **Reset two-step sign-in**
+  (`POST /api/v1/users/{id}/two-step/reset`). Their sessions end and they set it up again at the next sign-in. It is recorded in the
   audit trail (`user.two_step_reset`). Nobody can reset their own this way.
 - **The last administrator:** use break-glass at the server, below.
 

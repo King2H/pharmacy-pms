@@ -6,7 +6,7 @@ import { SYSTEM_ACTOR } from '../audit/audit.service.js';
 import { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { hashSecret } from '../../lib/password.js';
 import { base32Decode, timeStep, totpCode } from '../../lib/totp.js';
-import { openTestDatabases, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
+import { openTestDatabases, resetBusinessData, setupRequest, useInstalledSettings } from '../../tests/fixtures.js';
 import { setupInstallation } from '../organization/organization.service.js';
 import { writeSetting } from '../settings/settings.service.js';
 import { grantRoleByCode, insertUser } from '../users/users.repository.js';
@@ -28,7 +28,7 @@ let auditStart: number;
 beforeEach(async () => {
   await resetBusinessData(owner);
   ({ branch } = await setupInstallation(db, setupRequest()));
-  await writeSetting(db, { key: 'security.two_step_required', value: true, branchId: null, actor: SYSTEM_ACTOR });
+  await useInstalledSettings(owner);
   // Generous per-computer limits: the lockout per account is what these tests look at.
   app = createApp({
     db,

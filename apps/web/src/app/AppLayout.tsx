@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { Outlet } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { LanguageSwitch } from '../components/LanguageSwitch.js';
 import { useLogout, useSetPreferences, useSignedIn } from '../features/auth/index.js';
 import { StatusBanner } from '../features/system/index.js';
@@ -42,6 +42,7 @@ export function AppLayout() {
           {branch} · {t('auth.signedInAs', { name: session.user.fullName })}
         </span>
         <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
+        <Link to="/account">{t('nav.account')}</Link>
         <button type="button" onClick={() => setSwitching(true)} disabled={!session.user.hasPin}>
           {t('nav.switchUser')}
         </button>

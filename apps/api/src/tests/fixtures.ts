@@ -90,6 +90,15 @@ export const expenseCategorySeed = createRequire(import.meta.url)('../db/migrati
 ][];
 
 /**
+ * Takes away the reset's override of `security.two_step_required`, so that the installation's own settings are in
+ * force (two-step sign-in on, its default; #170). For the suites that look at the settings themselves, and those
+ * that test two-step sign-in. Sessions already open keep how they signed in.
+ */
+export async function useInstalledSettings(owner: Database): Promise<void> {
+  await owner.db.deleteFrom('setting').where('key', '=', 'security.two_step_required').execute();
+}
+
+/**
  * Empties every business table, as the owner: the API's user may not delete organizations, branches or
  * number series, by design. The default roles go back to what the migration seeded; roles added by tests are
  * removed, and the reference lists, payment methods and expense categories go back to their seed. Add each new business table here. The audit trail is append-only and is not emptied: tests read
@@ -103,6 +112,12 @@ export async function resetBusinessData(owner: Database): Promise<void> {
       stock_count_line, stock_count_product, stock_count, stock_adjustment_line, stock_adjustment, batch_correction, batch_block, batch_recall_batch, batch_recall, stock_transfer_line, stock_transfer, goods_receipt_line, goods_receipt, purchase_order_line, purchase_order, opening_stock_line, opening_stock, stock_movement, stock_balance, lot, batch`.execute(
       tx,
     );
+    // Two-step sign-in (#170) is on by default; the tests sign in administrators with the password alone.
+    // useInstalledSettings() takes this away again.
+    await tx
+      .insertInto('setting')
+      .values({ key: 'security.two_step_required', branch_id: null, value: JSON.stringify(false) })
+      .execute();
     await sql`ALTER SEQUENCE product_code_seq RESTART`.execute(tx);
     await sql`ALTER SEQUENCE supplier_code_seq RESTART`.execute(tx);
     await sql`ALTER SEQUENCE customer_code_seq RESTART`.execute(tx);

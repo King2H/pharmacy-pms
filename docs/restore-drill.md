@@ -21,6 +21,9 @@ It takes about an hour, most of it loading the data. It writes a results table a
   audit chain, the stock ledger and the attachments are real. The agreed volume (revised review §9.5, approved with
   §13.3) is the default: 150,000 sales (about 600,000 lines) on shifts of 150 sales, 1,500 products, 3,000 patients,
   and 5,000 prescriptions, each with a scan of about 150 KB. The `DRILL_*` settings change it.
+  The administrator sets up two-step sign-in, then turns `security.two_step_required` off for the drill's
+  installation, so that the owner, who signs in again at every later step, needs no authenticator
+  ([two-step-sign-in.md](two-step-sign-in.md)).
 - **The backup** is the one the nightly run makes. It is copied out, as to a USB drive, with the configuration
   archive and the owner's private key.
 - **A sale after the backup** is made on the old server: work that a restore cannot bring back.
