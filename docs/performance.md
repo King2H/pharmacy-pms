@@ -160,8 +160,9 @@ so what counter PCs get does not change.
 
 ### Results (27 December 2026)
 
-ZAP 2.17.1. The signed-out scan saw 7 addresses, the signed-in scan 55 (pages of the app and the API calls they
-make).
+ZAP 2.17.1. Locally, the signed-out scan saw 7 addresses and the signed-in scan 55 (pages of the app and the API
+calls they make). The first run in CI, on PR #176, saw 7 and 74, and raised the alerts marked "CI only" below as
+well: its crawler reached more pages, and the image was pulled afresh.
 
 **No High alerts.**
 
@@ -174,6 +175,9 @@ make).
 | Info | Suspicious Comments (10027) | both | **Proposed: accept.** The word "administrator" in an English help text about the break-glass console, inside the app's script. It is no secret. |
 | Info | Re-examine Cache-control Directives (10015) | both | **Proposed: fix later.** Some API responses (`/api/v1/dashboard`, `/api/v1/alerts`) carry no `Cache-Control`. `/api/v1/auth/session` already sends `no-store`. Sending `no-store` on every API response keeps a shared counter PC's browser from storing them. A small change, proposed with CA-14. |
 | Info | Modern Web Application (10109) | both | No action: ZAP noting that the app is built with JavaScript. |
+| Low | Cross-Origin-Embedder-Policy Header Missing or Invalid (90004) | both, CI only | **Open, for CA-14.** The API's security headers send no `Cross-Origin-Embedder-Policy`. Whether to send one goes with the CSP tuning. |
+| Low | Permissions Policy Header Not Set (10063) | both, CI only | **Open, for CA-14.** No `Permissions-Policy` header. One that turns off the camera, microphone and location is a small addition with the CSP tuning. |
+| Info | Storable and Cacheable / Storable but Non-Cacheable / Non-Storable Content (10049) | both, CI only | Covered by the Cache-Control item above. |
 
 The owner decides each "Proposed" and "Open" item. The scan's passive checks cover what the pages and API
 responses show; they do not attack the API. An active scan, the ASVS L2 review and the CA-14 hardening are separate
