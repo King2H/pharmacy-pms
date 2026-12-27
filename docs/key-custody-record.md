@@ -27,6 +27,8 @@ Fill in a new record whenever a keeper changes, a copy moves, or the key is repl
 | Private key, copy 2 (USB drive, another place) | | | |
 | Passphrase (on paper, apart from both drives) | | | |
 | Public key on the server (`deploy/backup-key/public-key.asc`) | Pharmacy server | | |
+| Copy of `deploy/.env` (holds `MFA_KEY`, [two-step-sign-in.md](two-step-sign-in.md#the-key-mfa_key)) | | | |
+| Break-glass envelope ([two-step-sign-in.md](two-step-sign-in.md#sealed-envelope-procedure)) | | | |
 
 ## Rules the keepers agree to
 

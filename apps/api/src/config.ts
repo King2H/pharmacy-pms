@@ -27,6 +27,15 @@ const ConfigSchema = z.object({
     .transform((value) => value === 'true'),
   /** The built web app to serve from the API (the production image sets it); unset in development. */
   WEB_DIR: z.string().min(1).optional(),
+  /**
+   * The key the two-step sign-in secrets are encrypted with (#170): 32 random bytes as 64 hexadecimal characters
+   * (`openssl rand -hex 32`). Kept in .env only, never in the database. Changing or losing it means every user sets up
+   * two-step sign-in again (docs/two-step-sign-in.md).
+   */
+  MFA_KEY: z
+    .string({ error: 'is required (openssl rand -hex 32)' })
+    .regex(/^[0-9a-fA-F]{64}$/, 'must be 64 hexadecimal characters (openssl rand -hex 32)')
+    .transform((hex) => Buffer.from(hex, 'hex')),
   /** Proxies in front of the API whose X-Forwarded-For is believed: 1 behind Caddy (deploy/), 0 otherwise. */
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });

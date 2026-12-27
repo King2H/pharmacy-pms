@@ -16,6 +16,8 @@ export interface SessionRules {
   allowLocked?: boolean;
   /** Let a user who must change their password through (to change it, read the session or log out). */
   allowPasswordChange?: boolean;
+  /** Let a session still waiting for its two-step code or set-up through (#170): only the two-step routes. */
+  allowSecondFactor?: boolean;
   /** Count the request as activity (resets the idle lock and timeout). Not for polling the session state. */
   activity?: boolean;
 }
@@ -42,6 +44,11 @@ export function sessionGuard(db: Queryable, limits: AuthLimits) {
 
       if (!SAFE_METHODS.has(req.method) && !sameToken(req.get(CSRF_HEADER), context.csrfToken)) {
         throw new AppError('CSRF_FAILED', 'This request needs the X-CSRF-Token header of the session');
+      }
+      if (context.secondFactor && !rules.allowSecondFactor) {
+        throw context.secondFactor === 'code'
+          ? new AppError('TWO_STEP_REQUIRED', 'Enter the code from your authenticator app')
+          : new AppError('TWO_STEP_SETUP_REQUIRED', 'Set up two-step sign-in first');
       }
       if (context.locked && !rules.allowLocked) {
         throw new AppError('SESSION_LOCKED', 'The terminal is locked; unlock it with a PIN');

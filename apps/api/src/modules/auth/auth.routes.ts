@@ -8,6 +8,11 @@ import {
   pinSchemas,
   preferencesSchemas,
   switchSchemas,
+  confirmTwoStepSchemas,
+  renewRecoveryCodesSchemas,
+  setUpTwoStepSchemas,
+  turnOffTwoStepSchemas,
+  verifyTwoStepSchemas,
   type AuthDependencies,
 } from './auth.controller.js';
 
@@ -21,7 +26,7 @@ export function authRoutes(deps: AuthDependencies): Router {
       // A locked terminal can read its state, unlock (switch) and log out; nothing else.
       .get(
         '/auth/session',
-        guard({ allowLocked: true, allowPasswordChange: true, activity: false }),
+        guard({ allowLocked: true, allowPasswordChange: true, allowSecondFactor: true, activity: false }),
         controller.session,
       )
       .post(
@@ -30,7 +35,37 @@ export function authRoutes(deps: AuthDependencies): Router {
         validate(switchSchemas),
         controller.switchUser,
       )
-      .post('/auth/logout', guard({ allowLocked: true, allowPasswordChange: true }), controller.logout)
+      .post(
+        '/auth/logout',
+        guard({ allowLocked: true, allowPasswordChange: true, allowSecondFactor: true }),
+        controller.logout,
+      )
+      // Two-step sign-in (#170): the second step, and setting up the app, before the session is open.
+      .post(
+        '/auth/two-step/verify',
+        guard({ allowPasswordChange: true, allowSecondFactor: true }),
+        validate(verifyTwoStepSchemas),
+        controller.verifyTwoStep,
+      )
+      .post(
+        '/auth/two-step/setup',
+        guard({ allowPasswordChange: true, allowSecondFactor: true }),
+        validate(setUpTwoStepSchemas),
+        controller.setUpTwoStep,
+      )
+      .post(
+        '/auth/two-step/confirm',
+        guard({ allowPasswordChange: true, allowSecondFactor: true }),
+        validate(confirmTwoStepSchemas),
+        controller.confirmTwoStep,
+      )
+      .post('/auth/two-step/off', guard(), validate(turnOffTwoStepSchemas), controller.turnOffTwoStep)
+      .post(
+        '/auth/two-step/recovery-codes',
+        guard(),
+        validate(renewRecoveryCodesSchemas),
+        controller.renewRecoveryCodes,
+      )
       .post(
         '/auth/password',
         guard({ allowPasswordChange: true }),

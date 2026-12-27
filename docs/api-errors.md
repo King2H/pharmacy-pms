@@ -48,9 +48,12 @@ needs is in the OpenAPI document (`x-permission`).
 | 400 | `MALFORMED_JSON` | The request body is not valid JSON. |
 | 401 | `UNAUTHENTICATED` | Not signed in, or the session has ended: sign in again. |
 | 401 | `INVALID_CREDENTIALS` | Wrong username, password or PIN. It never says which. |
+| 401 | `INVALID_TWO_STEP_CODE` | The code is wrong, expired or already used, or the recovery code is wrong or already used. |
 | 401 | `SESSION_EXPIRED` | The session timed out (idle or absolute limit): sign in again. |
 | 403 | `CSRF_FAILED` | A POST, PUT, PATCH or DELETE without the session's `X-CSRF-Token` header. |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | The password must be changed (`POST /auth/password`) before anything else. |
+| 403 | `TWO_STEP_REQUIRED` | The code from the authenticator app (or a recovery code) is still to be entered: `POST /auth/two-step/verify`. |
+| 403 | `TWO_STEP_SETUP_REQUIRED` | This user must set up two-step sign-in first: `POST /auth/two-step/setup`, then `POST /auth/two-step/confirm`. |
 | 403 | `NO_BRANCH_ACCESS` | The user does not work in that branch, or must name one (`branchCode`). |
 | 403 | `FORBIDDEN` | The user lacks the permission (`details.permission`) for this action. |
 | 403 | `QUALIFICATION_REQUIRED` | A clinical action that needs a professional qualification the user does not have (`details.permission`). |
@@ -61,6 +64,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 404 | `NOT_FOUND` | No such address, or no such record. |
 | 409 | `ALREADY_SET_UP` | This step of setup (organization, first administrator) has already been done; it runs once. |
 | 413 | `PAYLOAD_TOO_LARGE` | The request body is larger than the API accepts (1 MB; 16 MB for an import). |
+| 409 | `TWO_STEP_NOT_ALLOWED` | Two-step sign-in cannot be changed this way (`details.reason`): not_set_up, not_pending (no code is waiting), nothing_to_confirm, required (it cannot be turned off for this user), needs_password_sign_in (not from a PIN session), own_account (reset your own from your account). |
 | 409 | `ALREADY_EXISTS` | A record with that username, code, name or TIN already exists (`details.field`). |
 | 422 | `MARKUP_ABOVE_CAP` | The price is above the category's maximum markup over cost (`details.maxPrice`), and the setting `pricing.markup_cap_mode` blocks it. |
 | 409 | `PRICE_IN_FORCE` | Only a price that has not started can be cancelled; set a new price instead. |

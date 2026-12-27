@@ -110,6 +110,7 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^MFA_KEY=.*/MFA_KEY=$(openssl rand -hex 32)/" deploy/.env
           # Only the address the checks use: some runners already listen on 443 at another loopback address.
           echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
       - name: Build and start the production images (deploy/compose.yml)
@@ -148,6 +149,7 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^MFA_KEY=.*/MFA_KEY=$(openssl rand -hex 32)/" deploy/.env
           # Only the address the checks use: some runners already listen on 443 at another loopback address.
           echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
       - name: Who listens on ports 80 and 443 (Caddy needs both)
@@ -183,6 +185,7 @@ jobs:
           cp deploy/.env.example deploy/.env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
           sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^MFA_KEY=.*/MFA_KEY=$(openssl rand -hex 32)/" deploy/.env
           # Only the address the checks use: some runners already listen on 443 at another loopback address.
           echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
       - name: Build the production images (deploy/compose.yml)

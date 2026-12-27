@@ -1289,6 +1289,14 @@ export interface Session {
   id: Generated<string>;
   ip: string | null;
   last_seen_at: Generated<Timestamp>;
+  /**
+   * Two-step sign-in still to do (#170): code or setup; null when open.
+   */
+  second_factor: string | null;
+  /**
+   * How the session was opened (#170): a PIN session cannot administer.
+   */
+  sign_in: Generated<string>;
   token_hash: Buffer;
   user_agent: string | null;
   user_id: string;
@@ -1683,9 +1691,26 @@ export interface UserBranch {
   user_id: string;
 }
 
+export interface UserRecoveryCode {
+  code_hash: Buffer;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  used_at: Timestamp | null;
+  user_id: string;
+}
+
 export interface UserRole {
   created_at: Generated<Timestamp>;
   role_id: string;
+  user_id: string;
+}
+
+export interface UserTwoStep {
+  confirmed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  last_step: Generated<Int8>;
+  pending_secret: Buffer | null;
+  secret: Buffer | null;
   user_id: string;
 }
 
@@ -1795,5 +1820,7 @@ export interface DB {
   tax_regime: TaxRegime;
   therapeutic_class: TherapeuticClass;
   user_branch: UserBranch;
+  user_recovery_code: UserRecoveryCode;
   user_role: UserRole;
+  user_two_step: UserTwoStep;
 }

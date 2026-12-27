@@ -51,6 +51,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://pms_api:${API_DB_PASSWORD}@postgres:5432/pms
+      MFA_KEY: ${MFA_KEY:?set MFA_KEY in deploy/.env (docs/two-step-sign-in.md)}
       TRUST_PROXY: '1'
     depends_on:
       migrate:

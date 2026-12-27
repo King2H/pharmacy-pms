@@ -13,6 +13,7 @@
     "db:app-role": "dotenv -e ../../.env -- tsx scripts/app-role.ts",
     "setup": "dotenv -e ../../.env -- tsx scripts/setup.ts",
     "create-admin": "dotenv -e ../../.env -- tsx scripts/create-admin.ts",
+    "break-glass": "dotenv -e ../../.env -- tsx scripts/break-glass.ts",
     "audit:verify": "dotenv -e ../../.env -- tsx scripts/audit-verify.ts",
     "ledger:check": "dotenv -e ../../.env -- tsx scripts/ledger-check.ts",
     "db:reference-data": "dotenv -e ../../.env -- tsx scripts/reference-data.ts",

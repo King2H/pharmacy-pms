@@ -1,5 +1,10 @@
 import {
   ChangePasswordRequestSchema,
+  ConfirmTwoStepRequestSchema,
+  RenewRecoveryCodesRequestSchema,
+  SetUpTwoStepRequestSchema,
+  TurnOffTwoStepRequestSchema,
+  VerifyTwoStepRequestSchema,
   LoginRequestSchema,
   PreferencesRequestSchema,
   SetPinRequestSchema,
@@ -22,12 +27,15 @@ import {
   type ClientInfo,
   type OpenedSession,
 } from './auth.service.js';
+import { confirmTwoStep, renewRecoveryCodes, setUpTwoStep, turnOffTwoStep, verifyTwoStep } from './twoStep.service.js';
 
 export interface AuthDependencies {
   db: Queryable;
   limits: AuthLimits;
   limiter: AttemptLimiter;
   cookieSecure: boolean;
+  /** MFA_KEY, which seals the two-step secrets (#170). */
+  twoStepKey: Buffer;
 }
 
 export const loginSchemas = { body: LoginRequestSchema };
@@ -35,8 +43,14 @@ export const switchSchemas = { body: SwitchUserRequestSchema };
 export const passwordSchemas = { body: ChangePasswordRequestSchema };
 export const pinSchemas = { body: SetPinRequestSchema };
 export const preferencesSchemas = { body: PreferencesRequestSchema };
+export const verifyTwoStepSchemas = { body: VerifyTwoStepRequestSchema };
+export const setUpTwoStepSchemas = { body: SetUpTwoStepRequestSchema };
+export const confirmTwoStepSchemas = { body: ConfirmTwoStepRequestSchema };
+export const turnOffTwoStepSchemas = { body: TurnOffTwoStepRequestSchema };
+export const renewRecoveryCodesSchemas = { body: RenewRecoveryCodesRequestSchema };
 
-export function authController({ db, limits, limiter, cookieSecure }: AuthDependencies) {
+export function authController({ db, limits, limiter, cookieSecure, twoStepKey }: AuthDependencies) {
+  const twoStep = { db, limits, limiter, key: twoStepKey };
   const cookie: CookieOptions = { httpOnly: true, secure: cookieSecure, sameSite: 'strict', path: '/api' };
   const client = (req: Request): ClientInfo => ({ ip: req.ip, userAgent: req.get('user-agent') });
 
@@ -74,6 +88,31 @@ export function authController({ db, limits, limiter, cookieSecure }: AuthDepend
     async setPreferences(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, preferencesSchemas);
       res.set('Cache-Control', 'no-store').json(await setPreferences(db, signedIn(req), body));
+    },
+
+    async verifyTwoStep(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, verifyTwoStepSchemas);
+      res.set('Cache-Control', 'no-store').json(await verifyTwoStep(twoStep, signedIn(req), body, client(req)));
+    },
+
+    async setUpTwoStep(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, setUpTwoStepSchemas);
+      res.set('Cache-Control', 'no-store').json(await setUpTwoStep(twoStep, signedIn(req), body, client(req)));
+    },
+
+    async confirmTwoStep(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, confirmTwoStepSchemas);
+      res.set('Cache-Control', 'no-store').json(await confirmTwoStep(twoStep, signedIn(req), body, client(req)));
+    },
+
+    async turnOffTwoStep(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, turnOffTwoStepSchemas);
+      res.set('Cache-Control', 'no-store').json(await turnOffTwoStep(twoStep, signedIn(req), body, client(req)));
+    },
+
+    async renewRecoveryCodes(req: Request, res: Response): Promise<void> {
+      const { body } = valid(req, renewRecoveryCodesSchemas);
+      res.set('Cache-Control', 'no-store').json(await renewRecoveryCodes(twoStep, signedIn(req), body, client(req)));
     },
 
     async setPin(req: Request, res: Response): Promise<void> {

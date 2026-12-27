@@ -28,6 +28,8 @@ In `deploy/.env`:
 
 - `POSTGRES_PASSWORD` and `API_DB_PASSWORD`: two different passwords of letters and digits only
   (`openssl rand -hex 24` makes one). Keep a copy somewhere safe; the file stays on the server.
+- `MFA_KEY`: the key that encrypts two-step sign-in secrets, 64 characters (`openssl rand -hex 32` makes one). Never
+  change it once users have set up two-step sign-in; keep a copy like the backup key ([two-step-sign-in.md](two-step-sign-in.md#the-key-mfa_key)).
 - `PMS_HOST`: the address the counter PCs will type, e.g. `192.168.1.10` (or a name your router resolves).
 
 ## 2. Start
@@ -50,6 +52,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env exec api node api/di
 ```
 
 The second command prints the administrator's one-time password once; it must be changed at the first sign-in.
+If no administrator can sign in later, see break-glass in [two-step-sign-in.md](two-step-sign-in.md#break-glass-at-the-server-console).
 
 ## 4. Trust the server's certificate on each counter PC (once per PC)
 

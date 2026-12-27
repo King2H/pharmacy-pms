@@ -39,6 +39,9 @@ export function session(overrides: {
     csrfToken: 'csrf-token',
     locked: overrides.locked ?? false,
     expiresAt: '2099-01-01T00:00:00.000Z',
+    signIn: 'password',
+    secondFactor: null,
+    twoStep: { enabled: false, required: false, recoveryCodesLeft: 0 },
   };
 }
 

@@ -9,9 +9,14 @@ import type {
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
 import { generateTemporaryPassword, hashSecret } from '../../lib/password.js';
-import { assertAdministratorRemains, findExistingRoleIds, lockAccessChanges } from '../access/index.js';
+import {
+  assertAdministratorRemains,
+  findExistingRoleIds,
+  findGrantedPermissions,
+  lockAccessChanges,
+} from '../access/index.js';
 import { recordAuditEvent, SYSTEM_ACTOR, type AuditActor } from '../audit/index.js';
-import { endSessionsOfUser } from '../auth/index.js';
+import { deleteTwoStep, endSessionsOfUser, findUserForSignIn } from '../auth/index.js';
 import { getSetupStatus } from '../organization/index.js';
 import { checkAllFound, checkLicence } from './users.policy.js';
 import {
@@ -210,4 +215,65 @@ export async function resetPassword(
     return user;
   });
   return { user: toUser(user), temporaryPassword };
+}
+
+/**
+ * Use case: a user lost the phone with their authenticator app and their recovery codes (#170). Their two-step
+ * sign-in is removed and their sessions end; at the next sign-in they set it up again with a new app. Not for one's
+ * own account: that is changed from one's own account, or at the server console (`breakGlass`).
+ */
+export async function resetTwoStep(db: Queryable, actor: AuditActor, userId: string): Promise<User> {
+  if (actor.userId === userId) {
+    throw new AppError('TWO_STEP_NOT_ALLOWED', 'Change your own two-step sign-in from your account', {
+      reason: 'own_account',
+    });
+  }
+  return withTransaction(db, async (tx) => {
+    const user = await loadUser(tx, userId);
+    await deleteTwoStep(tx, userId);
+    await endSessionsOfUser(tx, userId, 'two_step_changed');
+    await recordAuditEvent(tx, {
+      actor,
+      action: 'user.two_step_reset',
+      entityId: userId,
+      data: { username: user.username },
+    });
+    return toUser(user);
+  });
+}
+
+export interface BrokenGlass {
+  username: string;
+  /** Shown once at the console; it must be changed at the next sign-in. */
+  temporaryPassword: string;
+}
+
+/**
+ * Use case: break-glass at the server console, when no administrator can sign in (#170, S-14): an active user who
+ * holds `users.manage` gets a one-time password, their lockout is cleared, their two-step sign-in is removed (they
+ * set it up again at the next sign-in) and their sessions end. It is audited as the system, with the username.
+ * Only someone at the server, with its settings, can run it: docs/two-step-sign-in.md has the sealed-envelope procedure.
+ */
+export async function breakGlass(db: Queryable, username: string): Promise<BrokenGlass> {
+  const temporaryPassword = generateTemporaryPassword();
+  const passwordHash = await hashSecret(temporaryPassword);
+  await withTransaction(db, async (tx) => {
+    const user = await findUserForSignIn(tx, username);
+    if (!user?.isActive) throw new NotFoundError('No active user with that username', { username });
+    if (!(await findGrantedPermissions(tx, user.id)).includes('users.manage')) {
+      throw new AppError('FORBIDDEN', 'Break-glass is for an administrator: this user cannot manage users', {
+        permission: 'users.manage',
+      });
+    }
+    await resetUserPassword(tx, user.id, passwordHash);
+    await deleteTwoStep(tx, user.id);
+    await endSessionsOfUser(tx, user.id, 'two_step_changed');
+    await recordAuditEvent(tx, {
+      actor: SYSTEM_ACTOR,
+      action: 'user.break_glass',
+      entityId: user.id,
+      data: { username },
+    });
+  });
+  return { username, temporaryPassword };
 }
