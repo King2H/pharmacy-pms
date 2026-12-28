@@ -54,7 +54,12 @@ const creditSale = async (strips: number) => {
 };
 
 const pay = (who: Signed, body: Record<string, unknown>) =>
-  as(app, who, 'post', '/customer-payments').send({ customerId: clinic.id, methodId: methods.CASH, ...body });
+  as(app, who, 'post', '/customer-payments').send({
+    idempotencyKey: randomUUID(),
+    customerId: clinic.id,
+    methodId: methods.CASH,
+    ...body,
+  });
 
 const creditOf = async () => (await as(app, finance, 'get', `/customers/${clinic.id}/credit`)).body;
 const openSales = async () => (await as(app, finance, 'get', `/customers/${clinic.id}/open-sales`)).body;
@@ -274,6 +279,54 @@ describe('customer payments', () => {
     expect([nothing.status, nothing.body.error?.details?.issues?.[0]?.message]).toEqual([400, 'Nothing to allocate']);
     expect((await auditOf('customer_payment.allocated')).length).toBe(2);
     expect((await as(app, almaz, 'post', `/customer-payments/${kept.body.id}/allocations`).send({})).status).toBe(403);
+  });
+
+  it('sent again with the same key are taken once; the key with another request is refused (#186)', async () => {
+    await creditSale(4); // 180
+    const shiftId = await openShift(almaz, 'Till 2', '200');
+    const count = async () =>
+      Number(
+        (
+          await db
+            .selectFrom('customer_payment')
+            .select((p) => p.fn.countAll().as('n'))
+            .executeTakeFirstOrThrow()
+        ).n,
+      );
+    const cash = { idempotencyKey: randomUUID(), amount: '50' };
+
+    const first = await pay(almaz, cash);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const again = await pay(almaz, cash);
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body).toMatchObject({ id: first.body.id, number: first.body.number });
+    expect(await count()).toBe(1);
+    expect(await creditOf()).toMatchObject({ balance: '130.00' });
+    expect(await shiftOf(shiftId)).toMatchObject({ cashReceived: '50.00', expectedCash: '250.00' });
+
+    // Two presses at once wait for each other: one payment.
+    const pressed = { idempotencyKey: randomUUID(), amount: '20' };
+    const [a, b] = await Promise.all([pay(almaz, pressed), pay(almaz, pressed)]);
+    expect([a.status, b.status].sort()).toEqual([200, 201]);
+    expect(a.body.id).toBe(b.body.id);
+    expect(await count()).toBe(2);
+    expect(await creditOf()).toMatchObject({ balance: '110.00' });
+    expect(await shiftOf(shiftId)).toMatchObject({ cashReceived: '70.00' });
+
+    const reused = await pay(almaz, { ...cash, amount: '60' });
+    expect([reused.status, reused.body.error?.code, reused.body.error?.details]).toEqual([
+      409,
+      'IDEMPOTENCY_KEY_REUSED',
+      { number: first.body.number },
+    ]);
+    expect((await pay(almaz, { amount: '10', idempotencyKey: undefined })).status).toBe(400);
+
+    // A telebirr payment sent again takes its reference once, and needs no approval for it.
+    const mobile = { idempotencyKey: randomUUID(), methodId: methods.TELEBIRR, amount: '30', reference: 'TB-186' };
+    expect((await pay(almaz, mobile)).status).toBe(201);
+    expect((await pay(almaz, mobile)).status).toBe(200);
+    expect(await count()).toBe(3);
+    expect(await creditOf()).toMatchObject({ balance: '80.00' });
   });
 
   it('at the counter go into the seller’s open shift; a void while it is open takes the cash out', async () => {

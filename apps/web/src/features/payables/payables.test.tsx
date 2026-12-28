@@ -201,7 +201,12 @@ describe('Payables', () => {
     const sent = calls.filter((call) => call.method === 'POST' && call.path === '/supplier-payments');
     expect(sent).toHaveLength(2);
     expect(sent[0]?.body).not.toHaveProperty('referenceApproval');
+    // The approved retry is the same payment: it keeps its key (#186).
+    expect((sent[1]?.body as { idempotencyKey: string }).idempotencyKey).toBe(
+      (sent[0]?.body as { idempotencyKey: string }).idempotencyKey,
+    );
     expect(sent[1]?.body).toEqual({
+      idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
       supplierId: supplier.id,
       paymentDate: null,
       method: 'cheque',
@@ -274,11 +279,26 @@ describe('Payables', () => {
     expect(await screen.findByText('No credit notes.')).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Add a credit note' })).not.toBeInTheDocument();
     expect(body(calls, 'POST', '/supplier-credit-notes')).toEqual({
+      idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
       invoiceId: large.id,
       amount: '575',
       taxAmount: '75',
       supplierReference: 'CN-9',
       reason: 'Two boxes damaged',
     });
+
+    // The next credit note is a new document: a new key (#186).
+    await user.click(screen.getByRole('button', { name: 'Add a credit note' }));
+    const next = screen.getByRole('form', { name: 'Add a credit note' });
+    await user.type(within(next).getByLabelText('Credit, VAT included'), '100');
+    await user.type(within(next).getByLabelText('Reason'), 'One box short');
+    await user.click(within(next).getByRole('button', { name: 'Save the credit note' }));
+    await vi.waitFor(() =>
+      expect(calls.filter((call) => call.method === 'POST' && call.path === '/supplier-credit-notes')).toHaveLength(2),
+    );
+    const [first, second] = calls
+      .filter((call) => call.method === 'POST' && call.path === '/supplier-credit-notes')
+      .map((call) => (call.body as { idempotencyKey: string }).idempotencyKey);
+    expect(second).not.toBe(first);
   });
 });

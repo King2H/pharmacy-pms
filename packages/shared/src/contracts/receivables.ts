@@ -52,6 +52,10 @@ const sumOf = (lines: { amount: string }[]) => Money.sum(lines.map((line) => Mon
 /** `POST /customer-payments`. */
 export const RecordCustomerPaymentRequestSchema = z
   .object({
+    idempotencyKey: z.uuid().meta({
+      description:
+        'Made by the form once per payment; sending it again with the same request returns the same payment.',
+    }),
     customerId: z.uuid(),
     paymentDate: z.iso
       .date()

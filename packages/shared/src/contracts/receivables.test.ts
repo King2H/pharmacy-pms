@@ -9,16 +9,23 @@ import {
 
 const customerId = '00000000-0000-4000-8000-000000000001';
 const methodId = '00000000-0000-4000-8000-000000000002';
+const idempotencyKey = '00000000-0000-4000-8000-0000000000ee';
 const sale = (n: number) => `00000000-0000-4000-8000-00000000010${n}`;
 const issues = (body: Record<string, unknown>) =>
-  RecordCustomerPaymentRequestSchema.safeParse({ customerId, methodId, amount: '100', ...body })
+  RecordCustomerPaymentRequestSchema.safeParse({ idempotencyKey, customerId, methodId, amount: '100', ...body })
     .error?.issues.map((issue) => issue.path.join('.'))
     .sort();
 
 describe('Customer payment requests (#128)', () => {
+  it('requires an idempotency key (#186)', () => {
+    expect(issues({ idempotencyKey: undefined })).toEqual(['idempotencyKey']);
+    expect(issues({ idempotencyKey: 'not-a-key' })).toEqual(['idempotencyKey']);
+  });
+
   it('reads a payment with its defaults: today, oldest sales first, not into the drawer', () => {
     expect(
       RecordCustomerPaymentRequestSchema.parse({
+        idempotencyKey,
         customerId,
         methodId,
         amount: ' 2500.50 ',
@@ -27,6 +34,7 @@ describe('Customer payment requests (#128)', () => {
         notes: '',
       }),
     ).toEqual({
+      idempotencyKey,
       customerId,
       paymentDate: null,
       methodId,

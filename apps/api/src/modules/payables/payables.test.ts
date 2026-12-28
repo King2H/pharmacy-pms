@@ -106,6 +106,7 @@ async function receive(
 /** A payment by bank transfer, with a transaction id of its own unless the test gives one (#122). */
 const pay = (body: Record<string, unknown>, who: Signed = finance) =>
   as(app, who, 'post', '/supplier-payments').send({
+    idempotencyKey: randomUUID(),
     supplierId,
     method: 'bank_transfer',
     reference: `TX-${randomUUID().slice(0, 8)}`,
@@ -251,6 +252,51 @@ describe('supplier payments', () => {
       expect.objectContaining({ number: `B01-SPY-${year()}-000001`, amount: '1000.50', paidAmount: '1000.50' }),
       expect.objectContaining({ number: `B01-SPY-${year()}-000002`, amount: '8099.50' }),
     ]);
+  });
+
+  it('records a payment sent again with the same key once; the key with another request is refused (#186)', async () => {
+    const { invoiceId } = await receive();
+    const count = async () =>
+      Number(
+        (
+          await db
+            .selectFrom('supplier_payment')
+            .select((p) => p.fn.countAll().as('n'))
+            .executeTakeFirstOrThrow()
+        ).n,
+      );
+    const body = { idempotencyKey: randomUUID(), reference: 'CBE-186', allocations: [{ invoiceId, amount: '1000' }] };
+
+    const first = await pay(body);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const open = (await invoice(invoiceId!)).open as string;
+    // Sent again, it takes its reference once and needs no approval for it.
+    const again = await pay(body);
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body).toMatchObject({ id: first.body.id, number: first.body.number });
+    expect(await count()).toBe(1);
+    expect((await invoice(invoiceId!)).open).toBe(open);
+
+    // Two presses at once wait for each other: one payment.
+    const pressed = {
+      idempotencyKey: randomUUID(),
+      method: 'cash',
+      reference: null,
+      allocations: [{ invoiceId, amount: '1' }],
+    };
+    const [a, b] = await Promise.all([pay(pressed), pay(pressed)]);
+    expect([a.status, b.status].sort()).toEqual([200, 201]);
+    expect(a.body.id).toBe(b.body.id);
+    expect(await count()).toBe(2);
+
+    const reused = await pay({ ...body, allocations: [{ invoiceId, amount: '999' }] });
+    expect([reused.status, reused.body.error?.code, reused.body.error?.details]).toEqual([
+      409,
+      'IDEMPOTENCY_KEY_REUSED',
+      { number: first.body.number },
+    ]);
+    expect(await count()).toBe(2);
+    expect((await pay({ ...body, idempotencyKey: undefined })).status).toBe(400);
   });
 
   it('refuses invoices of another supplier, repeated invoices, future dates and nothing to settle', async () => {
@@ -422,9 +468,44 @@ describe('supplier payment references (#122)', () => {
 });
 
 describe('supplier credit notes', () => {
+  it('is recorded once when sent again with the same key; the key with another request is refused (#186)', async () => {
+    const { invoiceId } = await receive({ tax: '675' });
+    const count = async () =>
+      Number(
+        (
+          await db
+            .selectFrom('supplier_credit_note')
+            .select((c) => c.fn.countAll().as('n'))
+            .executeTakeFirstOrThrow()
+        ).n,
+      );
+    const credit = (body: Record<string, unknown>) => as(app, finance, 'post', '/supplier-credit-notes').send(body);
+    const body = { idempotencyKey: randomUUID(), invoiceId, amount: '100', reason: 'Damaged box' };
+
+    const first = await credit(body);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const again = await credit(body);
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body).toMatchObject({ id: first.body.id, number: first.body.number });
+    expect(await count()).toBe(1);
+    expect(await invoice(invoiceId!)).toMatchObject({ credited: '100.00' });
+
+    const pressed = { ...body, idempotencyKey: randomUUID() };
+    const [a, b] = await Promise.all([credit(pressed), credit(pressed)]);
+    expect([a.status, b.status].sort()).toEqual([200, 201]);
+    expect(a.body.id).toBe(b.body.id);
+    expect(await invoice(invoiceId!)).toMatchObject({ credited: '200.00' });
+
+    const reused = await credit({ ...body, amount: '50' });
+    expect([reused.status, reused.body.error?.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
+    expect(await count()).toBe(2);
+    expect((await credit({ ...body, idempotencyKey: undefined })).status).toBe(400);
+  });
+
   it('lowers an invoice by no more than is open, and is voided once', async () => {
     const { invoiceId } = await receive({ tax: '675' });
     const note = await as(app, finance, 'post', '/supplier-credit-notes').send({
+      idempotencyKey: randomUUID(),
       invoiceId,
       supplierReference: ' CN-9 ',
       amount: '575',
@@ -447,6 +528,7 @@ describe('supplier credit notes', () => {
     expect((await invoice(invoiceId!)).creditNotes).toEqual([expect.objectContaining({ id: note.body.id })]);
 
     const tooMuch = await as(app, finance, 'post', '/supplier-credit-notes').send({
+      idempotencyKey: randomUUID(),
       invoiceId,
       amount: '4600.01',
       reason: 'x',
@@ -454,6 +536,7 @@ describe('supplier credit notes', () => {
     expect(tooMuch.status).toBe(409);
     expect(tooMuch.body.error).toMatchObject({ code: 'INVOICE_BALANCE_EXCEEDED', details: { open: '4600.00' } });
     const taxAbove = await as(app, finance, 'post', '/supplier-credit-notes').send({
+      idempotencyKey: randomUUID(),
       invoiceId,
       amount: '10',
       taxAmount: '11',

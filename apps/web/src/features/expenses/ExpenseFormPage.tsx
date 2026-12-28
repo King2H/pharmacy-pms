@@ -39,6 +39,8 @@ export function ExpenseFormPage() {
   const [fromDrawer, setFromDrawer] = useState(!finance);
   const [expenseDate, setExpenseDate] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
+  // One key per document: sent again on a retry, it returns what the first press made (#186).
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const cash = method === 'cash';
   const drawer = cash && fromDrawer;
@@ -73,6 +75,7 @@ export function ExpenseFormPage() {
           if (invalid || !category || !reuse.complete) return;
           record.mutate(
             {
+              idempotencyKey,
               categoryId: category.id,
               payee: payee.trim(),
               description: description.trim() || null,

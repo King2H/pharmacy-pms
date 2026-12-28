@@ -14,6 +14,7 @@ import {
   type RecordCustomerPaymentRequest,
   type VoidCustomerPaymentRequest,
 } from '@pms/shared';
+import { findKeyedDocument, replayedDocument, requestHash } from '../../db/idempotency.js';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
@@ -181,7 +182,8 @@ const shown = (lines: readonly Allocation[]) =>
  * Use case: a credit customer pays back. The payment never exceeds what the customer owes, and is allocated to their
  * open sales (the oldest first unless chosen); what is not allocated stays on account. Its reference is taken once in
  * its method's register (#122). A seller (pos.sell) takes it at the counter, today, in their open shift; finance may
- * take cash into their own drawer too. Cash taken in a shift goes into its drawer.
+ * take cash into their own drawer too. Cash taken in a shift goes into its drawer. Sent again with the same
+ * idempotency key, it returns the payment it made (`replayed`); another request with that key is refused (#186).
  */
 export async function recordCustomerPayment(
   db: Queryable,
@@ -190,20 +192,26 @@ export async function recordCustomerPayment(
   branchId: string,
   input: RecordCustomerPaymentRequest,
   now = new Date(),
-): Promise<CustomerPayment> {
+): Promise<{ payment: CustomerPayment; replayed: boolean }> {
   const { actor } = recorder;
+  const hash = requestHash(input);
   const method = await methodOf(db, input);
   const references =
     input.reference === null
       ? []
       : [{ scope: methodScope(method.id), reference: input.reference, path: ['reference'] }];
-  const referenceApproval = await approveReferenceReuse(
-    db,
-    { ...context, requesterId: recorder.userId, branchId },
-    references,
-    input.referenceApproval,
-  );
-  const id = await withTransaction(db, async (tx) => {
+  // A payment this key already made took its reference: it is returned below, not refused.
+  const referenceApproval = (await findKeyedDocument(db, 'customer_payment', input.idempotencyKey))
+    ? null
+    : await approveReferenceReuse(
+        db,
+        { ...context, requesterId: recorder.userId, branchId },
+        references,
+        input.referenceApproval,
+      );
+  const { id, replayed } = await withTransaction(db, async (tx) => {
+    const earlier = await replayedDocument(tx, 'customer_payment', input.idempotencyKey, hash, branchId);
+    if (earlier) return { id: earlier, replayed: true };
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch, now);
     if (counterRefusal(recorder, input, today)) {
@@ -241,6 +249,8 @@ export async function recordCustomerPayment(
       amount: amount.toFixed(2),
       shiftId: shift?.id ?? null,
       userId: recorder.userId,
+      idempotencyKey: input.idempotencyKey,
+      requestHash: hash,
     });
     await insertAllocations(tx, paymentId, shown(allocations), recorder.userId);
     if (shift && method.kind === 'cash') {
@@ -274,9 +284,9 @@ export async function recordCustomerPayment(
         shiftId: shift?.id ?? null,
       },
     });
-    return paymentId;
+    return { id: paymentId, replayed: false };
   });
-  return readPayment(db, branchId, id);
+  return { payment: await readPayment(db, branchId, id), replayed };
 }
 
 /** Use case: allocate what a posted payment keeps on account to the customer's open sales (the oldest first). */

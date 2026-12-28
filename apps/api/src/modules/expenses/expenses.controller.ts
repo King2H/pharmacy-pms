@@ -80,7 +80,14 @@ export function expensesController(db: Queryable, limiter: AttemptLimiter) {
     async record(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, recordExpenseSchemas);
       const recorder = { ...recorderOf(req), actor: auditActor(req) };
-      res.status(201).json(await recordExpense(db, { limiter, client: clientOf(req) }, recorder, branchOf(req), body));
+      const { expense, replayed } = await recordExpense(
+        db,
+        { limiter, client: clientOf(req) },
+        recorder,
+        branchOf(req),
+        body,
+      );
+      res.status(replayed ? 200 : 201).json(expense);
     },
 
     async void(req: Request, res: Response): Promise<void> {

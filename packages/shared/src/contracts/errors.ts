@@ -242,7 +242,7 @@ export const ERROR_CODES = {
   IDEMPOTENCY_KEY_REUSED: {
     status: 409,
     description:
-      'This idempotency key was already used for a different request (`details.number`): make a new key for a new sale.',
+      'This idempotency key was already used for a different request (`details.number`, the sale, payment, credit note or expense it made): make a new key for a new document.',
   },
   SALE_NOT_VOIDABLE: {
     status: 409,
