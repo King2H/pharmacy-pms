@@ -37,7 +37,7 @@ Pick what fits. Each step is reversible.
 |---|---|
 | A user's password or PIN may be known to others | Deactivate the user (Users page): their sessions end at once. Then reset their password and, if they use it, their two-step sign-in. |
 | A counter PC may have malware | Unplug it from the network. Sell on another counter or on paper ([paper-fallback.md](paper-fallback.md)). Change the passwords of everyone who used it. |
-| The server, its disk or a backup disk is lost or stolen | Treat everything on it as read. Change `POSTGRES_PASSWORD` and `API_DB_PASSWORD` on the new or recovered server, and every user's password. If the private backup key or `MFA_KEY` may have gone with it, see step 5. |
+| The server, its disk or a backup disk is lost or stolen | Treat everything on it as read. Change `POSTGRES_PASSWORD` and `API_DB_PASSWORD` on the new or recovered server, and every user's password. Caddy's root key went with it: replace it (step 5). If the private backup key or `MFA_KEY` may have gone with it too, see step 5. |
 | Records look changed | Do not change anything. Take a backup now (step 3), then check the audit chain. |
 | Staff misuse (cash, stock, patient records) | Keep the person's account but remove the roles that allow it. The audit trail stays as it is. |
 
@@ -83,6 +83,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env logs --since 72h api
 |---|---|
 | The private backup key or its passphrase | Make a new key pair ([backup.md](backup.md)); give the server the new public key; update the [key custody record](key-custody-record.md). Old backups stay readable with the old key, so whoever holds it can still read them. |
 | `MFA_KEY` | Treat every user's two-step secret as known: reset two-step sign-in for every user, so each sets it up again ([two-step-sign-in.md](two-step-sign-in.md)). Do not change `MFA_KEY` itself without following that page. |
+| Caddy's root key (`caddy-data`, on the server and in each configuration archive) | Replace the certificate authority and the root on every counter PC ([deployment.md](deployment.md#replacing-the-certificate-authority)). Otherwise a device holding the key can pose as the server. |
 | `POSTGRES_PASSWORD` or `API_DB_PASSWORD` | Change them in the database and in `deploy/.env`, then restart the stack. There is no step-by-step guide for this yet: whoever looks after the server does it, and the owner records it here. |
 
 ## 6. Who is told

@@ -70,6 +70,71 @@ certificates in the following store** → **Trusted Root Certification Authoriti
 `https://<PMS_HOST>`. The certificate is valid for ten years and stays the same while the `caddy-data` volume is
 kept.
 
+### Replacing the certificate authority
+
+Caddy's root key, `root.key` in the `caddy-data` volume, lets whoever holds it pose as the server to every
+counter PC. Replace the certificate authority (#181):
+
+- when that key may have left the pharmacy's control: a stolen or lost server or disk, or a configuration
+  archive and the backup private key exposed together ([incident-response.md](incident-response.md));
+- before the root expires, ten years after the server was installed (`notAfter` below).
+
+The counters show a certificate warning from step 3 until each PC has the new root, so do it at a quiet time.
+
+1. **Note the root in use**, to remove it from the PCs later:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env cp caddy:/data/caddy/pki/authorities/local/root.crt ./pms-root-old.crt
+   ```
+
+   ```bash
+   openssl x509 -in pms-root-old.crt -noout -subject -enddate -fingerprint -sha1
+   ```
+
+2. **Stop Caddy and delete its certificate authority** and the certificates it issued:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env stop caddy
+   ```
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env run --rm --no-deps --entrypoint rm caddy -rf /data/caddy/pki/authorities/local /data/caddy/certificates/local
+   ```
+
+3. **Start Caddy.** It makes a new root at once:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --wait caddy
+   ```
+
+4. **Copy the new root off** as in step 4 above (`pms-root.crt`), and note its SHA-1 fingerprint:
+
+   ```bash
+   openssl x509 -in pms-root.crt -noout -subject -enddate -fingerprint -sha1
+   ```
+
+   The new root has the same name as the old one when both were made in the same year ("Caddy Local Authority -
+   2026 ECC Root"). Only the fingerprint tells them apart.
+
+5. **On each counter PC:** install `pms-root.crt` as in step 4 above. Then remove the old root:
+   - Open **Manage computer certificates** → **Trusted Root Certification Authorities** → **Certificates**.
+   - Open each "Caddy Local Authority" certificate. On **Details**, the **Thumbprint** that matches the old SHA-1
+     fingerprint (without the colons) is the one to delete.
+   - Restart the browser.
+
+6. **Make a backup now** ([backup.md](backup.md)), so the configuration archive holds the new root:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env run --rm --no-deps backup run --kind manual
+   ```
+
+Older backups still hold the old root. Restoring the configuration from one of them ([restore.md](restore.md))
+brings the old root back. The counters then warn until the replacement is done again from step 1. After a key
+exposure, never put the old root back on the PCs.
+
+Tried on the production images (#181): after step 3 the server answered with the new root, and a client that
+trusted only the old root was refused. The backup from step 6 held the new root.
+
 ## Everyday commands
 
 ```bash

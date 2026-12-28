@@ -1,3 +1,5 @@
+// First, before any schema is built: how zod parses in a browser (#181).
+import './zodConfig.js';
 export * from './allergyCheck.js';
 export * from './api.js';
 export * from './audit.js';

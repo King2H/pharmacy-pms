@@ -44,8 +44,41 @@ describe('API application', () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['x-content-type-options']).toBe('nosniff');
-    expect(res.headers['content-security-policy']).toContain("default-src 'self'");
+    expect(res.headers['x-frame-options']).toBe('DENY');
     expect(res.headers['strict-transport-security']).toBeDefined();
+  });
+
+  // #181: the app's own policy, with nothing from elsewhere and no inline code or styles.
+  it('sends the tuned Content Security Policy and where to report violations', async () => {
+    const res = await request(app).get('/api/v1/health');
+    expect(res.headers['content-security-policy']).toBe(
+      [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "connect-src 'self'",
+        "font-src 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "img-src 'self'",
+        "object-src 'none'",
+        "script-src 'self'",
+        "script-src-attr 'none'",
+        "style-src 'self'",
+        'upgrade-insecure-requests',
+        'report-uri /api/v1/csp-reports',
+        'report-to csp',
+      ].join(';'),
+    );
+    expect(res.headers['content-security-policy']).not.toMatch(/unsafe|https:|data:|\*/);
+    expect(res.headers['reporting-endpoints']).toBe('csp="/api/v1/csp-reports"');
+  });
+
+  it('tells browsers to store no API answer, errors included', async () => {
+    const health = await request(app).get('/api/v1/health');
+    expect(health.headers['cache-control']).toBe('no-store');
+    const missing = await request(app).get('/api/v1/no-such-address');
+    expect(missing.status).toBe(404);
+    expect(missing.headers['cache-control']).toBe('no-store');
   });
 
   it('refuses malformed and oversized JSON bodies with their own codes', async () => {

@@ -115,6 +115,23 @@ migrations. Make the pre-upgrade backup of the restored database, then start.
 Only when no backup can be made and the owner accepts the risk, `MIGRATE_WITHOUT_BACKUP=yes` in front of the
 command lets the migration through. It says so in the log. Remove it again afterwards.
 
+## Base images
+
+Each version names the exact images it was tested with (#181). PostgreSQL 18 and Caddy 2 are pinned by digest in
+`deploy/compose.yml`, and Node.js 24 and PostgreSQL 18 in the `Dockerfile`. A server therefore runs what CI ran,
+however much later it is installed or rebuilt.
+
+Security fixes to those images reach a pharmacy with a new version:
+
+- Every week, Dependabot looks for a new digest of each tag and opens a pull request that moves the pin.
+- CI tests the pull request like any other, and the owner reviews and merges it.
+- The next release carries it, and `deploy/upgrade.sh` pulls the new images while it upgrades. A new PostgreSQL or
+  Caddy image restarts that service while the counters are already stopped. PostgreSQL restarts by the migrate step at
+  the latest.
+
+Dependabot never proposes a new major version (PostgreSQL 19, Node.js 26, Caddy 3). That is an upgrade of its own.
+A PostgreSQL major version needs the data migrated, and this guide has no procedure for that yet.
+
 ## Upgrading the operating system or Docker
 
 Not covered by these scripts. Make a manual backup first (`backup run --kind manual`) and follow the vendor's
