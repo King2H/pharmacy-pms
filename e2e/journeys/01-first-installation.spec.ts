@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/csp.js';
 import { am } from '../../apps/web/src/i18n/am.js';
 import { en } from '../../apps/web/src/i18n/en.js';
 import { installPharmacy, runInApi } from '../support/server.js';

@@ -2,6 +2,7 @@ import {
   businessDate,
   toEthiopian,
   type ClockResponse,
+  type CspReportRequest,
   type SystemLevel,
   type SystemProblem,
   type SystemProblemCode,
@@ -96,4 +97,51 @@ export function systemProblems(readings: StatusReadings): SystemProblem[] {
 /** The status's overall level: its worst problem's, or ok. */
 export function overallLevel(problems: readonly SystemProblem[]): 'ok' | SystemLevel {
   return problems[0]?.level ?? 'ok';
+}
+
+/** One Content Security Policy violation, as the API logs it (#181). */
+export interface CspViolation {
+  document: string | null;
+  directive: string | null;
+  blocked: string | null;
+  source: string | null;
+  line: number | null;
+  disposition: string | null;
+}
+
+/**
+ * A URL without its query and fragment: the counter's addresses can carry search terms such as a patient's
+ * name, which the log must not hold (the request log drops them too). Words such as `inline` stay as they are.
+ */
+function withoutQuery(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const end = value.search(/[?#]/);
+  return end === -1 ? value : value.slice(0, end);
+}
+
+/** Pure: the violations in a browser's report, in either of the two formats browsers send. */
+export function cspViolations(report: CspReportRequest): CspViolation[] {
+  if (!Array.isArray(report)) {
+    const legacy = report['csp-report'];
+    return [
+      {
+        document: withoutQuery(legacy['document-uri']),
+        directive: legacy['effective-directive'] ?? legacy['violated-directive'] ?? null,
+        blocked: withoutQuery(legacy['blocked-uri']),
+        source: withoutQuery(legacy['source-file']),
+        line: legacy['line-number'] ?? null,
+        disposition: legacy.disposition ?? null,
+      },
+    ];
+  }
+  return report
+    .filter((entry) => entry.type === 'csp-violation' && entry.body)
+    .map(({ body }) => ({
+      document: withoutQuery(body?.documentURL),
+      directive: body?.effectiveDirective ?? null,
+      blocked: withoutQuery(body?.blockedURL),
+      source: withoutQuery(body?.sourceFile),
+      line: body?.lineNumber ?? null,
+      disposition: body?.disposition ?? null,
+    }));
 }

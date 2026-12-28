@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 import express, { Router, type Express } from 'express';
-import helmet from 'helmet';
 import { API_BASE_PATH, type HealthResponse } from '@pms/shared';
 import { BODY_LIMIT, IMPORTS_PATH } from './lib/limits.js';
 import type { Logger } from 'pino';
@@ -10,6 +9,7 @@ import { silentLogger } from './lib/log.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
 import { requestLog } from './middleware/requestLog.js';
+import { noStore, securityHeaders } from './middleware/securityHeaders.js';
 import { sessionGuard } from './middleware/session.js';
 import { webApp } from './middleware/webApp.js';
 import { accessRoutes } from './modules/access/index.js';
@@ -81,7 +81,7 @@ export function createApp({
   app.set('trust proxy', trustProxy === 0 ? false : trustProxy);
   app.use(requestId);
   app.use(requestLog(log));
-  app.use(helmet());
+  app.use(securityHeaders);
   // Imports are larger: their routes read the body themselves, once the session is checked (catalogue.routes).
   const json = express.json({ limit: BODY_LIMIT });
   app.use((req, res, next) => (req.path.startsWith(IMPORTS_PATH) ? next() : json(req, res, next)));
@@ -99,7 +99,7 @@ export function createApp({
   const guard = sessionGuard(db, limits);
   // One count of wrong credentials per computer, whether typed to sign in or to approve (ADR-0010).
   const limiter = auth.limiter ?? new AttemptLimiter(CLIENT_LIMIT);
-  api.use(systemRoutes(db, guard));
+  api.use(systemRoutes(db, guard, log));
   api.use(organizationRoutes(db, guard));
   api.use(
     authRoutes({
@@ -147,7 +147,7 @@ export function createApp({
   api.use(dashboardRoutes(db, guard));
   api.use(alertsRoutes(db, guard));
   api.use(auditRoutes(db, guard));
-  app.use(API_BASE_PATH, api);
+  app.use(API_BASE_PATH, noStore, api);
   if (webDir) app.use(webApp(webDir));
 
   app.use(notFound);

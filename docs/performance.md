@@ -168,17 +168,29 @@ well: its crawler reached more pages, and the image was pulled afresh.
 
 | Risk | Alert | Seen | Outcome |
 |---|---|---|---|
-| Medium | CSP: Wildcard Directive (10055) | both | **Open, for CA-14.** The policy allows fonts and styles from any `https:` source (`font-src 'self' https: data:`, `style-src 'self' https: 'unsafe-inline'`), the defaults of the API's security headers. The app serves its own fonts, so `https:` can go. Tuning the policy is CA-14's scope. |
-| Medium | CSP: style-src unsafe-inline (10055) | both | **Open, for CA-14.** The same policy allows inline styles. Whether the app still needs them is checked in CA-14. |
+| Medium | CSP: Wildcard Directive (10055) | both | **Fixed in #181.** The policy now names only the app's own address (`'self'`), with no `https:` or `data:` source. |
+| Medium | CSP: style-src unsafe-inline (10055) | both | **Fixed in #181.** No `'unsafe-inline'`: the app's styles are all in its own stylesheet, and the few inline styles React sets through the DOM are not governed by the policy. |
 | Low | Private IP Disclosure (2) | signed in | **Proposed: accept.** The audit log shows the owner the address each sign-in came from (`172.18.0.1`, this test machine's own address as Docker sees it). Showing it is the audit log's purpose, to a user allowed to read it. |
 | Info | Information in Browser localStorage (120000) | signed in | **Proposed: accept.** The app keeps the language and the menu's state (`pms.language`, `pms.sidebar.open`, `pms.sidebar.rail`), nothing about patients or sales. |
 | Info | Suspicious Comments (10027) | both | **Proposed: accept.** The word "administrator" in an English help text about the break-glass console, inside the app's script. It is no secret. |
-| Info | Re-examine Cache-control Directives (10015) | both | **Proposed: fix later.** Some API responses (`/api/v1/dashboard`, `/api/v1/alerts`) carry no `Cache-Control`. `/api/v1/auth/session` already sends `no-store`. Sending `no-store` on every API response keeps a shared counter PC's browser from storing them. A small change, proposed with CA-14. |
+| Info | Re-examine Cache-control Directives (10015) | both | **Fixed in #181, with a notice left.** Every API answer now sends `Cache-Control: no-store`, errors included. See the #181 rescan below. |
 | Info | Modern Web Application (10109) | both | No action: ZAP noting that the app is built with JavaScript. |
-| Low | Cross-Origin-Embedder-Policy Header Missing or Invalid (90004) | both, CI only | **Open, for CA-14.** The API's security headers send no `Cross-Origin-Embedder-Policy`. Whether to send one goes with the CSP tuning. |
-| Low | Permissions Policy Header Not Set (10063) | both, CI only | **Open, for CA-14.** No `Permissions-Policy` header. One that turns off the camera, microphone and location is a small addition with the CSP tuning. |
+| Low | Cross-Origin-Embedder-Policy Header Missing or Invalid (90004) | both, CI only | **Left open by the owner (#181).** Not part of CA-14's scope. |
+| Low | Permissions Policy Header Not Set (10063) | both, CI only | **Left open by the owner (#181).** Not part of CA-14's scope. |
 | Info | Storable and Cacheable / Storable but Non-Cacheable / Non-Storable Content (10049) | both, CI only | Covered by the Cache-Control item above. |
 
+#### Rescan after #181 (28 December 2026)
+
+Same scan, locally, after the tuned policy and `no-store` (CA-14). **No High or Medium alerts.** Both CSP alerts and the
+missing `Cache-Control` are gone. Two notices are new:
+
+| Risk | Alert | Outcome |
+|---|---|---|
+| Low | CSP: Notices (10055): "The report-uri directive has been deprecated in favor of the new report-to directive" | **Proposed: accept.** The policy sends both on purpose: Chromium browsers report through `report-to`, and browsers without it, such as Firefox, through `report-uri`. Each reports a violation once. |
+| Info | Re-examine Cache-control Directives (10015), on `/` and three API answers | **Proposed: accept.** ZAP asks for `no-cache, no-store, must-revalidate` together; `no-store` alone already stops the browser from keeping an answer. The page `/` is `no-cache`: it holds no data, and it is checked again on every load so a new version is picked up. |
+
+The E2E journeys now fail on any Content Security Policy violation in the browser (`e2e/support/csp.ts`), so a
+screen that needs more than the policy allows is caught before a release.
+
 The owner decides each "Proposed" and "Open" item. The scan's passive checks cover what the pages and API
-responses show; they do not attack the API. An active scan, the ASVS L2 review and the CA-14 hardening are separate
-items of epic #10.
+responses show; they do not attack the API. An active scan and the ASVS L2 review are separate items of epic #10.

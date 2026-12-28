@@ -2,11 +2,16 @@
 # The production image (ADR-0005): the API serving the built web app, with the command-line tools and the
 # migrations. deploy/compose.yml runs it with PostgreSQL 18 and Caddy. CI runs the E2E journeys on it.
 
-# The Node.js 24 base (.nvmrc). A build argument only so a network that inspects HTTPS can supply a copy
-# that trusts its certificate; leave it as it is.
-ARG NODE_IMAGE=node:24-bookworm-slim
-# The PostgreSQL 18 image the backup service is built on, so its pg_dump matches the server (#151).
-ARG POSTGRES_IMAGE=postgres:18
+# The base images, as stages a build argument can name. A build argument only so a network that inspects HTTPS
+# can supply a copy that trusts its certificate; leave them as they are.
+ARG NODE_IMAGE=node-base
+ARG POSTGRES_IMAGE=postgres-base
+
+# Pinned by digest (#181), so a build uses the image that was tested; Dependabot proposes each new digest. The tag
+# says which line: Node.js 24 (.nvmrc), and PostgreSQL 18 for the backup service, whose pg_dump matches the server
+# (#151) because deploy/compose.yml pins the server to the same digest.
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS node-base
+FROM postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc AS postgres-base
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /src

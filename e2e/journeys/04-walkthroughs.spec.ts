@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, watchCsp } from '../support/csp.js';
 import { en } from '../../apps/web/src/i18n/en.js';
 import { api } from '../support/api.js';
 import { countSteps, measureTask } from '../support/steps.js';
@@ -97,6 +97,7 @@ test('walkthroughs: receiving goods and dispensing a prescription', async ({ pag
 
   // The pharmacist, at their own computer.
   const pharmacy = await browser.newContext({ ignoreHTTPSErrors: true });
+  const deskViolations = await watchCsp(pharmacy);
   const desk = await pharmacy.newPage();
   await countSteps(desk);
   await desk.goto('/login');
@@ -113,6 +114,7 @@ test('walkthroughs: receiving goods and dispensing a prescription', async ({ pag
   await expect(form).toBeHidden();
   await verifying.stop('From the list of open orders; no counselling note.');
   await pharmacy.close();
+  expect(deskViolations, "the pharmacist's page broke the Content Security Policy").toEqual([]);
 
   // The cash desk takes payment for the verified order.
   await page.goto('/dispensing-orders');

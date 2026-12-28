@@ -1,0 +1,25 @@
+# Pinned images (#181): a weekly look for new digests of the tags in use (security fixes in PostgreSQL 18, Node.js 24
+# and Caddy 2). Each update is a pull request, which CI tests and the owner reviews; nothing changes on its own.
+# A new major version (PostgreSQL 19, Node.js 26, Caddy 3) is never proposed: it is an upgrade to plan, and a
+# PostgreSQL major version needs its data migrated, which has no procedure yet. The npm packages are not listed: they are
+# kept current by hand, with the audit in CI.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps)
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps)
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]

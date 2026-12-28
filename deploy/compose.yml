@@ -9,7 +9,8 @@ x-database: &database
 
 services:
   postgres:
-    image: postgres:18
+    # Pinned by digest (#181), the same as the backup service's base in the Dockerfile; Dependabot proposes updates.
+    image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     restart: unless-stopped
     # Time for a clean stop (the image stops with SIGINT, PostgreSQL's fast shutdown) when the server shuts down,
     # for example on the UPS's low-battery signal (docs/power.md). Docker's default of 10 seconds can cut a
@@ -35,7 +36,7 @@ services:
       dockerfile: Dockerfile
       # Only behind a network that inspects HTTPS: a Node.js 24 image that trusts its certificate (Dockerfile).
       args:
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+        NODE_IMAGE: ${NODE_IMAGE:-node-base}
     environment:
       <<: *database
       # Only knowingly: migrates a pharmacy's database without a recent pre-upgrade backup (docs/upgrade.md).
@@ -66,7 +67,7 @@ services:
       dockerfile: Dockerfile
       target: backup
       args:
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+        NODE_IMAGE: ${NODE_IMAGE:-node-base}
     restart: unless-stopped
     environment:
       MIGRATION_DATABASE_URL: postgres://pms:${POSTGRES_PASSWORD}@postgres:5432/pms
@@ -89,7 +90,8 @@ services:
         condition: service_completed_successfully
 
   caddy:
-    image: caddy:2
+    # Pinned by digest (#181); Dependabot proposes updates.
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     # Every address of the server unless PMS_BIND_ADDRESS names one: CI binds 127.0.0.1, because some runners
     # already listen on 443 at another loopback address, and binding every address then fails.

@@ -55,6 +55,7 @@ Someone takes the server PC, its disk, a backup USB disk, or the off-site copy.
 |---|---|---|---|
 | Information disclosure | Reads the database from a stolen **backup** | Backups are encrypted with GPG to the owner's public key; the private key is never on the server, and the backup service refuses to run if it finds one ([backup.md](backup.md)) | Safe only while the key custody rules are kept ([key-custody-record.md](key-custody-record.md)). |
 | Information disclosure | Reads the database from a stolen **server or disk** | Passwords are Argon2id hashes; session tokens are stored as SHA-256 hashes (ADR-0009); two-step secrets are encrypted with `MFA_KEY` | **The database files and `deploy/.env` are not encrypted on the server's disk.** A thief with the disk can read every patient record, and `MFA_KEY` is in `deploy/.env` beside it. **Proposed:** full-disk encryption (LUKS) for the server's data disk in the installation guide, with how the server unlocks after a power cut. This has to be weighed against unattended restarts after power loss ([power.md](power.md)). |
+| Spoofing | Uses Caddy's root key from a stolen **server or disk** to pose as the server to the counter PCs | The certificate authority can be replaced, and the new root put on each PC ([deployment.md](deployment.md#replacing-the-certificate-authority), #181); the incident procedure says when | Until it is replaced, a device on the pharmacy network holding the key is trusted by every PC. The key is not encrypted on the disk (follow-up 1 below). |
 | Tampering | Changes records and puts the disk back | Audit chain and `audit:verify`; the restore check verifies the chain, the ledger and attachments ([restore.md](restore.md)) | ADR-0011: someone with the owner's database access could rebuild the chain from the first changed event. **Proposed:** print the chain's head hash on the day-close report, so a later rewrite no longer matches paper. |
 | Denial of service | The pharmacy has no server | Nightly backups, weekly test restore, restore onto a new server ([restore.md](restore.md)); paper fallback and late entry ([paper-fallback.md](paper-fallback.md)) | — |
 
@@ -65,9 +66,9 @@ A counter PC has malware (a keylogger, a malicious browser extension), or someon
 | STRIDE | Threat | Controls built | Left open |
 |---|---|---|---|
 | Spoofing | Captures a password and signs in elsewhere | Two-step sign-in for every account with users, roles, settings, backups, prices or controlled-medicine permissions (`TWO_STEP_PERMISSIONS`, #170); lockout and per-address rate limit | A cashier's password alone is enough to sign in as that cashier. Accepted: cashiers hold no two-step permission. |
-| Information disclosure | Steals the session | The session cookie is `HttpOnly`, `Secure`, `SameSite=Strict`; requests that change anything need the CSRF token; a Content Security Policy (helmet's defaults) | Malware running in the browser can act as the signed-in user while the session lasts. The CSP tuning in CA-14 narrows what injected scripts can load (`docs/performance.md`). |
-| Information disclosure | Reads pages left open | Idle lock after 5 minutes; attachments are never cached by the browser (ADR-0017) | Some API answers carry no `Cache-Control: no-store` (ZAP, CA-10). **Proposed with CA-14:** `no-store` on every API answer. |
-| Spoofing (network) | A rogue device on the pharmacy network poses as the server | HTTPS with the pharmacy's own CA, installed on each counter PC ([deployment.md](deployment.md)) | Staff who click past a certificate warning defeat it. The installation guide tells them not to. |
+| Information disclosure | Steals the session | The session cookie is `HttpOnly`, `Secure`, `SameSite=Strict`; requests that change anything need the CSRF token; a Content Security Policy that allows only the app's own scripts, styles, fonts, images and connections, with no inline code and no framing (#181); violations are logged | Malware running in the browser can act as the signed-in user while the session lasts. |
+| Information disclosure | Reads pages left open | Idle lock after 5 minutes; every API answer, attachments included, is `Cache-Control: no-store`, so the browser keeps none on disk (#181) | Pages still open on screen show their data until the idle lock. |
+| Spoofing (network) | A rogue device on the pharmacy network poses as the server | HTTPS with the pharmacy's own CA, installed on each counter PC ([deployment.md](deployment.md)); a procedure to replace the CA if its key is exposed ([deployment.md](deployment.md#replacing-the-certificate-authority)) | Staff who click past a certificate warning defeat it. The installation guide tells them not to. |
 | Denial of service | Floods the server | Per-address sign-in limit; request size limits (1 MB, imports 16 MB) | The server's ports are open to the whole network segment (`PMS_BIND_ADDRESS` defaults to `0.0.0.0`). **Proposed:** a firewall step in the installation guide that allows only 80 and 443 (and SSH from the owner's PC). |
 
 ### 4. A malicious import file
@@ -90,7 +91,7 @@ None of these is built yet. Each would be its own small issue once approved.
 2. A firewall step in the installation guide (80, 443, and SSH from the owner's PC only).
 3. The audit chain's head hash on the printed day-close report.
 4. A size limit for import workbooks before they are unzipped in the browser.
-5. With CA-14: `Cache-Control: no-store` on API answers, and the formula guard for Excel exports.
+5. The formula guard for Excel exports. (`Cache-Control: no-store` on API answers, proposed here with it, was built in #181.)
 6. A routine look at the patient-read audit. It is now one of the incident procedure's routine checks
    ([incident-response.md](incident-response.md)); what is left is a report that makes it quick.
 7. A guide (or command) for changing the database passwords, and an export of the Audit page, both needed by the

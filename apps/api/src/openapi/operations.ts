@@ -89,6 +89,7 @@ import {
   CategoryParamsSchema,
   ChangePasswordRequestSchema,
   ClockResponseSchema,
+  CspReportRequestSchema,
   SystemStatusResponseSchema,
   CloseDayRequestSchema,
   CloseShiftRequestSchema,
@@ -340,6 +341,8 @@ export interface ApiOperation {
    */
   everySignedInUser?: true;
   request?: RequestSchemas;
+  /** The media types the JSON body comes in, when not only `application/json` (browsers' CSP reports). */
+  bodyMediaTypes?: readonly string[];
   /** A file sent as the request body itself, in one of these media types (attachments). */
   fileBody?: { mediaTypes: readonly string[]; description: string };
   /** A response with `files` is the file itself, in one of these media types, not JSON. */
@@ -366,6 +369,18 @@ export const operations: ApiOperation[] = [
     tag: 'System',
     auth: false,
     responses: { 200: { description: 'The clock every counter shares', schema: ClockResponseSchema } },
+  },
+  {
+    operationId: 'reportCspViolation',
+    method: 'post',
+    path: '/csp-reports',
+    summary: 'Where browsers report Content Security Policy violations; logged, not stored',
+    tag: 'System',
+    auth: false,
+    request: { body: CspReportRequestSchema },
+    bodyMediaTypes: ['application/csp-report', 'application/reports+json', 'application/json'],
+    responses: { 204: { description: 'Received; reports past 30 a minute from one computer are not logged' } },
+    errors: [400, 413],
   },
   {
     operationId: 'getSystemStatus',

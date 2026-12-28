@@ -93,3 +93,46 @@ export type SystemProblem = z.infer<typeof SystemProblemSchema>;
 export type SystemStatusResponse = z.infer<typeof SystemStatusResponseSchema>;
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type ClockResponse = z.infer<typeof ClockResponseSchema>;
+
+const reportText = z.string().max(2000).nullish();
+const reportLine = z.number().nullish();
+
+/**
+ * `POST /api/v1/csp-reports` (#181): what a browser sends when the page breaks the Content Security Policy.
+ * Older browsers send one `application/csp-report` object, newer ones a list (`application/reports+json`,
+ * the Reporting API). Unknown fields are dropped; the API logs the violations and keeps nothing.
+ */
+export const CspReportRequestSchema = z
+  .union([
+    z.object({
+      'csp-report': z.object({
+        'document-uri': reportText,
+        'violated-directive': reportText,
+        'effective-directive': reportText,
+        'blocked-uri': reportText,
+        'source-file': reportText,
+        'line-number': reportLine,
+        disposition: reportText,
+      }),
+    }),
+    z
+      .array(
+        z.object({
+          type: z.string().max(100),
+          body: z
+            .object({
+              documentURL: reportText,
+              effectiveDirective: reportText,
+              blockedURL: reportText,
+              sourceFile: reportText,
+              lineNumber: reportLine,
+              disposition: reportText,
+            })
+            .nullish(),
+        }),
+      )
+      .max(20),
+  ])
+  .meta({ id: 'CspReportRequest' });
+
+export type CspReportRequest = z.infer<typeof CspReportRequestSchema>;

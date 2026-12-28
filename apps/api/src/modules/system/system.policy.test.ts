@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clockReading, overallLevel, STATUS_LIMITS, systemProblems, type StatusReadings } from './system.policy.js';
+import {
+  clockReading,
+  cspViolations,
+  overallLevel,
+  STATUS_LIMITS,
+  systemProblems,
+  type StatusReadings,
+} from './system.policy.js';
 
 describe('clockReading', () => {
   it('counts the business day in the time zone, with its Ethiopian date', () => {
@@ -127,5 +134,58 @@ describe('systemProblems (#155)', () => {
     expect(systemProblems(r).map((p) => p.level)).toEqual(['critical', 'warning', 'info']);
     expect(overallLevel(systemProblems(r))).toBe('critical');
     expect(overallLevel([])).toBe('ok');
+  });
+});
+
+describe('cspViolations', () => {
+  it('reads the older single-report format, without query strings', () => {
+    expect(
+      cspViolations({
+        'csp-report': {
+          'document-uri': 'https://pms.local/patients?search=Abebe#top',
+          'violated-directive': 'style-src-elem',
+          'effective-directive': 'style-src-elem',
+          'blocked-uri': 'inline',
+          'source-file': 'https://pms.local/assets/index.js?v=1',
+          'line-number': 12,
+          disposition: 'enforce',
+        },
+      }),
+    ).toEqual([
+      {
+        document: 'https://pms.local/patients',
+        directive: 'style-src-elem',
+        blocked: 'inline',
+        source: 'https://pms.local/assets/index.js',
+        line: 12,
+        disposition: 'enforce',
+      },
+    ]);
+  });
+
+  it('reads the Reporting API list and skips other report types', () => {
+    expect(
+      cspViolations([
+        { type: 'deprecation', body: { documentURL: 'https://pms.local/' } },
+        {
+          type: 'csp-violation',
+          body: {
+            documentURL: 'https://pms.local/counter?q=amoxicillin',
+            effectiveDirective: 'img-src',
+            blockedURL: 'https://example.com/pixel.gif?id=7',
+          },
+        },
+        { type: 'csp-violation', body: null },
+      ]),
+    ).toEqual([
+      {
+        document: 'https://pms.local/counter',
+        directive: 'img-src',
+        blocked: 'https://example.com/pixel.gif',
+        source: null,
+        line: null,
+        disposition: null,
+      },
+    ]);
   });
 });
