@@ -169,6 +169,7 @@ const aDay = async () => {
 
   const expense = async (body: Record<string, unknown>) => {
     const res = await as(app, accountant, 'post', '/expenses').send({
+      idempotencyKey: randomUUID(),
       payee: 'Bole landlord',
       method: 'bank_transfer',
       reference: `TRX-${randomUUID().slice(0, 8)}`,

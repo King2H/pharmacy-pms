@@ -19,6 +19,7 @@ import {
   type SupplierPaymentSummary,
   type VoidPayableDocumentRequest,
 } from '@pms/shared';
+import { findKeyedDocument, replayedDocument, requestHash } from '../../db/idempotency.js';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
@@ -395,6 +396,8 @@ async function invoicesToSettle(tx: Queryable, branchId: string, ids: readonly s
 /**
  * Use case: pay a supplier (FR-PUR-4), settling one or more of its invoices in one transaction. With `withhold`,
  * the rate in force is withheld on invoices that reach the threshold, and only the rest is paid to the supplier.
+ * Sent again with the same idempotency key, it returns the payment it made (`replayed`); another request with that
+ * key is refused (#186).
  */
 export async function createSupplierPayment(
   db: Queryable,
@@ -403,19 +406,25 @@ export async function createSupplierPayment(
   branchId: string,
   input: CreateSupplierPaymentRequest,
   now = new Date(),
-): Promise<SupplierPayment> {
+): Promise<{ payment: SupplierPayment; replayed: boolean }> {
+  const hash = requestHash(input);
   // The cheque number or transaction id is taken once per method (#122); cash has none to take.
   const references =
     input.method === 'cash' || input.reference === null
       ? []
       : [{ scope: paidScope(input.method), reference: input.reference, path: ['reference'] }];
-  const referenceApproval = await approveReferenceReuse(
-    db,
-    { ...context, requesterId: actor.userId as string, branchId },
-    references,
-    input.referenceApproval,
-  );
-  const id = await withTransaction(db, async (tx) => {
+  // A payment this key already made took its reference: it is returned below, not refused.
+  const referenceApproval = (await findKeyedDocument(db, 'supplier_payment', input.idempotencyKey))
+    ? null
+    : await approveReferenceReuse(
+        db,
+        { ...context, requesterId: actor.userId as string, branchId },
+        references,
+        input.referenceApproval,
+      );
+  const { id, replayed } = await withTransaction(db, async (tx) => {
+    const earlier = await replayedDocument(tx, 'supplier_payment', input.idempotencyKey, hash, branchId);
+    if (earlier) return { id: earlier, replayed: true };
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch, now);
     const paymentDate = documentDate(input.paymentDate, today, await findClosedThrough(tx, branch.id), 'paymentDate');
@@ -466,6 +475,8 @@ export async function createSupplierPayment(
       withholdingAmount: plan.withholding.toFixed(2),
       withholdingRate: withheld && rule ? rule.ratePercent : null,
       userId: actor.userId,
+      idempotencyKey: input.idempotencyKey,
+      requestHash: hash,
       allocations: plan.allocations.map((allocation) => ({
         invoiceId: allocation.invoiceId,
         amount: allocation.amount.toFixed(2),
@@ -497,9 +508,9 @@ export async function createSupplierPayment(
         })),
       },
     });
-    return paymentId;
+    return { id: paymentId, replayed: false };
   });
-  return getSupplierPayment(db, branchId, id);
+  return { payment: await getSupplierPayment(db, branchId, id), replayed };
 }
 
 /** Use case: void a payment, with a reason. The invoices it settled are open again by what it settled. */
@@ -542,15 +553,21 @@ export async function listSupplierCreditNotes(
   return findCreditNotes(db, branchId, query);
 }
 
-/** Use case: a credit note from the supplier lowers one invoice, by no more than is open on it. */
+/**
+ * Use case: a credit note from the supplier lowers one invoice, by no more than is open on it. Sent again with the
+ * same idempotency key, it returns the note it made (`replayed`); another request with that key is refused (#186).
+ */
 export async function createSupplierCreditNote(
   db: Queryable,
   actor: AuditActor,
   branchId: string,
   input: CreateSupplierCreditNoteRequest,
   now = new Date(),
-): Promise<SupplierCreditNote> {
-  const id = await withTransaction(db, async (tx) => {
+): Promise<{ note: SupplierCreditNote; replayed: boolean }> {
+  const hash = requestHash(input);
+  const { id, replayed } = await withTransaction(db, async (tx) => {
+    const earlier = await replayedDocument(tx, 'supplier_credit_note', input.idempotencyKey, hash, branchId);
+    if (earlier) return { id: earlier, replayed: true };
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch, now);
     const noteDate = documentDate(input.noteDate, today, await findClosedThrough(tx, branch.id), 'noteDate');
@@ -575,6 +592,7 @@ export async function createSupplierCreditNote(
       taxAmount: Money.of(input.taxAmount).toFixed(2),
       reason: input.reason,
       userId: actor.userId,
+      request: { idempotencyKey: input.idempotencyKey, requestHash: hash },
     });
     await recordAuditEvent(tx, {
       actor,
@@ -589,9 +607,9 @@ export async function createSupplierCreditNote(
         reason: input.reason,
       },
     });
-    return noteId;
+    return { id: noteId, replayed: false };
   });
-  return creditNoteOrFail(db, branchId, id);
+  return { note: await creditNoteOrFail(db, branchId, id), replayed };
 }
 
 /** Use case: void a credit note, with a reason: the invoice is open again by its amount. */

@@ -7,15 +7,29 @@ import {
 } from './expenses.js';
 
 const categoryId = '00000000-0000-4000-8000-000000000001';
+const idempotencyKey = '00000000-0000-4000-8000-0000000000ee';
 const issues = (body: Record<string, unknown>) =>
-  RecordExpenseRequestSchema.safeParse({ categoryId, payee: 'EEU', amount: '100', method: 'cash', ...body })
+  RecordExpenseRequestSchema.safeParse({
+    idempotencyKey,
+    categoryId,
+    payee: 'EEU',
+    amount: '100',
+    method: 'cash',
+    ...body,
+  })
     .error?.issues.map((issue) => issue.path.join('.'))
     .sort();
 
 describe('Expense requests', () => {
+  it('requires an idempotency key (#186)', () => {
+    expect(issues({ idempotencyKey: undefined })).toEqual(['idempotencyKey']);
+    expect(issues({ idempotencyKey: 'not-a-key' })).toEqual(['idempotencyKey']);
+  });
+
   it('reads an expense with its defaults', () => {
     expect(
       RecordExpenseRequestSchema.parse({
+        idempotencyKey,
         categoryId,
         payee: ' Ethiopian Electric Utility ',
         description: ' ',
@@ -23,6 +37,7 @@ describe('Expense requests', () => {
         method: 'cash',
       }),
     ).toEqual({
+      idempotencyKey,
       expenseDate: null,
       categoryId,
       payee: 'Ethiopian Electric Utility',

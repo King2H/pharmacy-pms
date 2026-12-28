@@ -158,6 +158,7 @@ describe('customer payments', () => {
     expect(await screen.findByRole('heading', { name: 'Customer payment B01-CPY-2026-000001' })).toBeInTheDocument();
     expect(posts(calls, '/customer-payments')).toEqual([
       {
+        idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
         customerId: clinic.id,
         methodId: telebirr.id,
         amount: '250',
@@ -191,6 +192,7 @@ describe('customer payments', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('more than the customer owes');
     expect(posts(calls, '/customer-payments')).toEqual([
       {
+        idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
         customerId: clinic.id,
         methodId: cash.id,
         amount: '300.00',
@@ -202,6 +204,11 @@ describe('customer payments', () => {
         allocations: null,
       },
     ]);
+    // Pressed again, it is the same payment: the same key (#186).
+    await user.click(screen.getByRole('button', { name: 'Take a payment' }));
+    await vi.waitFor(() => expect(posts(calls, '/customer-payments')).toHaveLength(2));
+    const [first, again] = posts(calls, '/customer-payments') as { idempotencyKey: string }[];
+    expect(again?.idempotencyKey).toBe(first?.idempotencyKey);
   });
 
   it('shows a payment, allocates what it keeps on account and voids it with a reason', async () => {

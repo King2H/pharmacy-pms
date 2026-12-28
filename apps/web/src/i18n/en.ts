@@ -155,7 +155,7 @@ export const en = {
     PRICE_MISSING: 'A unit in the sale has no selling price: set one first.',
     BELOW_COST: 'The discount takes a line below what it cost the pharmacy; it is not allowed here.',
     PAYMENT_MISMATCH: 'The payments do not add up to the total; nothing was recorded.',
-    IDEMPOTENCY_KEY_REUSED: 'This sale was already sent differently: start a new sale.',
+    IDEMPOTENCY_KEY_REUSED: 'This was already recorded differently, as {{sale}}: check it, then start a new one.',
     LATE_ENTRY_TIME: 'The time on the slip is in the future, or more than {{days}} days ago: it cannot be entered.',
     BATCH_NOT_CORRECTABLE:
       'This lot cannot be corrected: only a lot from a goods receipt or opening stock, with stock left and not recalled.',

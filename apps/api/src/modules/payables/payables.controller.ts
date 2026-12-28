@@ -66,11 +66,14 @@ export function payablesController(db: Queryable, limiter: AttemptLimiter) {
 
     async pay(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, createPaymentSchemas);
-      res
-        .status(201)
-        .json(
-          await createSupplierPayment(db, { limiter, client: clientOf(req) }, auditActor(req), branchOf(req), body),
-        );
+      const { payment, replayed } = await createSupplierPayment(
+        db,
+        { limiter, client: clientOf(req) },
+        auditActor(req),
+        branchOf(req),
+        body,
+      );
+      res.status(replayed ? 200 : 201).json(payment);
     },
 
     async voidPayment(req: Request, res: Response): Promise<void> {
@@ -85,7 +88,8 @@ export function payablesController(db: Queryable, limiter: AttemptLimiter) {
 
     async credit(req: Request, res: Response): Promise<void> {
       const { body } = valid(req, createCreditNoteSchemas);
-      res.status(201).json(await createSupplierCreditNote(db, auditActor(req), branchOf(req), body));
+      const { note, replayed } = await createSupplierCreditNote(db, auditActor(req), branchOf(req), body);
+      res.status(replayed ? 200 : 201).json(note);
     },
 
     async voidCreditNote(req: Request, res: Response): Promise<void> {

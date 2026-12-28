@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { addDays, businessDate, type QuarantineLot, type SupplierReturn } from '@pms/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
@@ -216,6 +217,7 @@ describe('returns to the supplier', () => {
   it('credits no more than is open; without credit asked, raises none; opening stock is owed at cost', async () => {
     const paid = await receive();
     const pay = await as(app, finance, 'post', '/supplier-payments').send({
+      idempotencyKey: randomUUID(),
       supplierId,
       method: 'bank_transfer',
       reference: 'FT-RETURN-1',

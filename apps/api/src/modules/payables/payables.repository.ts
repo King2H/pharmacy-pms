@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
   PayableDocumentStatus,
   SupplierPaymentMethod,
@@ -203,6 +204,8 @@ export async function insertPayment(
     withholdingAmount: string;
     withholdingRate: string | null;
     userId: string | null;
+    idempotencyKey: string;
+    requestHash: string;
     allocations: readonly { invoiceId: string; amount: string; withholdingAmount: string }[];
   },
 ): Promise<string> {
@@ -220,6 +223,8 @@ export async function insertPayment(
       withholding_amount: payment.withholdingAmount,
       withholding_rate: payment.withholdingRate,
       created_by: payment.userId,
+      idempotency_key: payment.idempotencyKey,
+      request_hash: payment.requestHash,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
@@ -353,6 +358,8 @@ export async function insertCreditNote(
     reason: string;
     supplierReturnId?: string | null;
     userId: string | null;
+    /** The request's key (#186); a note a supplier return makes has none, and gets a key no request has. */
+    request?: { idempotencyKey: string; requestHash: string };
   },
 ): Promise<string> {
   const row = await db
@@ -369,6 +376,8 @@ export async function insertCreditNote(
       reason: note.reason,
       supplier_return_id: note.supplierReturnId ?? null,
       created_by: note.userId,
+      idempotency_key: note.request?.idempotencyKey ?? randomUUID(),
+      request_hash: note.request?.requestHash ?? '0'.repeat(64),
     })
     .returning('id')
     .executeTakeFirstOrThrow();

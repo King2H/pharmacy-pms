@@ -140,6 +140,8 @@ export interface NewPayment {
   amount: string;
   shiftId: string | null;
   userId: string;
+  idempotencyKey: string;
+  requestHash: string;
 }
 
 export async function insertPayment(db: Queryable, payment: NewPayment): Promise<string> {
@@ -157,6 +159,8 @@ export async function insertPayment(db: Queryable, payment: NewPayment): Promise
       amount: payment.amount,
       shift_id: payment.shiftId,
       created_by: payment.userId,
+      idempotency_key: payment.idempotencyKey,
+      request_hash: payment.requestHash,
     })
     .returning('id')
     .executeTakeFirstOrThrow();

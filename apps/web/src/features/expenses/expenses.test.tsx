@@ -135,6 +135,7 @@ describe('expenses', () => {
     expect(router.state.location.pathname).toBe(`/expenses/${expense.id}`);
     expect(posts(calls, '/expenses')).toEqual([
       {
+        idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
         categoryId: utilities.id,
         payee: 'Ethiopian Electric Utility',
         description: null,
@@ -180,6 +181,9 @@ describe('expenses', () => {
     expect(screen.getByRole('link', { name: 'Back to my shift' })).toHaveAttribute('href', '/shift');
     expect(screen.queryByRole('button', { name: 'Void the expense' })).not.toBeInTheDocument();
     expect(posts(calls, '/expenses').at(-1)).toMatchObject({ method: 'cash', reference: null, fromDrawer: true });
+    // The refused press made nothing, so the corrected one keeps the form's key (#186).
+    const [refused, recorded] = posts(calls, '/expenses') as { idempotencyKey: string }[];
+    expect(recorded?.idempotencyKey).toBe(refused?.idempotencyKey);
   });
 
   it('voids an expense with a reason, and keeps receipts with it', async () => {

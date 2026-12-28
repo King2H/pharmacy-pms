@@ -95,6 +95,10 @@ export const SupplierInvoiceListResponseSchema = z
 
 export const CreateSupplierCreditNoteRequestSchema = z
   .object({
+    idempotencyKey: z.uuid().meta({
+      description:
+        'Made by the form once per credit note; sending it again with the same request returns the same credit note.',
+    }),
     invoiceId: z.uuid(),
     supplierReference: optionalText(40).meta({ description: "The supplier's own credit note number." }),
     noteDate: z.iso.date().nullable().default(null).meta({ description: 'Null: today.' }),
@@ -141,6 +145,10 @@ export const SupplierCreditNoteListResponseSchema = z
 
 export const CreateSupplierPaymentRequestSchema = z
   .object({
+    idempotencyKey: z.uuid().meta({
+      description:
+        'Made by the form once per payment; sending it again with the same request returns the same payment.',
+    }),
     supplierId: z.uuid(),
     paymentDate: z.iso.date().nullable().default(null).meta({ description: 'Null: today. Never in the future.' }),
     method: z.enum(SUPPLIER_PAYMENT_METHODS),

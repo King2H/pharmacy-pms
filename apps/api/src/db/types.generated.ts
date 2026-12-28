@@ -336,6 +336,10 @@ export interface CustomerPayment {
   created_by: string;
   customer_id: string;
   id: Generated<string>;
+  /**
+   * Made once per document by the form: the same key cannot make a second one.
+   */
+  idempotency_key: string;
   notes: string | null;
   number: string;
   /**
@@ -345,6 +349,10 @@ export interface CustomerPayment {
   payment_date: string;
   payment_method_id: string;
   reference: string | null;
+  /**
+   * SHA-256 of the request: the same key with another request is refused.
+   */
+  request_hash: string;
   /**
    * The open shift it was taken in at the counter; null when taken elsewhere.
    */
@@ -506,10 +514,18 @@ export interface Expense {
   description: string | null;
   expense_date: string;
   id: Generated<string>;
+  /**
+   * Made once per document by the form: the same key cannot make a second one.
+   */
+  idempotency_key: string;
   method: string;
   number: string;
   payee: string;
   reference: string | null;
+  /**
+   * SHA-256 of the request: the same key with another request is refused.
+   */
+  request_hash: string;
   search_text: Generated<string | null>;
   /**
    * The shift whose drawer paid it in cash; null when paid otherwise.
@@ -1535,9 +1551,17 @@ export interface SupplierCreditNote {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;
+  /**
+   * Made once per document by the form: the same key cannot make a second one.
+   */
+  idempotency_key: string;
   note_date: string;
   number: string;
   reason: string;
+  /**
+   * SHA-256 of the request: the same key with another request is refused.
+   */
+  request_hash: string;
   status: Generated<string>;
   supplier_id: string;
   supplier_invoice_id: string;
@@ -1586,11 +1610,19 @@ export interface SupplierPayment {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;
+  /**
+   * Made once per document by the form: the same key cannot make a second one.
+   */
+  idempotency_key: string;
   method: string;
   notes: string | null;
   number: string;
   payment_date: string;
   reference: string | null;
+  /**
+   * SHA-256 of the request: the same key with another request is refused.
+   */
+  request_hash: string;
   status: Generated<string>;
   supplier_id: string;
   updated_at: Generated<Timestamp>;

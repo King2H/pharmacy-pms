@@ -93,6 +93,8 @@ function PaymentForm({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const pay = usePaySupplier();
+  // One key per document: sent again on a retry, it returns what the first press made (#186).
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(invoices.map((invoice) => [invoice.id, { selected: false, amount: invoice.open }])),
   );
@@ -132,6 +134,7 @@ function PaymentForm({
         if (invalid || chosen.length === 0 || referenceMissing || !reuse.complete) return;
         pay.mutate(
           {
+            idempotencyKey,
             supplierId,
             paymentDate,
             method,

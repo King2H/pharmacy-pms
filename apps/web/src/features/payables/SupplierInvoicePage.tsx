@@ -201,6 +201,8 @@ const isAmount = (value: string) => AMOUNT_PATTERN.test(value.trim()) && !value.
 function CreditNoteForm({ invoice, onDone }: { invoice: SupplierInvoice; onDone: () => void }) {
   const { t } = useTranslation();
   const credit = useCreditSupplier();
+  // One key per credit note (the form closes once it is saved): a retry returns what the first press made (#186).
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState('');
   const [tax, setTax] = useState('');
   const [reference, setReference] = useState('');
@@ -228,6 +230,7 @@ function CreditNoteForm({ invoice, onDone }: { invoice: SupplierInvoice; onDone:
         if (amountError || taxError || reasonError) return;
         credit.mutate(
           {
+            idempotencyKey,
             invoiceId: invoice.id,
             amount: amount.trim(),
             taxAmount: tax.trim() || '0',

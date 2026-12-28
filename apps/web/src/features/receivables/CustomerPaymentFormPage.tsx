@@ -99,6 +99,8 @@ function PaymentForm({
   const [paymentDate, setPaymentDate] = useState<string | null>(null);
   const [choice, setChoice] = useState<AllocationChoice>(OLDEST_FIRST);
   const [tried, setTried] = useState(false);
+  // One key per document: sent again on a retry, it returns what the first press made (#186).
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const { customer } = account;
   const method = methods.find((m) => m.id === methodId);
@@ -159,6 +161,7 @@ function PaymentForm({
           if (amountError || allocationError || referenceMissing || !method || !reuse.complete) return;
           record.mutate(
             {
+              idempotencyKey,
               customerId: customer.id,
               methodId: method.id,
               amount: amount.trim(),

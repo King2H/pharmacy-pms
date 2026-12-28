@@ -12,6 +12,7 @@ import {
   type UpdateExpenseCategoryRequest,
   type VoidExpenseRequest,
 } from '@pms/shared';
+import { findKeyedDocument, replayedDocument, requestHash } from '../../db/idempotency.js';
 import { withTransaction, type Queryable } from '../../db/tx.js';
 import type { AttemptLimiter } from '../../lib/attemptLimiter.js';
 import { AppError, NotFoundError, ValidationError } from '../../lib/errors.js';
@@ -145,7 +146,9 @@ export async function getExpense(db: Queryable, reader: ExpenseRecorder, branchI
 /**
  * Use case: record an expense once. Every method but cash takes its reference once in the `paid:<method>` register
  * (#122), shared with supplier payments. Cash from the drawer leaves the recorder's open shift, which must hold it;
- * without finance.manage that is the only expense a user (expenses.record) may record, and only today.
+ * without finance.manage that is the only expense a user (expenses.record) may record, and only today. Sent again
+ * with the same idempotency key, it returns the expense it made (`replayed`); another request with that key is
+ * refused (#186).
  */
 export async function recordExpense(
   db: Queryable,
@@ -154,19 +157,25 @@ export async function recordExpense(
   branchId: string,
   input: RecordExpenseRequest,
   now = new Date(),
-): Promise<Expense> {
+): Promise<{ expense: Expense; replayed: boolean }> {
   const { actor } = recorder;
+  const hash = requestHash(input);
   const references =
     input.reference === null
       ? []
       : [{ scope: paidScope(input.method), reference: input.reference, path: ['reference'] }];
-  const referenceApproval = await approveReferenceReuse(
-    db,
-    { ...context, requesterId: recorder.userId, branchId },
-    references,
-    input.referenceApproval,
-  );
-  const id = await withTransaction(db, async (tx) => {
+  // An expense this key already made took its reference: it is returned below, not refused.
+  const referenceApproval = (await findKeyedDocument(db, 'expense', input.idempotencyKey))
+    ? null
+    : await approveReferenceReuse(
+        db,
+        { ...context, requesterId: recorder.userId, branchId },
+        references,
+        input.referenceApproval,
+      );
+  const { id, replayed } = await withTransaction(db, async (tx) => {
+    const earlier = await replayedDocument(tx, 'expense', input.idempotencyKey, hash, branchId);
+    if (earlier) return { id: earlier, replayed: true };
     const branch = await branchOf(tx, branchId);
     const today = await postingDate(tx, branch, now);
     if (drawerOnlyRefusal(recorder, input, today)) {
@@ -195,6 +204,8 @@ export async function recordExpense(
       reference: input.reference,
       shiftId: shift?.id ?? null,
       userId: recorder.userId,
+      idempotencyKey: input.idempotencyKey,
+      requestHash: hash,
     });
     if (shift) {
       await recordShiftCash(tx, {
@@ -228,9 +239,9 @@ export async function recordExpense(
         shiftId: shift?.id ?? null,
       },
     });
-    return expenseId;
+    return { id: expenseId, replayed: false };
   });
-  return readExpense(db, branchId, id);
+  return { expense: await readExpense(db, branchId, id), replayed };
 }
 
 /** The day an expense is dated: today when left out; never later, never in a closed day; drawer cash today only. */

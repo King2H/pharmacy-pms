@@ -213,6 +213,8 @@ export async function insertExpense(
     reference: string | null;
     shiftId: string | null;
     userId: string;
+    idempotencyKey: string;
+    requestHash: string;
   },
 ): Promise<string> {
   const { id } = await db
@@ -230,6 +232,8 @@ export async function insertExpense(
       reference: row.reference,
       shift_id: row.shiftId,
       created_by: row.userId,
+      idempotency_key: row.idempotencyKey,
+      request_hash: row.requestHash,
     })
     .returning('id')
     .executeTakeFirstOrThrow();

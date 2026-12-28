@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { addDays, businessDate } from '@pms/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
@@ -52,7 +53,13 @@ beforeEach(async () => {
 });
 
 const record = (who: Signed, body: Record<string, unknown>) =>
-  as(app, who, 'post', '/expenses').send({ categoryId: rentId, payee: 'Bole landlord', amount: '15000', ...body });
+  as(app, who, 'post', '/expenses').send({
+    idempotencyKey: randomUUID(),
+    categoryId: rentId,
+    payee: 'Bole landlord',
+    amount: '15000',
+    ...body,
+  });
 
 const openShift = async (who: Signed, openingFloat = '1000') => {
   const res = await as(app, who, 'post', '/shifts').send({ drawerId, openingFloat });
@@ -219,6 +226,53 @@ describe('expenses', () => {
       referenceApproval: { username: 'boss', pin: STAFF_PIN, reason: 'Paid two bills in one transfer' },
     });
     expect(approved.status, JSON.stringify(approved.body)).toBe(201);
+  });
+
+  it('sent again with the same key are recorded once; the key with another request is refused (#186)', async () => {
+    const shiftId = await openShift(cashier, '1000');
+    const count = async () =>
+      Number(
+        (
+          await db
+            .selectFrom('expense')
+            .select((e) => e.fn.countAll().as('n'))
+            .executeTakeFirstOrThrow()
+        ).n,
+      );
+    const idempotencyKey = randomUUID();
+    const water = { idempotencyKey, payee: 'Water delivery', method: 'cash', fromDrawer: true, amount: '250' };
+
+    const first = await record(cashier, water);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const again = await record(cashier, water);
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body).toMatchObject({ id: first.body.id, number: first.body.number });
+    expect(await count()).toBe(1);
+    expect((await as(app, manager, 'get', `/shifts/${shiftId}`)).body).toMatchObject({ expectedCash: '750.00' });
+
+    // Two presses at once wait for each other: one expense.
+    const pressed = { ...water, idempotencyKey: randomUUID() };
+    const [a, b] = await Promise.all([record(cashier, pressed), record(cashier, pressed)]);
+    expect([a.status, b.status].sort()).toEqual([200, 201]);
+    expect(a.body.id).toBe(b.body.id);
+    expect(await count()).toBe(2);
+    expect((await as(app, manager, 'get', `/shifts/${shiftId}`)).body).toMatchObject({ expectedCash: '500.00' });
+
+    const reused = await record(cashier, { ...water, amount: '300' });
+    expect([reused.status, reused.body.error?.code, reused.body.error?.details]).toEqual([
+      409,
+      'IDEMPOTENCY_KEY_REUSED',
+      { number: first.body.number },
+    ]);
+    expect(await count()).toBe(2);
+    expect((await record(cashier, { ...water, idempotencyKey: undefined })).status).toBe(400);
+
+    // A transfer sent again takes its reference once, and needs no approval for it.
+    const rent = { idempotencyKey: randomUUID(), method: 'bank_transfer', reference: 'FT26777' };
+    expect((await record(finance, rent)).status).toBe(201);
+    const rentAgain = await record(finance, rent);
+    expect(rentAgain.status, JSON.stringify(rentAgain.body)).toBe(200);
+    expect(await count()).toBe(3);
   });
 
   it('paid from the drawer leave the shift, which must hold the cash; a void in the open shift puts it back', async () => {

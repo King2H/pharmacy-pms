@@ -98,7 +98,7 @@ needs is in the OpenAPI document (`x-permission`).
 | 422 | `BELOW_COST` | The discount takes a line below what its stock cost (`details.line`); allowed only with the setting pos.allow_below_cost. |
 | 422 | `PAYMENT_MISMATCH` | The payments do not add up to the sale total (`details.total`, `details.paid`); nothing was recorded. |
 | 409 | `PAYMENT_REFERENCE_USED` | A payment reference was already used with this payment method (`details.reference`, by `details.document.type` `details.document.number`): a transaction id is taken once, voided documents included. A user with `details.permission` may approve taking it again (`referenceApproval`). |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | This idempotency key was already used for a different request (`details.number`): make a new key for a new sale. |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | This idempotency key was already used for a different request (`details.number`, the sale, payment, credit note or expense it made): make a new key for a new document. |
 | 422 | `LATE_ENTRY_TIME` | A late entry's real time is refused (`details.reason`): `future`, or `too_old`, more than `details.maxDays` days (`pos.late_entry_days`) before it is entered. |
 | 409 | `BATCH_NOT_CORRECTABLE` | This lot's batch cannot be corrected (`details.reason`): `source`, it did not come on a goods receipt or opening stock; `recalled`, its batch is recalled; `empty`, nothing is left of it. |
 | 409 | `PAPER_SLIP_ENTERED` | This paper slip was already entered at the branch, as sale `details.number`. |

@@ -315,6 +315,16 @@ migration 0040 are kept as they were. Customer receivables (when they come) foll
 expenses pay out of the same accounts, so they share one register per method (scope `paid:<method>`, migration 0041):
 a cheque number or transfer id pays one creditor once.
 
+### Sent twice, recorded once
+
+A sale, a return, paying a dispensing order, a customer payment, a supplier payment, a supplier credit note and an
+expense each carry an **idempotency key**: a UUID the form makes when it opens and sends again on every retry (#186,
+CA-06). The server holds the key with a transaction lock, so two presses at once wait for each other. The same key
+with the same request answers 200 with the document the first one made, and the drawer, balance or ledger moves once.
+The same key with another request is refused (`IDEMPOTENCY_KEY_REUSED`, naming that document). A reference approval
+is not part of the request, so a payment sent again with one is the same payment. Rows recorded before migration 0051
+got a generated key; credit notes made by a supplier return get their own.
+
 ### Patients
 
 **Patients** (Patients and prescriptions → Patients) are who prescriptions will be for (#109, FR-RX-1). Many have no

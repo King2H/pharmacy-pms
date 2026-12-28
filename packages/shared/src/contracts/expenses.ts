@@ -87,6 +87,10 @@ export const UpdateExpenseCategoryRequestSchema = z
 
 export const RecordExpenseRequestSchema = z
   .object({
+    idempotencyKey: z.uuid().meta({
+      description:
+        'Made by the form once per expense; sending it again with the same request returns the same expense.',
+    }),
     expenseDate: z.iso
       .date()
       .nullable()
