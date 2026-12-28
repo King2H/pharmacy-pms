@@ -1,5 +1,6 @@
 export {
   BACKUP_KINDS,
+  BASE_BACKUP_EVERY_MS,
   DEFAULT_RETENTION,
   migrationGate,
   PRE_UPGRADE_MAX_AGE_MS,
@@ -13,7 +14,11 @@ export {
   type Retention,
 } from './backup.policy.js';
 export {
+  archiverState,
+  baseHistory as baseBackupHistory,
+  currentTimeline,
   history as backupHistory,
+  type ArchiverState,
   recentBaseRuns,
   recentRuns,
   systemIdentifier,

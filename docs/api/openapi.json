@@ -52111,7 +52111,12 @@
                     "job_failed",
                     "job_stale",
                     "backup_disk_low",
-                    "database_disk_low"
+                    "database_disk_low",
+                    "wal_archiving_failed",
+                    "wal_archiving_stale",
+                    "wal_archiving_off",
+                    "base_backup_missing",
+                    "base_backup_overdue"
                   ]
                 },
                 "level": {
@@ -52278,6 +52283,142 @@
             ],
             "additionalProperties": false
           },
+          "archiving": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "PostgreSQL’s archive_mode is on."
+              },
+              "failing": {
+                "type": "boolean",
+                "description": "The last attempt failed, and none has succeeded since."
+              },
+              "lastArchivedWal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastArchivedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lastFailedWal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastFailedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "failing",
+              "lastArchivedWal",
+              "lastArchivedAt",
+              "lastFailedWal",
+              "lastFailedAt"
+            ],
+            "additionalProperties": false,
+            "description": "Continuous WAL archiving, for a restore to a moment (#188)."
+          },
+          "baseBackups": {
+            "type": "object",
+            "properties": {
+              "lastSucceededAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Of this database and its current timeline."
+              },
+              "timeline": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "The timeline the database runs on: 1 until a restore to a moment."
+              },
+              "recent": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "startedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "succeeded",
+                        "failed"
+                      ]
+                    },
+                    "fileName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sizeBytes": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "startedAt",
+                    "status",
+                    "fileName",
+                    "sizeBytes",
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "lastSucceededAt",
+              "timeline",
+              "recent"
+            ],
+            "additionalProperties": false
+          },
           "service": {
             "type": "object",
             "properties": {
@@ -52408,6 +52549,8 @@
           "level",
           "problems",
           "backups",
+          "archiving",
+          "baseBackups",
           "service",
           "jobs"
         ],

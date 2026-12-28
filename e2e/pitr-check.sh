@@ -28,7 +28,23 @@ trap 'rm -rf "$work"; rm -f "$KEY_DIR/public-key.asc"' EXIT
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf 'FAILED: %s\n' "$*" >&2; exit 1; }
 sql() { $COMPOSE exec -T postgres psql -U pms -d pms -tAXc "$1"; }
-gen() { NODE_EXTRA_CA_CERTS="$work/root.crt" node e2e/drill/generate.ts "$@"; }
+gen() { NODE_EXTRA_CA_CERTS="$work/root.crt" DRILL_ADMIN_KEY_FILE="$work/admin.key" node e2e/drill/generate.ts "$@"; }
+# The status page as the administrator reads it (#188 part 3): archiving on and working, a base backup of the
+# timeline given ($1), and no archiving or base backup problem.
+archiving_healthy() {
+  gen status >"$work/status.json"
+  node -e '
+    const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    const timeline = Number(process.argv[2]);
+    const problems = s.problems.map((p) => p.code).filter((c) => /^(wal_archiving|base_backup)_/.test(c));
+    const fail = (why) => { console.error(JSON.stringify(s, null, 1)); console.error(why); process.exit(1); };
+    if (problems.length) fail(`archiving problems shown: ${problems}`);
+    if (!s.archiving.enabled || s.archiving.failing || !s.archiving.lastArchivedWal) fail("archiving not working");
+    if (s.baseBackups.timeline !== timeline) fail(`timeline ${s.baseBackups.timeline}, not ${timeline}`);
+    if (!s.baseBackups.lastSucceededAt) fail("no base backup of this timeline shown");
+    console.log(`Status: archiving on, last segment ${s.archiving.lastArchivedWal}; timeline ${timeline}, base backup ${s.baseBackups.lastSucceededAt}; no banner about either.`);
+  ' "$work/status.json" "$1"
+}
 gpgp() { gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" "$@"; }
 backup() { $COMPOSE run --rm --no-deps -T backup "$@"; }
 recover() { $COMPOSE run --rm -T -v "$work/usb:/restore:ro" recover "$@" --from /restore \
@@ -68,6 +84,8 @@ backup base | tee "$work/out"
 base_secs=$(($(date +%s) - base_from))
 grep -q '^Base backup written' "$work/out" || fail 'no base backup'
 base_size=$(sed -n 's/^Base backup written: [^ ]* (\([0-9.]* MB\).*/\1/p' "$work/out")
+say 'The status page shows archiving working and the base backup, without a banner about either (#188 part 3)'
+archiving_healthy 1 || fail 'the status page does not show archiving working'
 before_base=$(sql "SELECT to_char((started_at - interval '1 hour') AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
                    FROM base_backup_run WHERE status = 'succeeded' ORDER BY started_at DESC LIMIT 1")
 
@@ -137,6 +155,7 @@ waitfor "SELECT EXISTS (SELECT 1 FROM base_backup_run WHERE status = 'succeeded'
   fail 'no base backup on the new timeline'
 $COMPOSE run --rm --no-deps -T --entrypoint ls backup "/backups/wal/$cluster" >"$work/wal"
 grep -qx '00000002.history.gpg' "$work/wal" || fail 'the new timeline'"'"'s history was not archived'
+archiving_healthy 2 || fail 'the status page does not show the new timeline'"'"'s archiving and base backup'
 
 say 'Point-in-time restore checks passed'
 cat <<RESULTS

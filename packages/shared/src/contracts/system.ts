@@ -36,6 +36,12 @@ export const SYSTEM_PROBLEMS = [
   'job_stale',
   'backup_disk_low',
   'database_disk_low',
+  // Point-in-time restore (#188 part 3).
+  'wal_archiving_failed',
+  'wal_archiving_stale',
+  'wal_archiving_off',
+  'base_backup_missing',
+  'base_backup_overdue',
 ] as const;
 export type SystemProblemCode = (typeof SYSTEM_PROBLEMS)[number];
 export const SYSTEM_LEVELS = ['info', 'warning', 'critical'] as const;
@@ -68,6 +74,32 @@ export const SystemStatusResponseSchema = z
           fileName: z.string().nullable(),
           sizeBytes: z.number().nullable(),
           verification: z.enum(['readable', 'restored']).nullable(),
+          error: z.string().nullable(),
+        }),
+      ),
+    }),
+    archiving: z
+      .object({
+        enabled: z.boolean().meta({ description: 'PostgreSQL’s archive_mode is on.' }),
+        failing: z.boolean().meta({ description: 'The last attempt failed, and none has succeeded since.' }),
+        lastArchivedWal: z.string().nullable(),
+        lastArchivedAt: z.iso.datetime().nullable(),
+        lastFailedWal: z.string().nullable(),
+        lastFailedAt: z.iso.datetime().nullable(),
+      })
+      .meta({ description: 'Continuous WAL archiving, for a restore to a moment (#188).' }),
+    baseBackups: z.object({
+      lastSucceededAt: z.iso.datetime().nullable().meta({ description: 'Of this database and its current timeline.' }),
+      timeline: z
+        .number()
+        .int()
+        .meta({ description: 'The timeline the database runs on: 1 until a restore to a moment.' }),
+      recent: z.array(
+        z.object({
+          startedAt: z.iso.datetime(),
+          status: z.enum(['running', 'succeeded', 'failed']),
+          fileName: z.string().nullable(),
+          sizeBytes: z.number().nullable(),
           error: z.string().nullable(),
         }),
       ),

@@ -33,9 +33,18 @@ function healthy(): StatusReadings {
       backupDisk: { freeBytes: 400 * GB, totalBytes: 500 * GB },
       databaseDisk: { freeBytes: 200 * GB, totalBytes: 250 * GB },
     },
+    archiving: {
+      enabled: true,
+      failing: false,
+      lastArchivedAt: new Date(now.getTime() - 4 * 60_000),
+      lastFailedAt: null,
+      serverStartedAt: hoursAgo(200),
+    },
+    baseBackups: { lastSucceededAt: hoursAgo(3 * 24), lastSucceededTimeline: 1, currentTimeline: 1 },
     jobs: [{ name: 'low-stock', lastSucceededAt: hoursAgo(1), lastFailedAt: null }],
   };
 }
+const minutesAgo = (m: number) => new Date(now.getTime() - m * 60_000);
 const codes = (readings: StatusReadings) => systemProblems(readings).map((p) => p.code);
 const banners = (readings: StatusReadings) =>
   systemProblems(readings)
@@ -134,6 +143,83 @@ describe('systemProblems (#155)', () => {
     expect(systemProblems(r).map((p) => p.level)).toEqual(['critical', 'warning', 'info']);
     expect(overallLevel(systemProblems(r))).toBe('critical');
     expect(overallLevel([])).toBe('ok');
+  });
+});
+
+describe('systemProblems: archiving and base backups (#188)', () => {
+  const archiving = (change: Partial<StatusReadings['archiving']>): StatusReadings => ({
+    ...healthy(),
+    archiving: { ...healthy().archiving, ...change },
+  });
+  const baseBackups = (change: Partial<StatusReadings['baseBackups']>): StatusReadings => ({
+    ...healthy(),
+    baseBackups: { ...healthy().baseBackups, ...change },
+  });
+
+  it('raises a critical banner when archiving fails, from the failure, even with a segment archived just before', () => {
+    const failing = archiving({ failing: true, lastArchivedAt: minutesAgo(2), lastFailedAt: minutesAgo(1) });
+    expect(systemProblems(failing)[0]).toEqual({
+      code: 'wal_archiving_failed',
+      level: 'critical',
+      banner: true,
+      since: minutesAgo(1).toISOString(),
+      subject: null,
+    });
+    expect(banners(failing)).toEqual(['wal_archiving_failed']);
+  });
+
+  it('raises a critical banner when no segment has been archived for more than 15 minutes, not before', () => {
+    expect(banners(archiving({ lastArchivedAt: minutesAgo(15) }))).toEqual([]);
+    const stale = archiving({ lastArchivedAt: minutesAgo(16) });
+    expect(banners(stale)).toEqual(['wal_archiving_stale']);
+    expect(systemProblems(stale)[0]?.since).toBe(minutesAgo(16).toISOString());
+    expect(STATUS_LIMITS.archivingStaleMs).toBe(15 * 60_000);
+  });
+
+  it('counts from the server start when it has archived nothing since (its statistics are lost in a crash)', () => {
+    expect(banners(archiving({ lastArchivedAt: null, serverStartedAt: minutesAgo(5) }))).toEqual([]);
+    const stuck = archiving({ lastArchivedAt: null, serverStartedAt: minutesAgo(20) });
+    expect(banners(stuck)).toEqual(['wal_archiving_stale']);
+    expect(systemProblems(stuck)[0]?.since).toBeNull();
+  });
+
+  it('warns when the base backup is more than 8 days old, the weekly one and a night late', () => {
+    expect(banners(baseBackups({ lastSucceededAt: hoursAgo(8 * 24) }))).toEqual([]);
+    const overdue = baseBackups({ lastSucceededAt: hoursAgo(8 * 24 + 1) });
+    expect(systemProblems(overdue).map((p) => [p.code, p.level, p.banner])).toContainEqual([
+      'base_backup_overdue',
+      'warning',
+      true,
+    ]);
+    expect(banners(overdue)).toEqual(['base_backup_overdue']);
+  });
+
+  it('warns when there is no base backup, or none of the timeline a restore to a moment started', () => {
+    expect(banners(baseBackups({ lastSucceededAt: null, lastSucceededTimeline: null }))).toEqual([
+      'base_backup_missing',
+    ]);
+    const restored = baseBackups({ lastSucceededAt: hoursAgo(1), lastSucceededTimeline: 1, currentTimeline: 2 });
+    expect(banners(restored)).toEqual(['base_backup_missing']);
+    expect(systemProblems(restored).find((p) => p.code === 'base_backup_missing')?.since).toBe(
+      hoursAgo(1).toISOString(),
+    );
+  });
+
+  it('only notes, without a banner, a database set up without archiving, such as a developer’s', () => {
+    const off = {
+      ...archiving({ enabled: false, lastArchivedAt: null, serverStartedAt: hoursAgo(100) }),
+      baseBackups: { lastSucceededAt: null, lastSucceededTimeline: null, currentTimeline: 1 },
+    };
+    expect(codes(off)).toEqual(['offsite_not_set_up', 'wal_archiving_off']);
+    expect(banners(off)).toEqual([]);
+  });
+
+  it('puts the archiving failure before the warnings', () => {
+    const both = {
+      ...archiving({ failing: true, lastFailedAt: minutesAgo(1) }),
+      baseBackups: { lastSucceededAt: hoursAgo(10 * 24), lastSucceededTimeline: 1, currentTimeline: 1 },
+    };
+    expect(banners(both)).toEqual(['wal_archiving_failed', 'base_backup_overdue']);
   });
 });
 

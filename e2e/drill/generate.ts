@@ -7,15 +7,17 @@
  *   node e2e/drill/generate.ts sell      one sale, on the open shift or a new one: the "first sale" after a restore
  *   node e2e/drill/generate.ts report    today's day report and one prescription scan's SHA-256, as JSON
  *   node e2e/drill/generate.ts stream    sells without pause until the server goes away (#158, e2e/power-check.sh)
+ *   node e2e/drill/generate.ts status    the system status, as JSON, read as the administrator (#188)
  *
  * Settings (environment): PMS_URL (https://localhost), NODE_EXTRA_CA_CERTS (Caddy's root certificate),
  * DRILL_ADMIN_PASSWORD (the one-time password create-admin printed; load only), DRILL_SALES (150000),
  * DRILL_SALES_PER_SHIFT (150), DRILL_PRODUCTS (1500), DRILL_PATIENTS (3000), DRILL_PRESCRIPTIONS (5000),
  * DRILL_SCAN_KB (150, average), DRILL_CONCURRENCY (6), DRILL_CONFIRMED (stream: the file of confirmed sales),
- * DRILL_STREAM_LIMIT (stream: stop after this many; no limit).
+ * DRILL_STREAM_LIMIT (stream: stop after this many; no limit), DRILL_ADMIN_KEY_FILE (load: where to keep the
+ * administrator's authenticator key; status: where to read it, for their second step).
  */
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { closeSync, fsyncSync, openSync, writeSync } from 'node:fs';
+import { closeSync, fsyncSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 
 const BASE = `${process.env.PMS_URL ?? 'https://localhost'}/api/v1`;
 const OWNER = 'drillowner';
@@ -154,6 +156,8 @@ async function load(): Promise<void> {
   await admin.login('admin', process.env.DRILL_ADMIN_PASSWORD ?? '');
   const { secret } = await admin.request('POST', '/auth/two-step/setup', {});
   await admin.request('POST', '/auth/two-step/confirm', { code: totp(secret) });
+  // Only a check's throwaway installation keeps it, so that `status` can sign in as the administrator.
+  if (process.env.DRILL_ADMIN_KEY_FILE) writeFileSync(process.env.DRILL_ADMIN_KEY_FILE, secret, { mode: 0o600 });
   await admin.request('POST', '/auth/password', {
     currentPassword: process.env.DRILL_ADMIN_PASSWORD,
     newPassword: ADMIN_PASSWORD,
@@ -362,10 +366,23 @@ async function stream(): Promise<void> {
   console.log(`${confirmed} sales confirmed on shift ${shift.number}.`);
 }
 
+/**
+ * The system status (#155, #188), which only the administrator may read. Their second step waits for a fresh
+ * code: the one the last sign-in used is refused again within its 30 seconds.
+ */
+async function status(): Promise<void> {
+  const secret = readFileSync(process.env.DRILL_ADMIN_KEY_FILE ?? '', 'utf8').trim();
+  const admin = new Client();
+  await admin.login('admin', ADMIN_PASSWORD);
+  await new Promise((resolve) => setTimeout(resolve, 30_000 - (Date.now() % 30_000) + 500));
+  await admin.request('POST', '/auth/two-step/verify', { code: totp(secret) });
+  console.log(JSON.stringify(await admin.request('GET', '/system/status')));
+}
+
 const command = process.argv[2];
-const commands: Record<string, () => Promise<void>> = { load, sell, report, stream };
+const commands: Record<string, () => Promise<void>> = { load, sell, report, stream, status };
 if (!commands[command]) {
-  console.error('Usage: node e2e/drill/generate.ts load|sell|report|stream');
+  console.error('Usage: node e2e/drill/generate.ts load|sell|report|stream|status');
   process.exit(2);
 }
 await commands[command]();
