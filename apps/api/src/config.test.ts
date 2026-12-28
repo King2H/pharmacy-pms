@@ -74,6 +74,20 @@ describe('loadConfig', () => {
     );
   });
 
+  it('refuses the example database passwords of deploy/.env.example, without printing them (#184)', () => {
+    for (const password of ['change-me-api', 'change-me-owner']) {
+      const url = `postgres://pms_api:${password}@postgres:5432/pms`;
+      let message = '';
+      try {
+        loadConfig({ DATABASE_URL: url, MFA_KEY });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toContain('DATABASE_URL: uses an example password from deploy/.env.example');
+      expect(message).not.toContain(password);
+    }
+  });
+
   it('refuses a two-step key that is not 32 bytes of hexadecimal', () => {
     for (const key of ['change-me', '0f'.repeat(16), 'zz'.repeat(32)]) {
       expect(() => loadConfig({ DATABASE_URL, MFA_KEY: key })).toThrow('MFA_KEY: must be 64 hexadecimal characters');

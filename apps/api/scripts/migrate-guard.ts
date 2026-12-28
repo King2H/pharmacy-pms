@@ -1,3 +1,4 @@
+import { EXAMPLE_PASSWORD_MESSAGE, usesExamplePassword } from '../src/lib/examplePasswords.js';
 import { checkMigrationGate } from '../src/modules/backup/index.js';
 
 // Run by deploy/migrate.sh before node-pg-migrate (#155, CA-02): new migrations run on a pharmacy's database only
@@ -7,6 +8,15 @@ const databaseUrl = process.env.MIGRATION_DATABASE_URL;
 const migrationsDir = process.argv[2];
 if (!databaseUrl || !migrationsDir) {
   console.error('Usage: MIGRATION_DATABASE_URL=… migrate-guard <migrations dir>');
+  process.exit(1);
+}
+// Before anything else (#184): app-role would otherwise create the API's database user with an example password.
+const examples = (['MIGRATION_DATABASE_URL', 'DATABASE_URL'] as const).filter((name) => {
+  const url = process.env[name];
+  return url !== undefined && usesExamplePassword(url);
+});
+if (examples.length > 0) {
+  console.error(examples.map((name) => `Not migrating: ${name} ${EXAMPLE_PASSWORD_MESSAGE}.`).join('\n'));
   process.exit(1);
 }
 const override = process.env.MIGRATE_WITHOUT_BACKUP === 'yes';

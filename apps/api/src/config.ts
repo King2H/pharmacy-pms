@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EXAMPLE_PASSWORD_MESSAGE, usesExamplePassword } from './lib/examplePasswords.js';
 
 /**
  * The API's settings, from environment variables, checked once at startup (fail fast): a wrong setting
@@ -7,7 +8,8 @@ import { z } from 'zod';
 const ConfigSchema = z.object({
   DATABASE_URL: z
     .string({ error: 'is required' })
-    .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection address'),
+    .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection address')
+    .refine((url) => !usesExamplePassword(url), EXAMPLE_PASSWORD_MESSAGE),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** When set, logs are also written to daily files here, keeping LOG_KEEP_DAYS of them. */
