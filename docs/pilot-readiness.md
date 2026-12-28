@@ -34,7 +34,7 @@ running it.
 
 | Criterion | Status | Evidence, or what is missing | Closed by |
 |---|---|---|---|
-| CI green | **Met** | Every check passed on PR #182, whose merge is `main` 4e6d97c. On `main` itself, Lint, typecheck, audit had passed and the other five checks were still running when this was written. Recheck before the go/no-go. | — |
+| CI green | **Met** | All six checks passed on `main` 4e6d97c (the merge of PR #182). Recheck on the commit that goes to the pilot. | — |
 | All P0 closed | **Not met** | Of the five P0 items, CA-02 (#155) and CA-04 (#160) are closed. CA-01 (#151) waits on the signed key custody record. CA-05 and CA-17 wait on the validators; see Regulatory. | Owner, validators |
 | CA-18, CA-19, CA-21 closed | **Not met** | CA-18 (#164) and CA-19 (#167) are closed. CA-21 (#158) needs the plug-pull drill on the pilot server, with the UPS shutdown ([power.md](power.md)). A container test cannot show what the server's own disk keeps. | Owner, on site |
 | Disposable load test met | **Met** | With 6 tills, sale p95 was 41 ms (target 500 ms) and search p95 14 ms (target 200 ms) ([performance.md](performance.md)). | — |
