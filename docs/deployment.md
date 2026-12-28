@@ -29,7 +29,8 @@ nano deploy/.env
 In `deploy/.env`:
 
 - `POSTGRES_PASSWORD` and `API_DB_PASSWORD`: two different passwords of letters and digits only
-  (`openssl rand -hex 24` makes one). Keep a copy somewhere safe; the file stays on the server.
+  (`openssl rand -hex 24` makes one). Keep a copy somewhere safe; the file stays on the server. The stack refuses to
+  start with the example passwords of `deploy/.env.example`.
 - `MFA_KEY`: the key that encrypts two-step sign-in secrets, 64 characters (`openssl rand -hex 32` makes one). Never
   change it once users have set up two-step sign-in; keep a copy like the backup key ([two-step-sign-in.md](two-step-sign-in.md#the-key-mfa_key)).
 - `PMS_HOST`: the address the counter PCs will type, e.g. `192.168.1.10` (or a name your router resolves).

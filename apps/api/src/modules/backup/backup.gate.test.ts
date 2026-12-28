@@ -1,6 +1,9 @@
+import { execFile } from 'node:child_process';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { openTestDatabases, resetBusinessData, setupRequest } from '../../tests/fixtures.js';
@@ -106,5 +109,45 @@ describe('checkMigrationGate', () => {
       allowed: true,
       reason: 'recent_backup',
     });
+  });
+});
+
+describe('migrate-guard with the example passwords of deploy/.env.example (#184)', () => {
+  const guard = (env: Record<string, string>) =>
+    promisify(execFile)(
+      process.execPath,
+      ['--import', 'tsx', fileURLToPath(new URL('../../../scripts/migrate-guard.ts', import.meta.url)), realDir],
+      { env: { ...process.env, MIGRATE_WITHOUT_BACKUP: '', ...env } },
+    ).then(
+      ({ stdout }) => ({ code: 0, output: stdout }),
+      (error: { code: number; stderr: string }) => ({ code: error.code, output: error.stderr }),
+    );
+
+  it('refuses before migrating, naming each address and printing neither password', async () => {
+    const result = await guard({
+      MIGRATION_DATABASE_URL: 'postgres://pms:change-me-owner@postgres:5432/pms',
+      DATABASE_URL: 'postgres://pms_api:change-me-api@postgres:5432/pms',
+    });
+    expect(result.code).toBe(1);
+    expect(result.output).toContain('Not migrating: MIGRATION_DATABASE_URL uses an example password');
+    expect(result.output).toContain('Not migrating: DATABASE_URL uses an example password');
+    expect(result.output).not.toMatch(/change-me-(owner|api)/);
+  });
+
+  it('refuses when only the API user has the example password', async () => {
+    const result = await guard({
+      MIGRATION_DATABASE_URL: ownerUrl,
+      DATABASE_URL: 'postgres://pms_api:change-me-api@postgres:5432/pms',
+    });
+    expect(result).toMatchObject({ code: 1, output: expect.stringContaining('Not migrating: DATABASE_URL') });
+  });
+
+  it('goes on to the backup check with other passwords', async () => {
+    const result = await guard({
+      MIGRATION_DATABASE_URL: ownerUrl,
+      DATABASE_URL: resolveTestDatabaseUrls(process.env).appUrl,
+    });
+    expect(result.code).toBe(0);
+    expect(result.output).not.toContain('example password');
   });
 });

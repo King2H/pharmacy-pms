@@ -21,7 +21,7 @@ What is left is mostly people, paper and premises, and only the owner or the nam
 - names for the incident procedure;
 - training.
 
-One gap needs code: the stack starts with the example database passwords (finding 1 below).
+One gap needed code: the stack started with the example database passwords (finding 1 below, fixed by #184).
 
 The PMS is not declared ready for the pilot or for production by this review. The owner decides.
 
@@ -72,14 +72,14 @@ running it.
 
 | Criterion | Status | Evidence, or what is missing | Closed by |
 |---|---|---|---|
-| Default passwords changed | **Not met** | Covered for users and `MFA_KEY`, not for the database passwords. See finding 1. | Owner at installation; finding 1 |
+| Default passwords changed | **Not met** | Users, `MFA_KEY` and, since #184, the database passwords: the stack refuses every example value. Still to be shown on the pilot server at installation. | Owner at installation |
 | Break-glass procedure documented | **Met** | [two-step-sign-in.md](two-step-sign-in.md#break-glass-at-the-server-console) (#170). | — |
 | Backups encrypted | **Met** | GPG to the owner's public key, with the private key kept off the server. The backup service refuses to run without the public key ([backup.md](backup.md); seen again in #181's test). | — |
 
 On default passwords:
 - Users: each administrator's first password is one-time and must be changed at the first sign-in.
 - `MFA_KEY`: the API refuses the example key.
-- Database: the stack starts with the example passwords `change-me-owner` and `change-me-api`. The installation guide says to change them, but nothing enforces it.
+- Database: before #184, the stack started with the example passwords `change-me-owner` and `change-me-api`. Now the API and the migrate step refuse both.
 
 ### Usability
 
@@ -98,10 +98,9 @@ On default passwords:
 
 ## 2. Findings
 
-1. **The stack starts with the example database passwords.**
+1. **The stack started with the example database passwords. Fixed by #184.**
    - What happens: `deploy/.env.example` holds `POSTGRES_PASSWORD=change-me-owner` and `API_DB_PASSWORD=change-me-api`. A server installed without editing them runs with passwords anyone with the repository knows. The API already refuses the example `MFA_KEY`.
-   - Proposed: the migrate step and the API refuse to start on the two example passwords, with a test. A small change, needing an issue the owner approves.
-   - Until then: the installation check is to confirm `deploy/.env` has neither example value.
+   - Fixed by #184: the API refuses to start, and the migrate step refuses to run, if either address carries an example password. The message names the setting and never prints the password.
 2. **A VAT-registered pilot cannot start.** The e-invoicing adapter is not built. Checklist A2 decides whether this matters, so it is the first question to answer.
 3. **Open proposals that are not pilot criteria.** They are recorded for the owner's decision and do not block the pilot:
    - the threat model's follow-ups ([threat-model.md](threat-model.md));
@@ -124,13 +123,13 @@ These come after the pilot. None is met yet, and none blocks the pilot.
 
 | Who | What |
 |---|---|
-| Owner, paperwork | Sign the key custody record (#151). Answer checklist A1–A5. Approve the incident procedure and fill in its names. Approve the threat model. Decide on finding 1. |
+| Owner, paperwork | Sign the key custody record (#151). Answer checklist A1–A5. Approve the incident procedure and fill in its names. Approve the threat model. |
 | Owner, on site | The plug-pull drill with the UPS (#158). Put the USB rotation in place. Confirm the first weekly verification. Install with new database passwords. Train the staff in both languages. |
 | Pilot pharmacist | Sign off labels, registers, verification and the allergy workflow. Validate R2–R6 and R9–R12. |
 | Tax adviser | Answer R7–R9 and the fiscal receipt question (CA-17), in writing. |
 | Counsel | Answer the retention questions ([data-retention.md](data-retention.md)) and the PDPP items marked EVR. |
 | Native Amharic speaker | Review the Amharic texts. |
-| Development | Finding 1, once the owner approves an issue for it. |
+| Development | Nothing open: finding 1 is fixed by #184. |
 
 ## Decision
 
