@@ -279,18 +279,96 @@ export interface BaseBackupHistory {
   lastSucceededAt: Date | null;
   /** When the last base backup that failed finished; null if none has, or a later one succeeded. */
   lastFailedAt: Date | null;
+  /** The timeline the last successful one started on; null if none has. */
+  lastSucceededTimeline: number | null;
 }
 
 /**
  * Whether a base backup is due now, at the nightly time: none of this cluster has succeeded in the six days before
  * the nightly moment (so one a week, after that night's dump), or none ever has (a new install, or a new cluster
- * after a restore, where no point-in-time restore is possible until one is taken). A failure waits like a dump's.
+ * after a restore, where no point-in-time restore is possible until one is taken). Also at once when the database
+ * runs on another timeline than the last one (after a point-in-time restore, #188): the new history then has a base
+ * backup of its own. A failure waits like a dump's.
  */
-export function isBaseBackupDue(now: Date, scheduledMoment: Date, history: BaseBackupHistory): boolean {
-  const sixDays = BASE_BACKUP_EVERY_MS - 24 * 60 * 60_000;
-  if (history.lastSucceededAt && history.lastSucceededAt.getTime() >= scheduledMoment.getTime() - sixDays) return false;
+export function isBaseBackupDue(
+  now: Date,
+  scheduledMoment: Date,
+  history: BaseBackupHistory,
+  currentTimeline: number,
+): boolean {
   if (history.lastFailedAt && now.getTime() - history.lastFailedAt.getTime() < RETRY_AFTER_FAILURE_MS) return false;
-  return true;
+  if (history.lastSucceededTimeline !== null && history.lastSucceededTimeline !== currentTimeline) return true;
+  const sixDays = BASE_BACKUP_EVERY_MS - 24 * 60 * 60_000;
+  return !(history.lastSucceededAt && history.lastSucceededAt.getTime() >= scheduledMoment.getTime() - sixDays);
+}
+
+/** The timeline a WAL segment (or a segment-named file) belongs to: its first 8 hex digits. */
+export function timelineOfSegment(name: string): number {
+  if (!/^[0-9A-F]{8}/.test(name)) throw new Error(`${name} is not a WAL file name`);
+  return parseInt(name.slice(0, 8), 16);
+}
+
+// Point-in-time recovery (#188 part 2, docs/restore.md).
+
+/** Restore to the end of the archived WAL rather than to a time. */
+export const RECOVER_TO_LATEST = 'latest';
+export type RecoveryTarget = Date | typeof RECOVER_TO_LATEST;
+
+const TARGET_PATTERN = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)$/;
+
+/**
+ * The moment to restore to: `latest`, or a date and time with its time zone, such as `2026-12-28 10:15:00+03:00`.
+ * A time without a zone is refused: the server's zone is UTC, the pharmacy's is not, and a guess would restore the
+ * wrong three hours.
+ */
+export function parseRecoveryTarget(text: string, now: Date): RecoveryTarget {
+  const value = text.trim();
+  if (value === RECOVER_TO_LATEST) return RECOVER_TO_LATEST;
+  if (!TARGET_PATTERN.test(value)) {
+    throw new Error(
+      `"${text}" is not a time to restore to: give "latest", or a date and time with its zone, ` +
+        'such as 2026-12-28T10:15:00+03:00.',
+    );
+  }
+  const iso = value
+    .replace(' ', 'T')
+    .replace(/([+-]\d{2})(\d{2})$/, '$1:$2')
+    .replace(/([+-]\d{2})$/, '$1:00');
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) throw new Error(`"${text}" is not a valid date and time.`);
+  if (target.getTime() > now.getTime()) throw new Error(`${target.toISOString()} is in the future.`);
+  return target;
+}
+
+/** A time as recovery_target_time takes it: PostgreSQL refuses ISO 8601's `Z` there, so the offset is written out. */
+export function postgresTimestamp(at: Date): string {
+  return at.toISOString().replace('T', ' ').replace(/Z$/, '+00');
+}
+
+/**
+ * The base backup a recovery starts from: the newest that started before the target (any cluster: a dump restore
+ * starts a new one), or the newest of all for `latest`. Null when there is none.
+ */
+export function chooseBaseBackup(fileNames: readonly string[], target: RecoveryTarget): BaseBackupFile | null {
+  const candidates = fileNames
+    .map(parseBaseBackupFileName)
+    .filter((b): b is BaseBackupFile => b !== null)
+    .filter((b) => target === RECOVER_TO_LATEST || b.startedAt.getTime() < target.getTime())
+    .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || b.name.localeCompare(a.name));
+  return candidates[0] ?? null;
+}
+
+/**
+ * The archived files a recovery from a base backup needs, by name without `.gpg`: every segment from its first one
+ * (on later timelines too, whose names sort after), and every timeline history file. Not the `.backup` markers,
+ * which recovery does not read, nor anything left half-written.
+ */
+export function walToRestore(fileNames: readonly string[], startWal: string): string[] {
+  return fileNames
+    .filter((name) => name.endsWith('.gpg'))
+    .map((name) => name.slice(0, -'.gpg'.length))
+    .filter((name) => /^[0-9A-F]{8}\.history$/.test(name) || (WAL_SEGMENT.test(name) && name >= startWal))
+    .sort();
 }
 
 /** Which base backups to delete: all but the newest `keep` (other files are left). */

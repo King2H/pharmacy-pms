@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
-import type { BackupHistory, BackupKind, BaseBackupHistory } from './backup.policy.js';
+import { timelineOfSegment, type BackupHistory, type BackupKind, type BaseBackupHistory } from './backup.policy.js';
 
 export interface BackupRunRow {
   id: string;
@@ -284,6 +284,9 @@ export async function baseHistory(db: Queryable, systemIdentifier: string): Prom
     .select([
       sql<Date | null>`max(started_at) FILTER (WHERE status = 'succeeded')`.as('last_succeeded'),
       sql<Date | null>`max(finished_at) FILTER (WHERE status = 'failed')`.as('last_failed'),
+      sql<string | null>`(array_agg(start_wal ORDER BY started_at DESC) FILTER (WHERE status = 'succeeded'))[1]`.as(
+        'last_start_wal',
+      ),
     ])
     .where('system_identifier', '=', systemIdentifier)
     .executeTakeFirstOrThrow();
@@ -292,7 +295,23 @@ export async function baseHistory(db: Queryable, systemIdentifier: string): Prom
     row.last_failed && (!lastSucceededAt || row.last_failed.getTime() > lastSucceededAt.getTime())
       ? row.last_failed
       : null;
-  return { lastSucceededAt, lastFailedAt };
+  const lastSucceededTimeline = row.last_start_wal ? timelineOfSegment(row.last_start_wal) : null;
+  return { lastSucceededAt, lastFailedAt, lastSucceededTimeline };
+}
+
+/** The timeline the database runs on: 1 until a point-in-time restore starts a new one. */
+export async function currentTimeline(db: Queryable): Promise<number> {
+  const { rows } = await sql<{ timeline: number }>`SELECT timeline_id AS timeline FROM pg_control_checkpoint()`.execute(
+    db,
+  );
+  return rows[0]!.timeline;
+}
+
+/** Where a recovering server is: still replaying WAL, and the time of the last transaction it replayed. */
+export async function recoveryState(db: Queryable): Promise<{ inRecovery: boolean; lastReplayedAt: Date | null }> {
+  const { rows } = await sql<{ in_recovery: boolean; last_replayed: Date | null }>`
+    SELECT pg_is_in_recovery() AS in_recovery, pg_last_xact_replay_timestamp() AS last_replayed`.execute(db);
+  return { inRecovery: rows[0]!.in_recovery, lastReplayedAt: rows[0]!.last_replayed };
 }
 
 export async function recentBaseRuns(db: Queryable, limit: number): Promise<BaseBackupRunRow[]> {

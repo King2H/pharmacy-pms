@@ -87,10 +87,74 @@ nightly backup, the data at risk is up to one day's work, which the pilot's para
 4. **History spread.** The generated data falls on one business day, not three years. The restore time depends on
    the size of the data, not its dates. Reports over three years were not exercised by this drill.
 
-## Not covered by this drill
+## Point-in-time recovery drill
 
-- **Point-in-time recovery** (revised review §9.5 step 5): WAL archiving and base backups are in place (#188
-  part 1, [backup.md](backup.md)); the restore command and its drill are #188 part 2.
+The same loss, recovered to a moment instead of the nightly backup (revised review §9.5 step 5, #188 part 2). It
+follows [restore.md, "Restore to a moment"](restore.md#instead-of-steps-3-and-4-restore-to-a-moment). CI runs it on
+every pull request on a few rows (`e2e/pitr-check.sh`); the drill runs the same script on the agreed volume:
+
+```bash
+PITR_CHECK_CONFIRM=yes PITR_VOLUME=full PITR_SALE_GAP=180 e2e/pitr-check.sh
+```
+
+- **The data** is loaded as in the drill above, with WAL archiving on. The backup service's base backup is taken
+  after the load.
+- **Two sales, three minutes apart**, after the base backup. The moment to restore to is between them.
+- **The loss:** the backup folder is copied out, as to a USB drive, with the owner's private key; then the stack and
+  all its volumes are destroyed.
+- **The recovery:** `recover --to <the moment>` from the copy, then `migrate`, the start, and the first sale. The
+  time from the recover command to that sale is the measured RTO.
+
+### Pass criteria
+
+All of these are checked by the script; any failure stops it.
+
+- A moment older than the oldest base backup is refused, and nothing is written.
+- The recovery's own checks pass: audit chain intact, stock ledger sound, every attachment matching its fingerprint.
+  It reports timeline 2.
+- Run again over the restored database without `--replace`, it is refused.
+- The first sale is there and the second is not; the number of sales is exactly that at the moment.
+- `audit-verify` and `ledger-check` pass, run as the API's own database user.
+- A new sale succeeds.
+- The backup service takes a base backup on the new timeline by itself, and archives the timeline's history file.
+
+### Results
+
+Drill of 28 December 2026, on `main` at `3465c87` with the changes of #188 part 2, with the production images.
+**Passed.**
+
+- **Machine:** the cloud machine of the drill above (4 CPUs, 15 GB of memory, SSD).
+- **Volume:** 150,000 sales with 600,577 lines; 5,000 prescriptions with 5,000 scans; 168,116 audit events.
+  Database: 1,456 MB.
+
+| Measure | Result |
+|---|---|
+| Base backup: copy, encryption and full read-back | 37 s, 967 MB encrypted |
+| Moment restored to | Between sale 150,001 and sale 150,002, made three minutes apart |
+| Recovery command: decrypt the base backup and 4 WAL files, replay, checks | 13 s |
+| **Measured RTO**, from the recover command to the first sale | **32 s**, against a target of 1 hour (NFR-5) |
+| RPO | Sale 150,001 was there and 150,002 was not: nothing before the moment was lost |
+
+Every pass criterion was met. In the pharmacy, the RPO is the time chosen, or up to 5 minutes before the loss with
+`--to latest` (`archive_timeout`, [backup.md](backup.md)), against up to a day with the nightly backup.
+
+### Findings
+
+1. **WAL archiving failed for its first minute on a new server (fixed in this change).** PostgreSQL archived the new
+   timeline's history file before the backup service had made the archive folder. The base backup then saw archiving
+   failing and gave up for 15 minutes, leaving the new timeline without a base backup. A base backup now waits up
+   to 2½ minutes for archiving to recover.
+2. **Document numbers are issued again (finding 2 above, again).** The first sale after the restore took number
+   B01-SAL-2026-150002, the number of the sale that was lost. A point-in-time restore narrows the window but does not
+   remove it: anything printed after the chosen moment has a number the system will issue again.
+3. **A reused timeline would mix two histories (guarded in this change).** A restore picks its new timeline number
+   from the history files in the archive it reads. Restored from an incomplete copy, a second restore could reuse a
+   number already in the archive, and its WAL would land on the first one's names. The archive script now keeps the
+   SHA-256 of each segment and refuses a different segment under an archived name: archiving stops, loudly, instead
+   of the wrong file being kept ([backup.md](backup.md)). restore.md asks for a copy of the whole folder made after
+   the loss.
+
+## Not covered by this drill
 - **The site's own hardware.** The drill ran on a cloud machine. Repeat it on the pharmacy's server, or one like it,
   before go-live, and when the data has grown.
 - **Time the restore does not control:** fetching the USB drive and the key holder, preparing a replacement server,

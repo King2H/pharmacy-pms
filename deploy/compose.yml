@@ -107,6 +107,20 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Point-in-time restore (#188, docs/restore.md): never started by `up`, only run by hand with the postgres service
+  # stopped. It writes the database's files itself and replays the archived WAL in a server of its own, with no
+  # network; the backups are read-only to it.
+  recover:
+    image: ${PMS_BACKUP_IMAGE:-pms-backup:local}
+    profiles: [recover]
+    entrypoint: [node, --enable-source-maps, /app/api/dist/backup.mjs, recover]
+    network_mode: none
+    environment:
+      MIGRATION_DATABASE_URL: postgres://pms:${POSTGRES_PASSWORD}@postgres:5432/pms
+    volumes:
+      - database:/var/lib/postgresql
+      - ${BACKUP_DIR:-backups}:/backups:ro
+
   caddy:
     # Pinned by digest (#181); Dependabot proposes updates.
     image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7

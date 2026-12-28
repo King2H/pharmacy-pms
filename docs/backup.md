@@ -42,12 +42,16 @@ Files are named `pms-<UTC time>-<kind>.dump.gpg`, for example `pms-20261222T2230
 
 The nightly dump can lose up to a day of sales. Continuous archiving narrows that to **at most 5 minutes**: with the
 weekly base backup and the archived WAL, the database can be brought back to any moment since that base backup
-(point-in-time restore; the restore command and its drill are #188 part 2).
+(point-in-time restore: [restore.md](restore.md#instead-of-steps-3-and-4-restore-to-a-moment)).
 
 - **WAL archiving.** PostgreSQL writes every change to its write-ahead log (WAL), in 16 MB segments. Each finished
   segment is handed to `deploy/postgres/archive-wal.sh`, which encrypts it to the owner's public key straight onto
   the backup disk, as `wal/<cluster>/<segment>.gpg`.
   - No unencrypted copy is written. The file gets its name only after it is written and flushed to disk.
+  - Beside it, `<segment>.gpg.sha256` holds the SHA-256 of the unencrypted segment. Asked to archive a name that is
+    already there, the script succeeds only for the same segment; another one is refused, and archiving stops until
+    someone looks. That happens if a point-in-time restore read a copy of the archive that lacked the newest
+    timeline, and so reused a timeline number.
   - `archive_timeout=5min` closes a segment at least every 5 minutes, even when the pharmacy is quiet.
   - PostgreSQL deletes its own copy of a segment only after the script succeeded. While archiving fails (no key, a
     full or missing backup disk) nothing is lost, but the WAL piles up on the database's disk: fix it the same day.
@@ -193,6 +197,6 @@ The off-site copy appears only on the page, without a banner. Nothing is sent by
 - **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
   server, or one like it, before go-live.
 - **Alerts by SMS or email:** the banner is only seen by someone signed in.
-- **The rest of CA-11 (#188):** the point-in-time restore command and its drill (part 2), WAL archiving on the
-  status page and banners (part 3: until then, check `logs postgres` and `backup status`), and the off-site copy
-  (part 4, waiting on the owner's choice of destination).
+- **The rest of CA-11 (#188):** WAL archiving on the status page and banners (part 3: until then, check
+  `logs postgres` and `backup status`), and the off-site copy (part 4, waiting on the owner's choice of
+  destination).

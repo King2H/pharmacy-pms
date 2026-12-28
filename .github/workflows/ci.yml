@@ -210,3 +210,33 @@ jobs:
       - name: Stop the services
         if: always()
         run: $COMPOSE down -v
+
+  pitr:
+    name: Point-in-time restore (production images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose -f deploy/compose.yml --env-file deploy/.env
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Settings for this run (fresh passwords, never reused)
+        run: |
+          cp deploy/.env.example deploy/.env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^MFA_KEY=.*/MFA_KEY=$(openssl rand -hex 32)/" deploy/.env
+          # Only the address the checks use: some runners already listen on 443 at another loopback address.
+          echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
+      - name: Build the production images (deploy/compose.yml)
+        run: $COMPOSE build
+      - name: Restore to a moment between two sales, on a new server (#188)
+        run: PITR_CHECK_CONFIRM=yes e2e/pitr-check.sh
+      - name: Service logs
+        if: failure()
+        run: $COMPOSE logs --no-color
+      - name: Stop the services
+        if: always()
+        run: $COMPOSE down -v

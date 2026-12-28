@@ -4,7 +4,7 @@
  * e2e/restore-drill.sh against a running production stack; never against a pharmacy's real server.
  *
  *   node e2e/drill/generate.ts load      products, stock, patients, prescriptions with scans, sales on closed shifts
- *   node e2e/drill/generate.ts sell      one sale on a new shift: the "first sale" after a restore
+ *   node e2e/drill/generate.ts sell      one sale, on the open shift or a new one: the "first sale" after a restore
  *   node e2e/drill/generate.ts report    today's day report and one prescription scan's SHA-256, as JSON
  *   node e2e/drill/generate.ts stream    sells without pause until the server goes away (#158, e2e/power-check.sh)
  *
@@ -279,8 +279,12 @@ async function load(): Promise<void> {
 async function sell(): Promise<void> {
   const owner = await ownerClient();
   const methodId = await cashMethod(owner);
-  const drawer = (await owner.request('GET', '/cash-drawers')).drawers[0];
-  const shift = await owner.request('POST', '/shifts', { drawerId: drawer.id, openingFloat: '500' });
+  // A shift left open (by an earlier sale, or restored with the database) is what the counter sells on next.
+  let shift = (await owner.request('GET', '/shifts/current')).shift;
+  if (!shift) {
+    const drawer = (await owner.request('GET', '/cash-drawers')).drawers[0];
+    shift = await owner.request('POST', '/shifts', { drawerId: drawer.id, openingFloat: '500' });
+  }
   const found = await owner.request('GET', '/products?search=DRL-00001');
   const productId = found.products[0].id;
   const unit = (await owner.request('GET', `/counter/products/${productId}`)).units[0];

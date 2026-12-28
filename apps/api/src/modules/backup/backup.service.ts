@@ -1,9 +1,22 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { chmod, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, statfs, unlink } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  statfs,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createDatabase } from '../../db/database.js';
 import type { Queryable } from '../../db/tx.js';
 import { verifyAuditChain } from '../audit/index.js';
@@ -12,6 +25,11 @@ import {
   backupFileName,
   baseBackupFileName,
   baseBackupsToDelete,
+  chooseBaseBackup,
+  postgresTimestamp,
+  RECOVER_TO_LATEST,
+  type RecoveryTarget,
+  walToRestore,
   isBaseBackupDue,
   migrationGate,
   startWalOfLabel,
@@ -388,12 +406,7 @@ export async function restoreBackup(config: BackupConfig, options: RestoreOption
   await stat(file).catch(() => {
     throw new Error(`No backup at ${file}.`);
   });
-  const key = await readFile(options.privateKeyFile, 'utf8').catch(() => {
-    throw new Error(`No private key at ${options.privateKeyFile}.`);
-  });
-  if (!key.includes('BEGIN PGP PRIVATE KEY BLOCK')) {
-    throw new Error(`${options.privateKeyFile} is not an armored GPG private key (docs/restore.md).`);
-  }
+  await checkPrivateKey(options.privateKeyFile);
 
   const name = decodeURIComponent(new URL(config.databaseUrl).pathname.replace(/^\//, ''));
   const target = createDatabase(config.databaseUrl, { max: 1 });
@@ -448,6 +461,257 @@ export async function restoreBackup(config: BackupConfig, options: RestoreOption
   }
 
   return { file, checks: await verifyDatabase(config.databaseUrl) };
+}
+
+async function checkPrivateKey(path: string): Promise<void> {
+  const key = await readFile(path, 'utf8').catch(() => {
+    throw new Error(`No private key at ${path}.`);
+  });
+  if (!key.includes('BEGIN PGP PRIVATE KEY BLOCK')) {
+    throw new Error(`${path} is not an armored GPG private key (docs/restore.md).`);
+  }
+}
+
+export interface RecoverOptions {
+  /** The moment to bring the database back to, or the end of the archived WAL. */
+  target: RecoveryTarget;
+  /** The folder with the base backups and their `wal` folder: the backup disk, or a copy of it. */
+  from: string;
+  /** PostgreSQL's data directory, on the database's volume (PGDATA). */
+  dataDir: string;
+  /** PostgreSQL's user, which must own the data directory and runs the recovering server; null runs as this user. */
+  osUser: string | null;
+  privateKeyFile: string;
+  /** Handed to gpg on a pipe (never an argument or an environment variable). */
+  passphrase: string;
+  /** Move a database that is already there aside (it is kept, not deleted). */
+  replace: boolean;
+  log?: (message: string) => void;
+}
+
+export interface RecoverOutcome {
+  baseBackup: string;
+  walFiles: number;
+  /** When the last transaction the recovery replayed was committed: the moment the database now stands at. */
+  lastTransactionAt: Date | null;
+  /** The new timeline the recovered database continues on. */
+  timeline: number;
+  /** Where the database that was there before was moved, with --replace. */
+  movedAside: string | null;
+  seconds: number;
+  checks: Record<string, unknown> & { ok: boolean };
+}
+
+const WAL_SEGMENT_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Point-in-time restore (#188 part 2, docs/restore.md): rebuilds PostgreSQL's data directory from the newest base
+ * backup before the target, replays the archived WAL up to the target (or all of it) in a temporary server that only
+ * this command can reach, checks the result as a dump restore is checked, and shuts that server down cleanly. Run
+ * with the postgres service stopped; started again afterwards, it continues on a new timeline.
+ *
+ * Everything is decrypted here, as root, with the private key only in a temporary keyring: PostgreSQL's own user
+ * never sees the key. If anything fails before the database is checked, the new data directory is removed and a
+ * database moved aside with --replace is put back.
+ */
+export async function recoverToPoint(config: BackupConfig, options: RecoverOptions): Promise<RecoverOutcome> {
+  const startedAt = Date.now();
+  const log = options.log ?? (() => {});
+  const names = await readdir(options.from).catch(() => {
+    throw new Error(`No backups at ${options.from}.`);
+  });
+  const base = chooseBaseBackup(names, options.target);
+  if (!base) {
+    throw new Error(
+      options.target === RECOVER_TO_LATEST
+        ? `No base backup in ${options.from}.`
+        : `No base backup in ${options.from} started before ${options.target.toISOString()}: a point-in-time ` +
+            'restore reaches back only to the oldest base backup kept (docs/backup.md).',
+    );
+  }
+  const walDir = join(options.from, WAL_FOLDER, base.systemIdentifier);
+  const wal = walToRestore(await readdir(walDir).catch(() => []), base.startWal);
+  if (!wal.includes(base.startWal)) {
+    throw new Error(`${walDir} does not hold ${base.startWal}, the first WAL segment ${base.name} needs.`);
+  }
+  await checkPrivateKey(options.privateKeyFile);
+
+  const root = dirname(options.dataDir);
+  await mkdir(root, { recursive: true });
+  const staging = join(root, 'recovery-wal');
+  const segments = wal.filter((name) => !name.endsWith('.history')).length;
+  const needed = segments * WAL_SEGMENT_BYTES + (await stat(join(options.from, base.name))).size;
+  const disk = await statfs(root);
+  if (disk.bavail * disk.bsize < needed) {
+    throw new Error(
+      `Not enough space on the database's disk: at least ${Math.ceil(needed / 1_048_576)} MB are needed for the ` +
+        `base backup and ${segments} WAL segment(s). Nothing was changed.`,
+    );
+  }
+
+  let movedAside: string | null = null;
+  const existing = await readdir(options.dataDir).catch(() => null);
+  if (existing && existing.length > 0) {
+    if (!options.replace) {
+      throw new Error(
+        `${options.dataDir} already holds a database. To restore over it, stop the postgres service and run again ` +
+          'with --replace: it is moved aside, not deleted (docs/restore.md).',
+      );
+    }
+    if (existing.includes('postmaster.pid')) {
+      throw new Error(
+        'PostgreSQL is running on this database, or was not shut down cleanly: stop the postgres service first ' +
+          '(docs/restore.md). Nothing was changed.',
+      );
+    }
+    movedAside = `${options.dataDir}.before-recovery-${new Date(startedAt).toISOString().replace(/[-:.]/g, '')}`;
+    await rename(options.dataDir, movedAside);
+    log(`The database that was there is kept at ${movedAside}.`);
+  }
+
+  const gnupgHome = await mkdtemp(join(tmpdir(), 'pms-gpg-'));
+  const socketDir = await mkdtemp(join(tmpdir(), 'pms-recovery-'));
+  let server: ReturnType<typeof start> | null = null;
+  let database: ReturnType<typeof createDatabase> | null = null;
+  try {
+    const loopback = ['--homedir', gnupgHome, '--batch', '--pinentry-mode', 'loopback', '--passphrase-fd', '0'];
+    const secret = `${options.passphrase}\n`;
+    await runToEnd('gpg --import', 'gpg', [...loopback, '--import', options.privateKeyFile], secret);
+
+    log(`Unpacking ${base.name}…`);
+    await rm(options.dataDir, { recursive: true, force: true });
+    await mkdir(options.dataDir, { mode: 0o700 });
+    const decrypt = start('gpg --decrypt', 'gpg', [...loopback, '--decrypt', join(options.from, base.name)], {});
+    decrypt.child.stdin!.end(secret);
+    const unpack = start('tar', 'tar', ['--extract', '--file=-', '--directory', options.dataDir], {});
+    decrypt.child.stdout!.pipe(unpack.child.stdin!);
+    unpack.child.stdout!.resume();
+    const unpacked = (await Promise.all([decrypt.finished, unpack.finished])).filter((r) => r.code !== 0);
+    if (unpacked.length > 0) throw new Error(unpacked.map(describeFailure).join('; '));
+
+    log(`Decrypting ${wal.length} archived WAL file(s)…`);
+    await rm(staging, { recursive: true, force: true });
+    await mkdir(staging, { mode: 0o700 });
+    for (const name of wal) {
+      await runToEnd(
+        `gpg --decrypt ${name}`,
+        'gpg',
+        [...loopback, '--output', join(staging, name), '--decrypt', join(walDir, `${name}.gpg`)],
+        secret,
+      );
+    }
+
+    await writeFile(join(options.dataDir, 'recovery.signal'), '');
+    await chmod(options.dataDir, 0o700);
+    if (options.osUser) {
+      for (const path of [options.dataDir, staging, socketDir]) {
+        await runToEnd('chown', 'chown', ['-R', `${options.osUser}:`, path]);
+      }
+    }
+
+    // A server for this command alone: no network, no archiving (the live server archives the new timeline).
+    const settings = [
+      `restore_command=cp ${staging}/%f %p`,
+      'recovery_target_action=promote',
+      'archive_mode=off',
+      'listen_addresses=',
+      `unix_socket_directories=${socketDir}`,
+      ...(options.target === RECOVER_TO_LATEST ? [] : [`recovery_target_time=${postgresTimestamp(options.target)}`]),
+    ].flatMap((setting) => ['-c', setting]);
+    const postgres = ['postgres', '-D', options.dataDir, ...settings];
+    server = options.osUser
+      ? start('postgres', 'gosu', [options.osUser, ...postgres], {})
+      : start('postgres', postgres[0]!, postgres.slice(1), {});
+    server.child.stdin!.end();
+    server.child.stdout!.resume();
+    let exited: Finished | null = null;
+    void server.finished.then((result) => {
+      exited = result;
+    });
+
+    const url = new URL(config.databaseUrl);
+    const socketUrl =
+      `postgres://${url.username}@localhost/${url.pathname.replace(/^\//, '')}` +
+      `?host=${encodeURIComponent(socketDir)}`;
+    log('Replaying the archived WAL…');
+    let state: { inRecovery: boolean; lastReplayedAt: Date | null } | null = null;
+    let lastReport = Date.now();
+    for (;;) {
+      if (exited) {
+        const result: Finished = exited;
+        throw new Error(`The recovering server stopped: ${result.stderr.trim().split('\n').slice(-3).join(' ')}`);
+      }
+      try {
+        database ??= createDatabase(socketUrl, { max: 1 });
+        state = await repo.recoveryState(database.db);
+        if (!state.inRecovery) break;
+      } catch {
+        // Not accepting connections yet: still starting, or not yet consistent.
+        await database?.close().catch(() => {});
+        database = null;
+      }
+      if (Date.now() - lastReport > 60_000) {
+        log(`Still replaying${state?.lastReplayedAt ? `, at ${state.lastReplayedAt.toISOString()}` : ''}…`);
+        lastReport = Date.now();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    const timeline = await repo.currentTimeline(database.db);
+    await database.close();
+    database = null;
+
+    log('Checking the restored database…');
+    const checks = await verifyDatabase(socketUrl);
+
+    server.child.kill('SIGINT'); // fast shutdown: a clean checkpoint, nothing left to recover at the next start
+    const stopped = await server.finished;
+    server = null;
+    if (stopped.code !== 0) throw new Error(`The recovering server did not stop cleanly: ${describeFailure(stopped)}`);
+    await markHistoryForArchiving(options.dataDir, options.osUser);
+
+    return {
+      baseBackup: base.name,
+      walFiles: wal.length,
+      lastTransactionAt: state.lastReplayedAt,
+      timeline,
+      movedAside,
+      seconds: Math.round((Date.now() - startedAt) / 1000),
+      checks,
+    };
+  } catch (error) {
+    await database?.close().catch(() => {});
+    if (server) {
+      server.child.kill('SIGKILL');
+      await server.finished;
+    }
+    await rm(options.dataDir, { recursive: true, force: true });
+    if (movedAside) await rename(movedAside, options.dataDir);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${message}. ${movedAside ? 'The database that was there was put back.' : 'No database was left behind.'}`,
+      { cause: error },
+    );
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+    await rm(socketDir, { recursive: true, force: true });
+    await rm(gnupgHome, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The recovery wrote the new timeline's history file, but did not archive it (archiving was off). Marked ready, the
+ * live server archives it when it starts, so a later point-in-time restore can follow this timeline.
+ */
+async function markHistoryForArchiving(dataDir: string, osUser: string | null): Promise<void> {
+  const walDir = join(dataDir, 'pg_wal');
+  const status = join(walDir, 'archive_status');
+  const done = new Set(await readdir(status).catch(() => []));
+  for (const name of await readdir(walDir)) {
+    if (!/^[0-9A-F]{8}\.history$/.test(name) || done.has(`${name}.done`) || done.has(`${name}.ready`)) continue;
+    const ready = join(status, `${name}.ready`);
+    await writeFile(ready, '');
+    if (osUser) await runToEnd('chown', 'chown', [`${osUser}:`, ready]);
+  }
 }
 
 async function syncFile(path: string): Promise<void> {
@@ -513,10 +777,22 @@ export async function ensureWalArchiveFolder(config: Pick<BackupConfig, 'backupD
 }
 
 /** Refuses a base backup that would wait forever for WAL that is not being archived. */
+/**
+ * How long a base backup waits for failing archiving to recover. PostgreSQL retries a failed segment every minute: at
+ * a server's first start it can try before this service has made the WAL folder, and that must not cost a base
+ * backup (the next attempt would be 15 minutes later).
+ */
+export const ARCHIVE_RECOVERY_WAIT_MS = 150_000;
+
 async function checkArchiving(db: Queryable): Promise<void> {
-  const archiver = await repo.archiverState(db);
+  let archiver = await repo.archiverState(db);
   if (archiver.mode === 'off') {
     throw new Error('WAL archiving is off: PostgreSQL must run with archive_mode=on (deploy/compose.yml)');
+  }
+  const until = Date.now() + ARCHIVE_RECOVERY_WAIT_MS;
+  while (archiver.failing && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    archiver = await repo.archiverState(db);
   }
   if (archiver.failing) {
     throw new Error(
@@ -775,7 +1051,8 @@ export async function runSchedule(
         }
         // Once a week, after that night's dump, a base backup for point-in-time restore (#188).
         const cluster = await repo.systemIdentifier(database.db);
-        if (isBaseBackupDue(new Date(), scheduledMoment, await repo.baseHistory(database.db, cluster))) {
+        const baseHistory = await repo.baseHistory(database.db, cluster);
+        if (isBaseBackupDue(new Date(), scheduledMoment, baseHistory, await repo.currentTimeline(database.db))) {
           log(summarizeBase(await runBaseBackup(config)));
         }
       } catch (error) {

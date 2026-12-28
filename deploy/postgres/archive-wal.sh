@@ -23,14 +23,27 @@ if grep -q 'PRIVATE KEY BLOCK' "$key"; then
 fi
 mkdir -p "$folder"
 
-# Already archived (PostgreSQL asks again if it stopped before it saw the answer): the file is only ever given its
-# name after it was written and flushed to disk, so it is whole.
-[ -f "$target" ] && exit 0
+# The SHA-256 of the unencrypted segment is kept beside it (<segment>.gpg.sha256), so a second request for a name
+# that is already archived can be told apart: the same segment again (PostgreSQL asks again if it stopped before it
+# saw the answer) succeeds; another segment under the same name fails, and archiving stops until someone looks. That
+# happens when a point-in-time restore read a copy of the archive without the newest timeline's history and chose a
+# timeline number already used (docs/restore.md); succeeding would leave the wrong segment in the archive unnoticed.
+sum=$(sha256sum "$segment_path" | cut -d' ' -f1)
+if [ -f "$target" ]; then
+  # Archived before these sums were kept (#188 part 1): accepted as before.
+  [ -f "$target.sha256" ] || exit 0
+  [ "$(cat "$target.sha256")" = "$sum" ] && exit 0
+  echo "archive-wal: $target is already archived with other content: two histories share a timeline (docs/restore.md)" >&2
+  exit 1
+fi
 
 home=$(mktemp -d)
-trap 'rm -rf "$home"; rm -f "$target.partial"' EXIT
+trap 'rm -rf "$home"; rm -f "$target.partial" "$target.sha256.partial"' EXIT
 gpg --homedir "$home" --batch --yes --quiet --trust-model always --recipient-file "$key" \
   --output "$target.partial" --encrypt "$segment_path"
-sync "$target.partial"
+printf '%s\n' "$sum" >"$target.sha256.partial"
+sync "$target.partial" "$target.sha256.partial"
+# The sum first: a segment file is only ever named once its sum is in place.
+mv "$target.sha256.partial" "$target.sha256"
 mv "$target.partial" "$target"
 sync "$folder"
