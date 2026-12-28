@@ -160,8 +160,10 @@ describe('base backup runs (#188)', () => {
     sha256: 'c'.repeat(64),
   };
 
-  it("knows this database's cluster", async () => {
+  it("knows this database's cluster, its timeline, and that it is not recovering", async () => {
     expect(await repo.systemIdentifier(owner.db)).toMatch(/^[0-9]{1,20}$/);
+    expect(await repo.currentTimeline(owner.db)).toBeGreaterThanOrEqual(1);
+    expect(await repo.recoveryState(owner.db)).toEqual({ inRecovery: false, lastReplayedAt: null });
   });
 
   it("records a run from start to success, and the cluster's history says so", async () => {
@@ -172,9 +174,23 @@ describe('base backup runs (#188)', () => {
     expect(await repo.baseHistory(owner.db, cluster)).toEqual({
       lastSucceededAt: new Date('2026-12-28T18:35:55Z'),
       lastFailedAt: null,
+      lastSucceededTimeline: 1,
     });
     // Another cluster (the database before a restore from a dump) has no base backup yet.
-    expect(await repo.baseHistory(owner.db, '1')).toEqual({ lastSucceededAt: null, lastFailedAt: null });
+    expect(await repo.baseHistory(owner.db, '1')).toEqual({
+      lastSucceededAt: null,
+      lastFailedAt: null,
+      lastSucceededTimeline: null,
+    });
+
+    // After a point-in-time restore, the newest base backup is on the new timeline.
+    const later = await repo.insertBaseRun(owner.db, new Date('2026-12-29T09:00:00Z'), cluster);
+    await repo.markBaseSucceeded(owner.db, later, {
+      ...done,
+      fileName: `pms-20261229T090000Z-base-${cluster}-000000020000000000000009.tar.gpg`,
+      startWal: '000000020000000000000009',
+    });
+    expect((await repo.baseHistory(owner.db, cluster)).lastSucceededTimeline).toBe(2);
   });
 
   it('remembers a failure until a later one succeeds, and fails a run a stopped service left running', async () => {

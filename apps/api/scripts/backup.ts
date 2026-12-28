@@ -4,8 +4,10 @@ import {
   BACKUP_KINDS,
   parseBackupTime,
   parseKeepBase,
+  parseRecoveryTarget,
   parseRetention,
   pruneBaseBackups,
+  recoverToPoint,
   recentBaseRuns,
   recentRuns,
   restoreBackup,
@@ -31,6 +33,10 @@ import {
 //   rotate                            delete the copies, base backups and WAL the retention no longer keeps
 //   restore <file> --private-key <path> [--passphrase-file <path>] [--replace [--confirm-replace]]
 //                                     restore a backup into the database and verify it (docs/restore.md)
+//   recover --to <time|latest> --private-key <path> [--from <dir>] [--passphrase-file <path>]
+//           [--replace [--confirm-replace]]
+//                                     point-in-time restore from a base backup and the archived WAL, with the
+//                                     postgres service stopped (#188, docs/restore.md); the `recover` service runs it
 
 function config(): BackupConfig {
   const databaseUrl = process.env.MIGRATION_DATABASE_URL;
@@ -190,8 +196,56 @@ try {
       );
       process.exitCode = 1;
     }
+  } else if (command === 'recover') {
+    const to = option('--to');
+    const privateKeyFile = option('--private-key');
+    if (!to || !privateKeyFile) {
+      throw new Error(
+        'Usage: recover --to <time|latest> --private-key <path> [--from <dir>] [--passphrase-file <path>] [--replace]',
+      );
+    }
+    const target = parseRecoveryTarget(to, new Date());
+    const dataDir = process.env.PGDATA;
+    if (!dataDir) throw new Error('PGDATA is not set: run this with the `recover` service (docs/restore.md).');
+    const replace = args.includes('--replace');
+    if (replace && !args.includes('--confirm-replace')) {
+      const typed = await ask(
+        'This REPLACES the database with the restored one (the current one is moved aside). Type REPLACE to continue: ',
+        false,
+      );
+      if (typed.trim() !== 'REPLACE') throw new Error('Not confirmed; nothing was changed.');
+    }
+    const passphraseFile = option('--passphrase-file');
+    const passphrase = passphraseFile
+      ? (await readFile(passphraseFile, 'utf8')).replace(/\r?\n$/, '')
+      : await ask('Passphrase of the private key: ', true);
+    log(`Restoring to ${target === 'latest' ? 'the end of the archived WAL' : target.toISOString()}…`);
+    const outcome = await recoverToPoint(settings, {
+      target,
+      from: option('--from') ?? settings.backupDir,
+      dataDir,
+      osUser: settings.walOwner,
+      privateKeyFile,
+      passphrase,
+      replace,
+      log,
+    });
+    console.log(JSON.stringify(outcome.checks));
+    const at = outcome.lastTransactionAt?.toISOString() ?? 'none replayed';
+    const summary =
+      `from ${outcome.baseBackup} and ${outcome.walFiles} WAL file(s) in ${outcome.seconds} s; ` +
+      `last transaction ${at}; now on timeline ${outcome.timeline}`;
+    if (outcome.checks.ok) {
+      log(`Recovery complete ${summary}: audit chain intact, stock ledger sound, attachments intact.`);
+      log('Next steps: docs/restore.md, "Bring it up to date and start".');
+    } else {
+      console.error(
+        `Recovered ${summary}, but the copy FAILED its checks (above). Do not open the pharmacy on it; see docs/restore.md.`,
+      );
+      process.exitCode = 1;
+    }
   } else {
-    throw new Error(`Unknown command "${command}": use schedule, run, base, status, rotate or restore`);
+    throw new Error(`Unknown command "${command}": use schedule, run, base, status, rotate, restore or recover`);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

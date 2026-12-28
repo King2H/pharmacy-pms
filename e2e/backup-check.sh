@@ -110,12 +110,23 @@ waitfor "SELECT last_archived_wal >= '$segment' AND last_archived_time > coalesc
          FROM pg_stat_archiver" || fail "segment $segment was not archived"
 files "ls -A /backups/wal/$cluster" >"$work/wal"
 grep -qx "$segment.gpg" "$work/wal" || fail "no encrypted file for $segment"
-! grep -qv '\.gpg$' "$work/wal" || fail 'the WAL folder holds an unencrypted or partial file'
+! grep -Eqv '\.gpg(\.sha256)?$' "$work/wal" || fail 'the WAL folder holds an unencrypted or partial file'
 [ "$(files "stat -c '%U %a' /backups/wal /backups/wal/$cluster")" = "$(printf 'postgres 700\npostgres 700')" ] ||
   fail 'the WAL archive is not private to PostgreSQL'
 files "cat /backups/wal/$cluster/$segment.gpg" >"$work/wal.gpg"
 gpgp --quiet --decrypt "$work/wal.gpg" >"$work/wal.segment"
 [ "$(stat -c %s "$work/wal.segment")" = 16777216 ] || fail 'the segment does not decrypt to 16 MB of WAL'
+[ "$(files "cat /backups/wal/$cluster/$segment.gpg.sha256")" = "$(sha256sum "$work/wal.segment" | cut -d' ' -f1)" ] ||
+  fail 'the recorded SHA-256 does not match the segment'
+
+say 'A segment archived again is accepted; another segment under the same name is refused'
+archive() { $COMPOSE exec -T -u postgres postgres sh /etc/postgresql/pms/archive-wal.sh "$1" "$segment"; }
+$COMPOSE exec -T -u postgres postgres sh -c 'cat > /tmp/same.wal' <"$work/wal.segment"
+archive /tmp/same.wal || fail 'the same segment, archived again, was refused'
+{ printf 'X'; tail -c +2 "$work/wal.segment"; } | $COMPOSE exec -T -u postgres postgres sh -c 'cat > /tmp/other.wal'
+if archive /tmp/other.wal 2>"$work/out"; then fail 'another segment under an archived name was accepted'; fi
+grep -q 'already archived with other content' "$work/out" || { cat "$work/out"; fail 'unexpected message'; }
+$COMPOSE exec -T postgres rm -f /tmp/same.wal /tmp/other.wal
 
 say 'A base backup is written, read back in full, and decrypts to a data directory with its backup label'
 backup base | tee "$work/out"
@@ -139,7 +150,7 @@ files "ls -A /backups" >"$work/files"
 ! grep -q '\.partial$' "$work/files" || fail 'a partial file was left behind'
 files "ls -A /backups/wal/$cluster" >"$work/wal"
 while read -r name; do
-  case $name in *.history.gpg) continue ;; esac
+  case $name in *.history.gpg*) continue ;; esac
   [[ ! ${name:0:24} < $second_wal ]] || fail "WAL $name, older than the kept base backup, was not removed"
 done <"$work/wal"
 grep -qx "$second_wal.gpg" "$work/wal" || fail 'the kept base backup lost its first segment'

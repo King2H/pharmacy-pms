@@ -8,6 +8,11 @@ import {
   isBaseBackupDue,
   parseBaseBackupFileName,
   parseKeepBase,
+  parseRecoveryTarget,
+  postgresTimestamp,
+  timelineOfSegment,
+  walToRestore,
+  chooseBaseBackup,
   startWalOfLabel,
   walToDelete,
 } from './backup.policy.js';
@@ -61,28 +66,36 @@ describe('base backup file names', () => {
 
 describe('when a base backup is due', () => {
   const moment = at('2026-12-22T22:30:00Z');
-  const none = { lastSucceededAt: null, lastFailedAt: null };
+  const none = { lastSucceededAt: null, lastFailedAt: null, lastSucceededTimeline: null };
 
   it('is due at once when this cluster has none: no point-in-time restore is possible until one is taken', () => {
-    expect(isBaseBackupDue(at('2026-12-22T10:00:00Z'), at('2026-12-21T22:30:00Z'), none)).toBe(true);
+    expect(isBaseBackupDue(at('2026-12-22T10:00:00Z'), at('2026-12-21T22:30:00Z'), none, 1)).toBe(true);
   });
 
   it('is due once a week, after the nightly moment', () => {
-    const lastWeek = { ...none, lastSucceededAt: at('2026-12-15T22:35:00Z') };
-    expect(isBaseBackupDue(at('2026-12-22T22:40:00Z'), moment, lastWeek)).toBe(true);
+    const lastWeek = { ...none, lastSucceededAt: at('2026-12-15T22:35:00Z'), lastSucceededTimeline: 1 };
+    expect(isBaseBackupDue(at('2026-12-22T22:40:00Z'), moment, lastWeek, 1)).toBe(true);
     // The night before, six days on, it is not yet due.
-    expect(isBaseBackupDue(at('2026-12-21T22:40:00Z'), at('2026-12-21T22:30:00Z'), lastWeek)).toBe(false);
-    const tonight = { ...none, lastSucceededAt: at('2026-12-22T22:35:00Z') };
-    expect(isBaseBackupDue(at('2026-12-23T09:00:00Z'), moment, tonight)).toBe(false);
+    expect(isBaseBackupDue(at('2026-12-21T22:40:00Z'), at('2026-12-21T22:30:00Z'), lastWeek, 1)).toBe(false);
+    const tonight = { ...none, lastSucceededAt: at('2026-12-22T22:35:00Z'), lastSucceededTimeline: 1 };
+    expect(isBaseBackupDue(at('2026-12-23T09:00:00Z'), moment, tonight, 1)).toBe(false);
     expect(BASE_BACKUP_EVERY_MS).toBe(7 * 24 * 60 * 60_000);
   });
 
   it('waits after a failure before trying again', () => {
-    const failed = { lastSucceededAt: null, lastFailedAt: at('2026-12-22T22:35:00Z') };
-    expect(isBaseBackupDue(at('2026-12-22T22:40:00Z'), moment, failed)).toBe(false);
+    const failed = { ...none, lastFailedAt: at('2026-12-22T22:35:00Z') };
+    expect(isBaseBackupDue(at('2026-12-22T22:40:00Z'), moment, failed, 1)).toBe(false);
     expect(
-      isBaseBackupDue(new Date(at('2026-12-22T22:35:00Z').getTime() + RETRY_AFTER_FAILURE_MS), moment, failed),
+      isBaseBackupDue(new Date(at('2026-12-22T22:35:00Z').getTime() + RETRY_AFTER_FAILURE_MS), moment, failed, 1),
     ).toBe(true);
+  });
+
+  it('is due at once after a point-in-time restore: the new timeline needs a base backup of its own', () => {
+    const tonight = { ...none, lastSucceededAt: at('2026-12-22T22:35:00Z'), lastSucceededTimeline: 1 };
+    expect(isBaseBackupDue(at('2026-12-23T09:00:00Z'), moment, tonight, 2)).toBe(true);
+    // A failure still waits, so a restore that keeps failing is not retried every minute.
+    const failing = { ...tonight, lastFailedAt: at('2026-12-23T08:55:00Z') };
+    expect(isBaseBackupDue(at('2026-12-23T09:00:00Z'), moment, failing, 2)).toBe(false);
   });
 });
 
@@ -161,5 +174,67 @@ describe('BACKUP_KEEP_BASE', () => {
     expect(parseKeepBase('')).toBe(2);
     expect(parseKeepBase('4')).toBe(4);
     for (const bad of ['0', '101', '1.5', 'two']) expect(() => parseKeepBase(bad)).toThrow(/BACKUP_KEEP_BASE/);
+  });
+});
+
+describe('the moment to restore to', () => {
+  const now = at('2026-12-28T12:00:00Z');
+
+  it('takes latest, or a date and time with its zone, in the forms people type', () => {
+    expect(parseRecoveryTarget('latest', now)).toBe('latest');
+    expect(parseRecoveryTarget('2026-12-28T10:15:00+03:00', now)).toEqual(at('2026-12-28T07:15:00Z'));
+    expect(parseRecoveryTarget('2026-12-28 10:15+03', now)).toEqual(at('2026-12-28T07:15:00Z'));
+    expect(parseRecoveryTarget('2026-12-28 10:15:30.25+0300', now)).toEqual(at('2026-12-28T07:15:30.250Z'));
+    expect(parseRecoveryTarget('2026-12-28T07:15:00Z', now)).toEqual(at('2026-12-28T07:15:00Z'));
+  });
+
+  it('refuses a time without a zone, nonsense and the future', () => {
+    expect(() => parseRecoveryTarget('2026-12-28 10:15:00', now)).toThrow(/with its zone/);
+    expect(() => parseRecoveryTarget('yesterday', now)).toThrow(/not a time to restore to/);
+    expect(() => parseRecoveryTarget('2026-13-45 10:15+03', now)).toThrow(/not a valid date/);
+    expect(() => parseRecoveryTarget('2026-12-28 16:00+03', now)).toThrow(/in the future/);
+  });
+
+  it("is written out for PostgreSQL with its offset, which refuses ISO 8601's Z there", () => {
+    expect(postgresTimestamp(at('2026-12-28T07:15:30.250Z'))).toBe('2026-12-28 07:15:30.250+00');
+  });
+});
+
+describe('the base backup and WAL a recovery uses', () => {
+  const files = [
+    base('2026-12-08T22:35:00Z', seg(40)),
+    base('2026-12-15T22:35:00Z', seg(90), OLD_CLUSTER),
+    base('2026-12-22T22:35:00Z', seg(140)),
+    'pms-20261222T223000Z-scheduled.dump.gpg',
+    'wal',
+  ];
+
+  it('starts from the newest base backup before the moment, of whichever cluster', () => {
+    expect(chooseBaseBackup(files, at('2026-12-20T09:00:00Z'))?.name).toBe(files[1]);
+    expect(chooseBaseBackup(files, at('2026-12-22T22:35:00Z'))?.name).toBe(files[1]);
+    expect(chooseBaseBackup(files, at('2026-12-23T09:00:00Z'))?.name).toBe(files[2]);
+    expect(chooseBaseBackup(files, 'latest')?.name).toBe(files[2]);
+    expect(chooseBaseBackup(files, at('2026-12-01T09:00:00Z'))).toBeNull();
+  });
+
+  it('decrypts the segments from the first one it needs, on every timeline, and every history file', () => {
+    const archived = [
+      `${seg(139)}.gpg`,
+      `${seg(139)}.gpg.sha256`,
+      `${seg(140)}.gpg`,
+      `${seg(140)}.00000028.backup.gpg`,
+      `${seg(141)}.gpg`,
+      `${seg(142)}.gpg.partial`,
+      '00000002.history.gpg',
+      '00000002.history.gpg.sha256',
+      `${seg(141, 2)}.gpg`,
+    ];
+    expect(walToRestore(archived, seg(140))).toEqual([seg(140), seg(141), '00000002.history', seg(141, 2)]);
+  });
+
+  it('reads the timeline from a segment name', () => {
+    expect(timelineOfSegment(seg(140))).toBe(1);
+    expect(timelineOfSegment(seg(3, 0x1a))).toBe(26);
+    expect(() => timelineOfSegment('wal')).toThrow(/not a WAL file name/);
   });
 });

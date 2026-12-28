@@ -7,6 +7,11 @@ Every step here was run on the production images: CI runs it on every pull reque
 second, empty stack. The [restore drill](restore-drill.md) followed it on the agreed synthetic volume (150,000
 sales, 5,000 prescription scans): the pharmacy was selling again 56 seconds after step 1 began, on a cloud machine.
 
+A restore from the nightly backup loses what was done after it, up to a day. With the archived WAL, the pharmacy can
+instead be brought back to a moment: the last one archived (at most 5 minutes before the loss), or one chosen, such
+as just before a mistake. That is [Restore to a moment](#instead-of-steps-3-and-4-restore-to-a-moment), in place
+of steps 3 and 4.
+
 ## What you need
 
 - **A server** prepared as in [deployment.md](deployment.md) §1: Ubuntu Server LTS, Docker Engine and Git. Use the
@@ -136,6 +141,90 @@ docker compose -f deploy/compose.yml --env-file deploy/.env run --rm migrate
 ```bash
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d
 ```
+
+## Instead of steps 3 and 4: restore to a moment
+
+A point-in-time restore (#188) starts from the newest **base backup** before the chosen moment
+(`pms-<time>-base-<cluster>-<segment>.tar.gpg`) and replays the **archived WAL** (the `wal` folder) up to that
+moment ([backup.md](backup.md)). It needs both, from the backup disk or from a copy of the whole backup folder made
+after the loss. CI runs it on every pull request (`e2e/pitr-check.sh`).
+
+Do steps 1 and 2 first. Then, **instead of steps 3 and 4** (do not start the database, and do not run `migrate`):
+
+1. **Build the images:**
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env build
+   ```
+
+2. **Restore**, to the last moment archived:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -v ~/restore:/restore:ro recover --to latest --private-key /restore/private-key.asc
+   ```
+
+   Or to a chosen moment, written with its time zone (`+03:00` is Addis Ababa), for example
+   `--to "2026-12-28 10:15:00+03:00"`. The restore asks for the passphrase.
+
+   It reads the backups from the backup disk (`BACKUP_DIR`, step 2). If you have only a copy of the backup folder,
+   put it in `~/restore/backups` and add `--from /restore/backups`. Use a copy of the **whole** folder, made after
+   the loss.
+
+   It then:
+
+   1. picks the newest base backup that started before the moment;
+   2. decrypts it, and the archived WAL after it, onto the database's disk (it says if the disk is too small);
+   3. replays the WAL up to the moment, in a database server of its own that nothing else can reach;
+   4. checks the result as step 4 does: the audit chain, the stock ledger and every attachment;
+   5. shuts that server down cleanly, and deletes the decrypted WAL.
+
+   It ends with:
+
+   ```
+   Recovery complete from pms-…-base-….tar.gpg and 12 WAL file(s) in 95 s; last transaction 2026-12-28T07:14:52.118Z; now on timeline 2: audit chain intact, stock ledger sound, attachments intact.
+   ```
+
+   The **last transaction** is the moment the pharmacy now stands at (in UTC). Everything after it was lost.
+
+   | What it says | What it means |
+   |---|---|
+   | `No base backup … started before` | The moment is older than the oldest base backup kept. Choose a later moment, or restore the nightly backup (step 3). |
+   | `recovery ended before configured recovery target was reached` | The archive does not reach that moment. Choose an earlier moment, or `latest`. |
+   | `does not hold …, the first WAL segment` | The `wal` folder is incomplete. Use the backup disk itself, or a full copy. |
+   | `already holds a database` | See [Over the database of a running server](#over-the-database-of-a-running-server). |
+   | `failed its checks` | As in step 4: do not open the pharmacy on it. Try an earlier moment, or the nightly backup. |
+   | `gpg --decrypt failed` | Wrong passphrase or key, or a damaged file. No database was left behind. |
+
+   If anything fails before the checks, the restore removes what it wrote: run it again once the cause is fixed.
+
+3. **Go on with step 5.** The database continues on a new *timeline*: its history now branches at that moment. Within
+   a few minutes the backup service takes a base backup of it (`backup status` lists it).
+
+At step 6, the documents made after the moment are gone, and the numbers they had will be issued again to new
+documents (restore-drill.md, finding 2). Enter them again from paper.
+
+### Over the database of a running server
+
+To go back to a moment on the same server, for example just before a mistake that cannot be undone in the
+application:
+
+1. Close the current WAL segment, so that the archive holds everything up to now, and wait a minute:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env exec postgres psql -U pms -d pms -c 'SELECT pg_switch_wal()'
+   ```
+
+2. Stop everything:
+
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env stop
+   ```
+
+3. Restore with `--replace`, and type `REPLACE` when asked. The current database is not deleted: it is moved aside,
+   to `/var/lib/postgresql/18/docker.before-recovery-<time>` on the database's volume. Remove it when the restored
+   pharmacy has been checked, as it takes as much space as the database.
+
+4. Go on with step 5.
 
 ## 6. Check before the pharmacy opens
 

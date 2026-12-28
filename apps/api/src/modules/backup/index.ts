@@ -6,6 +6,7 @@ export {
   type MigrationGate,
   parseBackupTime,
   parseKeepBase,
+  parseRecoveryTarget,
   parseRetention,
   type BackupHistory,
   type BackupKind,
@@ -24,6 +25,7 @@ export {
   CONFIG_ARCHIVE,
   ensureWalArchiveFolder,
   pruneBaseBackups,
+  recoverToPoint,
   runBaseBackup,
   summarizeBase,
   restoreBackup,
@@ -34,5 +36,6 @@ export {
   type BackupConfig,
   type BackupOutcome,
   type BaseBackupOutcome,
+  type RecoverOutcome,
   type RestoreOutcome,
 } from './backup.service.js';
