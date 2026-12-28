@@ -218,3 +218,131 @@ export function migrationGate(input: {
   if (input.override) return { allowed: true, reason: 'override' };
   return { allowed: false };
 }
+
+// Continuous WAL archiving and base backups (#188, CA-11, Phase 1 §7.9 layer L2). PostgreSQL's archive_command
+// (deploy/postgres/archive-wal.sh) encrypts every finished WAL segment onto the second disk, under
+// `wal/<system identifier>/`; a base backup taken once a week is where a point-in-time restore starts from.
+
+/** A base backup at least this often: a restore replays the WAL from the newest one, so less WAL means less time. */
+export const BASE_BACKUP_EVERY_MS = 7 * 24 * 60 * 60_000;
+
+/** How many base backups are kept by default: the newest two, so the point-in-time window spans at least a week. */
+export const DEFAULT_KEEP_BASE = 2;
+
+const BASE_FILE_PATTERN = /^pms-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z-base-(\d{1,20})-([0-9A-F]{24})\.tar\.gpg$/;
+
+/** A WAL segment's name: timeline, then log and segment number, 24 hex digits that sort in WAL order. */
+export const WAL_SEGMENT = /^[0-9A-F]{24}$/;
+
+export interface BaseBackupFile {
+  name: string;
+  startedAt: Date;
+  /** The database cluster it belongs to (pg_control_system()); WAL is archived per cluster. */
+  systemIdentifier: string;
+  /** The first WAL segment a restore from it needs. */
+  startWal: string;
+}
+
+/**
+ * `pms-20261228T223500Z-base-7456123456789012345-000000010000000000000003.tar.gpg`: when it started, the cluster
+ * and the first WAL segment it needs, so pruning the WAL never needs the database.
+ */
+export function baseBackupFileName(startedAt: Date, systemIdentifier: string, startWal: string): string {
+  if (!/^\d{1,20}$/.test(systemIdentifier)) throw new Error(`Not a system identifier: "${systemIdentifier}"`);
+  if (!WAL_SEGMENT.test(startWal)) throw new Error(`Not a WAL segment name: "${startWal}"`);
+  const stamp = startedAt
+    .toISOString()
+    .replace(/\.\d{3}Z$/, 'Z')
+    .replace(/[-:]/g, '');
+  return `pms-${stamp}-base-${systemIdentifier}-${startWal}.tar.gpg`;
+}
+
+/** What a base backup's name says; null for any other file. */
+export function parseBaseBackupFileName(name: string): BaseBackupFile | null {
+  const m = BASE_FILE_PATTERN.exec(name);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s, systemIdentifier, startWal] = m;
+  const startedAt = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}Z`);
+  if (Number.isNaN(startedAt.getTime())) return null;
+  return { name, startedAt, systemIdentifier: systemIdentifier!, startWal: startWal! };
+}
+
+/** The first WAL segment named in a base backup's `backup_label` (`START WAL LOCATION: 0/2000028 (file …)`). */
+export function startWalOfLabel(label: string): string {
+  const m = /^START WAL LOCATION: [0-9A-F]+\/[0-9A-F]+ \(file ([0-9A-F]{24})\)$/m.exec(label);
+  if (!m) throw new Error('The base backup has no START WAL LOCATION in its backup_label');
+  return m[1]!;
+}
+
+export interface BaseBackupHistory {
+  /** When the last base backup of this cluster that succeeded started; null if none has. */
+  lastSucceededAt: Date | null;
+  /** When the last base backup that failed finished; null if none has, or a later one succeeded. */
+  lastFailedAt: Date | null;
+}
+
+/**
+ * Whether a base backup is due now, at the nightly time: none of this cluster has succeeded in the six days before
+ * the nightly moment (so one a week, after that night's dump), or none ever has (a new install, or a new cluster
+ * after a restore, where no point-in-time restore is possible until one is taken). A failure waits like a dump's.
+ */
+export function isBaseBackupDue(now: Date, scheduledMoment: Date, history: BaseBackupHistory): boolean {
+  const sixDays = BASE_BACKUP_EVERY_MS - 24 * 60 * 60_000;
+  if (history.lastSucceededAt && history.lastSucceededAt.getTime() >= scheduledMoment.getTime() - sixDays) return false;
+  if (history.lastFailedAt && now.getTime() - history.lastFailedAt.getTime() < RETRY_AFTER_FAILURE_MS) return false;
+  return true;
+}
+
+/** Which base backups to delete: all but the newest `keep` (other files are left). */
+export function baseBackupsToDelete(fileNames: readonly string[], keep: number): string[] {
+  return fileNames
+    .map(parseBaseBackupFileName)
+    .filter((b): b is BaseBackupFile => b !== null)
+    .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || b.name.localeCompare(a.name))
+    .slice(keep)
+    .map((b) => b.name);
+}
+
+/**
+ * Which archived WAL to delete, given the base backups that are kept. In a cluster's folder, every segment (and a
+ * `.backup` or `.partial` file of one) older than the first segment the oldest kept base backup of that cluster
+ * needs; timeline history files are always kept. The folder of another cluster (one the database was before a
+ * restore from a dump) goes once no kept base backup belongs to it. The current cluster's WAL is never deleted
+ * while it has no base backup: it is all there is until the first one is taken.
+ */
+export function walToDelete(
+  folders: ReadonlyMap<string, readonly string[]>,
+  keptBaseBackups: readonly string[],
+  currentSystemIdentifier: string,
+): { files: { folder: string; name: string }[]; folders: string[] } {
+  const oldestStart = new Map<string, string>();
+  for (const base of keptBaseBackups.map(parseBaseBackupFileName)) {
+    if (!base) continue;
+    const seen = oldestStart.get(base.systemIdentifier);
+    if (seen === undefined || base.startWal < seen) oldestStart.set(base.systemIdentifier, base.startWal);
+  }
+  const files: { folder: string; name: string }[] = [];
+  const wholeFolders: string[] = [];
+  for (const [folder, names] of folders) {
+    const start = oldestStart.get(folder);
+    if (start === undefined) {
+      if (folder !== currentSystemIdentifier && /^\d{1,20}$/.test(folder)) wholeFolders.push(folder);
+      continue;
+    }
+    for (const name of names) {
+      const segment = name.slice(0, 24);
+      if (WAL_SEGMENT.test(segment) && segment < start) files.push({ folder, name });
+    }
+  }
+  return { files, folders: wholeFolders.sort() };
+}
+
+/** Parses BACKUP_KEEP_BASE (a whole number from 1 to 100). */
+export function parseKeepBase(value: string | undefined): number {
+  if (value === undefined || value === '') return DEFAULT_KEEP_BASE;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 100) {
+    throw new Error(`BACKUP_KEEP_BASE must be a whole number from 1 to 100, not "${value}"`);
+  }
+  return n;
+}

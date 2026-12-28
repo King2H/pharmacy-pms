@@ -3,13 +3,19 @@ import { createDatabase } from '../src/db/database.js';
 import {
   BACKUP_KINDS,
   parseBackupTime,
+  parseKeepBase,
   parseRetention,
+  pruneBaseBackups,
+  recentBaseRuns,
   recentRuns,
   restoreBackup,
   rotate,
   runBackup,
+  runBaseBackup,
   runSchedule,
   summarize,
+  summarizeBase,
+  systemIdentifier,
   type BackupConfig,
   type BackupKind,
 } from '../src/modules/backup/index.js';
@@ -17,10 +23,12 @@ import {
 // The backup service's commands (#151, docs/backup.md). The `backup` container runs `schedule`; the others are run by
 // hand: `docker compose run --rm backup run`. Runs as the database owner (MIGRATION_DATABASE_URL).
 //
-//   schedule                          the nightly backup, catching up a missed one; a restore test once a week
+//   schedule                          the nightly backup, catching up a missed one; a restore test once a week;
+//                                     a base backup for point-in-time restore once a week (#188)
 //   run [--kind manual|pre_upgrade] [--restore-test]   one backup now; exits 1 if it failed
-//   status                            the last 20 backups
-//   rotate                            delete the copies the retention no longer keeps
+//   base                              one base backup now (#188); exits 1 if it failed
+//   status                            the last 20 backups and the last 5 base backups
+//   rotate                            delete the copies, base backups and WAL the retention no longer keeps
 //   restore <file> --private-key <path> [--passphrase-file <path>] [--replace [--confirm-replace]]
 //                                     restore a backup into the database and verify it (docs/restore.md)
 
@@ -40,6 +48,9 @@ function config(): BackupConfig {
       weekly: process.env.BACKUP_KEEP_WEEKLY,
       monthly: process.env.BACKUP_KEEP_MONTHLY,
     }),
+    keepBase: parseKeepBase(process.env.BACKUP_KEEP_BASE),
+    // PostgreSQL's own user (the same in this image as in the database's), which writes the WAL archive.
+    walOwner: process.env.BACKUP_WAL_OWNER ?? 'postgres',
   };
 }
 
@@ -108,6 +119,14 @@ try {
       console.error(line);
       process.exitCode = 1;
     }
+  } else if (command === 'base') {
+    const outcome = await runBaseBackup(settings);
+    const line = summarizeBase(outcome);
+    if (outcome.ok) console.log(line);
+    else {
+      console.error(line);
+      process.exitCode = 1;
+    }
   } else if (command === 'status') {
     const database = createDatabase(settings.databaseUrl, { max: 1 });
     try {
@@ -117,12 +136,28 @@ try {
         const detail = r.status === 'succeeded' ? `${r.file_name} (${r.verification})` : (r.error ?? '');
         console.log(`${r.started_at.toISOString()}  ${r.kind.padEnd(11)}  ${r.status.padEnd(9)}  ${detail}`);
       }
+      const bases = await recentBaseRuns(database.db, 5);
+      if (bases.length > 0) console.log('Base backups (point-in-time restore):');
+      for (const r of bases) {
+        const detail = r.status === 'succeeded' ? `${r.file_name}` : (r.error ?? '');
+        console.log(`${r.started_at.toISOString()}  ${'base'.padEnd(11)}  ${r.status.padEnd(9)}  ${detail}`);
+      }
     } finally {
       await database.close();
     }
   } else if (command === 'rotate') {
     const deleted = await rotate(settings);
     console.log(deleted.length === 0 ? 'Nothing to remove.' : `Removed: ${deleted.join(', ')}`);
+    const database = createDatabase(settings.databaseUrl, { max: 1 });
+    try {
+      const pruned = await pruneBaseBackups(settings, await systemIdentifier(database.db));
+      console.log(
+        `Base backups removed: ${pruned.baseBackups.length}; WAL files removed: ${pruned.walFiles}; ` +
+          `old cluster folders removed: ${pruned.walFolders.length}.`,
+      );
+    } finally {
+      await database.close();
+    }
   } else if (command === 'restore') {
     const file = args.find(
       (a, i) => !a.startsWith('--') && !['--private-key', '--passphrase-file'].includes(args[i - 1] ?? ''),
@@ -156,7 +191,7 @@ try {
       process.exitCode = 1;
     }
   } else {
-    throw new Error(`Unknown command "${command}": use schedule, run, status, rotate or restore`);
+    throw new Error(`Unknown command "${command}": use schedule, run, base, status, rotate or restore`);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

@@ -20,6 +20,13 @@ backup() { $COMPOSE run --rm --no-deps -T backup "$@"; }
 sql() { $COMPOSE exec -T postgres psql -U pms -d pms -tAXc "$1"; }
 newsql() { $NEW exec -T postgres psql -U pms -d pms -tAXc "$1"; }
 gpgp() { gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" "$@"; }
+# Waits up to $2 seconds (default 120) for a query to answer t.
+waitfor() {
+  local i
+  for i in $(seq 1 "${2:-120}"); do [ "$(sql "$1")" = t ] && return 0; sleep 1; done
+  return 1
+}
+files() { $COMPOSE run --rm --no-deps -T --entrypoint sh backup -c "$1"; }
 
 say 'The backup service reports that it runs, with the space on both disks, and the daily jobs record their runs (#155)'
 sql "SELECT checked_at > now() - interval '5 minutes' AND backup_total_bytes > 0 AND database_total_bytes > 0
@@ -36,6 +43,16 @@ say 'Without a public key a backup fails, is recorded as failed and leaves no fi
 if backup run >"$work/out" 2>&1; then cat "$work/out"; fail 'a backup without a key succeeded'; fi
 grep -q 'No backup public key' "$work/out" || { cat "$work/out"; fail 'unexpected message'; }
 [ "$(sql "SELECT status FROM backup_run ORDER BY started_at DESC LIMIT 1")" = failed ] || fail 'the run was not recorded as failed'
+
+say 'Without a public key WAL archiving fails, PostgreSQL keeps the WAL, and a base backup is refused (#188)'
+[ "$(sql "SHOW archive_mode")" = on ] || fail 'WAL archiving is not on'
+sql "SELECT pg_switch_wal()" >/dev/null
+waitfor "SELECT last_failed_time IS NOT NULL AND last_failed_time > coalesce(last_archived_time, '-infinity')
+         FROM pg_stat_archiver" 30 || fail 'archiving without a key did not fail'
+if backup base >"$work/out" 2>&1; then cat "$work/out"; fail 'a base backup without a key succeeded'; fi
+grep -q 'No backup public key' "$work/out" || { cat "$work/out"; fail 'unexpected message'; }
+[ "$(sql "SELECT status FROM base_backup_run ORDER BY started_at DESC LIMIT 1")" = failed ] ||
+  fail 'the base backup was not recorded as failed'
 
 say 'A private key on the server is refused'
 gpgp --quick-gen-key 'PMS backup check <backup-check@example.invalid>' rsa3072 encr never 2>/dev/null
@@ -84,6 +101,48 @@ $COMPOSE run --rm --no-deps -T --entrypoint cat backup /backups/pms-config-lates
 gpgp --quiet --decrypt "$work/config.gpg" | tar -t >"$work/config.list"
 grep -qx env "$work/config.list" || fail 'the archive has no deploy/.env'
 grep -q '^caddy-data/caddy/pki/authorities/local/root.key$' "$work/config.list" || fail 'the archive has no Caddy root key'
+
+say 'With the key, PostgreSQL archives the WAL it kept, each segment encrypted on the backup disk (#188)'
+cluster=$(sql "SELECT system_identifier FROM pg_control_system()")
+segment=$(sql "SELECT pg_walfile_name(pg_current_wal_lsn())")
+sql "SELECT pg_switch_wal()" >/dev/null
+waitfor "SELECT last_archived_wal >= '$segment' AND last_archived_time > coalesce(last_failed_time, '-infinity')
+         FROM pg_stat_archiver" || fail "segment $segment was not archived"
+files "ls -A /backups/wal/$cluster" >"$work/wal"
+grep -qx "$segment.gpg" "$work/wal" || fail "no encrypted file for $segment"
+! grep -qv '\.gpg$' "$work/wal" || fail 'the WAL folder holds an unencrypted or partial file'
+[ "$(files "stat -c '%U %a' /backups/wal /backups/wal/$cluster")" = "$(printf 'postgres 700\npostgres 700')" ] ||
+  fail 'the WAL archive is not private to PostgreSQL'
+files "cat /backups/wal/$cluster/$segment.gpg" >"$work/wal.gpg"
+gpgp --quiet --decrypt "$work/wal.gpg" >"$work/wal.segment"
+[ "$(stat -c %s "$work/wal.segment")" = 16777216 ] || fail 'the segment does not decrypt to 16 MB of WAL'
+
+say 'A base backup is written, read back in full, and decrypts to a data directory with its backup label'
+backup base | tee "$work/out"
+grep -q '^Base backup written: .*read back in full' "$work/out" || fail 'no base backup'
+first=$(sql "SELECT file_name FROM base_backup_run WHERE status = 'succeeded' ORDER BY started_at DESC LIMIT 1")
+first_wal=$(sql "SELECT start_wal FROM base_backup_run WHERE file_name = '$first'")
+files "cat /backups/$first" >"$work/base.gpg"
+[ "$(sha256sum "$work/base.gpg" | cut -d' ' -f1)" = "$(sql "SELECT sha256 FROM base_backup_run WHERE file_name = '$first'")" ] ||
+  fail 'the base backup does not match its recorded SHA-256'
+gpgp --quiet --decrypt "$work/base.gpg" | tar -x -O backup_label >"$work/label"
+grep -q "^START WAL LOCATION: .* (file $first_wal)\$" "$work/label" || fail 'the backup label does not name its first segment'
+files "test -f /backups/wal/$cluster/$first_wal.gpg" || fail 'the first segment the base backup needs is not archived'
+
+say 'A newer base backup with BACKUP_KEEP_BASE=1 removes the older one and the WAL only it needed'
+sleep 1 # file names are per second
+$COMPOSE run --rm --no-deps -T -e BACKUP_KEEP_BASE=1 backup base | tee "$work/out"
+second_wal=$(sql "SELECT start_wal FROM base_backup_run WHERE status = 'succeeded' ORDER BY started_at DESC LIMIT 1")
+files "ls -A /backups" >"$work/files"
+[ "$(grep -c -- '-base-.*\.tar\.gpg$' "$work/files")" = 1 ] && ! grep -qx "$first" "$work/files" ||
+  fail 'the older base backup was not removed'
+! grep -q '\.partial$' "$work/files" || fail 'a partial file was left behind'
+files "ls -A /backups/wal/$cluster" >"$work/wal"
+while read -r name; do
+  case $name in *.history.gpg) continue ;; esac
+  [[ ! ${name:0:24} < $second_wal ]] || fail "WAL $name, older than the kept base backup, was not removed"
+done <"$work/wal"
+grep -qx "$second_wal.gpg" "$work/wal" || fail 'the kept base backup lost its first segment'
 
 say 'Status lists the runs'
 backup status

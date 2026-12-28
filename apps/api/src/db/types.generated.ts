@@ -161,6 +161,19 @@ export interface BackupServiceStatus {
   singleton: Generated<boolean>;
 }
 
+export interface BaseBackupRun {
+  error: string | null;
+  file_name: string | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  sha256: string | null;
+  size_bytes: Int8 | null;
+  start_wal: string | null;
+  started_at: Generated<Timestamp>;
+  status: Generated<string>;
+  system_identifier: string;
+}
+
 export interface Batch {
   batch_no: string;
   created_at: Generated<Timestamp>;
@@ -1757,6 +1770,7 @@ export interface DB {
   audit_head: AuditHead;
   backup_run: BackupRun;
   backup_service_status: BackupServiceStatus;
+  base_backup_run: BaseBackupRun;
   batch: Batch;
   batch_block: BatchBlock;
   batch_correction: BatchCorrection;

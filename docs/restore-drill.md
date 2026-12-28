@@ -89,7 +89,8 @@ nightly backup, the data at risk is up to one day's work, which the pilot's para
 
 ## Not covered by this drill
 
-- **Point-in-time recovery** (revised review §9.5 step 5) needs continuous WAL archiving: CA-11.
+- **Point-in-time recovery** (revised review §9.5 step 5): WAL archiving and base backups are in place (#188
+  part 1, [backup.md](backup.md)); the restore command and its drill are #188 part 2.
 - **The site's own hardware.** The drill ran on a cloud machine. Repeat it on the pharmacy's server, or one like it,
   before go-live, and when the data has grown.
 - **Time the restore does not control:** fetching the USB drive and the key holder, preparing a replacement server,
