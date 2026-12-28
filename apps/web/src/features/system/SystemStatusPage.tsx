@@ -9,7 +9,10 @@ import { useSystemStatus } from './queries.js';
 
 const GB = 1024 ** 3;
 
-/** What keeps the pharmacy's data safe (#155): backups, the backup service, the daily jobs and the disks. */
+/**
+ * What keeps the pharmacy's data safe (#155): backups, WAL archiving and base backups for a restore to a moment
+ * (#188), the backup service, the daily jobs and the disks.
+ */
 export function SystemStatusPage() {
   const { t } = useTranslation();
   const status = useSystemStatus();
@@ -34,6 +37,7 @@ function StatusDetails({ status }: { status: SystemStatusResponse }) {
           percent: Math.round((100 * value.freeBytes) / value.totalBytes),
         })
       : t('system.unknown');
+  const archiving = status.archiving;
   return (
     <>
       <p>
@@ -83,6 +87,63 @@ function StatusDetails({ status }: { status: SystemStatusResponse }) {
           ))}
         </tbody>
       </table>
+
+      <h2>{t('system.archivingTitle')}</h2>
+      <dl className="details">
+        <dt>{t('system.archiving')}</dt>
+        <dd>{t(`system.archivingState.${!archiving.enabled ? 'off' : archiving.failing ? 'failing' : 'on'}`)}</dd>
+        <dt>{t('system.lastArchived')}</dt>
+        <dd>
+          {archiving.lastArchivedWal && archiving.lastArchivedAt
+            ? t('system.lastArchivedValue', {
+                wal: archiving.lastArchivedWal,
+                at: at(archiving.lastArchivedAt),
+                minutes: Math.max(
+                  0,
+                  Math.floor((Date.parse(status.checkedAt) - Date.parse(archiving.lastArchivedAt)) / 60_000),
+                ),
+              })
+            : t('system.never')}
+        </dd>
+        {archiving.lastFailedAt && (
+          <>
+            <dt>{t('system.lastArchiveFailure')}</dt>
+            <dd>
+              {archiving.lastFailedWal} · {at(archiving.lastFailedAt)}
+            </dd>
+          </>
+        )}
+        <dt>{t('system.timeline')}</dt>
+        <dd>{status.baseBackups.timeline}</dd>
+        <dt>{t('system.lastBaseBackup')}</dt>
+        <dd>{at(status.baseBackups.lastSucceededAt)}</dd>
+      </dl>
+      {status.baseBackups.recent.length > 0 && (
+        <table>
+          <caption>{t('system.recentBaseBackups')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('system.started')}</th>
+              <th scope="col">{t('system.result')}</th>
+              <th scope="col">{t('system.size')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {status.baseBackups.recent.map((run) => (
+              <tr key={run.startedAt}>
+                <td>{at(run.startedAt)}</td>
+                <td>
+                  {t(`system.runStatus.${run.status}`)}
+                  {run.error && <div className="muted">{run.error}</div>}
+                </td>
+                <td className="number">
+                  {run.sizeBytes === null ? '' : `${(run.sizeBytes / 1024 ** 2).toFixed(0)} MB`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <h2>{t('system.serviceTitle')}</h2>
       <dl className="details">

@@ -161,7 +161,7 @@ A failed backup says why. The usual causes:
 | holds a PRIVATE key | Remove that file from the server at once, then do step 2 with the public key. |
 | No space left on device | The second disk is full. Lower the retention settings or use a larger disk. |
 | Another backup is running | Wait and try again. Only one backup runs at a time. |
-| WAL archiving is failing | Read `logs postgres` for `archive-wal:`; usually the key or the backup disk. |
+| WAL archiving is failing | Read `logs postgres` for `archive-wal:`; usually the key or the backup disk. `already archived with other content` means two histories share a timeline ([restore-drill.md](restore-drill.md), PITR finding 3): ask for help before anything else. |
 | WAL archiving is off | `deploy/compose.yml` was changed: PostgreSQL must run with `archive_mode=on`. |
 
 ## Status page and banner
@@ -170,6 +170,8 @@ A failed backup says why. The usual causes:
 Owner and the Administrator by default (#155). It shows:
 
 - the last successful backup, the last restore test and the most recent backups with how each ended;
+- WAL archiving (#188): whether it is on, the last segment archived and how long ago, and the last failure; the
+  timeline the database runs on; the last base backup of that timeline and the most recent base backups;
 - when the backup service last reported, and the free space on the backup disk and on the database's disk;
 - when each daily job (expiry quarantine, low-stock check) last succeeded and failed, with the error;
 - the off-site copy, which reads *not set up* until CA-11.
@@ -188,15 +190,18 @@ When something needs action, the same users see a banner at the top of every pag
 | No restore test for more than 8 days | warning | The weekly restore test is overdue |
 | A daily job failed | warning | Its last run failed |
 | A daily job has not succeeded for more than 26 hours | warning | It has not run, or not succeeded |
+| WAL archiving is failing | critical | PostgreSQL's last attempt to archive a segment failed (`pg_stat_archiver`). A restore to a moment would lose what came after. Read `logs postgres` for `archive-wal:`: usually the key or the backup disk ([Everyday commands](#everyday-commands)) |
+| No WAL segment archived for more than 15 minutes | critical | Three times `archive_timeout`: the backup service's heartbeat writes every minute, so even a quiet pharmacy fills a segment every 5 minutes. Counted from the server's start when it has archived none since |
+| No base backup of the database as it now runs | warning | None of this database, or none of its timeline since a restore to a moment. The service takes one within minutes; until then the database cannot be restored to a moment |
+| The weekly base backup is overdue | warning | The last base backup started more than 8 days ago |
 | A disk is nearly full | warning, critical | Under 10 % free, or under 5 %. The backup disk also counts as full when it has less room than the last backup took (critical) or twice that (warning) |
 
-The off-site copy appears only on the page, without a banner. Nothing is sent by SMS or email yet.
+The off-site copy appears only on the page, without a banner. So does WAL archiving being off, which only a
+database set up outside `deploy/compose.yml` can be, such as a developer's. Nothing is sent by SMS or email yet.
 
 ## What is not covered yet
 
 - **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
   server, or one like it, before go-live.
 - **Alerts by SMS or email:** the banner is only seen by someone signed in.
-- **The rest of CA-11 (#188):** WAL archiving on the status page and banners (part 3: until then, check
-  `logs postgres` and `backup status`), and the off-site copy (part 4, waiting on the owner's choice of
-  destination).
+- **The rest of CA-11 (#188):** the off-site copy (part 4, waiting on the owner's choice of destination).

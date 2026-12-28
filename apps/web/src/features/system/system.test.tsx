@@ -34,6 +34,34 @@ const status = (problems: SystemProblem[]): SystemStatusResponse => ({
       },
     ],
   },
+  archiving: {
+    enabled: true,
+    failing: false,
+    lastArchivedWal: '000000010000000000000042',
+    lastArchivedAt: '2026-12-23T08:57:00.000Z',
+    lastFailedWal: null,
+    lastFailedAt: null,
+  },
+  baseBackups: {
+    lastSucceededAt: '2026-12-20T19:35:00.000Z',
+    timeline: 1,
+    recent: [
+      {
+        startedAt: '2026-12-20T19:35:00.000Z',
+        status: 'succeeded',
+        fileName: 'pms-20261220T193500Z-base-7724443467967828011-000000010000000000000030.tar.gpg',
+        sizeBytes: 2 * 1024 ** 3,
+        error: null,
+      },
+      {
+        startedAt: '2026-12-20T19:30:00.000Z',
+        status: 'failed',
+        fileName: null,
+        sizeBytes: null,
+        error: 'WAL archiving is failing',
+      },
+    ],
+  },
   service: {
     checkedAt: '2026-12-23T08:59:00.000Z',
     backupDisk: { freeBytes: 400 * 1024 ** 3, totalBytes: 500 * 1024 ** 3 },
@@ -114,5 +142,38 @@ describe('system status (#155)', () => {
     expect(screen.getByText('400.0 GB free of 500.0 GB (80 %)')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: /Succeeded \(read back\)/ })).toBeInTheDocument();
     expect(screen.getByText(en.system.offsiteNotSetUp)).toBeInTheDocument();
+  });
+
+  it('raises the banner when WAL archiving fails (#188)', async () => {
+    const archiving = problem({
+      code: 'wal_archiving_failed',
+      level: 'critical',
+      banner: true,
+      since: '2026-12-23T08:40:00.000Z',
+    });
+    fakeApi(
+      on('GET', '/auth/session', ok(session({ permissions: ['backups.manage', 'users.manage'] }))),
+      on('GET', '/system/status', ok(status([archiving, problem({})]))),
+      on('GET', '/users', ok([])),
+    );
+    renderApp('/users');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/WAL archiving has been failing since/);
+  });
+
+  it('shows WAL archiving, the timeline and the base backups (#188)', async () => {
+    fakeApi(
+      on('GET', '/auth/session', ok(session({ permissions: ['backups.manage'] }))),
+      on('GET', '/system/status', ok(status([problem({})]))),
+    );
+    renderApp('/system-status');
+    const heading = await screen.findByRole('heading', { name: en.system.archivingTitle, level: 2 });
+    const details = heading.nextElementSibling as HTMLElement;
+    expect(within(details).getByText(en.system.archivingState.on)).toBeInTheDocument();
+    expect(within(details).getByText(/^000000010000000000000042, .* \(3 min ago\)$/)).toBeInTheDocument();
+    expect(within(details).queryByText(en.system.lastArchiveFailure)).toBeNull();
+    const base = screen.getByRole('table', { name: en.system.recentBaseBackups });
+    expect(within(base).getAllByRole('row')).toHaveLength(3);
+    expect(within(base).getByText('WAL archiving is failing')).toBeInTheDocument();
+    expect(within(base).getByText('2048 MB')).toBeInTheDocument();
   });
 });

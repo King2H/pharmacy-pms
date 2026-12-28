@@ -326,6 +326,8 @@ export interface ArchiverState {
   lastArchivedAt: Date | null;
   lastFailedWal: string | null;
   lastFailedAt: Date | null;
+  /** When the database server started: its archiving statistics are lost after a crash. */
+  serverStartedAt: Date;
 }
 
 /** Whether PostgreSQL archives WAL, and how its last attempts went (pg_stat_archiver). */
@@ -336,8 +338,9 @@ export async function archiverState(db: Queryable): Promise<ArchiverState> {
     last_archived_time: Date | null;
     last_failed_wal: string | null;
     last_failed_time: Date | null;
+    started: Date;
   }>`SELECT current_setting('archive_mode') AS mode, last_archived_wal, last_archived_time, last_failed_wal,
-            last_failed_time
+            last_failed_time, pg_postmaster_start_time() AS started
      FROM pg_stat_archiver`.execute(db);
   const row = rows[0]!;
   return {
@@ -349,5 +352,6 @@ export async function archiverState(db: Queryable): Promise<ArchiverState> {
     lastArchivedAt: row.last_archived_time,
     lastFailedWal: row.last_failed_wal,
     lastFailedAt: row.last_failed_time,
+    serverStartedAt: row.started,
   };
 }

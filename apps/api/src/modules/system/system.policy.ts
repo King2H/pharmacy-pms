@@ -7,6 +7,7 @@ import {
   type SystemProblem,
   type SystemProblemCode,
 } from '@pms/shared';
+import { BASE_BACKUP_EVERY_MS } from '../backup/index.js';
 
 /** Pure: what a moment means for the pharmacy's day, in the branch's time zone. */
 export function clockReading(now: Date, timeZone: string): ClockResponse {
@@ -24,6 +25,13 @@ export const STATUS_LIMITS = {
   jobStaleMs: 26 * HOUR,
   diskWarningFraction: 0.1,
   diskCriticalFraction: 0.05,
+  /**
+   * Three times archive_timeout (5 minutes, deploy/compose.yml). The backup service writes its heartbeat every
+   * minute, so even a quiet pharmacy fills a segment to archive every 5 minutes: 15 without one means it stopped.
+   */
+  archivingStaleMs: 15 * 60_000,
+  /** A base backup is taken weekly (#188); a day's margin for one taken a night late. */
+  baseBackupOverdueMs: BASE_BACKUP_EVERY_MS + 24 * HOUR,
 } as const;
 
 interface Disk {
@@ -42,6 +50,21 @@ export interface StatusReadings {
     lastSizeBytes: number | null;
   };
   service: { checkedAt: Date | null; backupDisk: Disk | null; databaseDisk: Disk | null };
+  /** Continuous WAL archiving and base backups, for a restore to a moment (#188). */
+  archiving: {
+    enabled: boolean;
+    failing: boolean;
+    lastArchivedAt: Date | null;
+    lastFailedAt: Date | null;
+    /** Counts as the last archived segment's time when the server has archived none since it started. */
+    serverStartedAt: Date;
+  };
+  baseBackups: {
+    /** The newest successful base backup of this database. */
+    lastSucceededAt: Date | null;
+    lastSucceededTimeline: number | null;
+    currentTimeline: number;
+  };
   jobs: readonly { name: string; lastSucceededAt: Date | null; lastFailedAt: Date | null }[];
 }
 
@@ -69,6 +92,24 @@ export function systemProblems(readings: StatusReadings): SystemProblem[] {
   }
   // The off-site copy comes with CA-11; until then the page says so, without a banner.
   add('offsite_not_set_up', 'info');
+
+  const { archiving, baseBackups } = readings;
+  if (!archiving.enabled) {
+    // Only where PostgreSQL was set up without it, such as a developer's database: the nightly backup still runs.
+    add('wal_archiving_off', 'info');
+  } else {
+    if (archiving.failing) add('wal_archiving_failed', 'critical', archiving.lastFailedAt);
+    else if (age(archiving.lastArchivedAt ?? archiving.serverStartedAt) > STATUS_LIMITS.archivingStaleMs) {
+      add('wal_archiving_stale', 'critical', archiving.lastArchivedAt);
+    }
+    // Restoring to a moment starts from a base backup of the timeline the database is on; after such a restore, an
+    // older one cannot serve until the service has taken a new one.
+    if (!baseBackups.lastSucceededAt || baseBackups.lastSucceededTimeline !== baseBackups.currentTimeline) {
+      add('base_backup_missing', 'warning', baseBackups.lastSucceededAt);
+    } else if (age(baseBackups.lastSucceededAt) > STATUS_LIMITS.baseBackupOverdueMs) {
+      add('base_backup_overdue', 'warning', baseBackups.lastSucceededAt);
+    }
+  }
 
   for (const job of readings.jobs) {
     const failedSinceSuccess =
