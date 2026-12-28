@@ -115,7 +115,7 @@ These come after the pilot. None is met yet, and none blocks the pilot.
 |---|---|
 | Pilot criteria held for 4 weeks, and a user-test report with no unresolved critical task failures | After the pilot |
 | Security: CA-08, CA-20 and CA-14 closed; ZAP with no High alerts | Issues #170, #179 and #181 are closed, and ZAP shows no High alerts. CA-20's own "done when" still needs the documents approved and the retention setting set from counsel's answer. |
-| CA-11 PITR drill passed | Not started (WAL archiving and the off-site copy come before production) |
+| CA-11 PITR drill passed | In progress (#188): WAL archiving and weekly base backups built and checked on the production images (part 1, awaiting review); the restore drill, status banners and off-site copy remain |
 | CA-03 configured per the regulatory answer | Waits on CA-05 |
 | The accountant accepts the month-end pack (CA-13), or confirms the exports suffice | Not started |
 

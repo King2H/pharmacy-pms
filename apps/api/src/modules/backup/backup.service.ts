@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdtemp, open, readFile, readdir, rename, rm, stat, statfs, unlink } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, statfs, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDatabase } from '../../db/database.js';
@@ -10,7 +10,12 @@ import { verifyAuditChain } from '../audit/index.js';
 import { reconcileLedger } from '../inventory/index.js';
 import {
   backupFileName,
+  baseBackupFileName,
+  baseBackupsToDelete,
+  isBaseBackupDue,
   migrationGate,
+  startWalOfLabel,
+  walToDelete,
   type MigrationGate,
   filesToDelete,
   isBackupDue,
@@ -39,7 +44,17 @@ export interface BackupConfig {
   configDir: string;
   /** The database's volume, mounted read-only, only to report the space left on its disk (#155). */
   databaseDir: string;
+  /** How many base backups to keep (#188); the archived WAL the oldest of them needs is kept with them. */
+  keepBase: number;
+  /**
+   * Who owns the WAL archive folder: PostgreSQL's own user, which writes it (deploy/postgres/archive-wal.sh). Null
+   * leaves the owner as it is (tests).
+   */
+  walOwner: string | null;
 }
+
+/** The WAL archive, in the backup folder: one folder per database cluster (its system identifier). */
+export const WAL_FOLDER = 'wal';
 
 /** The configuration archive: one file, replaced by every successful backup. */
 export const CONFIG_ARCHIVE = 'pms-config-latest.tar.gpg';
@@ -447,7 +462,7 @@ async function syncFile(path: string): Promise<void> {
 /** A `.partial` file is what a run that was cut off left; no other run can be writing (the lock is held). */
 async function removeLeftoverPartials(dir: string): Promise<void> {
   for (const name of await readdir(dir)) {
-    if (name.endsWith('.dump.gpg.partial')) await unlink(join(dir, name));
+    if (/\.(dump|tar)\.gpg\.partial$/.test(name)) await unlink(join(dir, name));
   }
 }
 
@@ -457,6 +472,228 @@ export async function rotate(config: Pick<BackupConfig, 'backupDir' | 'retention
   const doomed = filesToDelete(names, config.retention, config.timeZone);
   for (const name of doomed) await unlink(join(config.backupDir, name));
   return doomed;
+}
+
+// Continuous WAL archiving and base backups (#188, CA-11, docs/backup.md). PostgreSQL itself archives every WAL
+// segment, encrypted, into the WAL folder (deploy/postgres/archive-wal.sh); this service makes that folder writable
+// for it, takes a base backup once a week, and prunes what the kept base backups no longer need.
+
+export interface BaseBackupOutcome {
+  runId: string;
+  ok: boolean;
+  fileName?: string;
+  sizeBytes?: number;
+  sha256?: string;
+  startWal?: string;
+  error?: string;
+  pruned?: PruneOutcome;
+  /** Set when the base backup succeeded but pruning failed; the next run tries again. */
+  pruneError?: string;
+}
+
+export interface PruneOutcome {
+  baseBackups: string[];
+  walFiles: number;
+  walFolders: string[];
+}
+
+/** A base backup that has not finished by then is stopped: it must never hold the backup lock all night. */
+export const BASE_BACKUP_TIMEOUT_MS = 4 * 60 * 60_000;
+
+/**
+ * Makes the WAL archive folder, owned by PostgreSQL's user, which writes into it; only that user and root can read
+ * it (the files are encrypted anyway). Until it exists PostgreSQL keeps the WAL and tries again.
+ */
+export async function ensureWalArchiveFolder(config: Pick<BackupConfig, 'backupDir' | 'walOwner'>): Promise<string> {
+  const folder = join(config.backupDir, WAL_FOLDER);
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  if (config.walOwner) await runToEnd('chown', 'chown', [`${config.walOwner}:`, folder]);
+  await chmod(folder, 0o700);
+  return folder;
+}
+
+/** Refuses a base backup that would wait forever for WAL that is not being archived. */
+async function checkArchiving(db: Queryable): Promise<void> {
+  const archiver = await repo.archiverState(db);
+  if (archiver.mode === 'off') {
+    throw new Error('WAL archiving is off: PostgreSQL must run with archive_mode=on (deploy/compose.yml)');
+  }
+  if (archiver.failing) {
+    throw new Error(
+      `WAL archiving is failing (last failure ${archiver.lastFailedWal ?? '?'} at ` +
+        `${archiver.lastFailedAt?.toISOString() ?? '?'}): see the postgres service's log (docs/backup.md)`,
+    );
+  }
+}
+
+/**
+ * Takes one base backup (#188): pg_basebackup's tar stream (without WAL, which is archived) goes to gpg, encrypted to
+ * the owner's public key on its way to disk, and at the same time to tar, which reads it all back and takes out its
+ * `backup_label`. The file is named, with the first WAL segment it needs, only when every part succeeded and that
+ * segment is in the archive. Then the base backups and WAL the retention no longer keeps are deleted.
+ */
+export async function runBaseBackup(
+  config: BackupConfig,
+  options: { now?: () => Date } = {},
+): Promise<BaseBackupOutcome> {
+  const now = options.now ?? (() => new Date());
+  const database = createDatabase(config.databaseUrl, { max: 2 });
+  const { db } = database;
+  try {
+    const outcome = await repo.withBackupLock(db, () => baseBackUpLocked(db, config, now));
+    if (outcome === null) throw new Error('Another backup is running; try again when it has finished.');
+    return outcome;
+  } finally {
+    await database.close();
+  }
+}
+
+async function baseBackUpLocked(db: Queryable, config: BackupConfig, now: () => Date): Promise<BaseBackupOutcome> {
+  await repo.failAbandonedBaseRuns(db);
+  const startedAt = new Date(Math.floor(now().getTime() / 1000) * 1000);
+  const systemIdentifier = await repo.systemIdentifier(db);
+  const runId = await repo.insertBaseRun(db, startedAt, systemIdentifier);
+  const stamp = startedAt
+    .toISOString()
+    .replace(/\.\d{3}Z$/, 'Z')
+    .replace(/[-:]/g, '');
+  const partialPath = join(config.backupDir, `pms-${stamp}-base.tar.gpg.partial`);
+  let gnupgHome: string | null = null;
+  const started: ReturnType<typeof start>[] = [];
+  let timer: NodeJS.Timeout | undefined;
+
+  try {
+    await checkPublicKey(config.publicKeyFile);
+    await checkArchiving(db);
+    const walFolder = join(await ensureWalArchiveFolder(config), systemIdentifier);
+    await removeLeftoverPartials(config.backupDir);
+    gnupgHome = await mkdtemp(join(tmpdir(), 'pms-gpg-'));
+
+    const base = start(
+      'pg_basebackup',
+      'pg_basebackup',
+      [
+        '--pgdata=-',
+        '--format=tar',
+        '--wal-method=none',
+        '--checkpoint=fast',
+        '--label=pms base backup',
+        '--no-password',
+      ],
+      libpqEnvironment(config.databaseUrl),
+    );
+    const encrypt = start('gpg', 'gpg', encryptArgs(gnupgHome, config.publicKeyFile), {});
+    const reader = start('tar', 'tar', ['--extract', '--to-stdout', '--file=-', 'backup_label'], {});
+    started.push(base, encrypt, reader);
+    base.child.stdin!.end();
+    base.child.stdout!.pipe(encrypt.child.stdin!);
+    base.child.stdout!.pipe(reader.child.stdin!);
+    let label = '';
+    reader.child.stdout!.setEncoding('utf8').on('data', (chunk: string) => {
+      label += chunk;
+    });
+    timer = setTimeout(() => {
+      for (const program of started) program.child.kill('SIGTERM');
+    }, BASE_BACKUP_TIMEOUT_MS);
+
+    const hash = createHash('sha256');
+    let sizeBytes = 0;
+    const file = createWriteStream(partialPath, { flags: 'wx', mode: 0o600 });
+    const written = new Promise<void>((resolve, reject) => {
+      file.on('error', reject);
+      file.on('finish', resolve);
+    });
+    encrypt.child.stdout!.on('data', (chunk: Buffer) => {
+      hash.update(chunk);
+      sizeBytes += chunk.length;
+    });
+    encrypt.child.stdout!.pipe(file);
+
+    const results = await Promise.all([base.finished, encrypt.finished, reader.finished, written.then(() => null)]);
+    clearTimeout(timer);
+    const failed = results.filter((r): r is Finished => r !== null && r.code !== 0);
+    if (failed.length > 0) throw new Error(failed.map(describeFailure).join('; '));
+    if (sizeBytes === 0) throw new Error('gpg wrote nothing');
+    const startWal = startWalOfLabel(label);
+    // PostgreSQL waits for the backup's last WAL segment to be archived; the first one must be there too.
+    await stat(join(walFolder, `${startWal}.gpg`)).catch(() => {
+      throw new Error(`The first WAL segment the base backup needs, ${startWal}, is not in the archive`);
+    });
+    await syncFile(partialPath);
+
+    const fileName = baseBackupFileName(startedAt, systemIdentifier, startWal);
+    await rename(partialPath, join(config.backupDir, fileName));
+    const sha256 = hash.digest('hex');
+    const size = (await stat(join(config.backupDir, fileName))).size;
+    await repo.markBaseSucceeded(db, runId, { fileName, startWal, sizeBytes: size, sha256 });
+    // The base backup stands even if pruning cannot delete an old file; the next run tries again.
+    const pruning = await pruneBaseBackups(config, systemIdentifier).then(
+      (pruned) => ({ pruned }),
+      (error: unknown) => ({ pruneError: error instanceof Error ? error.message : String(error) }),
+    );
+    return { runId, ok: true, fileName, sizeBytes: size, sha256, startWal, ...pruning };
+  } catch (error) {
+    clearTimeout(timer);
+    const message = error instanceof Error ? error.message : String(error);
+    for (const program of started) program.child.kill('SIGTERM');
+    await Promise.all(started.map((program) => program.finished));
+    await unlink(partialPath).catch(() => {});
+    await repo.markBaseFailed(db, runId, message);
+    return { runId, ok: false, error: message };
+  } finally {
+    if (gnupgHome) await rm(gnupgHome, { recursive: true, force: true });
+  }
+}
+
+function encryptArgs(gnupgHome: string, publicKeyFile: string): string[] {
+  return [
+    '--homedir',
+    gnupgHome,
+    '--batch',
+    '--yes',
+    '--trust-model',
+    'always',
+    '--recipient-file',
+    publicKeyFile,
+    '--encrypt',
+  ];
+}
+
+/**
+ * Deletes the base backups beyond the newest `keepBase`, then the archived WAL that none of the kept ones needs
+ * (walToDelete): older segments of each cluster, and the folders of other clusters with no base backup kept.
+ */
+export async function pruneBaseBackups(
+  config: Pick<BackupConfig, 'backupDir' | 'keepBase'>,
+  currentSystemIdentifier: string,
+): Promise<PruneOutcome> {
+  const names = await readdir(config.backupDir);
+  const doomed = baseBackupsToDelete(names, config.keepBase);
+  for (const name of doomed) await unlink(join(config.backupDir, name));
+  const kept = names.filter((name) => !doomed.includes(name));
+
+  const walRoot = join(config.backupDir, WAL_FOLDER);
+  const folders = new Map<string, string[]>();
+  for (const entry of await readdir(walRoot, { withFileTypes: true }).catch(() => [])) {
+    if (entry.isDirectory()) folders.set(entry.name, await readdir(join(walRoot, entry.name)));
+  }
+  const wal = walToDelete(folders, kept, currentSystemIdentifier);
+  for (const file of wal.files) await unlink(join(walRoot, file.folder, file.name));
+  for (const folder of wal.folders) await rm(join(walRoot, folder), { recursive: true, force: true });
+  return { baseBackups: doomed, walFiles: wal.files.length, walFolders: wal.folders };
+}
+
+/** What `base` and the nightly loop print and log. */
+export function summarizeBase(outcome: BaseBackupOutcome): string {
+  if (!outcome.ok) return `Base backup FAILED: ${outcome.error}`;
+  const mb = ((outcome.sizeBytes ?? 0) / 1_048_576).toFixed(1);
+  const p = outcome.pruned;
+  const removed =
+    p && (p.baseBackups.length > 0 || p.walFiles > 0 || p.walFolders.length > 0)
+      ? `; pruning removed ${p.baseBackups.length} base backup(s), ${p.walFiles} WAL file(s) and ${p.walFolders.length} old cluster folder(s)`
+      : '';
+  const warning = outcome.pruneError ? ` WARNING: pruning failed: ${outcome.pruneError}` : '';
+  return `Base backup written: ${outcome.fileName} (${mb} MB, sha256 ${outcome.sha256}), read back in full, from WAL ${outcome.startWal}${removed}.${warning}`;
 }
 
 /** What `run` and the nightly loop print and log. */
@@ -519,6 +756,9 @@ export async function runSchedule(
       log(`Status report failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
+  await ensureWalArchiveFolder(config).catch((error: unknown) =>
+    log(`WAL archive folder: ${error instanceof Error ? error.message : String(error)}`),
+  );
   let beating = heartbeat();
   const timer = setInterval(() => {
     beating = beating.then(heartbeat);
@@ -527,10 +767,16 @@ export async function runSchedule(
     while (!signal.aborted) {
       try {
         const now = new Date();
+        const scheduledMoment = lastScheduledMoment(now, config.time, config.timeZone);
         const past = await repo.history(database.db);
-        if (isBackupDue(now, lastScheduledMoment(now, config.time, config.timeZone), past)) {
+        if (isBackupDue(now, scheduledMoment, past)) {
           const outcome = await runBackup(config, 'scheduled', { restoreTest: isRestoreTestDue(now, past) });
           log(summarize(outcome));
+        }
+        // Once a week, after that night's dump, a base backup for point-in-time restore (#188).
+        const cluster = await repo.systemIdentifier(database.db);
+        if (isBaseBackupDue(new Date(), scheduledMoment, await repo.baseHistory(database.db, cluster))) {
+          log(summarizeBase(await runBaseBackup(config)));
         }
       } catch (error) {
         log(`Backup check failed: ${error instanceof Error ? error.message : String(error)}`);

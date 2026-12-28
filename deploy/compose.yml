@@ -16,12 +16,29 @@ services:
     # for example on the UPS's low-battery signal (docs/power.md). Docker's default of 10 seconds can cut a
     # checkpoint short, leaving crash recovery for the next start.
     stop_grace_period: 60s
+    # Continuous WAL archiving (#188, docs/backup.md): every finished segment is encrypted onto the backup disk by
+    # archive-wal.sh, and a segment is closed at least every 5 minutes, so at most that much is lost with the main
+    # disk. hba_file adds the backup service's replication connection for its base backups.
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/postgresql/pms/pg_hba.conf
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=sh /etc/postgresql/pms/archive-wal.sh "%p" "%f"
+      - -c
+      - archive_timeout=5min
     environment:
       POSTGRES_DB: pms
       POSTGRES_USER: pms
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - database:/var/lib/postgresql
+      - ./postgres:/etc/postgresql/pms:ro
+      # The WAL archive goes to the backup disk, encrypted to the owner's public key, like every backup.
+      - ${BACKUP_DIR:-backups}:/backups
+      - ./backup-key:/backup-key:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U pms -d pms']
       interval: 5s
@@ -76,6 +93,7 @@ services:
       BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
       BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-8}
       BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-12}
+      BACKUP_KEEP_BASE: ${BACKUP_KEEP_BASE:-2}
     volumes:
       # Set BACKUP_DIR in deploy/.env to a folder on the second disk (docs/backup.md); unset, a Docker volume is used.
       - ${BACKUP_DIR:-backups}:/backups

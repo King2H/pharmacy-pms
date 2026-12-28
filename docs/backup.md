@@ -38,6 +38,41 @@ proved it is in [restore-drill.md](restore-drill.md).
 
 Files are named `pms-<UTC time>-<kind>.dump.gpg`, for example `pms-20261222T223000Z-scheduled.dump.gpg`.
 
+## Continuous WAL archiving and base backups (#188, CA-11)
+
+The nightly dump can lose up to a day of sales. Continuous archiving narrows that to **at most 5 minutes**: with the
+weekly base backup and the archived WAL, the database can be brought back to any moment since that base backup
+(point-in-time restore; the restore command and its drill are #188 part 2).
+
+- **WAL archiving.** PostgreSQL writes every change to its write-ahead log (WAL), in 16 MB segments. Each finished
+  segment is handed to `deploy/postgres/archive-wal.sh`, which encrypts it to the owner's public key straight onto
+  the backup disk, as `wal/<cluster>/<segment>.gpg`.
+  - No unencrypted copy is written. The file gets its name only after it is written and flushed to disk.
+  - `archive_timeout=5min` closes a segment at least every 5 minutes, even when the pharmacy is quiet.
+  - PostgreSQL deletes its own copy of a segment only after the script succeeded. While archiving fails (no key, a
+    full or missing backup disk) nothing is lost, but the WAL piles up on the database's disk: fix it the same day.
+    The postgres service's log (`logs postgres`) says why, after `archive-wal:`.
+  - `<cluster>` is PostgreSQL's system identifier. A database restored from a dump is a new cluster, whose segment
+    names start again, so each cluster has its own folder.
+  - The folder is owned by PostgreSQL's user (uid 999) and private to it; the backup service creates it.
+- **A base backup once a week**, after that night's dump, and as soon as the cluster has none. It is a copy of the
+  whole data directory, taken with `pg_basebackup` while the pharmacy works, and treated like a dump:
+  - streamed through GPG to the public key, never written unencrypted;
+  - read back in full as it is written, and its `backup_label` taken out of it;
+  - named `pms-<UTC time>-base-<cluster>-<first WAL segment>.tar.gpg`, only when every part succeeded and that first
+    segment is in the archive;
+  - recorded in `base_backup_run`, never deleted, which the API can read but not change.
+  - It is refused while archiving is off or failing, and stopped after 4 hours, so it never holds the backup lock
+    all night.
+  - It connects as the database owner over the stack's own network; `deploy/postgres/pg_hba.conf` adds that one
+    replication rule to PostgreSQL's usual ones. No database port is published.
+- **Pruned.** After each base backup, and with `rotate`, the service keeps the newest `BACKUP_KEEP_BASE` (default 2)
+  base backups and the WAL from the first segment of the oldest one kept. A cluster's folder is removed once no kept
+  base backup belongs to it. Timeline history files are always kept.
+
+With the defaults, the archive holds one to two weeks of WAL. How much that is depends on the pharmacy's volume:
+measure it on the pilot server (`du -sh` of the WAL folder) before sizing the backup disk.
+
 ## Set up (once, with the owner)
 
 ### 1. The owner's key pair: made on the owner's own computer, never on the server
@@ -109,7 +144,9 @@ The commands below start with `docker compose -f deploy/compose.yml --env-file d
 | `run --rm --no-deps backup run` | Makes a backup now. Exits 1 if it failed. |
 | `run --rm --no-deps backup run --restore-test` | Makes a backup now and restores it as a test. |
 | `run --rm --no-deps backup run --kind pre_upgrade` | Makes a backup before an upgrade; `deploy/upgrade.sh` does it for you ([upgrade.md](upgrade.md)). |
-| `run --rm --no-deps backup status` | Lists the last 20 backups and how each ended. |
+| `run --rm --no-deps backup base` | Takes a base backup now (#188), then prunes. Exits 1 if it failed. |
+| `run --rm --no-deps backup status` | Lists the last 20 backups and the last 5 base backups, and how each ended. |
+| `run --rm --no-deps backup rotate` | Deletes the backups, base backups and WAL the retention no longer keeps. |
 | `logs backup` | Shows what the nightly service did. |
 
 A failed backup says why. The usual causes:
@@ -120,6 +157,8 @@ A failed backup says why. The usual causes:
 | holds a PRIVATE key | Remove that file from the server at once, then do step 2 with the public key. |
 | No space left on device | The second disk is full. Lower the retention settings or use a larger disk. |
 | Another backup is running | Wait and try again. Only one backup runs at a time. |
+| WAL archiving is failing | Read `logs postgres` for `archive-wal:`; usually the key or the backup disk. |
+| WAL archiving is off | `deploy/compose.yml` was changed: PostgreSQL must run with `archive_mode=on`. |
 
 ## Status page and banner
 
@@ -154,4 +193,6 @@ The off-site copy appears only on the page, without a banner. Nothing is sent by
 - **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
   server, or one like it, before go-live.
 - **Alerts by SMS or email:** the banner is only seen by someone signed in.
-- **CA-11:** continuous WAL archiving, which narrows what can be lost below one day, and the off-site network copy.
+- **The rest of CA-11 (#188):** the point-in-time restore command and its drill (part 2), WAL archiving on the
+  status page and banners (part 3: until then, check `logs postgres` and `backup status`), and the off-site copy
+  (part 4, waiting on the owner's choice of destination).

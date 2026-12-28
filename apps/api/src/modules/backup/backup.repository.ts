@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import type { Queryable } from '../../db/tx.js';
-import type { BackupHistory, BackupKind } from './backup.policy.js';
+import type { BackupHistory, BackupKind, BaseBackupHistory } from './backup.policy.js';
 
 export interface BackupRunRow {
   id: string;
@@ -204,4 +204,131 @@ export async function holdsPharmacy(db: Queryable): Promise<boolean> {
 export async function recreateDatabase(maintenance: Queryable, name: string): Promise<void> {
   await sql`DROP DATABASE IF EXISTS ${sql.id(name)} WITH (FORCE)`.execute(maintenance);
   await sql`CREATE DATABASE ${sql.id(name)}`.execute(maintenance);
+}
+
+// Base backups (#188): their own record, so the nightly dump's history, banners and restore are unchanged.
+
+export interface BaseBackupRunRow {
+  id: string;
+  started_at: Date;
+  finished_at: Date | null;
+  status: string;
+  system_identifier: string;
+  start_wal: string | null;
+  file_name: string | null;
+  size_bytes: string | null;
+  sha256: string | null;
+  error: string | null;
+}
+
+/** The database cluster's identifier: WAL is archived, and base backups belong, per cluster. */
+export async function systemIdentifier(db: Queryable): Promise<string> {
+  const { rows } = await sql<{ id: string }>`SELECT system_identifier::text AS id FROM pg_control_system()`.execute(db);
+  return rows[0]!.id;
+}
+
+export async function insertBaseRun(db: Queryable, startedAt: Date, systemIdentifier: string): Promise<string> {
+  const row = await db
+    .insertInto('base_backup_run')
+    .values({ started_at: startedAt, system_identifier: systemIdentifier })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+export async function markBaseSucceeded(
+  db: Queryable,
+  id: string,
+  result: { fileName: string; startWal: string; sizeBytes: number; sha256: string },
+): Promise<void> {
+  await db
+    .updateTable('base_backup_run')
+    .set({
+      status: 'succeeded',
+      finished_at: sql<Date>`now()`,
+      file_name: result.fileName,
+      start_wal: result.startWal,
+      size_bytes: String(result.sizeBytes),
+      sha256: result.sha256,
+    })
+    .where('id', '=', id)
+    .execute();
+}
+
+export async function markBaseFailed(db: Queryable, id: string, error: string): Promise<void> {
+  await db
+    .updateTable('base_backup_run')
+    .set({ status: 'failed', finished_at: sql<Date>`now()`, error: error.slice(0, 4000) })
+    .where('id', '=', id)
+    .execute();
+}
+
+/** A base backup left `running` by a service that stopped half-way is recorded as failed. */
+export async function failAbandonedBaseRuns(db: Queryable): Promise<number> {
+  const result = await db
+    .updateTable('base_backup_run')
+    .set({
+      status: 'failed',
+      finished_at: sql<Date>`now()`,
+      error: 'The backup service stopped before the base backup finished.',
+    })
+    .where('status', '=', 'running')
+    .executeTakeFirst();
+  return Number(result.numUpdatedRows);
+}
+
+/** The base backup history of one cluster: a base backup of another cannot start a restore of this one. */
+export async function baseHistory(db: Queryable, systemIdentifier: string): Promise<BaseBackupHistory> {
+  const row = await db
+    .selectFrom('base_backup_run')
+    .select([
+      sql<Date | null>`max(started_at) FILTER (WHERE status = 'succeeded')`.as('last_succeeded'),
+      sql<Date | null>`max(finished_at) FILTER (WHERE status = 'failed')`.as('last_failed'),
+    ])
+    .where('system_identifier', '=', systemIdentifier)
+    .executeTakeFirstOrThrow();
+  const lastSucceededAt = row.last_succeeded;
+  const lastFailedAt =
+    row.last_failed && (!lastSucceededAt || row.last_failed.getTime() > lastSucceededAt.getTime())
+      ? row.last_failed
+      : null;
+  return { lastSucceededAt, lastFailedAt };
+}
+
+export async function recentBaseRuns(db: Queryable, limit: number): Promise<BaseBackupRunRow[]> {
+  return db.selectFrom('base_backup_run').selectAll().orderBy('started_at', 'desc').limit(limit).execute();
+}
+
+export interface ArchiverState {
+  mode: string;
+  /** The last attempt to archive a segment failed (and none succeeded since). */
+  failing: boolean;
+  lastArchivedWal: string | null;
+  lastArchivedAt: Date | null;
+  lastFailedWal: string | null;
+  lastFailedAt: Date | null;
+}
+
+/** Whether PostgreSQL archives WAL, and how its last attempts went (pg_stat_archiver). */
+export async function archiverState(db: Queryable): Promise<ArchiverState> {
+  const { rows } = await sql<{
+    mode: string;
+    last_archived_wal: string | null;
+    last_archived_time: Date | null;
+    last_failed_wal: string | null;
+    last_failed_time: Date | null;
+  }>`SELECT current_setting('archive_mode') AS mode, last_archived_wal, last_archived_time, last_failed_wal,
+            last_failed_time
+     FROM pg_stat_archiver`.execute(db);
+  const row = rows[0]!;
+  return {
+    mode: row.mode,
+    failing:
+      row.last_failed_time !== null &&
+      (row.last_archived_time === null || row.last_failed_time.getTime() > row.last_archived_time.getTime()),
+    lastArchivedWal: row.last_archived_wal,
+    lastArchivedAt: row.last_archived_time,
+    lastFailedWal: row.last_failed_wal,
+    lastFailedAt: row.last_failed_time,
+  };
 }

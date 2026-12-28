@@ -5,15 +5,27 @@ export {
   PRE_UPGRADE_MAX_AGE_MS,
   type MigrationGate,
   parseBackupTime,
+  parseKeepBase,
   parseRetention,
   type BackupHistory,
   type BackupKind,
   type Retention,
 } from './backup.policy.js';
-export { history as backupHistory, recentRuns, type BackupRunRow } from './backup.repository.js';
+export {
+  history as backupHistory,
+  recentBaseRuns,
+  recentRuns,
+  systemIdentifier,
+  type BackupRunRow,
+  type BaseBackupRunRow,
+} from './backup.repository.js';
 export {
   checkMigrationGate,
   CONFIG_ARCHIVE,
+  ensureWalArchiveFolder,
+  pruneBaseBackups,
+  runBaseBackup,
+  summarizeBase,
   restoreBackup,
   rotate,
   runBackup,
@@ -21,5 +33,6 @@ export {
   summarize,
   type BackupConfig,
   type BackupOutcome,
+  type BaseBackupOutcome,
   type RestoreOutcome,
 } from './backup.service.js';

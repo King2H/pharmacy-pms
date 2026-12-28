@@ -146,3 +146,73 @@ describe('restore checks', () => {
     });
   });
 });
+
+describe('base backup runs (#188)', () => {
+  beforeEach(async () => {
+    await sql`TRUNCATE base_backup_run`.execute(owner.db);
+  });
+
+  const cluster = '7724424715531329579';
+  const done = {
+    fileName: `pms-20261228T183555Z-base-${cluster}-000000010000000000000004.tar.gpg`,
+    startWal: '000000010000000000000004',
+    sizeBytes: 4_846_432,
+    sha256: 'c'.repeat(64),
+  };
+
+  it("knows this database's cluster", async () => {
+    expect(await repo.systemIdentifier(owner.db)).toMatch(/^[0-9]{1,20}$/);
+  });
+
+  it("records a run from start to success, and the cluster's history says so", async () => {
+    const id = await repo.insertBaseRun(owner.db, new Date('2026-12-28T18:35:55Z'), cluster);
+    await repo.markBaseSucceeded(owner.db, id, done);
+    const [run] = await repo.recentBaseRuns(owner.db, 5);
+    expect(run).toMatchObject({ status: 'succeeded', file_name: done.fileName, start_wal: done.startWal });
+    expect(await repo.baseHistory(owner.db, cluster)).toEqual({
+      lastSucceededAt: new Date('2026-12-28T18:35:55Z'),
+      lastFailedAt: null,
+    });
+    // Another cluster (the database before a restore from a dump) has no base backup yet.
+    expect(await repo.baseHistory(owner.db, '1')).toEqual({ lastSucceededAt: null, lastFailedAt: null });
+  });
+
+  it('remembers a failure until a later one succeeds, and fails a run a stopped service left running', async () => {
+    const failed = await repo.insertBaseRun(owner.db, new Date('2026-12-28T18:00:00Z'), cluster);
+    await repo.markBaseFailed(owner.db, failed, 'WAL archiving is failing');
+    expect((await repo.baseHistory(owner.db, cluster)).lastFailedAt).not.toBeNull();
+    // A failure is dated by when it ended (now), so the later success is started after it.
+    const later = await repo.insertBaseRun(owner.db, new Date(Date.now() + 60_000), cluster);
+    await repo.markBaseSucceeded(owner.db, later, done);
+    expect((await repo.baseHistory(owner.db, cluster)).lastFailedAt).toBeNull();
+
+    const abandoned = await repo.insertBaseRun(owner.db, new Date(), cluster);
+    expect(await repo.failAbandonedBaseRuns(owner.db)).toBe(1);
+    const runs = await repo.recentBaseRuns(owner.db, 5);
+    expect(runs.find((run) => run.id === abandoned)).toMatchObject({ status: 'failed' });
+  });
+
+  it('refuses a success without its file, or with a name that is not a base backup', async () => {
+    const id = await repo.insertBaseRun(owner.db, new Date(), cluster);
+    await expect(
+      owner.db
+        .updateTable('base_backup_run')
+        .set({ status: 'succeeded', finished_at: new Date() })
+        .where('id', '=', id)
+        .execute(),
+    ).rejects.toThrow(/base_backup_run_succeeded/);
+    await expect(repo.markBaseSucceeded(owner.db, id, { ...done, fileName: '../../etc/passwd' })).rejects.toThrow(
+      /base_backup_run_file_name_check/,
+    );
+  });
+
+  it('never deletes a run, and lets the API read the runs but not write them', async () => {
+    const id = await repo.insertBaseRun(owner.db, new Date(), cluster);
+    await expect(owner.db.deleteFrom('base_backup_run').where('id', '=', id).execute()).rejects.toThrow(
+      /never deleted/,
+    );
+    expect(await repo.recentBaseRuns(app.db, 5)).toHaveLength(1);
+    await expect(repo.insertBaseRun(app.db, new Date(), cluster)).rejects.toThrow(/permission denied/);
+    await expect(repo.markBaseFailed(app.db, id, 'forged')).rejects.toThrow(/permission denied/);
+  });
+});
