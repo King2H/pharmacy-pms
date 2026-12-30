@@ -46,7 +46,7 @@ running it.
 | §9.5 restore test passed, with measured RTO | **Met** | The measured RTO from the first step to the first sale was 56 s (target 1 hour), and the RPO was as designed ([restore-drill.md](restore-drill.md)). | — |
 | Weekly verification running | **Not met** | Built and tested: the weekly restore test, and the status page warns after 8 days without one ([backup.md](backup.md)). "Running" can only be shown on the pilot server, after its first week. | Owner, on site |
 | Key custody signed | **Not met** | [key-custody-record.md](key-custody-record.md) is blank. | Owner |
-| USB rotation in place | **Not met** | Described in [backup.md](backup.md): two USB drives in two places. Putting them in place is the owner's. | Owner |
+| USB rotation in place | **Not met** | Described in [backup.md](backup.md#the-usb-rotation-v1s-off-site-copy): two USB drives in two places, one always away from the pharmacy. In V1 it is the only off-site copy. Putting them in place is the owner's. | Owner |
 
 ### Clinical
 
@@ -115,7 +115,7 @@ These come after the pilot. None is met yet, and none blocks the pilot.
 |---|---|
 | Pilot criteria held for 4 weeks, and a user-test report with no unresolved critical task failures | After the pilot |
 | Security: CA-08, CA-20 and CA-14 closed; ZAP with no High alerts | Issues #170, #179 and #181 are closed, and ZAP shows no High alerts. CA-20's own "done when" still needs the documents approved and the retention setting set from counsel's answer. |
-| CA-11 PITR drill passed | In progress (#188): WAL archiving and weekly base backups (part 1, merged); the point-in-time restore command and its drill on the agreed volume, passed on a cloud machine with an RTO of 32 s ([restore-drill.md](restore-drill.md), part 2, merged). Archiving and base backups on the status page, with banners (part 3, awaiting review). Remaining: off-site copy (part 4), and the drill on the pharmacy's own server |
+| CA-11 PITR drill passed | In progress (#188): WAL archiving and weekly base backups (part 1), the point-in-time restore command and its drill on the agreed volume, passed on a cloud machine with an RTO of 32 s ([restore-drill.md](restore-drill.md), part 2), and archiving and base backups on the status page, with banners (part 3): all merged. The automatic off-site copy (part 4) is deferred to V2 by the owner: V1 runs on one PC, and the USB rotation is its off-site copy ([backup.md](backup.md#the-usb-rotation-v1s-off-site-copy)). Remaining: the PITR drill on the pharmacy's own PC |
 | CA-03 configured per the regulatory answer | Waits on CA-05 |
 | The accountant accepts the month-end pack (CA-13), or confirms the exports suffice | Not started |
 

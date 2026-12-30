@@ -105,11 +105,21 @@ gpg --armor --export 'Pharmacy name backups' > public-key.asc
 
 Copy `public-key.asc` to the server as `deploy/backup-key/public-key.asc`. The folder is in `.gitignore`.
 
-### 3. Choose where backups go: the second disk
+### 3. Choose where backups go
 
-- Backups must not sit only on the database's own disk.
-- Mount the second disk (for example at `/mnt/backup`), make a folder for the backups, and set `BACKUP_DIR` in
-  `deploy/.env`:
+V1 runs on one PC (the owner's decision of 30 December 2026). The backups stay on that PC, and the weekly USB
+rotation carries a copy away from the pharmacy. Choose the best of these that the PC allows:
+
+| Where on the PC | Protects against | Does not protect against |
+|---|---|---|
+| **A second disk** in the same PC: internal, or an external USB disk that stays connected. **Recommended.** | Mistakes, a damaged database, a failed upgrade (restore, or restore to a moment), and **the system disk failing** | Theft, fire or flood of the PC: only the USB drive kept away covers these |
+| **A folder on the system disk** (the default, without `BACKUP_DIR`). A second partition such as `D:` on the same physical disk is the same disk. | Mistakes, a damaged database, a failed upgrade | The system disk failing, and theft, fire or flood: the database and its backups go together |
+
+Either way, the [weekly USB rotation](#the-usb-rotation-v1s-off-site-copy) is required: with backups on the system
+disk, it is the only copy that survives the disk.
+
+For a second disk, mount it (for example at `/mnt/backup`), make a folder for the backups, and set `BACKUP_DIR` in
+`deploy/.env`:
 
   ```bash
   sudo mkdir -p /mnt/backup/pms
@@ -119,10 +129,17 @@ Copy `public-key.asc` to the server as `deploy/backup-key/public-key.asc`. The f
   BACKUP_DIR=/mnt/backup/pms
   ```
 
-- Without `BACKUP_DIR`, backups go to a Docker volume on the system disk. That is fine for a trial, but not for a
-  pharmacy's real data.
-- The weekly copy to the rotating USB drives, and the off-site copy, are part of the agreed recovery plan (revised
-  review §9). Copy the newest `.dump.gpg` file and `pms-config-latest.tar.gpg`. Both are already encrypted.
+Without `BACKUP_DIR`, backups go to a Docker volume on the system disk (the second row above).
+
+#### The USB rotation: V1's off-site copy
+
+The agreed recovery plan (revised review §9) keeps a copy away from the pharmacy. In V1 that copy is the USB
+rotation: two USB drives, one connected for the weekly copy and the other kept away from the premises (for example
+at the owner's home), swapped every week. Copy the newest `.dump.gpg` file and `pms-config-latest.tar.gpg`; both are
+already encrypted, so a lost drive gives away nothing without the owner's private key. A drive brought back restores
+the pharmacy as of that week ([restore.md](restore.md)); a restore to a later moment needs the backup disk itself.
+
+An automatic copy to a second site is planned for V2 (#188 part 4, deferred).
 
 Optional settings in `deploy/.env`: `BACKUP_TIME`, `BACKUP_TIME_ZONE`, `BACKUP_KEEP_DAILY`,
 `BACKUP_KEEP_WEEKLY` and `BACKUP_KEEP_MONTHLY`.
@@ -174,7 +191,7 @@ Owner and the Administrator by default (#155). It shows:
   timeline the database runs on; the last base backup of that timeline and the most recent base backups;
 - when the backup service last reported, and the free space on the backup disk and on the database's disk;
 - when each daily job (expiry quarantine, low-stock check) last succeeded and failed, with the error;
-- the off-site copy, which reads *not set up* until CA-11.
+- the off-site copy, which reads *not set up*: in V1, the USB rotation is the off-site copy (step 3).
 
 The service reports every minute, also while a backup runs. For that it mounts the database's volume read-only,
 only to read the space left on its disk.
@@ -204,4 +221,5 @@ database set up outside `deploy/compose.yml` can be, such as a developer's. Noth
 - **The restore drill on the site's hardware:** repeat [restore-drill.md](restore-drill.md) on the pharmacy's
   server, or one like it, before go-live.
 - **Alerts by SMS or email:** the banner is only seen by someone signed in.
-- **The rest of CA-11 (#188):** the off-site copy (part 4, waiting on the owner's choice of destination).
+- **An automatic off-site copy:** deferred to V2 by the owner (#188 part 4). In V1 the USB rotation is the
+  off-site copy ([step 3](#the-usb-rotation-v1s-off-site-copy)).
