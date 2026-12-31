@@ -119,6 +119,16 @@ These come after the pilot. None is met yet, and none blocks the pilot.
 | CA-03 configured per the regulatory answer | Waits on CA-05 |
 | The accountant accepts the month-end pack (CA-13), or confirms the exports suffice | Not started |
 
+## Final V1 evaluation (30 December 2026)
+
+The V1 acceptance test ([acceptance-test.md](acceptance-test.md)) traced every *must* requirement to its evidence and
+ran the whole suite again on the production images. Development found no failure in what was built. Two
+requirements are partly met: NFR-2 (the 5-year dataset was not loaded) and NFR-8 (Firefox was not tested). The user
+acceptance test (§4 there) is for the owner and the pilot pharmacist on the pharmacy's PC, with the
+[user manual](user-manual.md).
+
+This evaluation closes no criterion above by itself. The criteria marked open still decide the pilot.
+
 ## 4. What closes the gate, by who
 
 | Who | What |

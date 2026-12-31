@@ -918,6 +918,10 @@ npm run test:e2e
 ```
 
 A failed run keeps screenshots and traces in `test-results/` (open a trace with `npx playwright show-trace <file>`).
+Journey 05 is the V1 acceptance journey ([acceptance-test.md](acceptance-test.md)). With `MANUAL_SCREENSHOTS` set to a
+folder, it also saves a screenshot of each step and of every page in the menu; the [user manual](user-manual.md)
+uses a selection of them (`docs/user-manual/`), reduced to 128 colours. Make them again after a screen changes. Take
+a backup first ([backup.md](backup.md)), so the system status page shows a healthy server.
 Open the stack yourself at https://localhost (the browser warns about Caddy's own certificate; continue).
 
 `npm test` drops and recreates its own database (`pms_test`, or the database in `TEST_DATABASE_URL`, whose name must
