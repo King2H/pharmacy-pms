@@ -58,4 +58,34 @@ describe('Table', () => {
     const total = screen.getByRole('rowheader', { name: 'Total' }).closest('tr')!;
     expect(total).toHaveClass('border-0', 'border-t-2', 'border-solid');
   });
+
+  it('takes a name and no heading when the page heading already names it', () => {
+    render(
+      <Table label="Stock valuation">
+        <tbody>
+          <tr>
+            <Td>Paracetamol 500 mg</Td>
+          </tr>
+        </tbody>
+      </Table>,
+    );
+    expect(screen.getByRole('table', { name: 'Stock valuation' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Stock valuation' })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('adds no unnamed scrolling region when it has neither heading nor name', () => {
+    render(
+      <Table>
+        <caption>Near expiry</caption>
+        <tbody>
+          <tr>
+            <Td>Paracetamol 500 mg</Td>
+          </tr>
+        </tbody>
+      </Table>,
+    );
+    expect(screen.getByRole('table', { name: 'Near expiry' })).toBeInTheDocument();
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  });
 });

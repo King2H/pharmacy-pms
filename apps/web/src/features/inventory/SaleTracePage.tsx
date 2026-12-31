@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
+import { EmptyState, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { DocumentLink } from './DocumentLink.js';
 import { useSaleTrace } from './queries.js';
@@ -71,66 +73,73 @@ function SaleTraceView({ trace }: { trace: SaleTrace }) {
   const { t } = useTranslation();
   const { sale, lines } = trace;
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('batchTrace.traceTitle', { number: sale.number })}</h1>
-      <p className="muted">
-        <DateText value={sale.businessDate} /> · {t('batchTrace.traceExplain')}
-      </p>
-      {lines.length === 0 ? (
-        <p className="muted">{t('batchTrace.noLots')}</p>
-      ) : (
-        <>
-          <ReportActions file={`sale-${sale.number}-trace`} sheet={() => saleTraceSheet(t, trace)} />
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t('batchTrace.product')}</th>
-                <th scope="col">{t('batches.batchNo')}</th>
-                <th scope="col">{t('batches.expiry')}</th>
-                <th scope="col" className="number">
-                  {t('batches.quantity')}
-                </th>
-                <th scope="col">{t('batchTrace.cameIn')}</th>
-                <th scope="col">{t('batchTrace.suppliers')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.flatMap((line) =>
-                line.lots.map((lot, index) => (
-                  <tr key={`${line.lineNo}-${lot.lotId}`}>
-                    <td>{index === 0 && `${line.lineNo}. ${line.product.brandName}`}</td>
-                    <td>
-                      <Link to={`/batches/${lot.batch.id}/sales`}>{lot.batch.batchNo}</Link>
-                    </td>
-                    <td>{formatExpiry({ date: lot.batch.expiryDate, precision: lot.batch.expiryPrecision })}</td>
-                    <td className="number">{lot.quantity}</td>
-                    <td>
-                      {t(`batches.sources.${lot.source}`)}: <DocumentLink document={lot.document} />
-                    </td>
-                    <td>
-                      {lot.receipts.length === 0 ? (
-                        t('batchTrace.noReceipt')
-                      ) : (
-                        <ul className="plain">
-                          {lot.receipts.map((receipt) => (
-                            <li key={receipt.document.id}>
-                              {receipt.supplier.name} · <DocumentLink document={{ ...receipt.document, party: null }} />{' '}
-                              (<DateText value={receipt.receivedOn} />
-                              {receipt.supplierInvoiceNo &&
-                                `, ${t('batchTrace.invoice', { number: receipt.supplierInvoiceNo })}`}
-                              )
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
-        </>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('batchTrace.traceTitle', { number: sale.number })}</span>}
+          description={
+            <>
+              <DateText value={sale.businessDate} /> · {t('batchTrace.traceExplain')}
+            </>
+          }
+        />
+        {lines.length === 0 ? (
+          <EmptyState message={t('batchTrace.noLots')} />
+        ) : (
+          <>
+            <ReportActions file={`sale-${sale.number}-trace`} sheet={() => saleTraceSheet(t, trace)} />
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{t('batchTrace.product')}</Th>
+                  <Th>{t('batches.batchNo')}</Th>
+                  <Th>{t('batches.expiry')}</Th>
+                  <Th numeric>{t('batches.quantity')}</Th>
+                  <Th>{t('batchTrace.cameIn')}</Th>
+                  <Th>{t('batchTrace.suppliers')}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.flatMap((line) =>
+                  line.lots.map((lot, index) => (
+                    <tr key={`${line.lineNo}-${lot.lotId}`}>
+                      <Td>{index === 0 && `${line.lineNo}. ${line.product.brandName}`}</Td>
+                      <Td>
+                        <Link to={`/batches/${lot.batch.id}/sales`} className={textLink}>
+                          {lot.batch.batchNo}
+                        </Link>
+                      </Td>
+                      <Td>{formatExpiry({ date: lot.batch.expiryDate, precision: lot.batch.expiryPrecision })}</Td>
+                      <Td numeric>{lot.quantity}</Td>
+                      <Td>
+                        {t(`batches.sources.${lot.source}`)}: <DocumentLink document={lot.document} />
+                      </Td>
+                      <Td>
+                        {lot.receipts.length === 0 ? (
+                          t('batchTrace.noReceipt')
+                        ) : (
+                          <ul className="m-0 list-none p-0">
+                            {lot.receipts.map((receipt) => (
+                              <li key={receipt.document.id}>
+                                {receipt.supplier.name} ·{' '}
+                                <DocumentLink document={{ ...receipt.document, party: null }} /> (
+                                <DateText value={receipt.receivedOn} />
+                                {receipt.supplierInvoiceNo &&
+                                  `, ${t('batchTrace.invoice', { number: receipt.supplierInvoiceNo })}`}
+                                )
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </Td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </Table>
+          </>
+        )}
+      </section>
+    </PageContainer>
   );
 }
