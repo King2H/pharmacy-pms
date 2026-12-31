@@ -111,7 +111,9 @@ test('acceptance: the daily workflows of a pharmacy', async ({ page, browser }) 
   await page.goto('/counter');
   await page.getByLabel(en.productPicker.label).fill('AMX-500');
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel(en.counter.totals)).toContainText('ETB 0.00');
+  // The line comes in once the counter has read the product: wait for it, and see nothing of it can be sold.
+  const blockedLine = page.getByRole('row', { name: /Amoxil/ });
+  await expect(blockedLine).toContainText(en.counter.short_one.replace('{{count}}', '1'));
   await manualShot(page, 'counter-blocked');
   // The server refuses the sale too: the stock check, not the request's shape.
   const capsule = (await shop.get(`/products/${amoxil.id}/units`))[0];
