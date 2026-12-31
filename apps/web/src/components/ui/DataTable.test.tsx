@@ -52,4 +52,10 @@ describe('Table', () => {
     expect(amount).toHaveClass('text-right', 'tabular-nums');
     expect(screen.getByRole('columnheader', { name: 'Gross profit' })).toHaveClass('text-right');
   });
+
+  it('rules the totals row off at the top only (a solid border is otherwise drawn on every side)', () => {
+    render(<Report />);
+    const total = screen.getByRole('rowheader', { name: 'Total' }).closest('tr')!;
+    expect(total).toHaveClass('border-0', 'border-t-2', 'border-solid');
+  });
 });

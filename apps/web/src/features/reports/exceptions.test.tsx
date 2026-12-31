@@ -75,7 +75,7 @@ describe('Exceptions by user', () => {
         .map((cell) => cell.textContent),
     ).toEqual(['Almaz Bekele almaz Many voids', 'Tsion Haile tsion', 'Total']);
     const almaz = within(table).getByRole('rowheader', { name: /Almaz/ }).closest('tr')!;
-    expect(almaz).toHaveClass('warning');
+    expect(within(almaz).getByText('Many voids')).toBeInTheDocument();
     expect(almaz).toHaveTextContent('16.4 %');
     expect(
       screen.getByText(

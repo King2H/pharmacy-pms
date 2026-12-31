@@ -84,7 +84,7 @@ Import from `components/ui/index.js`. Each has a test beside it.
 | `Input`, `Select`, `Textarea`, `Checkbox` | native controls, styled. `Input type="file"` gets the file style. `FormField` and `SelectField` (in `components/`) add the label, hint and error |
 | `Table`, `Th`, `Td`, `TotalRow` | a semantic table in a card, named by its visible heading. It scrolls sideways inside the card, by keyboard too. `numeric` right-aligns with tabular figures; `Th scope="row"` reads as the row's name |
 | `Badge` | a short status; the colour only repeats the words |
-| `Notice` | `info`, `success`, `warning`, `critical`. Critical is an alert (read out at once); the others are status messages |
+| `Notice` | `info`, `success`, `warning`, `critical`. Critical is an alert (read out at once); the others are status messages. `standing` makes it a note that is part of the page and is not read out ("not a statutory statement") |
 | `EmptyState`, `Loading` | nothing to show, and what to try; the waiting text |
 | `Dialog` | a modal on the native `<dialog>`. No Radix: its scroll lock injects a `<style>` element, which the CSP blocks |
 
@@ -126,6 +126,14 @@ Import from `components/ui/index.js`. Each has a test beside it.
   page migrates.
 - The pieces the counter shows (`SearchPicker` and its pickers, `DateField`, `ApprovalFields`, `ReferenceReuse`,
   `AllergyCheckFields`) stay as they are until the counter migrates (T4.12), so the counter changes once.
+
+**Since the sales and finance reports (T4.1):** the sales report, exceptions, profit and loss and tax summary follow
+the Profitability pilot: export and print in the page header, tables in cards, a row's documents in a card with its
+Close button. Shared by every report:
+- `ReportNote` (`components/ReportNote.tsx`): the line under a table on what its figures leave out;
+- `ReportPager` (`components/ReportPager.tsx`): the pages of a row's documents;
+- `textLink`, `linkButton` and `innerTable` in `components/ui/styles.ts`: a link in a cell, a row name or figure that
+  opens its documents, and a table inside a card that already has its heading.
 
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.

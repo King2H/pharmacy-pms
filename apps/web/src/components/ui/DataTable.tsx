@@ -69,5 +69,5 @@ export function Td({
 
 /** The totals row, at the foot of the table. */
 export function TotalRow({ children }: { children: ReactNode }) {
-  return <tr className="border-t-2 border-solid border-border-strong font-semibold">{children}</tr>;
+  return <tr className="border-0 border-t-2 border-solid border-border-strong font-semibold">{children}</tr>;
 }

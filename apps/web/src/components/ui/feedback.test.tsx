@@ -20,6 +20,12 @@ describe('feedback', () => {
     for (const icon of document.querySelectorAll('svg')) expect(icon).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('keeps a standing note quiet: it is part of the page, not news', () => {
+    render(<Notice standing>A management report, not a statutory statement.</Notice>);
+    expect(screen.getByRole('note')).toHaveTextContent('A management report');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('says a badge in words, whatever its colour', () => {
     render(<Badge tone="danger">Recalled</Badge>);
     expect(screen.getByText('Recalled')).toBeInTheDocument();

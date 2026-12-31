@@ -7,13 +7,15 @@ import {
   type ProfitGrouping,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
-import { Download, Info, Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { download } from '../../components/imports/importFile.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
 import {
   Badge,
@@ -30,7 +32,7 @@ import {
   Th,
   TotalRow,
 } from '../../components/ui/index.js';
-import { focusRing } from '../../components/ui/styles.js';
+import { innerTable, linkButton, textLink } from '../../components/ui/styles.js';
 import { writeCsv } from '../../lib/csv.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
@@ -258,7 +260,7 @@ function Rows({
                 <Th scope="row">
                   <button
                     type="button"
-                    className={`m-0 min-h-0 cursor-pointer rounded border-0 bg-transparent p-0 text-left text-data font-medium text-link underline ${focusRing}`}
+                    className={linkButton}
                     aria-expanded={isOpen}
                     onClick={() => onOpen(isOpen ? null : row)}
                   >
@@ -289,10 +291,7 @@ function Rows({
           </TotalRow>
         </tfoot>
       </Table>
-      <p className="mt-0 mb-6 flex items-start gap-2 text-small text-text-muted">
-        <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
-        <span>{t('profitability.note')}</span>
-      </p>
+      <ReportNote>{t('profitability.note')}</ReportNote>
     </>
   );
 }
@@ -321,7 +320,7 @@ function Documents({ report, row, onClose }: { report: Profitability; row: Profi
           {(data) => (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse bg-surface text-data text-text">
+                <table className={innerTable}>
                   <thead>
                     <tr>
                       <Th>{t('pnl.document')}</Th>
@@ -338,10 +337,7 @@ function Documents({ report, row, onClose }: { report: Profitability; row: Profi
                       <tr key={`${doc.type}-${doc.id}`}>
                         <Th scope="row">
                           {doc.type === 'sale' ? (
-                            <Link
-                              to={`/sales/${doc.id}/receipt`}
-                              className={`rounded text-link underline ${focusRing}`}
-                            >
+                            <Link to={`/sales/${doc.id}/receipt`} className={textLink}>
                               {doc.number}
                             </Link>
                           ) : (
@@ -371,17 +367,7 @@ function Documents({ report, row, onClose }: { report: Profitability; row: Profi
                   </tfoot>
                 </table>
               </div>
-              {data.total > PAGE_SIZE && (
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                    {t('pnl.previousPage')}
-                  </Button>
-                  <span>{t('pnl.pageOf', { page, pages: Math.ceil(data.total / PAGE_SIZE) })}</span>
-                  <Button disabled={page * PAGE_SIZE >= data.total} onClick={() => setPage(page + 1)}>
-                    {t('pnl.nextPage')}
-                  </Button>
-                </div>
-              )}
+              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
             </>
           )}
         </QueryState>

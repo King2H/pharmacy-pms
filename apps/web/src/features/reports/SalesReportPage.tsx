@@ -6,13 +6,31 @@ import {
   type SalesReportRow,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
+import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { download } from '../../components/imports/importFile.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Notice,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { innerTable, linkButton, textLink } from '../../components/ui/styles.js';
 import { writeCsv } from '../../lib/csv.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
@@ -92,57 +110,61 @@ export function SalesReportPage() {
   const query: SalesReportQuery | null = period.query ? { ...period.query, groupBy } : null;
   const report = useSalesReport(query);
   const am = i18n.language === 'am';
+  const data = query === null ? undefined : report.data;
   return (
-    <section aria-labelledby="page-title" className="sales-report">
-      <h1 id="page-title">{t('salesReport.title')}</h1>
-      <ReportPeriodFields period={period} branchCode={branch.code} scopes={readsAll} onChange={() => setOpened(null)}>
-        <label>
-          {t('salesReport.groupBy')}
-          <select
-            value={groupBy}
-            onChange={(event) => {
-              setOpened(null);
-              setGroupBy(event.target.value as SalesGrouping);
-            }}
-          >
-            {SALES_GROUPINGS.map((grouping) => (
-              <option key={grouping} value={grouping}>
-                {t(`salesReport.groupings.${grouping}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </ReportPeriodFields>
-      {query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={report}>
-          {(data) => (
-            <>
-              {data.ownSalesOnly && (
-                <p role="note" className="notice">
-                  {t('salesReport.ownSalesOnly')}
-                </p>
-              )}
-              <p className="actions no-print">
-                <button type="button" onClick={() => exportReport(t, am, data, 'xlsx')}>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('salesReport.title')}</span>}
+          actions={
+            data && (
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <Button icon={Download} onClick={() => exportReport(t, am, data, 'xlsx')}>
                   {t('report.export')}
-                </button>{' '}
-                <button type="button" onClick={() => exportReport(t, am, data, 'csv')}>
+                </Button>
+                <Button icon={Download} onClick={() => exportReport(t, am, data, 'csv')}>
                   {t('report.exportCsv')}
-                </button>{' '}
-                <button type="button" onClick={() => window.print()}>
+                </Button>
+                <Button icon={Printer} onClick={() => window.print()}>
                   {t('report.print')}
-                </button>
-              </p>
-              <Rows report={data} opened={opened} onOpen={setOpened} />
-              <Methods report={data} />
-              {opened && <Documents report={data} row={opened} onClose={() => setOpened(null)} />}
-            </>
-          )}
-        </QueryState>
-      )}
-    </section>
+                </Button>
+              </div>
+            )
+          }
+        />
+        <ReportPeriodFields period={period} branchCode={branch.code} scopes={readsAll} onChange={() => setOpened(null)}>
+          <Field label={t('salesReport.groupBy')}>
+            <Select
+              value={groupBy}
+              onChange={(event) => {
+                setOpened(null);
+                setGroupBy(event.target.value as SalesGrouping);
+              }}
+            >
+              {SALES_GROUPINGS.map((grouping) => (
+                <option key={grouping} value={grouping}>
+                  {t(`salesReport.groupings.${grouping}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </ReportPeriodFields>
+        {query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={report}>
+            {(loaded) => (
+              <>
+                {loaded.ownSalesOnly && <Notice standing>{t('salesReport.ownSalesOnly')}</Notice>}
+                <Rows report={loaded} opened={opened} onOpen={setOpened} />
+                <Methods report={loaded} />
+                {opened && <Documents report={loaded} row={opened} onClose={() => setOpened(null)} />}
+              </>
+            )}
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -158,72 +180,58 @@ function Rows({
   const { t, i18n } = useTranslation();
   const birr = useBirr();
   const am = i18n.language === 'am';
+  const grouping = t(`salesReport.groupings.${report.groupBy}`);
   const amounts = (row: Omit<SalesReportRow, 'key' | 'label' | 'labelAm' | 'detail'>) => (
     <>
-      <td className="number">{birr(row.sales)}</td>
-      <td className="number">{birr(row.discounts)}</td>
-      <td className="number">{birr(row.returns)}</td>
-      <td className="number">
-        <strong>{birr(row.netSales)}</strong>
-      </td>
-      <td className="number">{birr(row.vat)}</td>
-      <td className="number">{row.saleCount}</td>
-      <td className="number">{row.returnCount}</td>
+      <Td numeric>{birr(row.sales)}</Td>
+      <Td numeric>{birr(row.discounts)}</Td>
+      <Td numeric>{birr(row.returns)}</Td>
+      <Td numeric>
+        <strong className="font-semibold">{birr(row.netSales)}</strong>
+      </Td>
+      <Td numeric>{birr(row.vat)}</Td>
+      <Td numeric>{row.saleCount}</Td>
+      <Td numeric>{row.returnCount}</Td>
     </>
   );
   return (
-    <div className="table-scroll">
-      <table>
-        <caption>{t('salesReport.caption', { grouping: t(`salesReport.groupings.${report.groupBy}`) })}</caption>
+    <>
+      <Table caption={t('salesReport.caption', { grouping })}>
         <thead>
           <tr>
-            <th scope="col">{t(`salesReport.groupings.${report.groupBy}`)}</th>
-            <th scope="col" className="number">
-              {t('salesReport.sales')}
-            </th>
-            <th scope="col" className="number">
-              {t('salesReport.discounts')}
-            </th>
-            <th scope="col" className="number">
-              {t('salesReport.returns')}
-            </th>
-            <th scope="col" className="number">
-              {t('salesReport.netSales')}
-            </th>
-            <th scope="col" className="number">
-              {t('salesReport.vat')}
-            </th>
-            <th scope="col" className="number">
-              {t('salesReport.saleCount')}
-            </th>
-            <th scope="col" className="number">
-              {t('salesReport.returnCount')}
-            </th>
+            <Th>{grouping}</Th>
+            <Th numeric>{t('salesReport.sales')}</Th>
+            <Th numeric>{t('salesReport.discounts')}</Th>
+            <Th numeric>{t('salesReport.returns')}</Th>
+            <Th numeric>{t('salesReport.netSales')}</Th>
+            <Th numeric>{t('salesReport.vat')}</Th>
+            <Th numeric>{t('salesReport.saleCount')}</Th>
+            <Th numeric>{t('salesReport.returnCount')}</Th>
           </tr>
         </thead>
         <tbody>
           {report.rows.length === 0 && (
             <tr>
-              <td colSpan={8} className="muted">
-                {t('salesReport.empty')}
-              </td>
+              <Td colSpan={8}>
+                <EmptyState message={t('salesReport.empty')} />
+              </Td>
             </tr>
           )}
           {report.rows.map((row) => {
             const isOpen = opened?.key === row.key;
             return (
               <tr key={row.key}>
-                <th scope="row">
+                <Th scope="row">
                   <button
                     type="button"
-                    className="link"
+                    className={linkButton}
                     aria-expanded={isOpen}
                     onClick={() => onOpen(isOpen ? null : row)}
                   >
                     {report.groupBy === 'day' ? <DateText value={row.key} /> : rowName(t, am, report.groupBy, row)}
                   </button>
-                  {row.detail && <span className="muted"> {row.detail}</span>}
-                </th>
+                  {row.detail && <span className="text-small font-normal text-text-muted"> {row.detail}</span>}
+                </Th>
                 {amounts(row)}
               </tr>
             );
@@ -231,21 +239,21 @@ function Rows({
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">{t('salesReport.rounding')}</th>
-            <td colSpan={3} />
-            <td className="number">{birr(report.totals.rounding)}</td>
-            <td colSpan={3} />
+            <Th scope="row">{t('salesReport.rounding')}</Th>
+            <Td colSpan={3} />
+            <Td numeric>{birr(report.totals.rounding)}</Td>
+            <Td colSpan={3} />
           </tr>
-          <tr>
-            <th scope="row">{t('salesReport.total')}</th>
+          <TotalRow>
+            <Th scope="row">{t('salesReport.total')}</Th>
             {amounts(report.totals)}
-          </tr>
+          </TotalRow>
         </tfoot>
-      </table>
-      <p className="muted">
+      </Table>
+      <ReportNote>
         {t('salesReport.voided', { count: report.voided.count, amount: birr(report.voided.amount) })}
-      </p>
-    </div>
+      </ReportNote>
+    </>
   );
 }
 
@@ -254,44 +262,33 @@ function Methods({ report }: { report: SalesReport }) {
   const birr = useBirr();
   const am = i18n.language === 'am';
   return (
-    <section aria-labelledby="methods-title">
-      <h2 id="methods-title">{t('salesReport.methods')}</h2>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t('salesReport.method')}</th>
-              <th scope="col" className="number">
-                {t('salesReport.taken')}
-              </th>
-              <th scope="col" className="number">
-                {t('salesReport.voidedBack')}
-              </th>
-              <th scope="col" className="number">
-                {t('salesReport.refunded')}
-              </th>
-              <th scope="col" className="number">
-                {t('salesReport.net')}
-              </th>
+    <>
+      <Table caption={t('salesReport.methods')}>
+        <thead>
+          <tr>
+            <Th>{t('salesReport.method')}</Th>
+            <Th numeric>{t('salesReport.taken')}</Th>
+            <Th numeric>{t('salesReport.voidedBack')}</Th>
+            <Th numeric>{t('salesReport.refunded')}</Th>
+            <Th numeric>{t('salesReport.net')}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.methods.map((m) => (
+            <tr key={m.method.id}>
+              <Th scope="row">{am ? m.method.nameAm : m.method.nameEn}</Th>
+              <Td numeric>{birr(m.taken)}</Td>
+              <Td numeric>{birr(m.voided)}</Td>
+              <Td numeric>{birr(m.refunded)}</Td>
+              <Td numeric>
+                <strong className="font-semibold">{birr(m.net)}</strong>
+              </Td>
             </tr>
-          </thead>
-          <tbody>
-            {report.methods.map((m) => (
-              <tr key={m.method.id}>
-                <th scope="row">{am ? m.method.nameAm : m.method.nameEn}</th>
-                <td className="number">{birr(m.taken)}</td>
-                <td className="number">{birr(m.voided)}</td>
-                <td className="number">{birr(m.refunded)}</td>
-                <td className="number">
-                  <strong>{birr(m.net)}</strong>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted">{t('salesReport.customerPayments', { amount: birr(report.customerPayments) })}</p>
-    </section>
+          ))}
+        </tbody>
+      </Table>
+      <ReportNote>{t('salesReport.customerPayments', { amount: birr(report.customerPayments) })}</ReportNote>
+    </>
   );
 }
 
@@ -310,70 +307,63 @@ function Documents({ report, row, onClose }: { report: SalesReport; row: SalesRe
   });
   const name = report.groupBy === 'day' ? row.key : rowName(t, i18n.language === 'am', report.groupBy, row);
   return (
-    <section aria-labelledby="documents-title" className="no-print">
-      <h2 id="documents-title">{t('salesReport.documentsOf', { row: name })}</h2>
-      <QueryState query={documents}>
-        {(data) => (
-          <>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('pnl.document')}</th>
-                    <th scope="col">{t('pnl.documentType')}</th>
-                    <th scope="col">{t('pnl.date')}</th>
-                    <th scope="col">{t('salesReport.seller')}</th>
-                    <th scope="col">{t('pnl.branch')}</th>
-                    <th scope="col" className="number">
-                      {t('pnl.amount')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.documents.map((doc) => (
-                    <tr key={`${doc.type}-${doc.id}`}>
-                      <th scope="row">
-                        {doc.type === 'sale' ? <Link to={`/sales/${doc.id}/receipt`}>{doc.number}</Link> : doc.number}
-                      </th>
-                      <td>{t(`pnl.documentTypes.${doc.type}`)}</td>
-                      <td>
-                        <DateText value={doc.businessDate} />
-                      </td>
-                      <td>{doc.seller}</td>
-                      <td>{doc.branchCode}</td>
-                      <td className="number">{birr(doc.amount)}</td>
+    <div className="print:hidden">
+      <Card
+        title={t('salesReport.documentsOf', { row: name })}
+        actions={<Button onClick={onClose}>{t('pnl.close')}</Button>}
+      >
+        <QueryState query={documents}>
+          {(data) => (
+            <>
+              <div className="overflow-x-auto">
+                <table className={innerTable}>
+                  <thead>
+                    <tr>
+                      <Th>{t('pnl.document')}</Th>
+                      <Th>{t('pnl.documentType')}</Th>
+                      <Th>{t('pnl.date')}</Th>
+                      <Th>{t('salesReport.seller')}</Th>
+                      <Th>{t('pnl.branch')}</Th>
+                      <Th numeric>{t('pnl.amount')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={5}>
-                      {t('pnl.documentsTotal', { number: data.total })}
-                    </th>
-                    <td className="number">
-                      <strong>{birr(data.sum)}</strong>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            {data.total > PAGE_SIZE && (
-              <p>
-                <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  {t('pnl.previousPage')}
-                </button>{' '}
-                {t('pnl.pageOf', { page, pages: Math.ceil(data.total / PAGE_SIZE) })}{' '}
-                <button type="button" disabled={page * PAGE_SIZE >= data.total} onClick={() => setPage(page + 1)}>
-                  {t('pnl.nextPage')}
-                </button>
-              </p>
-            )}
-          </>
-        )}
-      </QueryState>
-      <button type="button" onClick={onClose}>
-        {t('pnl.close')}
-      </button>
-    </section>
+                  </thead>
+                  <tbody>
+                    {data.documents.map((doc) => (
+                      <tr key={`${doc.type}-${doc.id}`}>
+                        <Th scope="row">
+                          {doc.type === 'sale' ? (
+                            <Link to={`/sales/${doc.id}/receipt`} className={textLink}>
+                              {doc.number}
+                            </Link>
+                          ) : (
+                            doc.number
+                          )}
+                        </Th>
+                        <Td>{t(`pnl.documentTypes.${doc.type}`)}</Td>
+                        <Td>
+                          <DateText value={doc.businessDate} />
+                        </Td>
+                        <Td>{doc.seller}</Td>
+                        <Td>{doc.branchCode}</Td>
+                        <Td numeric>{birr(doc.amount)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row" colSpan={5}>
+                        {t('pnl.documentsTotal', { number: data.total })}
+                      </Th>
+                      <Td numeric>{birr(data.sum)}</Td>
+                    </TotalRow>
+                  </tfoot>
+                </table>
+              </div>
+              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
+            </>
+          )}
+        </QueryState>
+      </Card>
+    </div>
   );
 }
