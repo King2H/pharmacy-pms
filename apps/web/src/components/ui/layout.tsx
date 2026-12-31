@@ -39,7 +39,7 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-[1_1_8rem]">
         {back && (
           <Link
             to={back.to}
@@ -100,7 +100,8 @@ export function FilterBar({
   summary,
   children,
 }: {
-  label: string;
+  /** Names the group; a page whose filters are plainly its own may leave it out. */
+  label?: string;
   /** "search" when the filters choose what a report or list finds. */
   role?: 'group' | 'search';
   summary?: ReactNode;
@@ -108,7 +109,7 @@ export function FilterBar({
 }) {
   return (
     <div
-      role={role}
+      role={label ? role : undefined}
       aria-label={label}
       className="mb-6 rounded-lg border border-border bg-surface p-4 shadow-card print:hidden"
     >

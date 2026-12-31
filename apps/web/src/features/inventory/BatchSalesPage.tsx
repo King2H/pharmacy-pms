@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
+import { Badge, EmptyState, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { useBatchSales } from './queries.js';
 
@@ -65,111 +67,126 @@ function BatchSalesView({ trace }: { trace: BatchSales }) {
   const linked = linkedBatches.length > 0;
   const none = t('common.none');
   return (
-    <section aria-labelledby="page-title">
-      <p className="no-print">
-        <Link to={`/batches/${batch.id}`}>{t('batchTrace.backToBatch')}</Link>
-      </p>
-      <h1 id="page-title">
-        {t('batchTrace.salesTitle', { batchNo: batch.batchNo, product: batch.product.brandName })}
-      </h1>
-      <p className="muted">
-        {batch.product.internalCode} · {t('batches.expiry')}{' '}
-        {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
-      </p>
-      <p className="muted">{t('batchTrace.salesExplain')}</p>
-      {linked && (
-        <p>
-          {t('batchTrace.linked')}{' '}
-          {linkedBatches.map((other, index) => (
-            <span key={other.id}>
-              {index > 0 && ', '}
-              <Link to={`/batches/${other.id}`}>{other.batchNo}</Link> (
-              {formatExpiry({ date: other.expiryDate, precision: other.expiryPrecision })})
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: `/batches/${batch.id}`, label: t('batchTrace.backToBatch') }}
+          title={
+            <span id="page-title">
+              {t('batchTrace.salesTitle', { batchNo: batch.batchNo, product: batch.product.brandName })}
             </span>
-          ))}
-        </p>
-      )}
-      {!patientsShown && <p className="muted">{t('batchTrace.patientsHidden')}</p>}
-      {sales.length === 0 ? (
-        <p className="muted">{t('batchTrace.noSales')}</p>
-      ) : (
-        <>
-          <p role="status">
-            {t('batchTrace.totals', {
-              count: sales.length,
-              given: totals.given,
-              returned: totals.returned,
-              net: totals.net,
-            })}
+          }
+          description={
+            <>
+              {batch.product.internalCode} · {t('batches.expiry')}{' '}
+              {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
+            </>
+          }
+        />
+        <p className="mt-0 mb-4 text-body text-text-muted">{t('batchTrace.salesExplain')}</p>
+        {linked && (
+          <p className="mt-0 mb-4 text-body text-text">
+            {t('batchTrace.linked')}{' '}
+            {linkedBatches.map((other, index) => (
+              <span key={other.id}>
+                {index > 0 && ', '}
+                <Link to={`/batches/${other.id}`} className={textLink}>
+                  {other.batchNo}
+                </Link>{' '}
+                ({formatExpiry({ date: other.expiryDate, precision: other.expiryPrecision })})
+              </span>
+            ))}
           </p>
-          <ReportActions file={`batch-${batch.batchNo}-sales`} sheet={() => batchSalesSheet(t, trace)} />
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t('batchTrace.sale')}</th>
-                <th scope="col">{t('batchTrace.date')}</th>
-                {linked && <th scope="col">{t('batchTrace.batch')}</th>}
-                <th scope="col" className="number">
-                  {t('batchTrace.given')}
-                </th>
-                <th scope="col" className="number">
-                  {t('batchTrace.returned')}
-                </th>
-                <th scope="col">{t('batchTrace.customer')}</th>
-                <th scope="col">{t('batchTrace.prescription')}</th>
-                {patientsShown && <th scope="col">{t('batchTrace.patient')}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {sales.map((sale) => (
-                <tr key={sale.sale.id}>
-                  <td>
-                    <Link to={`/sales/${sale.sale.id}/trace`}>{sale.sale.number}</Link>
-                    {sale.voided && <span className="badge">{t('batchTrace.voided')}</span>}
-                  </td>
-                  <td>
-                    <DateText value={sale.businessDate} />
-                  </td>
-                  {linked && <td>{sale.batchNos.join(', ')}</td>}
-                  <td className="number">{sale.given}</td>
-                  <td className="number">{sale.returned || ''}</td>
-                  <td>
-                    {sale.customer ? (
-                      <>
-                        {sale.customer.name}
-                        {sale.customer.phone && ` · ${sale.customer.phone}`}
-                      </>
-                    ) : (
-                      none
-                    )}
-                  </td>
-                  <td>
-                    {sale.prescription === null ? (
-                      none
-                    ) : patientsShown ? (
-                      <Link to={`/prescriptions/${sale.prescription.id}`}>{sale.prescription.number}</Link>
-                    ) : (
-                      sale.prescription.number
-                    )}
-                  </td>
-                  {patientsShown && (
-                    <td>
-                      {sale.patient ? (
+        )}
+        {!patientsShown && <p className="mt-0 mb-4 text-body text-text-muted">{t('batchTrace.patientsHidden')}</p>}
+        {sales.length === 0 ? (
+          <EmptyState message={t('batchTrace.noSales')} />
+        ) : (
+          <>
+            <p role="status" className="mt-0 mb-4 text-body text-text">
+              {t('batchTrace.totals', {
+                count: sales.length,
+                given: totals.given,
+                returned: totals.returned,
+                net: totals.net,
+              })}
+            </p>
+            <ReportActions file={`batch-${batch.batchNo}-sales`} sheet={() => batchSalesSheet(t, trace)} />
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{t('batchTrace.sale')}</Th>
+                  <Th>{t('batchTrace.date')}</Th>
+                  {linked && <Th>{t('batchTrace.batch')}</Th>}
+                  <Th numeric>{t('batchTrace.given')}</Th>
+                  <Th numeric>{t('batchTrace.returned')}</Th>
+                  <Th>{t('batchTrace.customer')}</Th>
+                  <Th>{t('batchTrace.prescription')}</Th>
+                  {patientsShown && <Th>{t('batchTrace.patient')}</Th>}
+                </tr>
+              </thead>
+              <tbody>
+                {sales.map((sale) => (
+                  <tr key={sale.sale.id}>
+                    <Td>
+                      <Link to={`/sales/${sale.sale.id}/trace`} className={textLink}>
+                        {sale.sale.number}
+                      </Link>
+                      {sale.voided && (
                         <>
-                          <Link to={`/patients/${sale.patient.id}/dispensing`}>{sale.patient.fullName}</Link>
-                          {sale.patient.phone && ` · ${sale.patient.phone}`}
+                          {' '}
+                          <Badge>{t('batchTrace.voided')}</Badge>
+                        </>
+                      )}
+                    </Td>
+                    <Td>
+                      <DateText value={sale.businessDate} />
+                    </Td>
+                    {linked && <Td>{sale.batchNos.join(', ')}</Td>}
+                    <Td numeric>{sale.given}</Td>
+                    <Td numeric>{sale.returned || ''}</Td>
+                    <Td>
+                      {sale.customer ? (
+                        <>
+                          {sale.customer.name}
+                          {sale.customer.phone && ` · ${sale.customer.phone}`}
                         </>
                       ) : (
                         none
                       )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </section>
+                    </Td>
+                    <Td>
+                      {sale.prescription === null ? (
+                        none
+                      ) : patientsShown ? (
+                        <Link to={`/prescriptions/${sale.prescription.id}`} className={textLink}>
+                          {sale.prescription.number}
+                        </Link>
+                      ) : (
+                        sale.prescription.number
+                      )}
+                    </Td>
+                    {patientsShown && (
+                      <Td>
+                        {sale.patient ? (
+                          <>
+                            <Link to={`/patients/${sale.patient.id}/dispensing`} className={textLink}>
+                              {sale.patient.fullName}
+                            </Link>
+                            {sale.patient.phone && ` · ${sale.patient.phone}`}
+                          </>
+                        ) : (
+                          none
+                        )}
+                      </Td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </>
+        )}
+      </section>
+    </PageContainer>
   );
 }

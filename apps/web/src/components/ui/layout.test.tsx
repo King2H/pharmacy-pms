@@ -23,6 +23,19 @@ describe('page layout', () => {
     expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument();
   });
 
+  it('keeps the actions beside the title when the description is long (they wrapped under it)', () => {
+    render(
+      <PageHeader
+        title="Near expiry"
+        description="Stock that expires within the near-expiry thresholds, nearest first."
+        actions={<button type="button">Expiry calendar</button>}
+      />,
+    );
+    // A text block sized by its content takes the whole row once its description is longer than the row, and the
+    // actions wrap under it. A fixed starting width lets it shrink beside them, and wrap only on a narrow screen.
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('flex-[1_1_8rem]');
+  });
+
   it('names a card by its heading, and keeps outer spacing given to it', () => {
     render(
       <Card title="Gross profit by product" className="mt-6">
@@ -60,6 +73,18 @@ describe('page layout', () => {
       </FilterBar>,
     );
     expect(screen.getByRole('search', { name: 'Report filters' })).toHaveClass('print:hidden');
+  });
+
+  it('adds no unnamed group when the page gives its filters no name', () => {
+    render(
+      <FilterBar>
+        <label>
+          Month <input />
+        </label>
+      </FilterBar>,
+    );
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Month' })).toBeInTheDocument();
   });
 
   it('pairs each key figure with its name', () => {

@@ -135,6 +135,17 @@ Close button. Shared by every report:
 - `textLink`, `linkButton` and `innerTable` in `components/ui/styles.ts`: a link in a cell, a row name or figure that
   opens its documents, and a table inside a card that already has its heading.
 
+**Since the stock reports (T4.2):** stock valuation, movement history, slow stock, near expiry, disposals, a batch's
+sales and a sale's trace use the same pieces. Four additions:
+- `ReportButtons` (`components/ReportButtons.tsx`): export and print in a report's page header. Every report that
+  has them there uses it;
+- `Table` takes a `label` instead of a `caption` when the page heading already names it, and takes neither when the
+  table holds its own hidden `<caption>`. It then adds no scrolling region, since an unnamed region tells a screen
+  reader nothing;
+- `FilterBar` may leave out `label`. It is then no named group: use this when the page's filters had no name before,
+  so the move adds no text to translate;
+- `PageHeader` keeps its actions beside the title when the description is long; they used to wrap under it.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

@@ -6,7 +6,20 @@ import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { download } from '../../components/imports/importFile.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportButtons } from '../../components/ReportButtons.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
+import {
+  EmptyState,
+  Field,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { writeCsv } from '../../lib/csv.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
@@ -93,51 +106,45 @@ export function SlowStockPage() {
     : null;
   const report = useSlowStock(query);
   const language: Language = i18n.language === 'am' ? 'am' : 'en';
+  const data = query === null ? undefined : report.data;
   return (
-    <section aria-labelledby="page-title" className="slow-stock">
-      <h1 id="page-title">{t('slowStock.title')}</h1>
-      <ReportPeriodFields period={period} branchCode={branch.code}>
-        <label>
-          {t('slowStock.days')}
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={1095}
-            value={days}
-            placeholder={report.data ? String(report.data.days) : ''}
-            onChange={(event) => setDays(event.target.value)}
-          />
-        </label>
-      </ReportPeriodFields>
-      {query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={report}>
-          {(data) => (
-            <>
-              <p className="muted">
-                {data.salesShare === null
-                  ? t('slowStock.rule', { days: data.days })
-                  : t('slowStock.ruleWithShare', { days: data.days, share: data.salesShare })}
-              </p>
-              <p className="actions no-print">
-                <button type="button" onClick={() => exportReport(t, language, data, 'xlsx')}>
-                  {t('report.export')}
-                </button>{' '}
-                <button type="button" onClick={() => exportReport(t, language, data, 'csv')}>
-                  {t('report.exportCsv')}
-                </button>{' '}
-                <button type="button" onClick={() => window.print()}>
-                  {t('report.print')}
-                </button>
-              </p>
-              <Rows report={data} language={language} />
-            </>
-          )}
-        </QueryState>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('slowStock.title')}</span>}
+          actions={data && <ReportButtons exportTo={(format) => exportReport(t, language, data, format)} />}
+        />
+        <ReportPeriodFields period={period} branchCode={branch.code}>
+          <Field label={t('slowStock.days')}>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1095}
+              value={days}
+              placeholder={report.data ? String(report.data.days) : ''}
+              onChange={(event) => setDays(event.target.value)}
+            />
+          </Field>
+        </ReportPeriodFields>
+        {query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={report}>
+            {(loaded) => (
+              <>
+                <p className="mt-0 mb-4 text-body text-text-muted">
+                  {loaded.salesShare === null
+                    ? t('slowStock.rule', { days: loaded.days })
+                    : t('slowStock.ruleWithShare', { days: loaded.days, share: loaded.salesShare })}
+                </p>
+                <Rows report={loaded} language={language} />
+              </>
+            )}
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -147,76 +154,59 @@ function Rows({ report, language }: { report: SlowStock; language: Language }) {
   const history = (row: SlowStockRow) =>
     `/stock-movements?${new URLSearchParams({ productId: row.product.id }).toString()}`;
   return (
-    <div className="table-scroll">
-      <table>
-        <caption>{t('slowStock.caption', { date: report.to })}</caption>
-        <thead>
+    <Table caption={t('slowStock.caption', { date: report.to })}>
+      <thead>
+        <tr>
+          <Th>{t('slowStock.product')}</Th>
+          <Th>{t('slowStock.why')}</Th>
+          <Th numeric>{t('slowStock.quantity')}</Th>
+          {costs && <Th numeric>{t('slowStock.value')}</Th>}
+          <Th>{t('slowStock.lastSale')}</Th>
+          <Th numeric>{t('slowStock.daysWithoutSale')}</Th>
+          <Th numeric>{t('slowStock.sold')}</Th>
+          <Th numeric>{t('slowStock.daysOfCover')}</Th>
+          <Th>{t('slowStock.nearestExpiry')}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {report.rows.length === 0 && (
           <tr>
-            <th scope="col">{t('slowStock.product')}</th>
-            <th scope="col">{t('slowStock.why')}</th>
-            <th scope="col" className="number">
-              {t('slowStock.quantity')}
-            </th>
-            {costs && (
-              <th scope="col" className="number">
-                {t('slowStock.value')}
-              </th>
-            )}
-            <th scope="col">{t('slowStock.lastSale')}</th>
-            <th scope="col" className="number">
-              {t('slowStock.daysWithoutSale')}
-            </th>
-            <th scope="col" className="number">
-              {t('slowStock.sold')}
-            </th>
-            <th scope="col" className="number">
-              {t('slowStock.daysOfCover')}
-            </th>
-            <th scope="col">{t('slowStock.nearestExpiry')}</th>
+            <Td colSpan={costs ? 9 : 8}>
+              <EmptyState message={t('slowStock.empty')} />
+            </Td>
           </tr>
-        </thead>
-        <tbody>
-          {report.rows.length === 0 && (
-            <tr>
-              <td colSpan={costs ? 9 : 8} className="muted">
-                {t('slowStock.empty')}
-              </td>
-            </tr>
-          )}
-          {report.rows.map((row) => (
-            <tr key={row.product.id} className={row.reasons.includes('no_sale') ? 'warning' : undefined}>
-              <th scope="row">
-                <Link to={history(row)}>{row.product.brandName}</Link>{' '}
-                <span className="muted">
-                  {row.product.internalCode} · {localName(row.category, language)}
-                </span>
-              </th>
-              <td>{reasonsOf(t, row)}</td>
-              <td className="number">{row.quantity}</td>
-              {costs && <td className="number">{row.value && Money.of(row.value).format(language)}</td>}
-              <td>{row.lastSaleDate ? <DateText value={row.lastSaleDate} /> : t('slowStock.never')}</td>
-              <td className="number">{row.daysWithoutSale}</td>
-              <td className="number">{row.soldInPeriod}</td>
-              <td className="number">{row.daysOfCover ?? '—'}</td>
-              <td>{formatExpiry(row.nearestExpiry)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" colSpan={2}>
-              {t('slowStock.total', { count: report.totals.products })}
-            </th>
-            <td className="number">{report.totals.quantity}</td>
-            {costs && (
-              <td className="number">
-                <strong>{report.totals.value && Money.of(report.totals.value).format(language)}</strong>
-              </td>
-            )}
-            <td colSpan={5} />
+        )}
+        {report.rows.map((row) => (
+          <tr key={row.product.id}>
+            <Th scope="row">
+              <Link to={history(row)} className={textLink}>
+                {row.product.brandName}
+              </Link>{' '}
+              <span className="text-small font-normal text-text-muted">
+                {row.product.internalCode} · {localName(row.category, language)}
+              </span>
+            </Th>
+            <Td>{reasonsOf(t, row)}</Td>
+            <Td numeric>{row.quantity}</Td>
+            {costs && <Td numeric>{row.value && Money.of(row.value).format(language)}</Td>}
+            <Td>{row.lastSaleDate ? <DateText value={row.lastSaleDate} /> : t('slowStock.never')}</Td>
+            <Td numeric>{row.daysWithoutSale}</Td>
+            <Td numeric>{row.soldInPeriod}</Td>
+            <Td numeric>{row.daysOfCover ?? '—'}</Td>
+            <Td>{formatExpiry(row.nearestExpiry)}</Td>
           </tr>
-        </tfoot>
-      </table>
-    </div>
+        ))}
+      </tbody>
+      <tfoot>
+        <TotalRow>
+          <Th scope="row" colSpan={2}>
+            {t('slowStock.total', { count: report.totals.products })}
+          </Th>
+          <Td numeric>{report.totals.quantity}</Td>
+          {costs && <Td numeric>{report.totals.value && Money.of(report.totals.value).format(language)}</Td>}
+          <Td colSpan={5} />
+        </TotalRow>
+      </tfoot>
+    </Table>
   );
 }

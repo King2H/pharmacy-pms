@@ -14,8 +14,19 @@ import { useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
-import { SelectField } from '../../components/SelectField.js';
 import { ReportActions } from '../../components/ReportActions.js';
+import {
+  EmptyState,
+  Field,
+  FilterBar,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { localName, ReferencePicker, useReferenceEntry, type PickedReference } from '../catalogue/index.js';
 import { useLocations, useStockValuation } from './queries.js';
@@ -143,48 +154,50 @@ export function StockValuationPage() {
   const columns = columnsOf(groupBy, t, language);
 
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('valuation.title')}</h1>
-      <p className="muted">{t('valuation.explain')}</p>
-      <div className="filters no-print">
-        <DateField label={t('valuation.asOf')} value={query.asOf ?? null} onChange={(day) => choose('asOf', day)} />
-        <SelectField label={t('valuation.groupBy')} value={groupBy} onChange={(e) => choose('groupBy', e.target.value)}>
-          {VALUATION_GROUPINGS.map((g) => (
-            <option key={g} value={g}>
-              {t(`valuation.groupings.${g}`)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t('valuation.location')}
-          value={query.locationId ?? ''}
-          onChange={(e) => choose('locationId', e.target.value)}
-        >
-          <option value="">{t('valuation.allLocations')}</option>
-          {(locations.data ?? []).map((l) => (
-            <option key={l.id} value={l.id}>
-              {localName(l, language)}
-            </option>
-          ))}
-        </SelectField>
-        <ReferencePicker
-          kind="categories"
-          status="all"
-          label={t('valuation.category')}
-          value={[picked, category.data].find((entry) => entry && entry.id === query.categoryId) ?? null}
-          onChange={(entry) => {
-            setPicked(entry);
-            choose('categoryId', entry?.id ?? null);
-          }}
-        />
-      </div>
-      <QueryState query={valuation}>
-        {(data) => (
-          <>
-            <div className="page-head">
-              <p role="status">
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('valuation.title')}</span>} description={t('valuation.explain')} />
+        <FilterBar>
+          {/* Day, month, year and Today sit on one line: one column is too narrow for them. */}
+          <div className="sm:col-span-2">
+            <DateField label={t('valuation.asOf')} value={query.asOf ?? null} onChange={(day) => choose('asOf', day)} />
+          </div>
+          <Field label={t('valuation.groupBy')}>
+            <Select value={groupBy} onChange={(e) => choose('groupBy', e.target.value)}>
+              {VALUATION_GROUPINGS.map((g) => (
+                <option key={g} value={g}>
+                  {t(`valuation.groupings.${g}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('valuation.location')}>
+            <Select value={query.locationId ?? ''} onChange={(e) => choose('locationId', e.target.value)}>
+              <option value="">{t('valuation.allLocations')}</option>
+              {(locations.data ?? []).map((l) => (
+                <option key={l.id} value={l.id}>
+                  {localName(l, language)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <ReferencePicker
+            kind="categories"
+            status="all"
+            label={t('valuation.category')}
+            value={[picked, category.data].find((entry) => entry && entry.id === query.categoryId) ?? null}
+            onChange={(entry) => {
+              setPicked(entry);
+              choose('categoryId', entry?.id ?? null);
+            }}
+          />
+        </FilterBar>
+        <QueryState query={valuation}>
+          {(data) => (
+            <>
+              <p role="status" className="mt-0 mb-4 text-body text-text">
                 {query.asOf ? t('valuation.atClose') : t('valuation.now')} <DateText value={data.asOf} />:{' '}
-                <strong>{Money.of(data.total.value).format(language)}</strong> ·{' '}
+                <strong className="font-semibold">{Money.of(data.total.value).format(language)}</strong> ·{' '}
                 {t('valuation.lotCount', { count: data.total.lots })} ·{' '}
                 {t('valuation.unitCount', { count: data.total.quantity })}
               </p>
@@ -193,53 +206,53 @@ export function StockValuationPage() {
                 disabled={data.rows.length === 0}
                 sheet={() => valuationSheet(data, columns, t)}
               />
-            </div>
-            {data.rows.length === 0 ? (
-              <p className="muted">{t('valuation.none')}</p>
-            ) : (
-              <table aria-label={t('valuation.title')}>
-                <thead>
-                  <tr>
-                    {columns.map((column) => (
-                      <th key={column.header} scope="col" className={column.number ? 'number' : undefined}>
-                        {column.header}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows.map((row) => (
-                    <tr
-                      key={`${row.lot?.id ?? ''}${row.product?.id ?? ''}${row.location?.id ?? ''}${row.category?.id ?? ''}`}
-                    >
+              {data.rows.length === 0 ? (
+                <EmptyState message={t('valuation.none')} />
+              ) : (
+                <Table label={t('valuation.title')}>
+                  <thead>
+                    <tr>
                       {columns.map((column) => (
-                        <td key={column.header} className={column.number ? 'number' : undefined}>
-                          {column.cell(row)}
-                        </td>
+                        <Th key={column.header} numeric={column.number}>
+                          {column.header}
+                        </Th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    {columns.map((column, i) =>
-                      i === 0 ? (
-                        <th key={column.header} scope="row">
-                          {t('valuation.total')}
-                        </th>
-                      ) : (
-                        <td key={column.header} className={column.number ? 'number' : undefined}>
-                          {column.total?.cell(data.total)}
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                </tfoot>
-              </table>
-            )}
-          </>
-        )}
-      </QueryState>
-    </section>
+                  </thead>
+                  <tbody>
+                    {data.rows.map((row) => (
+                      <tr
+                        key={`${row.lot?.id ?? ''}${row.product?.id ?? ''}${row.location?.id ?? ''}${row.category?.id ?? ''}`}
+                      >
+                        {columns.map((column) => (
+                          <Td key={column.header} numeric={column.number}>
+                            {column.cell(row)}
+                          </Td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      {columns.map((column, i) =>
+                        i === 0 ? (
+                          <Th key={column.header} scope="row">
+                            {t('valuation.total')}
+                          </Th>
+                        ) : (
+                          <Td key={column.header} numeric={column.number}>
+                            {column.total?.cell(data.total)}
+                          </Td>
+                        ),
+                      )}
+                    </TotalRow>
+                  </tfoot>
+                </Table>
+              )}
+            </>
+          )}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

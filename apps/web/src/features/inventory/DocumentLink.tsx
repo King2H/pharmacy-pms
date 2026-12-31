@@ -1,5 +1,6 @@
 import type { DocumentRef } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
+import { textLink } from '../../components/ui/styles.js';
 import { Link } from 'react-router';
 
 const PAGES: Record<string, (id: string) => string> = {
@@ -24,7 +25,13 @@ export function DocumentLink({ document }: { document: DocumentRef }) {
   const page = PAGES[document.type];
   return (
     <>
-      {page ? <Link to={page(document.id)}>{label}</Link> : label}
+      {page ? (
+        <Link to={page(document.id)} className={textLink}>
+          {label}
+        </Link>
+      ) : (
+        label
+      )}
       {document.party && ` · ${document.party}`}
     </>
   );

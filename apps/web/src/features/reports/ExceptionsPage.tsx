@@ -7,13 +7,13 @@ import {
   type ExceptionsUser,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
-import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { download } from '../../components/imports/importFile.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportButtons } from '../../components/ReportButtons.js';
 import { ReportNote } from '../../components/ReportNote.js';
 import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
@@ -135,21 +135,7 @@ export function ExceptionsPage() {
       <section aria-labelledby="page-title">
         <PageHeader
           title={<span id="page-title">{t('exceptions.title')}</span>}
-          actions={
-            data && (
-              <div className="flex flex-wrap items-center gap-2 print:hidden">
-                <Button icon={Download} onClick={() => exportReport(t, data, 'xlsx')}>
-                  {t('report.export')}
-                </Button>
-                <Button icon={Download} onClick={() => exportReport(t, data, 'csv')}>
-                  {t('report.exportCsv')}
-                </Button>
-                <Button icon={Printer} onClick={() => window.print()}>
-                  {t('report.print')}
-                </Button>
-              </div>
-            )
-          }
+          actions={data && <ReportButtons exportTo={(format) => exportReport(t, data, format)} />}
         />
         <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)} />
         {period.query === null ? (
