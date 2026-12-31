@@ -1,0 +1,55 @@
+import { render, screen, within } from '@testing-library/react';
+import { Table, Td, Th, TotalRow } from './index.js';
+
+function Report() {
+  return (
+    <Table caption="Gross profit by product">
+      <thead>
+        <tr>
+          <Th>Product</Th>
+          <Th numeric>Gross profit</Th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <Td>Paracetamol 500 mg</Td>
+          <Td numeric>1,250.00</Td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <TotalRow>
+          <Th scope="row">Total</Th>
+          <Td numeric>1,250.00</Td>
+        </TotalRow>
+      </tfoot>
+    </Table>
+  );
+}
+
+describe('Table', () => {
+  it('is a table named by its visible heading, with column and row headers', () => {
+    render(<Report />);
+    const table = screen.getByRole('table', { name: 'Gross profit by product' });
+    expect(screen.getByRole('heading', { level: 2, name: 'Gross profit by product' })).toBeInTheDocument();
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Product', 'Gross profit']);
+    expect(within(table).getByRole('rowheader', { name: 'Total' })).toBeInTheDocument();
+  });
+
+  it('can be scrolled with the keyboard when it is wider than the screen', () => {
+    render(<Report />);
+    const area = screen.getByRole('region', { name: 'Gross profit by product' });
+    expect(area).toHaveAttribute('tabindex', '0');
+    expect(area).toContainElement(screen.getByRole('table'));
+  });
+
+  it('right-aligns numbers with digits of equal width', () => {
+    render(<Report />);
+    const [, amount] = within(screen.getAllByRole('row')[1]!).getAllByRole('cell');
+    expect(amount).toHaveClass('text-right', 'tabular-nums');
+    expect(screen.getByRole('columnheader', { name: 'Gross profit' })).toHaveClass('text-right');
+  });
+});

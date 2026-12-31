@@ -1,0 +1,203 @@
+# Web styling: design tokens, components and rules
+
+How the web app is styled while it moves from its hand-written stylesheet to Tailwind CSS ([ADR-0018](adr/0018-tailwind-css-design-system.md), #195).
+Read this before you change a screen's look or add a module.
+
+## 1. Where styles live
+
+| File | What it holds | Who changes it |
+|---|---|---|
+| `apps/web/src/styles.css` | The entry: the layer order, then the imports. Nothing else | Rarely |
+| `apps/web/src/styles/theme.css` | **Every design token** (§2), under `@theme` | When the design system changes, with the owner's approval |
+| `apps/web/src/styles/legacy.css` | The old stylesheet, unchanged, in the `legacy` layer | **Only to delete rules** (§4) |
+| `apps/web/src/components/ui/` | The design-system components (§3), one concern per file, with tests | When a component is added or changed |
+
+The layers are fixed in this order: `theme, base, legacy, components, utilities`.
+- A later layer always wins, whatever the specificity.
+- So a utility on a migrated element can't be overridden by an old selector.
+- Tailwind's reset (Preflight) is left out while the legacy layer exists. The legacy element rules for `button`,
+  `input`, `select`, `th` and `td` therefore still reach the new components. Each component sets every property
+  those rules set (border, padding, radius, background, colour, minimum height); see `components/ui/styles.ts`.
+
+## 2. Design tokens
+
+`theme.css` defines each token once. It becomes a CSS variable (`--color-primary`) and the utilities that use it
+(`bg-primary`, `text-primary`, `border-primary`). Tailwind's own palette, radii, shadows, text sizes and breakpoints
+are removed, so `bg-red-500` or `text-xs` generate nothing, and the style test fails on them.
+
+**Colours.** Contrast is measured to WCAG 2.2: each text colour on white, and on the subtle surface where it is used.
+
+| Token | Value | For | Contrast |
+|---|---|---|---|
+| `text` | #1c2430 | body text | 15.6:1 |
+| `text-muted` | #556070 | help text, secondary values | 6.4:1 (5.6:1 on `surface-subtle`) |
+| `page` / `surface` / `surface-subtle` | #f4f6f8 / #ffffff / #eef1f4 | page background, cards, table headers | |
+| `border` | #d5dae1 | dividers and card edges (decorative) | |
+| `border-strong` | #8a94a3 | the edges of inputs and checkboxes | 3.07:1 (WCAG 1.4.11) |
+| `primary` / `primary-hover` / `primary-subtle` | #0b6e4f / #095a41 / #e8f3ee | main actions, the current menu item | white on primary 6.3:1 |
+| `link`, `focus` | #1a5fb4 | links, the focus ring | 6.3:1 |
+| `info`, `success`, `warning`, `danger` | #174f94, #0a5c42, #7a4d00, #b3261e | notices and badges, each with a `-subtle` background | 7.1, 7.1, 6.7, 6.5:1 |
+| `danger-strong` | #8c1d18 | text of critical notices, hover of danger buttons | 8.0:1 |
+
+**Type.** `font-sans` is Noto Sans Ethiopic, then the system font.
+- Sizes: `text-title` 24 px, `text-section` 18 px, `text-body` 16 px, `text-data` 15 px for tables, `text-small` 14 px.
+- **Nothing is smaller than 14 px:** Ethiopic script reads small.
+- Weights: 400, 500 and 600 only. Numbers in tables and totals use `tabular-nums`.
+
+**Size and shape.**
+- Spacing: Tailwind's 4 px steps (`p-4` is 16 px).
+- `min-h-control`: 40 px, the minimum for anything a user clicks or taps.
+- Radii: `rounded-sm` 4 px (badges), `rounded` 6 px (controls), `rounded-lg` 8 px (cards, notices, the dialog).
+- Shadows: `shadow-card` and `shadow-dialog` only.
+- Content is at most `max-w-content` wide (1440 px).
+
+**Breakpoints.**
+
+| Prefix | From | Meaning |
+|---|---|---|
+| (none) | 0 | one column: phones, and 200% zoom on a 1366 px counter screen (683 px) |
+| `sm:` | 640 px | two columns of filters |
+| `md:` | 1024 px | tablets and small laptops |
+| `lg:` | 1100 px | the full sidebar instead of the icon rail |
+| `xl:` | 1366 px | the counter PC |
+
+**States.**
+- Hover changes a colour only; nothing appears only on hover.
+- Every control has the 3 px focus ring when reached by keyboard (`focusRing` in `components/ui/styles.ts`).
+- Disabled controls are faded (`opacity-55`). Invalid inputs get a red edge (`aria-invalid`), with the message
+  linked by `aria-describedby`.
+- No animation and no gradients. Transitions stop under `prefers-reduced-motion`.
+
+## 3. Components
+
+Import from `components/ui/index.js`. Each has a test beside it.
+
+| Component | Use |
+|---|---|
+| `PageContainer` | the content area of a page |
+| `PageHeader` | the page's only `h1`, its description, a back link and actions |
+| `Card` | a section with a heading (`<section>` named by it); the only card |
+| `FilterBar` | a page's filters in a grid, with a line on what is shown |
+| `Button`, `ButtonLink` | variants `primary`, `secondary`, `quiet`, `danger`; an optional Lucide icon beside the text, never instead of it. `type` defaults to `button` |
+| `Input`, `Select`, `Textarea`, `Checkbox` | native controls, styled. `FormField` and `SelectField` add the label, hint and error |
+| `Table`, `Th`, `Td`, `TotalRow` | a semantic table in a card, named by its visible heading. It scrolls sideways inside the card, by keyboard too. `numeric` right-aligns with tabular figures |
+| `Badge` | a short status; the colour only repeats the words |
+| `Notice` | `info`, `success`, `warning`, `critical`. Critical is an alert (read out at once); the others are status messages |
+| `EmptyState`, `Loading` | nothing to show, and what to try; the waiting text |
+| `Dialog` | a modal on the native `<dialog>`. No Radix: its scroll lock injects a `<style>` element, which the CSP blocks |
+
+**Rules for components:**
+- **One of each.** Restyle an existing component in place (`FormField`, `SearchPicker`, `ReportPeriod`, …) and
+  keep its API; never make a second version.
+- **Variants are typed props** mapped to fixed class lists (`tone="warning"`). Components take no `className` that
+  could change their look. Layout components accept one for outer spacing only (`mt-6`), and the type allows nothing else.
+- **Class names are written in full:** `'bg-danger-subtle'`, never `'bg-' + tone` or `` `bg-${tone}` ``.
+  Tailwind finds the classes it generates by reading the source, so a class built from pieces is never generated.
+- **No new hand-written CSS** for components. CSS goes in `styles/` only for what utilities can't say (`@page` sizes).
+- **No runtime styling helpers** (`clsx`, `tailwind-merge`, `cva`) and no component library.
+
+## 4. Coexistence with the legacy stylesheet
+
+1. **One owner per element.** An element is styled by legacy classes or by utilities, never both.
+2. **The legacy stylesheet only shrinks.** New screens use only `components/ui` and utilities.
+3. **Delete as you migrate.** A legacy rule is deleted in the PR that removes its last use. Run `npm run styles:unused`
+   and paste its list into the PR description.
+4. Four legacy class names are still built from pieces (receipt width, order status badge, allergy record). They
+   are listed in `tools/web/styleSources.mjs` and go when their pages migrate.
+5. When the legacy layer is empty, it is removed and Preflight is reconsidered.
+
+`apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
+`components/ui` exists in the theme. It runs with `npm run test:web`.
+
+## 5. Supported browsers: cross-platform
+
+A counter PC may run any operating system. The oldest browsers supported are:
+- **Chrome and Edge 109:** the last versions on Windows 7 and 8.1;
+- **Firefox 115 ESR:** the last version there and on older macOS;
+- **Safari 16.4.**
+
+Any current browser on Windows, Linux or macOS is newer.
+
+| Guard | What it does |
+|---|---|
+| `build.target` in `apps/web/vite.config.ts` | Vite lowers newer JavaScript and CSS syntax to fit those browsers |
+| `npm run check:css` (after `npm run build`; CI runs it) | fails if the built stylesheet uses CSS they can't apply: `:has()`, native nesting, `@starting-style`, `@scope`, popovers, anchor positioning, new colour functions without a fallback. Rules in the legacy layer are listed but don't fail |
+| E2E in Chromium 109 (CI) | the journeys run in Chromium 109 as well as in current Chromium |
+
+**What this means when you write code:**
+- Don't use `:has()`. Firefox 121 was the first to support it, so Firefox 115 ignores the whole rule. The legacy
+  layer still has four such rules, for checkbox labels and the recovery-codes print view: replace them when their
+  pages migrate.
+- Don't use the `popover` attribute, container style queries or `@starting-style`.
+- Don't call JavaScript functions newer than Chrome 109, such as `Object.groupBy`, `Array.prototype.toSorted`,
+  `Promise.withResolvers` or the new `Set` methods. Vite lowers syntax but adds no polyfills.
+- The colour opacity modifier (`bg-black/40`) is fine: Tailwind writes a plain colour first.
+
+**Firefox** is not run in CI yet: Playwright's Firefox build is a separate download. Check a release in Firefox by
+hand, on the pharmacy's PC.
+
+## 6. The screenshot comparison
+
+Every PR that touches styles is compared with `main`.
+- **What:** every page, in English and Amharic, at 1366×768, 1024×768 and 200% zoom, and on paper.
+- **How:** it replays recorded API answers, so it needs no server or database while comparing. It runs the same
+  on Windows, Linux and macOS.
+- **What should differ:** T1 and T2 must show no difference. From T3 on, list each difference in the PR for review.
+
+**1. Record once** (and again when the screens' data should change). Start the production stack from empty volumes,
+as for the E2E journeys ([development.md](development.md)). Then run:
+
+```bash
+npm run visual:record
+```
+
+The journeys fill the installation. Then every page is visited in both languages: the menu pages, plus one detail
+page of each kind linked from them (a receipt, a label, a product…). The answers are saved in
+`e2e/visual/.recording/`, which is git-ignored because it holds the installation's data.
+
+**2. Baseline from `main`:**
+
+```bash
+git checkout main
+```
+
+```bash
+npm run build --workspace=apps/web
+```
+
+```bash
+npm run visual -- --update-snapshots
+```
+
+**3. Compare your branch:**
+
+```bash
+git checkout your-branch
+```
+
+```bash
+npm run build --workspace=apps/web
+```
+
+```bash
+npm run visual
+```
+
+A difference fails its test. The report shows each page before, after and the difference:
+
+```bash
+npx playwright show-report playwright-report/visual
+```
+
+The baseline is kept in `e2e/visual/.baseline/` (git-ignored). Font rendering differs between operating systems,
+so compare on the computer that took the baseline.
+
+## 7. Adding or migrating a screen
+
+1. Build it from `components/ui` and utilities; no legacy classes on the elements you touch.
+2. Keep every label, role and keyboard shortcut the tests and users rely on. Nothing may add a click or a key
+   at the counter.
+3. Check it in English and in Amharic, at 1366×768 and at 200% zoom, and print it if it prints.
+4. Delete the legacy rules it no longer needs (`npm run styles:unused`).
+5. Run `npm run lint`, `npm run test:web`, `npm run build`, `npm run check:css` and the screenshot comparison. List
+   the differences in the PR.

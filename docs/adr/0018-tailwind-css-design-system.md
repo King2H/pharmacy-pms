@@ -1,7 +1,7 @@
 # ADR-0018: Tailwind CSS for the web app's design system
 
 - **Status:** Accepted
-- **Date:** 2026-12-31
+- **Date:** 2026-12-31 (browser baseline added the same day, 2a)
 - **Decision owner:** King2H
 - **Related:** #195; ADR-0008 (Amharic, two calendars), ADR-0012 (web shell); `docs/accessibility.md`
 
@@ -18,7 +18,14 @@ developers who join later.
 
 1. **Tailwind CSS 4**, through its official Vite plugin, at build time only. It generates a static stylesheet with
    only the utilities found in the source, so the CSP (`style-src 'self'`) is unchanged and no styling code runs in
-   the browser. It needs Chrome or Edge 111+ or Firefox 128+, which fits NFR-8 (current browsers).
+   the browser.
+2a. **Cross-platform browser baseline** (owner's decision, #195 T2): the app works on whatever a counter PC runs,
+   not only Windows 10 or 11. The oldest browsers supported are **Chrome and Edge 109** (the last on Windows 7 and
+   8.1), **Firefox 115 ESR** (the last there and on older macOS) and **Safari 16.4**; any current browser on
+   Windows, Linux or macOS is newer. Tailwind officially targets Chrome 111 and Firefox 128, but its output carries
+   fallbacks for older browsers (a plain colour before each `color-mix()`, defaults where `@property` is missing),
+   and Vite lowers the rest (`build.target`). A check of the built stylesheet (`npm run check:css`) refuses what
+   those browsers can't apply, and CI runs the E2E journeys in Chromium 109 as well as current Chromium.
 2. **Tokens in one place.** `apps/web/src/styles/theme.css` defines every colour, font, text size, radius, shadow
    and breakpoint under `@theme`. Tailwind's own palette and scales are removed, so only the design system's values
    can be used.
@@ -42,7 +49,11 @@ developers who join later.
 - During the migration two styling systems coexist. The layer order and the one-owner rule keep them from
   conflicting; the cost is a larger stylesheet until legacy rules are deleted.
 - Class names must be written in full in the source (no `'bg-' + tone`), or Tailwind does not generate them.
-- Counter PCs need a current Chrome or Edge (Windows 10 or 11). A PC stuck on Chrome 109 (Windows 7 or 8.1) would
-  not render the new screens correctly.
-- Tailwind's compiler is a native module installed per platform (Linux in CI and the image, Windows for
-  development); its version is pinned in the lockfile and watched by Dependabot.
+- Counter PCs need no particular operating system: Chrome or Edge 109+, Firefox 115+ or Safari 16.4+ is enough.
+  New code can't use CSS that those browsers lack (`:has()`, native nesting, `@starting-style`, popovers) or newer
+  JavaScript than the build target lowers; the checks above enforce it. Four `:has()` rules in the legacy layer
+  predate this and are ignored by Firefox 115 (checkbox labels, the recovery-codes print view); they go when their
+  pages migrate.
+- Tailwind's compiler is a native module installed per platform (Linux in CI and the image, Windows or macOS for
+  development); its version is pinned in the lockfile and watched by Dependabot. The style tools and the screenshot
+  comparison are plain Node and Playwright, so they run the same on Windows, Linux and macOS.
