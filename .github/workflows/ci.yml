@@ -49,6 +49,8 @@ jobs:
         run: npm run test:web
       - name: Production build (API bundle and web)
         run: npm run build
+      - name: The stylesheet fits the oldest supported browsers (docs/web-styling.md)
+        run: npm run check:css
 
   api:
     name: API tests (PostgreSQL 18)
@@ -139,6 +141,59 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-results
+          path: |
+            playwright-report/
+            test-results/
+            compose-logs.txt
+          retention-days: 14
+      - name: Stop the services
+        if: always()
+        run: $COMPOSE down -v
+
+  e2e-oldest-browser:
+    # The oldest browser a counter PC may run (ADR-0018, docs/web-styling.md): Chromium 109, as Chrome and Edge
+    # 109, the last on Windows 7 and 8.1. Google's own build, pinned by its checksum.
+    name: E2E journeys, oldest supported browser (Chromium 109)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE: docker compose -f deploy/compose.yml --env-file deploy/.env
+      CHROMIUM_109_URL: https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/1070081/chrome-linux.zip
+      CHROMIUM_109_SHA256: e08ea92a870d8c37b32e6078af761ef755aef027aef81936672c2fa23d157976
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Chromium 109 and the libraries it needs
+        run: |
+          npx playwright install-deps chromium
+          curl -fsSL -o "$RUNNER_TEMP/chromium-109.zip" "$CHROMIUM_109_URL"
+          echo "$CHROMIUM_109_SHA256  $RUNNER_TEMP/chromium-109.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/chromium-109.zip" -d "$RUNNER_TEMP"
+          echo "E2E_CHROMIUM_PATH=$RUNNER_TEMP/chrome-linux/chrome" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/chrome-linux/chrome" --version
+      - name: Settings for this run (fresh passwords, never reused)
+        run: |
+          cp deploy/.env.example deploy/.env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$(openssl rand -hex 24)/" deploy/.env
+          sed -i "s/^MFA_KEY=.*/MFA_KEY=$(openssl rand -hex 32)/" deploy/.env
+          echo 'PMS_BIND_ADDRESS=127.0.0.1' >> deploy/.env
+      - name: Build and start the production images (deploy/compose.yml)
+        run: $COMPOSE up -d --build --wait
+      - name: E2E journeys in Chromium 109
+        run: npm run test:e2e
+      - name: Service logs
+        if: failure()
+        run: $COMPOSE logs --no-color > compose-logs.txt
+      - name: Keep the results of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-oldest-browser-results
           path: |
             playwright-report/
             test-results/

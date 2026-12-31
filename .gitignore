@@ -15,3 +15,6 @@ deploy/backup-key/*
 !deploy/backup-key/.gitkeep
 # What deploy/rollback.sh needs after an upgrade (docs/upgrade.md); per server.
 deploy/upgrade-last
+# The screenshot comparison's recording (an installation's data) and baseline, per computer (docs/web-styling.md).
+e2e/visual/.recording/
+e2e/visual/.baseline/

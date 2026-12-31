@@ -1,0 +1,55 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { Card, FilterBar, PageContainer, PageHeader } from './index.js';
+
+describe('page layout', () => {
+  it('gives the page one h1, its description, a back link and its actions', () => {
+    render(
+      <MemoryRouter>
+        <PageContainer>
+          <PageHeader
+            title="Profitability"
+            description="Gross margin by product or category, for a period."
+            back={{ to: '/reports', label: 'Reports' }}
+            actions={<button type="button">Print</button>}
+          />
+        </PageContainer>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Profitability' })).toBeInTheDocument();
+    expect(screen.getByText('Gross margin by product or category, for a period.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
+    expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument();
+  });
+
+  it('names a card by its heading, and keeps outer spacing given to it', () => {
+    render(
+      <Card title="Gross profit by product" className="mt-6">
+        <p>rows</p>
+      </Card>,
+    );
+    const card = screen.getByRole('region', { name: 'Gross profit by product' });
+    expect(card).toHaveClass('mt-6');
+    expect(screen.getByRole('heading', { level: 2, name: 'Gross profit by product' })).toBeInTheDocument();
+  });
+
+  it('leaves an untitled card out of the landmarks', () => {
+    render(<Card>plain</Card>);
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  });
+
+  it('groups the filters under a name and shows what is shown', () => {
+    render(
+      <FilterBar label="Filters" summary="Tahsas 1 – 30, 2019 E.C.">
+        <label>
+          Month <input />
+        </label>
+      </FilterBar>,
+    );
+    expect(screen.getByRole('group', { name: 'Filters' })).toContainElement(
+      screen.getByRole('textbox', { name: 'Month' }),
+    );
+    expect(screen.getByText('Tahsas 1 – 30, 2019 E.C.')).toBeInTheDocument();
+  });
+});
