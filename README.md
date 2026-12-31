@@ -9,6 +9,8 @@ Gregorian calendars. Runs on premises, on the pharmacy's local network, without 
 - Requirements, architecture, data model, API and roadmap: [`docs/phase1-requirements-and-architecture.md`](docs/phase1-requirements-and-architecture.md)
 - Architecture decisions: [`docs/adr/`](docs/adr/README.md)
 - Installing a pharmacy server: [`docs/deployment.md`](docs/deployment.md)
+- User manual for the pharmacy staff: [`docs/user-manual.md`](docs/user-manual.md)
+- V1 acceptance test and traceability: [`docs/acceptance-test.md`](docs/acceptance-test.md)
 - Compliance validation checklist (pilot pharmacy, pharmacist, tax adviser): [`docs/compliance-checklist.md`](docs/compliance-checklist.md)
 
 ## Getting started
