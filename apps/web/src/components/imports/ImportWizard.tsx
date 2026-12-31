@@ -1,9 +1,24 @@
 import { MAX_IMPORT_ROWS, type ImportRow, type ImportTable } from '@pms/shared';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Download, Upload } from 'lucide-react';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Checkbox,
+  Input,
+  Loading,
+  Notice,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../ui/index.js';
+import { fieldHint, fieldLabel, fieldStack } from '../ui/styles.js';
 import { download, readImportFile, templateCsv, templateWorkbook, type ImportTemplate } from './importFile.js';
 
 /** What every import's report has (G31): see `importSummary` in @pms/shared. */
@@ -108,88 +123,100 @@ export function ImportWizard<C extends string, R extends ImportReportBase, Resul
 
   const fileName = template.sheet.toLowerCase();
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={backTo}>{t(`${texts}.back`)}</Link>
-      </p>
-      <h1 id="page-title">{t(`${texts}.title`)}</h1>
-      {stage.step === 'done' ? (
-        <div className="panel" role="status">
-          {done(stage.result)}
-          <Link className="button primary" to={backTo}>
-            {t(`${texts}.toList`)}
-          </Link>
-        </div>
-      ) : (
-        <>
-          <p>{t(`${texts}.intro`)}</p>
-          <p>
-            {t('imports.template')}{' '}
-            <button
-              type="button"
-              className="link"
-              onClick={() =>
-                download(
-                  `${fileName}-template.xlsx`,
-                  templateWorkbook(t, template),
-                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                )
-              }
-            >
-              {t('imports.templateExcel')}
-            </button>{' '}
-            ·{' '}
-            <button
-              type="button"
-              className="link"
-              onClick={() =>
-                download(`${fileName}-template.csv`, templateCsv(template.columns), 'text/csv;charset=utf-8')
-              }
-            >
-              {t('imports.templateCsv')}
-            </button>
-          </p>
-          <div className="field">
-            <label htmlFor="import-file">{t('imports.file')}</label>
-            <input
-              id="import-file"
-              type="file"
-              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              aria-describedby="import-file-hint"
-              disabled={stage.step === 'checking' || importing}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) void choose(file);
-              }}
-            />
-            <p id="import-file-hint" className="field-hint">
-              {t('imports.fileHint', { max: MAX_IMPORT_ROWS })}
-            </p>
-          </div>
-          {stage.step === 'checking' && <p role="status">{t('imports.reading')}</p>}
-          {stage.step === 'choose' && stage.problem && (
-            <p role="alert" className="form-error">
-              {stage.problem}
-            </p>
-          )}
-          {stage.step === 'report' && (
-            <Report
-              texts={texts}
-              stage={stage}
-              toConfirm={confirmation?.(stage.report) ?? null}
-              confirmed={confirmed}
-              onConfirmed={setConfirmed}
-              importing={importing}
-              failure={failure}
-              onImport={() => void confirm(stage)}
-            />
-          )}
-        </>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t(`${texts}.title`)}</span>}
+          back={{ to: backTo, label: t(`${texts}.back`) }}
+        />
+        {stage.step === 'done' ? (
+          <Notice
+            tone="success"
+            action={
+              <ButtonLink to={backTo} variant="primary">
+                {t(`${texts}.toList`)}
+              </ButtonLink>
+            }
+          >
+            {done(stage.result)}
+          </Notice>
+        ) : (
+          <>
+            <Card className="mb-6">
+              <div className="flex flex-col gap-4">
+                <p className="m-0 text-body text-text">{t(`${texts}.intro`)}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body text-text">{t('imports.template')}</span>
+                  <Button
+                    icon={Download}
+                    onClick={() =>
+                      download(
+                        `${fileName}-template.xlsx`,
+                        templateWorkbook(t, template),
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                      )
+                    }
+                  >
+                    {t('imports.templateExcel')}
+                  </Button>
+                  <Button
+                    icon={Download}
+                    onClick={() =>
+                      download(`${fileName}-template.csv`, templateCsv(template.columns), 'text/csv;charset=utf-8')
+                    }
+                  >
+                    {t('imports.templateCsv')}
+                  </Button>
+                </div>
+                <div className={fieldStack}>
+                  <label htmlFor="import-file" className={fieldLabel}>
+                    {t('imports.file')}
+                  </label>
+                  <Input
+                    id="import-file"
+                    type="file"
+                    accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    aria-describedby="import-file-hint"
+                    disabled={stage.step === 'checking' || importing}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (file) void choose(file);
+                    }}
+                  />
+                  <p id="import-file-hint" className={fieldHint}>
+                    {t('imports.fileHint', { max: MAX_IMPORT_ROWS })}
+                  </p>
+                </div>
+              </div>
+            </Card>
+            {stage.step === 'checking' && <Loading label={t('imports.reading')} />}
+            {stage.step === 'choose' && stage.problem && (
+              <Notice tone="critical">
+                <p className="m-0">{stage.problem}</p>
+              </Notice>
+            )}
+            {stage.step === 'report' && (
+              <Report
+                texts={texts}
+                stage={stage}
+                toConfirm={confirmation?.(stage.report) ?? null}
+                confirmed={confirmed}
+                onConfirmed={setConfirmed}
+                importing={importing}
+                failure={failure}
+                onImport={() => void confirm(stage)}
+              />
+            )}
+          </>
+        )}
+      </section>
+    </PageContainer>
   );
 }
+
+/** Errors are marked in red; warnings stay in the text colour, so the two differ in more than colour (the word). */
+const severityText = { error: 'font-semibold text-danger', warning: 'font-semibold text-text' } as const;
 
 function Report<C extends string>({
   texts,
@@ -215,73 +242,92 @@ function Report<C extends string>({
   const canImport = report.rowsWithErrors === 0 && (toConfirm === null || confirmed) && !importing;
   return (
     <>
-      {stage.changed && <p role="alert">{t(`${texts}.changed`)}</p>}
-      <p role="status">
-        {t('imports.summary', {
-          rows: report.rows,
-          errors: report.rowsWithErrors,
-          warnings: report.rowsWithWarnings,
-        })}
-      </p>
-      {table.unknownColumns.length > 0 && (
-        <p className="muted">{t('imports.ignoredColumns', { columns: table.unknownColumns.join(', ') })}</p>
+      {stage.changed && (
+        <Notice tone="critical">
+          <p className="m-0">{t(`${texts}.changed`)}</p>
+        </Notice>
       )}
-      {report.rowsWithErrors > 0 ? (
-        <p role="alert" className="form-error">
-          {t('imports.fixErrors')}
+      <Notice tone={report.rowsWithErrors > 0 ? 'warning' : 'info'}>
+        <p className="m-0">
+          {t('imports.summary', {
+            rows: report.rows,
+            errors: report.rowsWithErrors,
+            warnings: report.rowsWithWarnings,
+          })}
         </p>
+        {table.unknownColumns.length > 0 && (
+          <p className="mt-1 mb-0 text-small text-text-muted">
+            {t('imports.ignoredColumns', { columns: table.unknownColumns.join(', ') })}
+          </p>
+        )}
+      </Notice>
+      {report.rowsWithErrors > 0 ? (
+        <Notice tone="critical">
+          <p className="m-0">{t('imports.fixErrors')}</p>
+        </Notice>
       ) : (
-        <p>{t('imports.ready')}</p>
+        <p className="mt-0 mb-4 text-body text-text">{t('imports.ready')}</p>
       )}
       {toConfirm !== null && (
-        <section className="panel" aria-labelledby="import-new">
+        <section
+          className="mb-6 rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6"
+          aria-labelledby="import-new"
+        >
           {toConfirm}
           {report.rowsWithErrors === 0 && (
-            <label>
-              <input type="checkbox" checked={confirmed} onChange={(event) => onConfirmed(event.target.checked)} />{' '}
-              {t(`${texts}.confirmCreate`)}
-            </label>
+            <Checkbox
+              label={t(`${texts}.confirmCreate`)}
+              checked={confirmed}
+              onChange={(event) => onConfirmed(event.target.checked)}
+            />
           )}
         </section>
       )}
       {report.rowsWithErrors === 0 && (
-        <p>
-          <button type="button" className="primary" disabled={!canImport} onClick={onImport}>
+        <div className="mb-6">
+          <Button variant="primary" icon={Upload} disabled={!canImport} onClick={onImport}>
             {importing ? t('imports.importing') : t(`${texts}.import`, { count: report.rows })}
-          </button>
-        </p>
+          </Button>
+        </div>
       )}
       {failure && (
-        <p role="alert" className="form-error">
-          {failure}
-        </p>
+        <Notice tone="critical">
+          <p className="m-0">{failure}</p>
+        </Notice>
       )}
       {report.issues.length > 0 && (
-        <>
-          <h2>{t('imports.issues')}</h2>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t('imports.row')}</th>
-                <th scope="col">{t('imports.column')}</th>
-                <th scope="col">{t('imports.problem')}</th>
+        <Table caption={t('imports.issues')}>
+          <thead>
+            <tr>
+              <Th>{t('imports.row')}</Th>
+              <Th>{t('imports.column')}</Th>
+              <Th>{t('imports.problem')}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.issues.map((issue, i) => (
+              <tr key={i}>
+                <Td numeric>{issue.row}</Td>
+                <Td>{issue.column ?? ''}</Td>
+                <Td>
+                  <strong className={severityText[issue.severity]}>{t(`imports.severity.${issue.severity}`)}:</strong>{' '}
+                  {t([`${texts}.issue.${issue.code}`, `imports.issue.${issue.code}`], { value: issue.value ?? '' })}
+                </Td>
               </tr>
-            </thead>
-            <tbody>
-              {report.issues.map((issue, i) => (
-                <tr key={i} className={issue.severity}>
-                  <td>{issue.row}</td>
-                  <td>{issue.column ?? ''}</td>
-                  <td>
-                    <strong>{t(`imports.severity.${issue.severity}`)}:</strong>{' '}
-                    {t([`${texts}.issue.${issue.code}`, `imports.issue.${issue.code}`], { value: issue.value ?? '' })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {report.moreIssues > 0 && <p className="muted">{t('imports.moreIssues', { count: report.moreIssues })}</p>}
-        </>
+            ))}
+          </tbody>
+          {report.moreIssues > 0 && (
+            <tfoot>
+              <tr>
+                <Td colSpan={3}>
+                  <span className="text-small text-text-muted">
+                    {t('imports.moreIssues', { count: report.moreIssues })}
+                  </span>
+                </Td>
+              </tr>
+            </tfoot>
+          )}
+        </Table>
       )}
     </>
   );

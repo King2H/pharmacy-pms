@@ -421,11 +421,7 @@ section[aria-labelledby] > h2 {
   scroll-margin-top: 1rem;
 }
 
-/* Import report: errors stand out from warnings. */
-tr.error td:first-child {
-  border-left: 3px solid var(--danger);
-}
-
+/* A row that needs a look (slow stock, exceptions): marked at its start. */
 tr.warning td:first-child {
   border-left: 3px solid var(--muted);
 }
@@ -920,23 +916,6 @@ td.number {
 .hold-form h2 {
   width: 100%;
   margin: 0;
-}
-
-/* The photos and scans of a paper prescription: small enough to see several, opened full size in a new tab. */
-.attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  list-style: none;
-  padding: 0;
-}
-
-.attachments img {
-  display: block;
-  width: 10rem;
-  height: 10rem;
-  object-fit: cover;
-  border: 1px solid var(--border);
 }
 
 /* One prescribed medicine of the form: its fields side by side where they fit. */
