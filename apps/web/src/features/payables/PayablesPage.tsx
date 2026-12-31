@@ -7,6 +7,19 @@ import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import {
+  ButtonLink,
+  EmptyState,
+  FilterBar,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
 import { birr } from './labels.js';
@@ -45,82 +58,93 @@ export function PayablesPage() {
   const [asOf, setAsOf] = useState<string | null>(null);
   const payables = usePayables(asOf ? { asOf } : {});
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('payables.title')}</h1>
-        <div>
-          <Link className="button" to="/payables/payments">
-            {t('payables.payments')}
-          </Link>{' '}
-          {permissions.includes('finance.manage') && (
-            <Link className="button primary" to="/payables/payments/new">
-              {t('payables.pay')}
-            </Link>
-          )}
-        </div>
-      </div>
-      <div className="filters no-print" role="search" aria-label={t('payables.filters')}>
-        <DateField label={t('payables.asOf')} value={asOf} onChange={setAsOf} />
-      </div>
-      <QueryState query={payables}>
-        {(data) =>
-          data.suppliers.length === 0 ? (
-            <p className="muted">{t('payables.nothingOwed')}</p>
-          ) : (
-            <div className="table-scroll">
-              <ReportActions file={`payables-${data.asOf}`} sheet={() => payablesSheet(t, data)} />
-              <table aria-describedby="ageing-note">
-                <caption>
-                  {t('payables.ageingOn')} <DateText value={data.asOf} />
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('payables.supplier')}</th>
-                    <th scope="col">{t('payables.invoices')}</th>
-                    {AGEING_BUCKETS.map((bucket) => (
-                      <th scope="col" key={bucket}>
-                        {t(`payables.buckets.${bucket}`)}
-                      </th>
-                    ))}
-                    <th scope="col">{t('payables.total')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.suppliers.map((row) => (
-                    <tr key={row.supplier.id}>
-                      <th scope="row">
-                        <Link to={`/payables/suppliers/${row.supplier.id}`}>{row.supplier.name}</Link>
-                      </th>
-                      <td>{row.invoices}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('payables.title')}</span>}
+          actions={
+            <>
+              <ButtonLink to="/payables/payments">{t('payables.payments')}</ButtonLink>
+              {permissions.includes('finance.manage') && (
+                <ButtonLink to="/payables/payments/new" variant="primary">
+                  {t('payables.pay')}
+                </ButtonLink>
+              )}
+            </>
+          }
+        />
+        <FilterBar role="search" label={t('payables.filters')}>
+          {/* Day, month, year and Today sit on one line: one column is too narrow for them. */}
+          <div className="sm:col-span-2">
+            <DateField label={t('payables.asOf')} value={asOf} onChange={setAsOf} />
+          </div>
+        </FilterBar>
+        <QueryState query={payables}>
+          {(data) =>
+            data.suppliers.length === 0 ? (
+              <EmptyState message={t('payables.nothingOwed')} />
+            ) : (
+              <>
+                <ReportActions file={`payables-${data.asOf}`} sheet={() => payablesSheet(t, data)} />
+                <Table
+                  describedBy="ageing-note"
+                  caption={
+                    <>
+                      {t('payables.ageingOn')} <DateText value={data.asOf} />
+                    </>
+                  }
+                >
+                  <thead>
+                    <tr>
+                      <Th>{t('payables.supplier')}</Th>
+                      <Th numeric>{t('payables.invoices')}</Th>
                       {AGEING_BUCKETS.map((bucket) => (
-                        <td key={bucket}>{birr(row[bucket], i18n.language)}</td>
+                        <Th numeric key={bucket}>
+                          {t(`payables.buckets.${bucket}`)}
+                        </Th>
                       ))}
-                      <td>
-                        <strong>{birr(row.total, i18n.language)}</strong>
-                      </td>
+                      <Th numeric>{t('payables.total')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row">{t('payables.total')}</th>
-                    <td />
-                    {AGEING_BUCKETS.map((bucket) => (
-                      <td key={bucket}>{birr(data.totals[bucket], i18n.language)}</td>
+                  </thead>
+                  <tbody>
+                    {data.suppliers.map((row) => (
+                      <tr key={row.supplier.id}>
+                        <Th scope="row">
+                          <Link to={`/payables/suppliers/${row.supplier.id}`} className={textLink}>
+                            {row.supplier.name}
+                          </Link>
+                        </Th>
+                        <Td numeric>{row.invoices}</Td>
+                        {AGEING_BUCKETS.map((bucket) => (
+                          <Td numeric key={bucket}>
+                            {birr(row[bucket], i18n.language)}
+                          </Td>
+                        ))}
+                        <Td numeric>
+                          <strong className="font-semibold">{birr(row.total, i18n.language)}</strong>
+                        </Td>
+                      </tr>
                     ))}
-                    <td>
-                      <strong>{birr(data.totals.total, i18n.language)}</strong>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-              <p id="ageing-note" className="muted">
-                {t('payables.ageingNote')}
-              </p>
-            </div>
-          )
-        }
-      </QueryState>
-    </section>
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row">{t('payables.total')}</Th>
+                      <Td />
+                      {AGEING_BUCKETS.map((bucket) => (
+                        <Td numeric key={bucket}>
+                          {birr(data.totals[bucket], i18n.language)}
+                        </Td>
+                      ))}
+                      <Td numeric>{birr(data.totals.total, i18n.language)}</Td>
+                    </TotalRow>
+                  </tfoot>
+                </Table>
+                <ReportNote id="ageing-note">{t('payables.ageingNote')}</ReportNote>
+              </>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

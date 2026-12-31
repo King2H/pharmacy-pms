@@ -5,6 +5,19 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import {
+  EmptyState,
+  Field,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { birr } from './labels.js';
@@ -57,96 +70,88 @@ export function PurchaseSummaryPage() {
   const summary = usePurchaseSummary(query);
   const money = (amount: string) => birr(amount, i18n.language);
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('purchaseSummary.title')}</h1>
-      <p className="muted">{t('purchaseSummary.explain')}</p>
-      <ReportPeriodFields period={period} branchCode="" scopes={false}>
-        <label>
-          {t('purchaseSummary.groupBy')}
-          <select value={by} onChange={(event) => setBy(event.target.value as PurchaseSummaryGroup)}>
-            {PURCHASE_SUMMARY_GROUPS.map((group) => (
-              <option key={group} value={group}>
-                {t(`purchaseSummary.groups.${group}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </ReportPeriodFields>
-      {query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={summary}>
-          {(found) =>
-            found.rows.length === 0 ? (
-              <p className="muted">{t('purchaseSummary.none')}</p>
-            ) : (
-              <>
-                <ReportActions
-                  file={`purchases-by-${found.by}-${found.from}-${found.to}`}
-                  sheet={() => summarySheet(t, found)}
-                />
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t(`purchaseSummary.groups.${found.by}`)}</th>
-                      <th scope="col" className="number">
-                        {t('purchaseSummary.receipts')}
-                      </th>
-                      <th scope="col" className="number">
-                        {t('purchaseSummary.paidBaseUnits')}
-                      </th>
-                      <th scope="col" className="number">
-                        {t('purchaseSummary.bonusBaseUnits')}
-                      </th>
-                      <th scope="col" className="number">
-                        {t('purchaseSummary.paidTotal')}
-                      </th>
-                      <th scope="col" className="number">
-                        {t('purchaseSummary.returnedValue')}
-                      </th>
-                      <th scope="col" className="number">
-                        {t('purchaseSummary.netTotal')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {found.rows.map((row) => (
-                      <tr key={row.id}>
-                        <td>
-                          <Link
-                            to={`/purchase-history?${new URLSearchParams({ [found.by]: row.id, from: found.from, to: found.to })}`}
-                          >
-                            {row.name}
-                          </Link>{' '}
-                          <span className="muted">{row.code}</span>
-                        </td>
-                        <td className="number">{row.receipts}</td>
-                        <td className="number">{row.paidBaseUnits}</td>
-                        <td className="number">{row.bonusBaseUnits || ''}</td>
-                        <td className="number">{money(row.paidTotal)}</td>
-                        <td className="number">{row.returns > 0 ? money(row.returnedValue) : ''}</td>
-                        <td className="number">{money(row.netTotal)}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('purchaseSummary.title')}</span>}
+          description={t('purchaseSummary.explain')}
+        />
+        <ReportPeriodFields period={period} branchCode="" scopes={false}>
+          <Field label={t('purchaseSummary.groupBy')}>
+            <Select value={by} onChange={(event) => setBy(event.target.value as PurchaseSummaryGroup)}>
+              {PURCHASE_SUMMARY_GROUPS.map((group) => (
+                <option key={group} value={group}>
+                  {t(`purchaseSummary.groups.${group}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </ReportPeriodFields>
+        {query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={summary}>
+            {(found) =>
+              found.rows.length === 0 ? (
+                <EmptyState message={t('purchaseSummary.none')} />
+              ) : (
+                <>
+                  <ReportActions
+                    file={`purchases-by-${found.by}-${found.from}-${found.to}`}
+                    sheet={() => summarySheet(t, found)}
+                  />
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th>{t(`purchaseSummary.groups.${found.by}`)}</Th>
+                        <Th numeric>{t('purchaseSummary.receipts')}</Th>
+                        <Th numeric>{t('purchaseSummary.paidBaseUnits')}</Th>
+                        <Th numeric>{t('purchaseSummary.bonusBaseUnits')}</Th>
+                        <Th numeric>{t('purchaseSummary.paidTotal')}</Th>
+                        <Th numeric>{t('purchaseSummary.returnedValue')}</Th>
+                        <Th numeric>{t('purchaseSummary.netTotal')}</Th>
                       </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <th scope="row">{t('purchaseSummary.total')}</th>
-                      <td className="number">{found.totals.receipts}</td>
-                      <td className="number">{found.totals.paidBaseUnits}</td>
-                      <td className="number">{found.totals.bonusBaseUnits || ''}</td>
-                      <td className="number">{money(found.totals.paidTotal)}</td>
-                      <td className="number">{found.totals.returns > 0 ? money(found.totals.returnedValue) : ''}</td>
-                      <td className="number">{money(found.totals.netTotal)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-                <p className="muted">{t('purchaseSummary.note')}</p>
-              </>
-            )
-          }
-        </QueryState>
-      )}
-    </section>
+                    </thead>
+                    <tbody>
+                      {found.rows.map((row) => (
+                        <tr key={row.id}>
+                          <Td>
+                            <Link
+                              to={`/purchase-history?${new URLSearchParams({ [found.by]: row.id, from: found.from, to: found.to })}`}
+                              className={textLink}
+                            >
+                              {row.name}
+                            </Link>{' '}
+                            <span className="text-small text-text-muted">{row.code}</span>
+                          </Td>
+                          <Td numeric>{row.receipts}</Td>
+                          <Td numeric>{row.paidBaseUnits}</Td>
+                          <Td numeric>{row.bonusBaseUnits || ''}</Td>
+                          <Td numeric>{money(row.paidTotal)}</Td>
+                          <Td numeric>{row.returns > 0 ? money(row.returnedValue) : ''}</Td>
+                          <Td numeric>{money(row.netTotal)}</Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <TotalRow>
+                        <Th scope="row">{t('purchaseSummary.total')}</Th>
+                        <Td numeric>{found.totals.receipts}</Td>
+                        <Td numeric>{found.totals.paidBaseUnits}</Td>
+                        <Td numeric>{found.totals.bonusBaseUnits || ''}</Td>
+                        <Td numeric>{money(found.totals.paidTotal)}</Td>
+                        <Td numeric>{found.totals.returns > 0 ? money(found.totals.returnedValue) : ''}</Td>
+                        <Td numeric>{money(found.totals.netTotal)}</Td>
+                      </TotalRow>
+                    </tfoot>
+                  </Table>
+                  <ReportNote>{t('purchaseSummary.note')}</ReportNote>
+                </>
+              )
+            }
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }

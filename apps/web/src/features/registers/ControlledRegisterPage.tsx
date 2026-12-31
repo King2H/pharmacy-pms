@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
+import { PageContainer } from '../../components/ui/index.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
 import { ReportPeriodFields } from '../../components/ReportPeriod.js';
@@ -130,20 +131,22 @@ export function ControlledRegisterPage() {
   const shown = register.data?.products.find((page) => page.product.id === values.productId)?.product;
   const product = picked ?? (values.productId && shown ? { ...shown, productClass: 'controlled' as const } : null);
   return (
-    <article className="printed-document" aria-labelledby="page-title">
-      <ReportPeriodFields period={period} branchCode="" scopes={false}>
-        <ProductChoicePicker
-          label={t('registers.product')}
-          productClass="controlled"
-          value={product}
-          onChange={(chosen) => {
-            setPicked(chosen);
-            set({ productId: chosen?.id ?? null });
-          }}
-        />
-      </ReportPeriodFields>
-      <QueryState query={register}>{(read) => <RegisterView register={read} />}</QueryState>
-    </article>
+    <PageContainer>
+      <article className="printed-document" aria-labelledby="page-title">
+        <ReportPeriodFields period={period} branchCode="" scopes={false}>
+          <ProductChoicePicker
+            label={t('registers.product')}
+            productClass="controlled"
+            value={product}
+            onChange={(chosen) => {
+              setPicked(chosen);
+              set({ productId: chosen?.id ?? null });
+            }}
+          />
+        </ReportPeriodFields>
+        <QueryState query={register}>{(read) => <RegisterView register={read} />}</QueryState>
+      </article>
+    </PageContainer>
   );
 }
 

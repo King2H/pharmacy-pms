@@ -2,6 +2,7 @@ import { PRESCRIPTION_KINDS, type PrescriptionKind } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
+import { PageContainer } from '../../components/ui/index.js';
 import { QueryState } from '../../components/QueryState.js';
 import { allPages, ReportActions } from '../../components/ReportActions.js';
 import { ReportPeriodFields } from '../../components/ReportPeriod.js';
@@ -38,50 +39,59 @@ export function PrescriptionRegisterPage() {
       true,
     );
   return (
-    <article className="printed-document" aria-labelledby="page-title">
-      <ReportPeriodFields period={period} branchCode="" scopes={false}>
-        <SelectField
-          label={t('registers.kind')}
-          value={kind ?? ''}
-          onChange={(event) => set({ kind: (event.target.value as PrescriptionKind | '') || null })}
-        >
-          <option value="">{t('registers.allKinds')}</option>
-          {PRESCRIPTION_KINDS.map((option) => (
-            <option key={option} value={option}>
-              {t(`prescriptions.kinds.${option}`)}
-            </option>
-          ))}
-        </SelectField>
-        <ProductChoicePicker
-          label={t('registers.product')}
-          value={values.productId ? product : null}
-          onChange={(chosen) => {
-            setProduct(chosen);
-            set({ productId: chosen?.id ?? null });
-          }}
-        />
-      </ReportPeriodFields>
-      <QueryState query={register}>
-        {(read) => (
-          <>
-            <div className="page-head">
-              <h1 id="page-title">{t('registers.prescriptionTitle')}</h1>
-            </div>
-            <ReportActions
-              file={`prescription-register-${read.from ?? ''}-${read.to ?? ''}`}
-              sheet={sheet}
-              disabled={read.total === 0}
-            />
-            {read.from && read.to && (
-              <p>
-                {t('registers.period')} <DateText value={read.from} /> – <DateText value={read.to} />
-              </p>
-            )}
-            <Pager page={page} pageSize={PAGE_SIZE} total={read.total} onPage={(next) => set({ page: String(next) })} />
-            {read.entries.length > 0 && <DispensingTable entries={read.entries} showPatient labelledBy="page-title" />}
-          </>
-        )}
-      </QueryState>
-    </article>
+    <PageContainer>
+      <article className="printed-document" aria-labelledby="page-title">
+        <ReportPeriodFields period={period} branchCode="" scopes={false}>
+          <SelectField
+            label={t('registers.kind')}
+            value={kind ?? ''}
+            onChange={(event) => set({ kind: (event.target.value as PrescriptionKind | '') || null })}
+          >
+            <option value="">{t('registers.allKinds')}</option>
+            {PRESCRIPTION_KINDS.map((option) => (
+              <option key={option} value={option}>
+                {t(`prescriptions.kinds.${option}`)}
+              </option>
+            ))}
+          </SelectField>
+          <ProductChoicePicker
+            label={t('registers.product')}
+            value={values.productId ? product : null}
+            onChange={(chosen) => {
+              setProduct(chosen);
+              set({ productId: chosen?.id ?? null });
+            }}
+          />
+        </ReportPeriodFields>
+        <QueryState query={register}>
+          {(read) => (
+            <>
+              <div className="page-head">
+                <h1 id="page-title">{t('registers.prescriptionTitle')}</h1>
+              </div>
+              <ReportActions
+                file={`prescription-register-${read.from ?? ''}-${read.to ?? ''}`}
+                sheet={sheet}
+                disabled={read.total === 0}
+              />
+              {read.from && read.to && (
+                <p>
+                  {t('registers.period')} <DateText value={read.from} /> – <DateText value={read.to} />
+                </p>
+              )}
+              <Pager
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={read.total}
+                onPage={(next) => set({ page: String(next) })}
+              />
+              {read.entries.length > 0 && (
+                <DispensingTable entries={read.entries} showPatient labelledBy="page-title" />
+              )}
+            </>
+          )}
+        </QueryState>
+      </article>
+    </PageContainer>
   );
 }

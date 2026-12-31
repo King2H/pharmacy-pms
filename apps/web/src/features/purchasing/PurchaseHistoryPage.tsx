@@ -12,6 +12,8 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { allPages, ReportActions } from '../../components/ReportActions.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
+import { Button, EmptyState, FilterBar, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { linkButton, textLink } from '../../components/ui/styles.js';
 import { today } from '../../lib/dates.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
@@ -107,132 +109,142 @@ export function PurchaseHistoryPage() {
       return next;
     });
 
+  const filtered = FILTERS.some((key) => params.get(key));
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('purchaseHistory.title')}</h1>
-      </div>
-      <div className="filters no-print" role="search" aria-label={t('purchaseHistory.filters')}>
-        {canListSuppliers && (
-          <SupplierPicker
-            label={t('purchaseHistory.supplier')}
-            status="all"
-            clearable
-            value={[picked, supplier.data].find((s) => s && s.id === supplierId) ?? null}
-            onChange={(chosen) => {
-              setPicked(chosen);
-              update({ supplier: chosen?.id ?? null });
-            }}
-          />
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('purchaseHistory.title')}</span>} />
+        {(canListSuppliers || filtered) && (
+          <FilterBar role="search" label={t('purchaseHistory.filters')}>
+            {canListSuppliers && (
+              <SupplierPicker
+                label={t('purchaseHistory.supplier')}
+                status="all"
+                clearable
+                value={[picked, supplier.data].find((s) => s && s.id === supplierId) ?? null}
+                onChange={(chosen) => {
+                  setPicked(chosen);
+                  update({ supplier: chosen?.id ?? null });
+                }}
+              />
+            )}
+            {filtered && (
+              <button
+                type="button"
+                className={`self-center justify-self-start ${linkButton}`}
+                onClick={() => setParams(new URLSearchParams())}
+              >
+                {t('purchaseHistory.clear')}
+              </button>
+            )}
+          </FilterBar>
         )}
-        {FILTERS.some((key) => params.get(key)) && (
-          <button type="button" className="link" onClick={() => setParams(new URLSearchParams())}>
-            {t('purchaseHistory.clear')}
-          </button>
+        <ReportPeriodFields period={period} branchCode="" scopes={false} onChange={() => update({ page: null })} />
+        {period.query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={history}>
+            {({ lines, total, paidTotal }) =>
+              lines.length === 0 ? (
+                <EmptyState message={t('purchaseHistory.none')} />
+              ) : (
+                <>
+                  <p className="mt-0 mb-4 text-body text-text">
+                    {t('purchaseHistory.summary', { count: total, amount: birr(paidTotal, i18n.language) })}
+                  </p>
+                  <ReportActions
+                    file={`purchase-history-${filters.from}-${filters.to}`}
+                    sheet={async () =>
+                      historySheet(
+                        t,
+                        await allPages(async (n) => {
+                          const found = await purchaseHistoryApi.list({ ...filters, page: n, pageSize: 200 });
+                          return { items: found.lines, total: found.total };
+                        }),
+                        i18n.language,
+                      )
+                    }
+                  />
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th>{t('purchaseHistory.date')}</Th>
+                        <Th>{t('purchaseHistory.receipt')}</Th>
+                        <Th>{t('purchaseHistory.supplier')}</Th>
+                        <Th>{t('purchaseHistory.product')}</Th>
+                        <Th>{t('purchaseHistory.quantity')}</Th>
+                        <Th numeric>{t('purchaseHistory.unitCost')}</Th>
+                        <Th numeric>{t('purchaseHistory.lineTotal')}</Th>
+                        <Th numeric>{t('purchaseHistory.baseUnitCost')}</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lines.map((line) => {
+                        const unit = i18n.language === 'am' && line.unit.nameAm ? line.unit.nameAm : line.unit.nameEn;
+                        return (
+                          <tr key={`${line.receiptId}-${line.batchNo}-${line.unit.id}`}>
+                            <Td>
+                              <DateText value={line.postedDate} />
+                            </Td>
+                            <Td>
+                              <Link to={`/goods-receipts/${line.receiptId}`} className={textLink}>
+                                {line.receiptNumber}
+                              </Link>
+                            </Td>
+                            <Td>
+                              <button
+                                type="button"
+                                className={linkButton}
+                                aria-label={t('purchaseHistory.onlySupplier', { name: line.supplier.name })}
+                                onClick={() => update({ supplier: line.supplier.id })}
+                              >
+                                {line.supplier.name}
+                              </button>
+                            </Td>
+                            <Td>
+                              <button
+                                type="button"
+                                className={linkButton}
+                                aria-label={t('purchaseHistory.onlyProduct', { name: line.product.brandName })}
+                                onClick={() => update({ product: line.product.id })}
+                              >
+                                {line.product.brandName}
+                              </button>
+                            </Td>
+                            <Td>
+                              {t('purchaseHistory.quantityOf', { count: line.paidQty, unit })}
+                              {line.bonusQty > 0 && (
+                                <span className="text-text-muted">
+                                  {' '}
+                                  {t('purchaseHistory.bonus', { count: line.bonusQty })}
+                                </span>
+                              )}
+                            </Td>
+                            <Td numeric>{birr(line.unitCost, i18n.language)}</Td>
+                            <Td numeric>{birr(line.lineTotal, i18n.language)}</Td>
+                            <Td numeric>{birr(line.baseUnitCost, i18n.language, 4)}</Td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </Table>
+                  {total > PAGE_SIZE && (
+                    <nav className="mb-6 flex flex-wrap items-center gap-3" aria-label={t('purchaseHistory.pages')}>
+                      <Button disabled={page === 1} onClick={() => update({ page: String(page - 1) })}>
+                        {t('purchaseHistory.previous')}
+                      </Button>
+                      <span>{t('purchaseHistory.page', { page, pages: Math.ceil(total / PAGE_SIZE) })}</span>
+                      <Button disabled={page * PAGE_SIZE >= total} onClick={() => update({ page: String(page + 1) })}>
+                        {t('purchaseHistory.next')}
+                      </Button>
+                    </nav>
+                  )}
+                </>
+              )
+            }
+          </QueryState>
         )}
-      </div>
-      <ReportPeriodFields period={period} branchCode="" scopes={false} onChange={() => update({ page: null })} />
-      {period.query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={history}>
-          {({ lines, total, paidTotal }) =>
-            lines.length === 0 ? (
-              <p className="muted">{t('purchaseHistory.none')}</p>
-            ) : (
-              <>
-                <p>{t('purchaseHistory.summary', { count: total, amount: birr(paidTotal, i18n.language) })}</p>
-                <ReportActions
-                  file={`purchase-history-${filters.from}-${filters.to}`}
-                  sheet={async () =>
-                    historySheet(
-                      t,
-                      await allPages(async (n) => {
-                        const found = await purchaseHistoryApi.list({ ...filters, page: n, pageSize: 200 });
-                        return { items: found.lines, total: found.total };
-                      }),
-                      i18n.language,
-                    )
-                  }
-                />
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('purchaseHistory.date')}</th>
-                      <th scope="col">{t('purchaseHistory.receipt')}</th>
-                      <th scope="col">{t('purchaseHistory.supplier')}</th>
-                      <th scope="col">{t('purchaseHistory.product')}</th>
-                      <th scope="col">{t('purchaseHistory.quantity')}</th>
-                      <th scope="col">{t('purchaseHistory.unitCost')}</th>
-                      <th scope="col">{t('purchaseHistory.lineTotal')}</th>
-                      <th scope="col">{t('purchaseHistory.baseUnitCost')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((line) => {
-                      const unit = i18n.language === 'am' && line.unit.nameAm ? line.unit.nameAm : line.unit.nameEn;
-                      return (
-                        <tr key={`${line.receiptId}-${line.batchNo}-${line.unit.id}`}>
-                          <td>
-                            <DateText value={line.postedDate} />
-                          </td>
-                          <td>
-                            <Link to={`/goods-receipts/${line.receiptId}`}>{line.receiptNumber}</Link>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="link"
-                              aria-label={t('purchaseHistory.onlySupplier', { name: line.supplier.name })}
-                              onClick={() => update({ supplier: line.supplier.id })}
-                            >
-                              {line.supplier.name}
-                            </button>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="link"
-                              aria-label={t('purchaseHistory.onlyProduct', { name: line.product.brandName })}
-                              onClick={() => update({ product: line.product.id })}
-                            >
-                              {line.product.brandName}
-                            </button>
-                          </td>
-                          <td>
-                            {t('purchaseHistory.quantityOf', { count: line.paidQty, unit })}
-                            {line.bonusQty > 0 && (
-                              <span className="muted"> {t('purchaseHistory.bonus', { count: line.bonusQty })}</span>
-                            )}
-                          </td>
-                          <td>{birr(line.unitCost, i18n.language)}</td>
-                          <td>{birr(line.lineTotal, i18n.language)}</td>
-                          <td>{birr(line.baseUnitCost, i18n.language, 4)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {total > PAGE_SIZE && (
-                  <nav className="pager" aria-label={t('purchaseHistory.pages')}>
-                    <button type="button" disabled={page === 1} onClick={() => update({ page: String(page - 1) })}>
-                      {t('purchaseHistory.previous')}
-                    </button>
-                    <span>{t('purchaseHistory.page', { page, pages: Math.ceil(total / PAGE_SIZE) })}</span>
-                    <button
-                      type="button"
-                      disabled={page * PAGE_SIZE >= total}
-                      onClick={() => update({ page: String(page + 1) })}
-                    >
-                      {t('purchaseHistory.next')}
-                    </button>
-                  </nav>
-                )}
-              </>
-            )
-          }
-        </QueryState>
-      )}
-    </section>
+      </section>
+    </PageContainer>
   );
 }

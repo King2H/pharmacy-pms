@@ -10,11 +10,14 @@ import { focusRing } from './styles.js';
 export function Table({
   caption,
   label,
+  describedBy,
   actions,
   children,
 }: {
   caption?: ReactNode;
   label?: string;
+  /** The id of a note that explains the figures, such as how invoices are aged. */
+  describedBy?: string;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -37,7 +40,11 @@ export function Table({
         {...scrolls}
         className={`overflow-x-auto ${caption || actions ? 'mt-2 rounded-b-lg' : 'rounded-lg'} ${focusRing}`}
       >
-        <table {...named} className="w-full border-collapse bg-surface text-data text-text">
+        <table
+          {...named}
+          aria-describedby={describedBy}
+          className="w-full border-collapse bg-surface text-data text-text"
+        >
           {children}
         </table>
       </div>

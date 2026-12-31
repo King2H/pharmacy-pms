@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
+import { Button } from '../../components/ui/index.js';
 import type { SheetData } from '../../lib/xlsx.js';
 
 /** Dispensings as a sheet (#140): one row a sale, its medicines in one cell. */
@@ -155,13 +156,13 @@ export function Pager({
     <>
       <p role="status">{t('registers.showing', { first, last, total })}</p>
       {total > pageSize && (
-        <nav className="pager no-print" aria-label={t('products.pages')}>
-          <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <nav className="mb-4 flex flex-wrap items-center gap-2 print:hidden" aria-label={t('products.pages')}>
+          <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>
             {t('products.previous')}
-          </button>
-          <button type="button" disabled={last >= total} onClick={() => onPage(page + 1)}>
+          </Button>
+          <Button disabled={last >= total} onClick={() => onPage(page + 1)}>
             {t('products.next')}
-          </button>
+          </Button>
         </nav>
       )}
     </>
