@@ -7,13 +7,29 @@ import {
   type ExceptionsUser,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
+import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { download } from '../../components/imports/importFile.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { innerTable, linkButton, textLink } from '../../components/ui/styles.js';
 import { writeCsv } from '../../lib/csv.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
@@ -113,35 +129,44 @@ export function ExceptionsPage() {
   const period = useReportPeriod();
   const [opened, setOpened] = useState<Opened | null>(null);
   const report = useExceptionsReport(period.query);
+  const data = period.query === null ? undefined : report.data;
   return (
-    <section aria-labelledby="page-title" className="exceptions">
-      <h1 id="page-title">{t('exceptions.title')}</h1>
-      <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)} />
-      {period.query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={report}>
-          {(data) => (
-            <>
-              <p className="actions no-print">
-                <button type="button" onClick={() => exportReport(t, data, 'xlsx')}>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('exceptions.title')}</span>}
+          actions={
+            data && (
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <Button icon={Download} onClick={() => exportReport(t, data, 'xlsx')}>
                   {t('report.export')}
-                </button>{' '}
-                <button type="button" onClick={() => exportReport(t, data, 'csv')}>
+                </Button>
+                <Button icon={Download} onClick={() => exportReport(t, data, 'csv')}>
                   {t('report.exportCsv')}
-                </button>{' '}
-                <button type="button" onClick={() => window.print()}>
+                </Button>
+                <Button icon={Printer} onClick={() => window.print()}>
                   {t('report.print')}
-                </button>
-              </p>
-              <Limits report={data} />
-              <Users report={data} opened={opened} onOpen={setOpened} />
-              {opened && <Documents report={data} opened={opened} onClose={() => setOpened(null)} />}
-            </>
-          )}
-        </QueryState>
-      )}
-    </section>
+                </Button>
+              </div>
+            )
+          }
+        />
+        <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)} />
+        {period.query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={report}>
+            {(loaded) => (
+              <>
+                <Limits report={loaded} />
+                <Users report={loaded} opened={opened} onOpen={setOpened} />
+                {opened && <Documents report={loaded} opened={opened} onClose={() => setOpened(null)} />}
+              </>
+            )}
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -149,7 +174,7 @@ function Limits({ report }: { report: ExceptionsReport }) {
   const { t } = useTranslation();
   const limit = (value: number | null) => (value === null ? t('exceptions.noLimit') : `${value} %`);
   return (
-    <p className="muted">
+    <p className="mt-0 mb-4 text-body text-text-muted">
       {t('exceptions.limits', { voids: limit(report.voidShareLimit), discounts: limit(report.discountShareLimit) })}
     </p>
   );
@@ -169,95 +194,88 @@ function Users({
   const figure = (value: ExceptionFigure) => (
     <>
       {value.count}
-      {value.amount !== null && value.count > 0 && <span className="muted"> · {birr(value.amount)}</span>}
+      {value.amount !== null && value.count > 0 && <span className="text-text-muted"> · {birr(value.amount)}</span>}
     </>
   );
   return (
-    <div className="table-scroll">
-      <table>
-        <caption>{t('exceptions.caption')}</caption>
+    <>
+      <Table caption={t('exceptions.caption')}>
         <thead>
           <tr>
-            <th scope="col">{t('exceptions.user')}</th>
-            <th scope="col" className="number">
-              {t('exceptions.sales')}
-            </th>
+            <Th>{t('exceptions.user')}</Th>
+            <Th numeric>{t('exceptions.sales')}</Th>
             {EXCEPTION_KINDS.map((kind) => (
-              <th key={kind} scope="col" className="number">
+              <Th key={kind} numeric>
                 {t(`exceptions.kinds.${kind}`)}
-              </th>
+              </Th>
             ))}
-            <th scope="col" className="number">
-              {t('exceptions.voidShare')}
-            </th>
-            <th scope="col" className="number">
-              {t('exceptions.discountShare')}
-            </th>
+            <Th numeric>{t('exceptions.voidShare')}</Th>
+            <Th numeric>{t('exceptions.discountShare')}</Th>
           </tr>
         </thead>
         <tbody>
           {report.users.length === 0 && (
             <tr>
-              <td colSpan={EXCEPTION_KINDS.length + 4} className="muted">
-                {t('exceptions.empty')}
-              </td>
+              <Td colSpan={EXCEPTION_KINDS.length + 4}>
+                <EmptyState message={t('exceptions.empty')} />
+              </Td>
             </tr>
           )}
           {report.users.map((u) => (
-            <tr key={u.user.id} className={u.flags.length > 0 ? 'warning' : undefined}>
-              <th scope="row">
-                {u.user.fullName} <span className="muted">{u.user.username}</span>
+            <tr key={u.user.id}>
+              <Th scope="row">
+                {u.user.fullName} <span className="text-small font-normal text-text-muted">{u.user.username}</span>
                 {u.flags.map((flag) => (
-                  <span key={flag} className="badge">
+                  <span key={flag}>
                     {' '}
-                    {t(`exceptions.flags.${flag}`)}
+                    <Badge tone="warning">{t(`exceptions.flags.${flag}`)}</Badge>
                   </span>
                 ))}
-              </th>
-              <td className="number">{birr(u.sales)}</td>
+              </Th>
+              <Td numeric>{birr(u.sales)}</Td>
               {EXCEPTION_KINDS.map((kind) => {
                 const value = u.figures[kind];
                 if (value.count === 0)
                   return (
-                    <td key={kind} className="number muted">
-                      0
-                    </td>
+                    <Td key={kind} numeric>
+                      <span className="text-text-muted">0</span>
+                    </Td>
                   );
                 const isOpen = opened?.user.user.id === u.user.id && opened.kind === kind;
                 return (
-                  <td key={kind} className="number">
+                  <Td key={kind} numeric>
                     <button
                       type="button"
-                      className="link"
+                      className={linkButton}
                       aria-expanded={isOpen}
                       aria-label={t('exceptions.open', { kind: t(`exceptions.kinds.${kind}`), user: u.user.fullName })}
                       onClick={() => onOpen(isOpen ? null : { user: u, kind })}
                     >
                       {figure(value)}
                     </button>
-                  </td>
+                  </Td>
                 );
               })}
-              <td className="number">{u.voidShare === null ? '—' : `${u.voidShare} %`}</td>
-              <td className="number">{u.discountShare === null ? '—' : `${u.discountShare} %`}</td>
+              <Td numeric>{u.voidShare === null ? '—' : `${u.voidShare} %`}</Td>
+              <Td numeric>{u.discountShare === null ? '—' : `${u.discountShare} %`}</Td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr>
-            <th scope="row">{t('exceptions.total')}</th>
-            <td />
+          <TotalRow>
+            <Th scope="row">{t('exceptions.total')}</Th>
+            <Td />
             {EXCEPTION_KINDS.map((kind) => (
-              <td key={kind} className="number">
+              <Td key={kind} numeric>
                 {figure(report.totals[kind])}
-              </td>
+              </Td>
             ))}
-            <td colSpan={2} />
-          </tr>
+            <Td colSpan={2} />
+          </TotalRow>
         </tfoot>
-      </table>
-      <p className="muted">{t('exceptions.note')}</p>
-    </div>
+      </Table>
+      <ReportNote>{t('exceptions.note')}</ReportNote>
+    </>
   );
 }
 
@@ -265,7 +283,13 @@ function DocumentNumber({ doc }: { doc: ExceptionDocument }) {
   const { t } = useTranslation();
   const label = doc.number ?? t(`exceptions.documentTypes.${doc.type}`, { defaultValue: doc.type });
   const page = PAGES[doc.type];
-  return page ? <Link to={page(doc.id)}>{label}</Link> : <>{label}</>;
+  return page ? (
+    <Link to={page(doc.id)} className={textLink}>
+      {label}
+    </Link>
+  ) : (
+    <>{label}</>
+  );
 }
 
 function Documents({ report, opened, onClose }: { report: ExceptionsReport; opened: Opened; onClose: () => void }) {
@@ -283,79 +307,67 @@ function Documents({ report, opened, onClose }: { report: ExceptionsReport; open
   });
   const counted = COUNT_ONLY.has(opened.kind);
   return (
-    <section aria-labelledby="documents-title" className="no-print">
-      <h2 id="documents-title">
-        {t('exceptions.documentsOf', { kind: t(`exceptions.kinds.${opened.kind}`), user: opened.user.user.fullName })}
-      </h2>
-      <QueryState query={documents}>
-        {(data) => (
-          <>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('pnl.document')}</th>
-                    <th scope="col">{t('pnl.documentType')}</th>
-                    <th scope="col">{t('pnl.date')}</th>
-                    <th scope="col">{t('pnl.branch')}</th>
-                    {!counted && (
-                      <th scope="col" className="number">
-                        {t('exceptions.amount')}
-                      </th>
-                    )}
-                    <th scope="col">{t('exceptions.reason')}</th>
-                    <th scope="col">{t('exceptions.approvedBy')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.documents.map((doc) => (
-                    <tr key={`${doc.type}-${doc.id}-${doc.number ?? ''}`}>
-                      <th scope="row">
-                        <DocumentNumber doc={doc} />
-                      </th>
-                      <td>{t(`exceptions.documentTypes.${doc.type}`, { defaultValue: doc.type })}</td>
-                      <td>
-                        <DateText value={doc.businessDate} />
-                      </td>
-                      <td>{doc.branchCode}</td>
-                      {!counted && <td className="number">{doc.amount === null ? '—' : birr(doc.amount)}</td>}
-                      <td>
-                        {doc.note === null
-                          ? '—'
-                          : opened.kind === 'allergyOverride'
-                            ? t(`allergies.overrideReasons.${doc.note}`, { defaultValue: doc.note })
-                            : doc.note}
-                      </td>
-                      <td>{doc.approvedBy ?? '—'}</td>
+    <div className="print:hidden">
+      <Card
+        title={t('exceptions.documentsOf', {
+          kind: t(`exceptions.kinds.${opened.kind}`),
+          user: opened.user.user.fullName,
+        })}
+        actions={<Button onClick={onClose}>{t('pnl.close')}</Button>}
+      >
+        <QueryState query={documents}>
+          {(data) => (
+            <>
+              <div className="overflow-x-auto">
+                <table className={innerTable}>
+                  <thead>
+                    <tr>
+                      <Th>{t('pnl.document')}</Th>
+                      <Th>{t('pnl.documentType')}</Th>
+                      <Th>{t('pnl.date')}</Th>
+                      <Th>{t('pnl.branch')}</Th>
+                      {!counted && <Th numeric>{t('exceptions.amount')}</Th>}
+                      <Th>{t('exceptions.reason')}</Th>
+                      <Th>{t('exceptions.approvedBy')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={counted ? 6 : 7}>
-                      {t('exceptions.documentsTotal', { count: data.total })}
-                    </th>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            {data.total > PAGE_SIZE && (
-              <p>
-                <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  {t('pnl.previousPage')}
-                </button>{' '}
-                {t('pnl.pageOf', { page, pages: Math.ceil(data.total / PAGE_SIZE) })}{' '}
-                <button type="button" disabled={page * PAGE_SIZE >= data.total} onClick={() => setPage(page + 1)}>
-                  {t('pnl.nextPage')}
-                </button>
-              </p>
-            )}
-          </>
-        )}
-      </QueryState>
-      <button type="button" onClick={onClose}>
-        {t('pnl.close')}
-      </button>
-    </section>
+                  </thead>
+                  <tbody>
+                    {data.documents.map((doc) => (
+                      <tr key={`${doc.type}-${doc.id}-${doc.number ?? ''}`}>
+                        <Th scope="row">
+                          <DocumentNumber doc={doc} />
+                        </Th>
+                        <Td>{t(`exceptions.documentTypes.${doc.type}`, { defaultValue: doc.type })}</Td>
+                        <Td>
+                          <DateText value={doc.businessDate} />
+                        </Td>
+                        <Td>{doc.branchCode}</Td>
+                        {!counted && <Td numeric>{doc.amount === null ? '—' : birr(doc.amount)}</Td>}
+                        <Td>
+                          {doc.note === null
+                            ? '—'
+                            : opened.kind === 'allergyOverride'
+                              ? t(`allergies.overrideReasons.${doc.note}`, { defaultValue: doc.note })
+                              : doc.note}
+                        </Td>
+                        <Td>{doc.approvedBy ?? '—'}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row" colSpan={counted ? 6 : 7}>
+                        {t('exceptions.documentsTotal', { count: data.total })}
+                      </Th>
+                    </TotalRow>
+                  </tfoot>
+                </table>
+              </div>
+              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
+            </>
+          )}
+        </QueryState>
+      </Card>
+    </div>
   );
 }

@@ -34,6 +34,15 @@ export const fieldLabel = 'text-body font-semibold text-text';
 export const fieldHint = 'm-0 text-small text-text-muted';
 export const fieldError = 'm-0 text-small font-medium text-danger';
 
+/** A link in running text or a table cell. */
+export const textLink = `rounded text-link underline ${focusRing}`;
+
+/** A button that reads as a link: a table row's name or figure that opens what is behind it. */
+export const linkButton = `m-0 min-h-0 cursor-pointer rounded border-0 bg-transparent p-0 text-left text-data font-medium text-link underline ${focusRing}`;
+
+/** A table inside a card that already has its heading (a report row's documents). */
+export const innerTable = 'w-full border-collapse bg-surface text-data text-text';
+
 /** For outer spacing only: a component's own look can't be changed from outside it. */
 type Side = 'm' | 'mt' | 'mb' | 'my' | 'mx' | 'ms' | 'me';
 export type SpacingClass = `${Side}-${string}` | `${Side}-${string} ${Side}-${string}`;

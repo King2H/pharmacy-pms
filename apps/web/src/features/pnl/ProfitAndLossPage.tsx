@@ -9,13 +9,29 @@ import {
   type ProfitAndLossQuery,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
+import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { download } from '../../components/imports/importFile.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Notice,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { innerTable, linkButton, textLink } from '../../components/ui/styles.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
@@ -169,7 +185,7 @@ function exportStatement(t: TFunction, report: ProfitAndLoss, rows: Row[], compa
  * documents and the stock ledger, and each line opens the documents behind it. Lot costs need costs.view.
  */
 export function ProfitAndLossPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { branch } = useSignedIn();
   const period = useReportPeriod();
   const [compare, setCompare] = useState(false);
@@ -179,28 +195,49 @@ export function ProfitAndLossPage() {
     query && compare ? { ...pnlPeriodRange(previousPnlPeriod(choice)), scope: query.scope } : null;
   const report = useProfitAndLoss(query);
   const previous = useProfitAndLoss(previousQuery);
+  const am = i18n.language === 'am';
+  const data = query === null ? undefined : report.data;
+  const compared = compare ? previous.data : undefined;
   return (
-    <section aria-labelledby="page-title" className="pnl">
-      <h1 id="page-title">{t('pnl.title')}</h1>
-      <p role="note" className="notice">
-        {t('pnl.notStatutory')}
-      </p>
-      <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)}>
-        <label className="checkbox">
-          <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
-          {t('pnl.compare')}
-        </label>
-      </ReportPeriodFields>
-      {query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={report}>
-          {(data) => (
-            <Statement data={data} previous={compare ? previous.data : undefined} opened={opened} onOpen={setOpened} />
-          )}
-        </QueryState>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('pnl.title')}</span>}
+          actions={
+            data && (
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <Button
+                  icon={Download}
+                  onClick={() => exportStatement(t, data, rowsOf(t, am, data, compared), compared !== undefined)}
+                >
+                  {t('report.export')}
+                </Button>
+                <Button icon={Printer} onClick={() => window.print()}>
+                  {t('report.print')}
+                </Button>
+              </div>
+            )
+          }
+        />
+        <Notice standing>{t('pnl.notStatutory')}</Notice>
+        <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)}>
+          <div className="flex items-end">
+            <Checkbox
+              label={t('pnl.compare')}
+              checked={compare}
+              onChange={(event) => setCompare(event.target.checked)}
+            />
+          </div>
+        </ReportPeriodFields>
+        {query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={report}>
+            {(loaded) => <Statement data={loaded} previous={compared} opened={opened} onOpen={setOpened} />}
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -224,7 +261,7 @@ function Statement({
     value === null || value === undefined ? '—' : row.kind === 'percent' ? `${value} %` : birr(value);
   return (
     <>
-      <p>
+      <p className="mt-0 mb-4 text-body text-text">
         <DateText value={data.from} /> – <DateText value={data.to} />
         {' · '}
         {data.branch ? `${data.branch.code} ${am ? data.branch.nameAm : data.branch.nameEn}` : t('pnl.scopes.all')}
@@ -235,73 +272,61 @@ function Statement({
           </>
         )}
       </p>
-      {!data.costsShown && <p className="muted">{t('pnl.costsHidden')}</p>}
-      <div className="no-print">
-        <button type="button" onClick={() => exportStatement(t, data, rows, compared)}>
-          {t('report.export')}
-        </button>{' '}
-        <button type="button" onClick={() => window.print()}>
-          {t('report.print')}
-        </button>
-      </div>
-      <div className="table-scroll">
-        <table>
-          <caption>{t('pnl.statement')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('pnl.line')}</th>
-              <th scope="col" className="number">
-                {t('pnl.thisPeriod')}
-              </th>
-              {compared && (
-                <>
-                  <th scope="col" className="number">
-                    {t('pnl.previousPeriod')}
-                  </th>
-                  <th scope="col" className="number">
-                    {t('pnl.change')}
-                  </th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const strong = row.kind === 'subtotal' || row.kind === 'total';
-              const cell = (value: string | null | undefined) =>
-                strong ? <strong>{shown(row, value)}</strong> : shown(row, value);
-              return (
-                <tr key={row.key} className={row.kind === 'note' ? 'muted' : undefined}>
-                  <th scope="row">
-                    {row.open ? (
-                      <button
-                        type="button"
-                        className="link"
-                        aria-expanded={opened?.line === row.open.line && opened.categoryId === row.open.categoryId}
-                        onClick={() => onOpen(row.open!)}
-                      >
-                        {row.label}
-                      </button>
-                    ) : strong ? (
-                      <strong>{row.label}</strong>
-                    ) : (
-                      row.label
-                    )}
-                  </th>
-                  <td className="number">{cell(row.current)}</td>
-                  {compared && (
-                    <>
-                      <td className="number">{cell(row.previous)}</td>
-                      <td className="number">{shown(row, change(row))}</td>
-                    </>
-                  )}
-                </tr>
+      {!data.costsShown && <p className="mt-0 mb-4 text-body text-text-muted">{t('pnl.costsHidden')}</p>}
+      <Table caption={t('pnl.statement')}>
+        <thead>
+          <tr>
+            <Th>{t('pnl.line')}</Th>
+            <Th numeric>{t('pnl.thisPeriod')}</Th>
+            {compared && (
+              <>
+                <Th numeric>{t('pnl.previousPeriod')}</Th>
+                <Th numeric>{t('pnl.change')}</Th>
+              </>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const strong = row.kind === 'subtotal' || row.kind === 'total';
+            const look = (content: React.ReactNode) =>
+              strong ? (
+                <strong className="font-semibold">{content}</strong>
+              ) : row.kind === 'note' ? (
+                <span className="text-text-muted">{content}</span>
+              ) : (
+                content
               );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted">{t('pnl.scopeNote')}</p>
+            const cells = (
+              <>
+                <Th scope="row">
+                  {row.open ? (
+                    <button
+                      type="button"
+                      className={linkButton}
+                      aria-expanded={opened?.line === row.open.line && opened.categoryId === row.open.categoryId}
+                      onClick={() => onOpen(row.open!)}
+                    >
+                      {row.label}
+                    </button>
+                  ) : (
+                    look(row.label)
+                  )}
+                </Th>
+                <Td numeric>{look(shown(row, row.current))}</Td>
+                {compared && (
+                  <>
+                    <Td numeric>{look(shown(row, row.previous))}</Td>
+                    <Td numeric>{row.kind === 'note' ? look(shown(row, change(row))) : shown(row, change(row))}</Td>
+                  </>
+                )}
+              </>
+            );
+            return row.kind === 'total' ? <TotalRow key={row.key}>{cells}</TotalRow> : <tr key={row.key}>{cells}</tr>;
+          })}
+        </tbody>
+      </Table>
+      <ReportNote>{t('pnl.scopeNote')}</ReportNote>
       {opened && (
         <Documents
           key={`${opened.line}-${opened.categoryId ?? ''}`}
@@ -340,69 +365,64 @@ function Documents({ report, opened, onClose }: { report: ProfitAndLoss; opened:
     pageSize: PAGE_SIZE,
   });
   return (
-    <section aria-labelledby="documents-title" className="no-print">
-      <h2 id="documents-title">{t('pnl.documentsOf', { line: opened.label })}</h2>
-      <QueryState query={documents}>
-        {(data) => (
-          <>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('pnl.document')}</th>
-                    <th scope="col">{t('pnl.documentType')}</th>
-                    <th scope="col">{t('pnl.date')}</th>
-                    <th scope="col">{t('pnl.branch')}</th>
-                    <th scope="col" className="number">
-                      {t('pnl.amount')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.documents.map((doc) => {
-                    const path = documentPath[doc.type];
-                    return (
-                      <tr key={`${doc.type}-${doc.id}`}>
-                        <th scope="row">{path ? <Link to={path(doc.id)}>{doc.number}</Link> : doc.number}</th>
-                        <td>{t(`pnl.documentTypes.${doc.type}`)}</td>
-                        <td>
-                          <DateText value={doc.businessDate} />
-                        </td>
-                        <td>{doc.branchCode}</td>
-                        <td className="number">{birr(doc.amount)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={4}>
-                      {t('pnl.documentsTotal', { number: data.total })}
-                    </th>
-                    <td className="number">
-                      <strong>{birr(data.sum)}</strong>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            {data.total > PAGE_SIZE && (
-              <p>
-                <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  {t('pnl.previousPage')}
-                </button>{' '}
-                {t('pnl.pageOf', { page, pages: Math.ceil(data.total / PAGE_SIZE) })}{' '}
-                <button type="button" disabled={page * PAGE_SIZE >= data.total} onClick={() => setPage(page + 1)}>
-                  {t('pnl.nextPage')}
-                </button>
-              </p>
-            )}
-          </>
-        )}
-      </QueryState>
-      <button type="button" onClick={onClose}>
-        {t('pnl.close')}
-      </button>
-    </section>
+    <div className="print:hidden">
+      <Card
+        title={t('pnl.documentsOf', { line: opened.label })}
+        actions={<Button onClick={onClose}>{t('pnl.close')}</Button>}
+      >
+        <QueryState query={documents}>
+          {(data) => (
+            <>
+              <div className="overflow-x-auto">
+                <table className={innerTable}>
+                  <thead>
+                    <tr>
+                      <Th>{t('pnl.document')}</Th>
+                      <Th>{t('pnl.documentType')}</Th>
+                      <Th>{t('pnl.date')}</Th>
+                      <Th>{t('pnl.branch')}</Th>
+                      <Th numeric>{t('pnl.amount')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.documents.map((doc) => {
+                      const path = documentPath[doc.type];
+                      return (
+                        <tr key={`${doc.type}-${doc.id}`}>
+                          <Th scope="row">
+                            {path ? (
+                              <Link to={path(doc.id)} className={textLink}>
+                                {doc.number}
+                              </Link>
+                            ) : (
+                              doc.number
+                            )}
+                          </Th>
+                          <Td>{t(`pnl.documentTypes.${doc.type}`)}</Td>
+                          <Td>
+                            <DateText value={doc.businessDate} />
+                          </Td>
+                          <Td>{doc.branchCode}</Td>
+                          <Td numeric>{birr(doc.amount)}</Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row" colSpan={4}>
+                        {t('pnl.documentsTotal', { number: data.total })}
+                      </Th>
+                      <Td numeric>{birr(data.sum)}</Td>
+                    </TotalRow>
+                  </tfoot>
+                </table>
+              </div>
+              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
+            </>
+          )}
+        </QueryState>
+      </Card>
+    </div>
   );
 }

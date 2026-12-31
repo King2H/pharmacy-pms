@@ -33,16 +33,19 @@ const notices: Record<NoticeTone, { icon: LucideIcon; className: string }> = {
 
 /**
  * A message about the page or the system. Critical notices are alerts, read out at once; the others are status
- * messages, read out when the reader is free. When the line gets short (a narrow window, 200% zoom), the action
- * moves below the text instead of squeezing it.
+ * messages, read out when the reader is free. A standing note that is part of the page (a report that is not a
+ * statutory statement, say) is a `note`, which is not read out on its own. When the line gets short (a narrow
+ * window, 200% zoom), the action moves below the text instead of squeezing it.
  */
 export function Notice({
   tone = 'info',
+  standing = false,
   title,
   children,
   action,
 }: {
   tone?: NoticeTone;
+  standing?: boolean;
   title?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
@@ -50,7 +53,7 @@ export function Notice({
   const { icon: Icon, className } = notices[tone];
   return (
     <div
-      role={tone === 'critical' ? 'alert' : 'status'}
+      role={standing ? 'note' : tone === 'critical' ? 'alert' : 'status'}
       className={`mb-4 flex flex-wrap items-start gap-3 rounded-lg border px-4 py-3 text-body ${className}`}
     >
       <Icon aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
