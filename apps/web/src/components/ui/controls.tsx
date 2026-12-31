@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { control, focusRing } from './styles.js';
+import { control, fileControl, focusRing } from './styles.js';
 
 type NoStyle<T> = Omit<T, 'className' | 'style'>;
 
@@ -11,7 +11,8 @@ export function Input({
   ref,
   ...input
 }: NoStyle<InputHTMLAttributes<HTMLInputElement>> & { ref?: Ref<HTMLInputElement> }) {
-  return <input ref={ref} className={control} {...input} />;
+  const file = input.type === 'file';
+  return <input ref={ref} className={file ? fileControl : control} {...input} />;
 }
 
 export function Select({

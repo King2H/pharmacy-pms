@@ -18,6 +18,22 @@ export const control = [
   focusRing,
 ].join(' ');
 
+/** A file input: the control's box, with the browser's "choose file" button drawn as a secondary button. */
+export const fileControl = [
+  'block w-full min-h-control m-0 rounded border border-border-strong bg-surface px-3 py-2',
+  'font-sans text-body text-text',
+  'file:me-3 file:cursor-pointer file:rounded-sm file:border file:border-solid file:border-border-strong',
+  'file:bg-surface-subtle file:px-3 file:py-1 file:font-sans file:text-body file:text-text',
+  'disabled:cursor-not-allowed disabled:opacity-55',
+  focusRing,
+].join(' ');
+
+/** A form field's parts: the stack, its label above the control, the hint and the error below it. */
+export const fieldStack = 'm-0 flex min-w-0 flex-col gap-1';
+export const fieldLabel = 'text-body font-semibold text-text';
+export const fieldHint = 'm-0 text-small text-text-muted';
+export const fieldError = 'm-0 text-small font-medium text-danger';
+
 /** For outer spacing only: a component's own look can't be changed from outside it. */
 type Side = 'm' | 'mt' | 'mb' | 'my' | 'mx' | 'ms' | 'me';
 export type SpacingClass = `${Side}-${string}` | `${Side}-${string} ${Side}-${string}`;

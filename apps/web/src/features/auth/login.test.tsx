@@ -187,7 +187,11 @@ describe('Locked and new-password sessions', () => {
     await user.type(screen.getByLabelText('Current password'), 'one-time-pass');
     await user.type(screen.getByLabelText('New password'), 'short');
     await user.keyboard('{Enter}');
-    expect(await screen.findByText('At least 12 characters.', { selector: '.field-error' })).toBeInTheDocument();
+    // The rule is also the field's hint: the field is marked invalid, and the error is read out with it.
+    await waitFor(() => expect(screen.getByLabelText('New password')).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      /At least 12 characters\..*At least 12 characters\./,
+    );
     expect(calls.some((c) => c.path === '/auth/password')).toBe(false);
 
     await user.clear(screen.getByLabelText('New password'));

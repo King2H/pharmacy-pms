@@ -17,10 +17,10 @@ import { problems } from '../../../../tools/web/check-css-baseline.mjs';
  */
 
 /**
- * The legacy stylesheet's size after the last migration (1393 lines at T1, 1181 after the pilot, T3). It may only
- * shrink: lower this in each PR that deletes legacy rules.
+ * The legacy stylesheet's size after the last migration: 1393 lines at T1, 1181 after the pilot (T3), 1160 after the
+ * shared form pieces (T4.0). It may only shrink: lower this in each PR that deletes legacy rules.
  */
-const LEGACY_LINES = 1181;
+const LEGACY_LINES = 1160;
 
 let generates: Awaited<ReturnType<typeof tailwindGenerates>>;
 const legacy = legacyClasses();

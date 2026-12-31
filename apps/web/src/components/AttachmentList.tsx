@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../lib/errors.js';
 import { DateText } from './DateText.js';
+import { fieldError, fieldHint, fieldLabel, fieldStack, fileControl, focusRing } from './ui/styles.js';
 
 const ACCEPT = ATTACHMENT_MEDIA_TYPES.join(',');
 
@@ -37,23 +38,34 @@ export function AttachmentList({
   const full = attachments.length >= MAX_ATTACHMENTS_PER_RECORD;
   return (
     <>
-      <h2 id={`${id}-title`}>{texts.title}</h2>
+      <h2 id={`${id}-title`} className="mt-6 mb-3 text-section font-semibold text-text">
+        {texts.title}
+      </h2>
       {attachments.length === 0 ? (
-        <p className="muted">{texts.none}</p>
+        <p className="m-0 mb-4 text-body text-text-muted">{texts.none}</p>
       ) : (
-        <ul className="attachments" aria-labelledby={`${id}-title`}>
+        <ul className="m-0 mb-4 flex list-none flex-wrap gap-3 p-0" aria-labelledby={`${id}-title`}>
           {attachments.map((file) => {
             const url = fileUrl(file.id);
             return (
               <li key={file.id}>
-                <a href={url} target="_blank" rel="noreferrer">
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`block rounded text-body text-link ${focusRing}`}
+                >
                   {file.mediaType === 'application/pdf' ? (
                     file.fileName
                   ) : (
-                    <img src={url} alt={texts.photoOf(file.fileName)} />
+                    <img
+                      src={url}
+                      alt={texts.photoOf(file.fileName)}
+                      className="block size-40 rounded border border-solid border-border object-cover"
+                    />
                   )}
                 </a>
-                <div className="muted">
+                <div className="mt-1 text-small text-text-muted">
                   <DateText value={file.createdAt} dateTime />
                 </div>
               </li>
@@ -62,11 +74,14 @@ export function AttachmentList({
         </ul>
       )}
       {canAttach && !full && (
-        <div className="field">
-          <label htmlFor={id}>{texts.attach}</label>
+        <div className={fieldStack}>
+          <label htmlFor={id} className={fieldLabel}>
+            {texts.attach}
+          </label>
           <input
             id={id}
             type="file"
+            className={fileControl}
             accept={ACCEPT}
             capture="environment"
             aria-describedby={`${id}-hint`}
@@ -79,12 +94,16 @@ export function AttachmentList({
               if (file.size <= MAX_ATTACHMENT_BYTES) upload.mutate(file);
             }}
           />
-          <p id={`${id}-hint`} className="field-hint">
+          <p id={`${id}-hint`} className={fieldHint}>
             {texts.hint}
           </p>
-          {upload.isPending && <p role="status">{texts.uploading}</p>}
+          {upload.isPending && (
+            <p role="status" className="m-0 text-small text-text-muted">
+              {texts.uploading}
+            </p>
+          )}
           {(tooLarge || upload.error != null) && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={fieldError}>
               {tooLarge ? texts.tooLarge : errorMessage(t, upload.error)}
             </p>
           )}
