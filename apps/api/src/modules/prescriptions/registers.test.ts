@@ -110,7 +110,10 @@ beforeEach(async () => {
   const categoryId = (
     await db.selectFrom('product_category').select('id').where('code', '=', 'medicine').executeTakeFirstOrThrow()
   ).id;
-  /** A product sold by the tablet at 5 birr, with 100 tablets brought in 30 days ago. */
+  /**
+   * A product sold by the tablet at 5 birr, with 100 tablets brought in 35 days ago: always before the 1st of this
+   * month, where the register's default period starts (on the 31st, 30 days ago is the 1st), and inside since().
+   */
   const product = async (brandName: string, extra: Record<string, unknown>) => {
     const id = await created('/products', { brandName, categoryId, ...extra });
     const added = await as(app, manager, 'post', `/products/${id}/units`).send({ nameEn: 'Tablet', factor: 1 });
@@ -118,7 +121,7 @@ beforeEach(async () => {
     await withTransaction(db, (tx) =>
       receiveStock(tx, {
         branchId,
-        businessDate: addDays(today(), -30),
+        businessDate: addDays(today(), -35),
         docType: 'OPN',
         docId: OPENING,
         source: 'opening',
