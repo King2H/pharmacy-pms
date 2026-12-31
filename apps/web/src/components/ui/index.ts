@@ -1,8 +1,8 @@
 // The design-system components (#195, docs/web-styling.md). New and migrated screens are built from these.
 export { Button, ButtonLink, type ButtonVariant } from './Button.js';
-export { Checkbox, Input, Select, Textarea } from './controls.js';
+export { Checkbox, Field, Input, Select, Textarea } from './controls.js';
 export { Table, Td, Th, TotalRow } from './DataTable.js';
 export { Dialog } from './Dialog.js';
 export { Badge, EmptyState, Loading, Notice, type NoticeTone } from './feedback.js';
-export { Card, FilterBar, PageContainer, PageHeader } from './layout.js';
+export { Card, FilterBar, PageContainer, PageHeader, SummaryStrip } from './layout.js';
 export type { SpacingClass, Tone } from './styles.js';

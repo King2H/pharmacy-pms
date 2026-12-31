@@ -33,7 +33,8 @@ const notices: Record<NoticeTone, { icon: LucideIcon; className: string }> = {
 
 /**
  * A message about the page or the system. Critical notices are alerts, read out at once; the others are status
- * messages, read out when the reader is free.
+ * messages, read out when the reader is free. When the line gets short (a narrow window, 200% zoom), the action
+ * moves below the text instead of squeezing it.
  */
 export function Notice({
   tone = 'info',
@@ -53,11 +54,11 @@ export function Notice({
       className={`mb-4 flex flex-wrap items-start gap-3 rounded-lg border px-4 py-3 text-body ${className}`}
     >
       <Icon aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
-      <div className="min-w-0 flex-1 text-text">
+      <div className="min-w-0 grow basis-64 text-text">
         {title && <p className="m-0 font-semibold">{title}</p>}
         {children && <div className="m-0">{children}</div>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="min-w-0 max-w-full">{action}</div>}
     </div>
   );
 }

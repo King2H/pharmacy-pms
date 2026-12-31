@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Button } from './ui/index.js';
 import { LANGUAGES, rememberLanguage, type Language } from '../i18n/index.js';
 
 const NAMES: Record<Language, string> = { am: 'አማርኛ', en: 'English' };
@@ -10,11 +11,10 @@ const NAMES: Record<Language, string> = { am: 'አማርኛ', en: 'English' };
 export function LanguageSwitch({ onSave }: { onSave?: (language: Language) => void }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="language-switch" role="group" aria-label={t('common.language')}>
+    <div className="flex justify-end gap-1" role="group" aria-label={t('common.language')}>
       {LANGUAGES.map((language) => (
-        <button
+        <Button
           key={language}
-          type="button"
           lang={language}
           aria-pressed={i18n.language === language}
           onClick={() => {
@@ -24,7 +24,7 @@ export function LanguageSwitch({ onSave }: { onSave?: (language: Language) => vo
           }}
         >
           {NAMES[language]}
-        </button>
+        </Button>
       ))}
     </div>
   );

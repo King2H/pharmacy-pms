@@ -3,9 +3,26 @@ import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { focusRing, type SpacingClass } from './styles.js';
 
-/** The content area of a page: up to 1440 px wide, with the page's padding. */
+/**
+ * The content area of a page: up to 1440 px wide. The padding around it is the shell's, the same on every page
+ * while unmigrated pages remain (docs/web-styling.md).
+ */
 export function PageContainer({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-content px-4 py-6 sm:px-6">{children}</div>;
+  return <div className="mx-auto w-full max-w-content">{children}</div>;
+}
+
+/** A page's key figures in a row, before its detail. Each figure is a term and its value, read out together. */
+export function SummaryStrip({ items }: { items: readonly { label: ReactNode; value: ReactNode }[] }) {
+  return (
+    <dl className="mt-0 mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((item, index) => (
+        <div key={index} className="rounded-lg border border-border bg-surface px-4 py-3 shadow-card">
+          <dt className="text-small text-text-muted">{item.label}</dt>
+          <dd className="m-0 mt-1 text-section font-semibold text-text tabular-nums">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** The page's only h1, with an optional description, back link and actions (which wrap below on narrow screens). */
@@ -73,10 +90,28 @@ export function Card({
   );
 }
 
-/** A page's filters: labels above, in a grid that narrows to one column, with an optional line on what is shown. */
-export function FilterBar({ label, summary, children }: { label: string; summary?: ReactNode; children: ReactNode }) {
+/**
+ * A page's filters: labels above, in a grid that narrows to one column, with an optional line on what is shown.
+ * Filters are for the screen: they are not printed.
+ */
+export function FilterBar({
+  label,
+  role = 'group',
+  summary,
+  children,
+}: {
+  label: string;
+  /** "search" when the filters choose what a report or list finds. */
+  role?: 'group' | 'search';
+  summary?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div role="group" aria-label={label} className="mb-6 rounded-lg border border-border bg-surface p-4 shadow-card">
+    <div
+      role={role}
+      aria-label={label}
+      className="mb-6 rounded-lg border border-border bg-surface p-4 shadow-card print:hidden"
+    >
       <div className="grid items-end gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{children}</div>
       {summary && <p className="mt-3 mb-0 text-small text-text-muted">{summary}</p>}
     </div>

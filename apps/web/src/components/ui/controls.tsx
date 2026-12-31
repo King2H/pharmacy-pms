@@ -33,6 +33,19 @@ export function Textarea({
   return <textarea ref={ref} className={`${control} min-h-24`} {...textarea} />;
 }
 
+/**
+ * A control with its label above it, for filters and short forms. The label wraps onto more lines in Amharic rather
+ * than being cut. FormField adds a hint and an error to this.
+ */
+export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <label className="m-0 flex min-w-0 flex-col gap-1 text-small font-medium text-text">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
 /** A checkbox with its label beside it; the whole row is the target, at least 40 px high. */
 export function Checkbox({
   label,

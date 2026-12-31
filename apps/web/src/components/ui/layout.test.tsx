@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { Card, FilterBar, PageContainer, PageHeader } from './index.js';
+import { Card, FilterBar, PageContainer, PageHeader, SummaryStrip } from './index.js';
 
 describe('page layout', () => {
   it('gives the page one h1, its description, a back link and its actions', () => {
@@ -51,5 +51,27 @@ describe('page layout', () => {
       screen.getByRole('textbox', { name: 'Month' }),
     );
     expect(screen.getByText('Tahsas 1 – 30, 2019 E.C.')).toBeInTheDocument();
+  });
+
+  it('can be the search landmark of a report, and is never printed', () => {
+    render(
+      <FilterBar label="Report filters" role="search">
+        <span>Period</span>
+      </FilterBar>,
+    );
+    expect(screen.getByRole('search', { name: 'Report filters' })).toHaveClass('print:hidden');
+  });
+
+  it('pairs each key figure with its name', () => {
+    render(
+      <SummaryStrip
+        items={[
+          { label: 'Net sales', value: '62.00 ብር' },
+          { label: 'Margin', value: '48.4 %' },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Net sales', 'Margin']);
+    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['62.00 ብር', '48.4 %']);
   });
 });

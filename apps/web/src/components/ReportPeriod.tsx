@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { monthNames, today } from '../lib/dates.js';
 import { DateField } from './DateField.js';
+import { Field, FilterBar, Input, Select } from './ui/index.js';
 import { useCalendar } from './useCalendar.js';
 
 type Calendar = 'ethiopian' | 'gregorian';
@@ -51,12 +52,15 @@ export function ReportPeriodFields({
   branchCode,
   scopes = true,
   onChange,
+  summary,
   children,
 }: {
   period: ReportPeriodState;
   branchCode: string;
   scopes?: boolean;
   onChange?: () => void;
+  /** A line under the fields on what the report shows. */
+  summary?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -78,58 +82,53 @@ export function ReportPeriodFields({
     if (Number.isInteger(n) && n >= 1900 && n <= 2200) apply(n);
   };
   return (
-    <div className="filters no-print" role="search" aria-label={t('report.filters')}>
-      <label>
-        {t('report.period')}
-        <select value={choice.kind} onChange={(event) => setKind(event.target.value as PnlPeriodChoice['kind'])}>
+    <FilterBar role="search" label={t('report.filters')} summary={summary}>
+      <Field label={t('report.period')}>
+        <Select value={choice.kind} onChange={(event) => setKind(event.target.value as PnlPeriodChoice['kind'])}>
           {(['day', 'month', 'fiscal_year', 'range'] as const).map((kind) => (
             <option key={kind} value={kind}>
               {t(`report.periods.${kind}`)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
       {choice.kind === 'day' && (
         <DateField label={t('report.day')} value={choice.day} onChange={(day) => day && choose({ ...choice, day })} />
       )}
       {choice.kind === 'month' && (
         <>
-          <label>
-            {t('report.calendar')}
-            <select value={choice.calendar} onChange={(event) => choose(thisMonth(event.target.value as Calendar))}>
+          <Field label={t('report.calendar')}>
+            <Select value={choice.calendar} onChange={(event) => choose(thisMonth(event.target.value as Calendar))}>
               <option value="ethiopian">{t('tax.calendars.ethiopian')}</option>
               <option value="gregorian">{t('tax.calendars.gregorian')}</option>
-            </select>
-          </label>
-          <label>
-            {t('report.month')}
-            <select value={choice.month} onChange={(event) => choose({ ...choice, month: Number(event.target.value) })}>
+            </Select>
+          </Field>
+          <Field label={t('report.month')}>
+            <Select value={choice.month} onChange={(event) => choose({ ...choice, month: Number(event.target.value) })}>
               {months.map((name, i) => (
                 <option key={name} value={i + 1}>
                   {name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            {t('report.year')}
-            <input
+            </Select>
+          </Field>
+          <Field label={t('report.year')}>
+            <Input
               type="number"
               value={choice.year}
               onChange={(event) => year(event.target.value, (n) => choose({ ...choice, year: n }))}
             />
-          </label>
+          </Field>
         </>
       )}
       {choice.kind === 'fiscal_year' && (
-        <label>
-          {t('report.fiscalYear')}
-          <input
+        <Field label={t('report.fiscalYear')}>
+          <Input
             type="number"
             value={choice.year}
             onChange={(event) => year(event.target.value, (n) => choose({ ...choice, year: n }))}
           />
-        </label>
+        </Field>
       )}
       {choice.kind === 'range' && (
         <>
@@ -146,9 +145,8 @@ export function ReportPeriodFields({
         </>
       )}
       {scopes && (
-        <label>
-          {t('report.scope')}
-          <select
+        <Field label={t('report.scope')}>
+          <Select
             value={period.scope}
             onChange={(event) => {
               onChange?.();
@@ -157,10 +155,10 @@ export function ReportPeriodFields({
           >
             <option value="branch">{t('report.scopes.branch', { code: branchCode })}</option>
             <option value="all">{t('report.scopes.all')}</option>
-          </select>
-        </label>
+          </Select>
+        </Field>
       )}
       {children}
-    </div>
+    </FilterBar>
   );
 }

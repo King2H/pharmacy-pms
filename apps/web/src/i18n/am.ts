@@ -576,6 +576,8 @@ export const am: Messages = {
   system: {
     title: 'የሥርዓቱ ሁኔታ',
     openStatus: 'የሥርዓቱን ሁኔታ ክፈት',
+    showAll: 'ሁሉንም አሳይ ({{count}})',
+    showFewer: 'ጥቂት አሳይ',
     never: 'በጭራሽ',
     unknown: 'አልተዘገበም',
     checkedAt: '{{at}} ተፈትሿል',
@@ -3420,6 +3422,7 @@ export const am: Messages = {
     scope: 'ቅርንጫፎች',
     scopes: { branch: 'ይህ ቅርንጫፍ ({{code}})', all: 'ሁሉም ቅርንጫፎች' },
     chooseRange: 'የክልሉን የመጀመሪያና የመጨረሻ ቀን ይምረጡ።',
+    emptyHint: 'ሌላ ጊዜ ወይም ቅርንጫፍ ይምረጡ።',
     export: 'ወደ Excel ላክ',
     print: 'አትም',
     exportCsv: 'ወደ CSV ላክ',

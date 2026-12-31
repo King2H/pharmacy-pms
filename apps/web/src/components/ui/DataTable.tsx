@@ -35,17 +35,18 @@ export function Table({
 
 const cell = 'border-0 border-b border-solid border-border px-4 py-2 align-top';
 
-/** A column or row header. Numeric columns are right-aligned, like their cells. */
+/** A column or row header. Numeric columns are right-aligned, like their cells; a row header reads as its row's name. */
 export function Th({
   numeric = false,
   scope = 'col',
   children,
   ...th
 }: Omit<ThHTMLAttributes<HTMLTableCellElement>, 'className' | 'style'> & { numeric?: boolean; children?: ReactNode }) {
+  const rowHeader = scope === 'row';
   return (
     <th
       scope={scope}
-      className={`${cell} bg-surface-subtle text-small font-semibold text-text-muted ${numeric ? 'text-right' : 'text-left'}`}
+      className={`${cell} ${rowHeader ? 'bg-transparent text-data font-medium text-text' : 'bg-surface-subtle text-small font-semibold text-text-muted'} ${numeric ? 'text-right' : 'text-left'}`}
       {...th}
     >
       {children}

@@ -1,12 +1,20 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
 import { LanguageSwitch } from '../components/LanguageSwitch.js';
+import { Button, ButtonLink } from '../components/ui/index.js';
+import { focusRing } from '../components/ui/styles.js';
 import { useLogout, useSetPreferences, useSignedIn } from '../features/auth/index.js';
 import { StatusBanner } from '../features/system/index.js';
 import { Sidebar, useRail } from './Sidebar.js';
 import { SwitchUserDialog } from './SwitchUserDialog.js';
+
+/** The frame: the top bar across, then the menu and the page, each scrolling on its own; one column when narrow. */
+const frame =
+  'grid h-screen grid-rows-[auto_minmax(0,1fr)] max-sm:grid-cols-[minmax(0,1fr)] max-sm:grid-rows-[auto_auto_minmax(0,1fr)] print:block print:h-auto';
+const withMenu = 'grid-cols-[220px_minmax(0,1fr)]';
+const withRail = 'grid-cols-[56px_minmax(0,1fr)]';
 
 /** The signed-in frame: the sidebar shows only the pages this user may open (the same rule as the guards). */
 export function AppLayout() {
@@ -22,14 +30,14 @@ export function AppLayout() {
   const branch = i18n.language === 'am' ? session.branch.nameAm : session.branch.nameEn;
 
   return (
-    <div className={rail ? 'layout with-rail' : 'layout'}>
+    <div className={`${frame} ${rail ? withRail : withMenu}`}>
       <a className="skip-link" href="#content">
         {t('common.skipToContent')}
       </a>
-      <header className="topbar">
+      <header className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-2 print:hidden">
         <button
           type="button"
-          className="icon-button"
+          className={`m-0 inline-flex size-control shrink-0 items-center justify-center rounded border border-transparent bg-transparent p-0 text-text hover:border-border ${focusRing}`}
           aria-controls="sidebar"
           aria-label={railLabel}
           title={railLabel}
@@ -37,18 +45,18 @@ export function AppLayout() {
         >
           {rail ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
         </button>
-        <span className="brand">{t('common.appName')}</span>
-        <span className="muted">
+        <span className="text-body font-semibold text-text">{t('common.appName')}</span>
+        <span className="mr-auto text-body text-text-muted">
           {branch} · {t('auth.signedInAs', { name: session.user.fullName })}
         </span>
         <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
-        <Link to="/account">{t('nav.account')}</Link>
-        <button type="button" onClick={() => setSwitching(true)} disabled={!session.user.hasPin}>
+        <ButtonLink to="/account" variant="quiet">
+          {t('nav.account')}
+        </ButtonLink>
+        <Button onClick={() => setSwitching(true)} disabled={!session.user.hasPin}>
           {t('nav.switchUser')}
-        </button>
-        <button type="button" onClick={() => logout.mutate(undefined)}>
-          {t('nav.logout')}
-        </button>
+        </Button>
+        <Button onClick={() => logout.mutate(undefined)}>{t('nav.logout')}</Button>
       </header>
       <Sidebar permissions={session.permissions} rail={rail} onExpand={expand} />
       <main id="content" className="content" tabIndex={-1}>

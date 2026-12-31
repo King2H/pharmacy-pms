@@ -16,8 +16,11 @@ import { problems } from '../../../../tools/web/check-css-baseline.mjs';
  * utilities that exist in our theme; and no class name is built from pieces, which Tailwind could not see.
  */
 
-/** The legacy stylesheet's size when T1 moved it into its layer. It may only shrink. */
-const LEGACY_LINES_AT_T1 = 1393;
+/**
+ * The legacy stylesheet's size after the last migration (1393 lines at T1, 1181 after the pilot, T3). It may only
+ * shrink: lower this in each PR that deletes legacy rules.
+ */
+const LEGACY_LINES = 1181;
 
 let generates: Awaited<ReturnType<typeof tailwindGenerates>>;
 const legacy = legacyClasses();
@@ -38,7 +41,7 @@ function mixed(file: string, text?: string) {
 describe('style ownership', () => {
   it('lets the legacy stylesheet only shrink', () => {
     const lines = readFileSync(legacyCss, 'utf8').trimEnd().split('\n').length;
-    expect(lines).toBeLessThanOrEqual(LEGACY_LINES_AT_T1);
+    expect(lines).toBeLessThanOrEqual(LEGACY_LINES);
   });
 
   it('never styles one element with legacy classes and utilities together', () => {

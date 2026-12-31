@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Checkbox, Input, Select, Textarea } from './index.js';
+import { Checkbox, Field, Input, Select, Textarea } from './index.js';
 
 describe('form controls', () => {
   it('pass their attributes through to the native element, including the label link and the error state', async () => {
@@ -51,5 +51,16 @@ describe('form controls', () => {
     box.focus();
     await userEvent.keyboard(' ');
     expect(box).not.toBeChecked();
+  });
+
+  it('put a label above its control, naming it', async () => {
+    render(
+      <Field label="Sort by">
+        <Select defaultValue="a">
+          <option value="a">Lowest gross profit</option>
+        </Select>
+      </Field>,
+    );
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('a');
   });
 });
