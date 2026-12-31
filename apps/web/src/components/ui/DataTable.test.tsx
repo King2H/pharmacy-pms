@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { ReportNote } from '../ReportNote.js';
 import { Table, Td, Th, TotalRow } from './index.js';
 
 function Report() {
@@ -87,5 +88,23 @@ describe('Table', () => {
     );
     expect(screen.getByRole('table', { name: 'Near expiry' })).toBeInTheDocument();
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  });
+
+  it('points to the note that explains its figures, so a screen reader reads it with the table', () => {
+    render(
+      <>
+        <Table caption="Payables" describedBy="ageing-note">
+          <tbody>
+            <tr>
+              <Td>Supplier</Td>
+            </tr>
+          </tbody>
+        </Table>
+        <ReportNote id="ageing-note">Ageing counts from the invoice date.</ReportNote>
+      </>,
+    );
+    expect(screen.getByRole('table', { name: 'Payables' })).toHaveAccessibleDescription(
+      'Ageing counts from the invoice date.',
+    );
   });
 });

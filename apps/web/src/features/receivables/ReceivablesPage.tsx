@@ -7,6 +7,20 @@ import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
+import { ReportNote } from '../../components/ReportNote.js';
+import {
+  ButtonLink,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldStack, textLink } from '../../components/ui/styles.js';
 import type { SheetData } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
@@ -69,116 +83,125 @@ export function ReceivablesPage() {
   const report = useReceivables({ ...(search ? { search } : {}), ...(asOf ? { asOf } : {}) });
   const finance = permissions.includes('finance.manage');
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('receivables.title')}</h1>
-        <span>
-          <Link to="/customer-payments">{t('nav.customerPayments')}</Link>{' '}
-          {finance && (
-            <Link className="button primary" to="/customer-payments/new">
-              {t('receivables.take')}
-            </Link>
-          )}
-        </span>
-      </div>
-      <div className="filters no-print" role="search" aria-label={t('receivables.filters')}>
-        <DateField label={t('receivables.asOf')} value={asOf} onChange={setAsOf} />
-        <div className="field">
-          <label htmlFor="receivables-search">{t('receivables.search')}</label>
-          <input
-            id="receivables-search"
-            type="search"
-            autoComplete="off"
-            value={typed}
-            aria-describedby="receivables-search-hint"
-            onChange={(event) => setTyped(event.target.value)}
-          />
-          <p id="receivables-search-hint" className="field-hint">
-            {t('receivables.searchHint')}
-          </p>
-        </div>
-      </div>
-      <QueryState query={report}>
-        {(data) =>
-          data.customers.length === 0 ? (
-            <p className="muted">{t('receivables.nothingOwedByAnyone')}</p>
-          ) : (
-            <div className="table-scroll">
-              <ReportActions file={`receivables-${data.asOf}`} sheet={() => receivablesSheet(t, data)} />
-              <table aria-describedby="receivables-note">
-                <caption>
-                  {t('receivables.ageingOn')} <DateText value={data.asOf} />
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('receivables.customer')}</th>
-                    <th scope="col">{t('receivables.terms')}</th>
-                    {AGEING_BUCKETS.map((bucket) => (
-                      <th scope="col" className="number" key={bucket}>
-                        {t(`receivables.buckets.${bucket}`)}
-                      </th>
-                    ))}
-                    <th scope="col" className="number">
-                      {t('receivables.onAccount')}
-                    </th>
-                    <th scope="col" className="number">
-                      {t('receivables.balance')}
-                    </th>
-                    {finance && <th scope="col" />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.customers.map((row) => (
-                    <tr key={row.customer.id}>
-                      <th scope="row">
-                        <Link to={`/customers/${row.customer.id}/statement`}>{row.customer.name}</Link>{' '}
-                        <span className="muted">{row.customer.code}</span>
-                      </th>
-                      <td>{t('receivables.termsDays', { count: row.customer.paymentTermsDays })}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('receivables.title')}</span>}
+          actions={
+            <>
+              <Link to="/customer-payments" className={`text-body ${textLink}`}>
+                {t('nav.customerPayments')}
+              </Link>
+              {finance && (
+                <ButtonLink to="/customer-payments/new" variant="primary">
+                  {t('receivables.take')}
+                </ButtonLink>
+              )}
+            </>
+          }
+        />
+        <FilterBar role="search" label={t('receivables.filters')}>
+          {/* Day, month, year and Today sit on one line: one column is too narrow for them. */}
+          <div className="sm:col-span-2">
+            <DateField label={t('receivables.asOf')} value={asOf} onChange={setAsOf} />
+          </div>
+          <div className={fieldStack}>
+            <label htmlFor="receivables-search" className="text-small font-medium text-text">
+              {t('receivables.search')}
+            </label>
+            <Input
+              id="receivables-search"
+              type="search"
+              autoComplete="off"
+              value={typed}
+              aria-describedby="receivables-search-hint"
+              onChange={(event) => setTyped(event.target.value)}
+            />
+            <p id="receivables-search-hint" className={fieldHint}>
+              {t('receivables.searchHint')}
+            </p>
+          </div>
+        </FilterBar>
+        <QueryState query={report}>
+          {(data) =>
+            data.customers.length === 0 ? (
+              <EmptyState message={t('receivables.nothingOwedByAnyone')} />
+            ) : (
+              <>
+                <ReportActions file={`receivables-${data.asOf}`} sheet={() => receivablesSheet(t, data)} />
+                <Table
+                  describedBy="receivables-note"
+                  caption={
+                    <>
+                      {t('receivables.ageingOn')} <DateText value={data.asOf} />
+                    </>
+                  }
+                >
+                  <thead>
+                    <tr>
+                      <Th>{t('receivables.customer')}</Th>
+                      <Th>{t('receivables.terms')}</Th>
                       {AGEING_BUCKETS.map((bucket) => (
-                        <td className="number" key={bucket}>
-                          {birr(row.buckets[bucket])}
-                        </td>
+                        <Th numeric key={bucket}>
+                          {t(`receivables.buckets.${bucket}`)}
+                        </Th>
                       ))}
-                      <td className="number">{birr(row.onAccount)}</td>
-                      <td className="number">
-                        <strong>{birr(row.balance)}</strong>
-                      </td>
-                      {finance && (
-                        <td>
-                          <Link to={`/customer-payments/new?customer=${row.customer.id}`}>
-                            {t('receivables.takeShort')}
-                          </Link>
-                        </td>
-                      )}
+                      <Th numeric>{t('receivables.onAccount')}</Th>
+                      <Th numeric>{t('receivables.balance')}</Th>
+                      {finance && <Th />}
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={2}>
-                      {t('receivables.total')}
-                    </th>
-                    {AGEING_BUCKETS.map((bucket) => (
-                      <td className="number" key={bucket}>
-                        {birr(data.totals.buckets[bucket])}
-                      </td>
+                  </thead>
+                  <tbody>
+                    {data.customers.map((row) => (
+                      <tr key={row.customer.id}>
+                        <Th scope="row">
+                          <Link to={`/customers/${row.customer.id}/statement`} className={textLink}>
+                            {row.customer.name}
+                          </Link>{' '}
+                          <span className="text-small font-normal text-text-muted">{row.customer.code}</span>
+                        </Th>
+                        <Td>{t('receivables.termsDays', { count: row.customer.paymentTermsDays })}</Td>
+                        {AGEING_BUCKETS.map((bucket) => (
+                          <Td numeric key={bucket}>
+                            {birr(row.buckets[bucket])}
+                          </Td>
+                        ))}
+                        <Td numeric>{birr(row.onAccount)}</Td>
+                        <Td numeric>
+                          <strong className="font-semibold">{birr(row.balance)}</strong>
+                        </Td>
+                        {finance && (
+                          <Td>
+                            <Link to={`/customer-payments/new?customer=${row.customer.id}`} className={textLink}>
+                              {t('receivables.takeShort')}
+                            </Link>
+                          </Td>
+                        )}
+                      </tr>
                     ))}
-                    <td className="number">{birr(data.totals.onAccount)}</td>
-                    <td className="number">
-                      <strong>{birr(data.totals.balance)}</strong>
-                    </td>
-                    {finance && <td />}
-                  </tr>
-                </tfoot>
-              </table>
-              <p id="receivables-note" className="muted">
-                {t('receivables.ageingNote')}
-              </p>
-            </div>
-          )
-        }
-      </QueryState>
-    </section>
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row" colSpan={2}>
+                        {t('receivables.total')}
+                      </Th>
+                      {AGEING_BUCKETS.map((bucket) => (
+                        <Td numeric key={bucket}>
+                          {birr(data.totals.buckets[bucket])}
+                        </Td>
+                      ))}
+                      <Td numeric>{birr(data.totals.onAccount)}</Td>
+                      <Td numeric>{birr(data.totals.balance)}</Td>
+                      {finance && <Td />}
+                    </TotalRow>
+                  </tfoot>
+                </Table>
+                <ReportNote id="receivables-note">{t('receivables.ageingNote')}</ReportNote>
+              </>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

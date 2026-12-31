@@ -146,6 +146,13 @@ sales and a sale's trace use the same pieces. Four additions:
   so the move adds no text to translate;
 - `PageHeader` keeps its actions beside the title when the description is long; they used to wrap under it.
 
+**Since the purchasing reports, money owed and the registers (T4.3):** purchase history, purchase summary, payables,
+receivables and the three registers use the same pieces. Two additions:
+- `Table` takes `describedBy`, the id of a note that explains its figures, and `ReportNote` takes that `id`. A screen
+  reader then reads the note with the table, as payables and receivables did before;
+- the registers are printed documents: only what never prints changed (the page width, the back link and the pager).
+  Their headings, tables and print rules stay as they were, so their print matches `main`.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 
