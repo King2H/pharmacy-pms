@@ -19,6 +19,7 @@
 | [0015](0015-module-public-interfaces.md) | Modules meet through public interfaces, with dependencies checked in CI (*Proposed*) |
 | [0016](0016-one-source-of-truth-stock-value-cost.md) | One source of truth for stock, its value and the costs built on it (*Proposed*) |
 | [0017](0017-attachments-in-the-database.md) | Attachments are kept in the database |
+| [0018](0018-tailwind-css-design-system.md) | Tailwind CSS for the web app's design system |
 
 Open: **D11**, the pilot pharmacy and the pharmacist and tax adviser who validate regulatory items R2–R12
 (Phase 1 §3.3, [`docs/compliance-checklist.md`](../compliance-checklist.md)). Until then the system is built

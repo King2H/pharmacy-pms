@@ -1,0 +1,78 @@
+/*
+ * The design tokens (#195, ADR-0018): the only place a colour, size or font is defined. Each one is a CSS variable
+ * and a set of utilities (--color-primary gives bg-primary, text-primary, border-primary). Tailwind's own palette,
+ * radii, shadows and breakpoints are removed, so only these can be used.
+ * Contrast (WCAG 2.2) was measured for each text colour on the surfaces it is used on: see docs/web-styling.md.
+ */
+@theme {
+  --color-*: initial;
+  --color-text: #1c2430;
+  --color-text-muted: #556070;
+  --color-page: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eef1f4;
+  --color-border: #d5dae1;
+  --color-border-strong: #8a94a3;
+  --color-primary: #0b6e4f;
+  --color-primary-hover: #095a41;
+  --color-primary-subtle: #e8f3ee;
+  --color-on-primary: #ffffff;
+  --color-link: #1a5fb4;
+  --color-focus: #1a5fb4;
+  --color-info: #174f94;
+  --color-info-subtle: #e8f0fb;
+  --color-success: #0a5c42;
+  --color-success-subtle: #e8f3ee;
+  --color-warning: #7a4d00;
+  --color-warning-subtle: #fff4dc;
+  --color-danger: #b3261e;
+  --color-danger-strong: #8c1d18;
+  --color-danger-subtle: #fdecea;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+
+  --font-*: initial;
+  --font-sans: 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* No text below 14px: Ethiopic script reads small. */
+  --text-*: initial;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.3;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.4;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-data: 0.9375rem;
+  --text-data--line-height: 1.45;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --spacing: 0.25rem;
+  --spacing-control: 2.5rem;
+  --container-content: 90rem;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 6%);
+  --shadow-dialog: 0 8px 24px rgb(16 24 40 / 16%);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 64rem;
+  --breakpoint-lg: 68.75rem;
+  --breakpoint-xl: 85.375rem;
+
+  --animate-*: initial;
+  --default-transition-duration: 120ms;
+}
