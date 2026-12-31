@@ -20,6 +20,31 @@ function thisMonth(calendar: Calendar): PnlPeriodChoice {
   return { kind: 'month', calendar, year, month };
 }
 
+/**
+ * A year typed in full. What is typed stays in the field while it is not yet a year (cleared, or "20" on the way to
+ * "2026"); the period changes only once it is one, and leaving the field shows the period's year again.
+ */
+function YearInput({ value, onChange }: { value: number; onChange: (year: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setText(String(value));
+  }
+  return (
+    <Input
+      type="number"
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        const n = Number(event.target.value);
+        if (event.target.value !== '' && Number.isInteger(n) && n >= 1900 && n <= 2200) onChange(n);
+      }}
+      onBlur={() => setText(String(value))}
+    />
+  );
+}
+
 /** A period a report covers, chosen as a day, a month in either calendar, an Ethiopian fiscal year or a range. */
 export interface ReportPeriodState {
   choice: PnlPeriodChoice;
@@ -77,10 +102,6 @@ export function ReportPeriodFields({
     else if (kind === 'fiscal_year') choose({ kind, year: ethiopianFiscalYear(today()).year });
     else choose({ kind, ...pnlPeriodRange(choice) });
   };
-  const year = (value: string, apply: (year: number) => void) => {
-    const n = Number(value);
-    if (Number.isInteger(n) && n >= 1900 && n <= 2200) apply(n);
-  };
   return (
     <FilterBar role="search" label={t('report.filters')} summary={summary}>
       <Field label={t('report.period')}>
@@ -113,21 +134,13 @@ export function ReportPeriodFields({
             </Select>
           </Field>
           <Field label={t('report.year')}>
-            <Input
-              type="number"
-              value={choice.year}
-              onChange={(event) => year(event.target.value, (n) => choose({ ...choice, year: n }))}
-            />
+            <YearInput value={choice.year} onChange={(n) => choose({ ...choice, year: n })} />
           </Field>
         </>
       )}
       {choice.kind === 'fiscal_year' && (
         <Field label={t('report.fiscalYear')}>
-          <Input
-            type="number"
-            value={choice.year}
-            onChange={(event) => year(event.target.value, (n) => choose({ ...choice, year: n }))}
-          />
+          <YearInput value={choice.year} onChange={(n) => choose({ ...choice, year: n })} />
         </Field>
       )}
       {choice.kind === 'range' && (
