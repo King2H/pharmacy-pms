@@ -1,14 +1,14 @@
 /* Designed for 1366×768 counter terminals and keyboard use: large targets, visible focus, no hover-only actions. */
 :root {
-  --bg: #f6f7f8;
-  --surface: #fff;
-  --text: #1c2430;
-  --muted: #5b6573;
-  --primary: #0b6e4f;
-  --primary-text: #fff;
-  --danger: #b3261e;
-  --border: #d5d9de;
-  --focus: #1a5fb4;
+  --bg: var(--color-page);
+  --surface: var(--color-surface);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --primary: var(--color-primary);
+  --primary-text: var(--color-on-primary);
+  --danger: var(--color-danger);
+  --border: var(--color-border);
+  --focus: var(--color-focus);
   font-family: 'Noto Sans Ethiopic', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -35,7 +35,7 @@ select {
   font: inherit;
   min-height: 40px;
   padding: 0.4rem 0.75rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-border-strong);
   border-radius: 6px;
   background: var(--surface);
   color: inherit;
@@ -143,12 +143,6 @@ input[aria-invalid='true'] {
   border-color: var(--danger);
 }
 
-.language-switch {
-  display: flex;
-  gap: 0.25rem;
-  justify-content: flex-end;
-}
-
 /* Date picker */
 .date-field {
   border: none;
@@ -177,84 +171,14 @@ input[aria-invalid='true'] {
   flex-basis: 100%;
 }
 
-/* Signed-in layout */
-.layout {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  grid-template-rows: auto minmax(0, 1fr);
-  /* An app shell: the menu and the page scroll each on their own, the top bar stays. */
-  height: 100vh;
-}
-
-.topbar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
-.topbar .brand {
-  font-weight: 600;
-}
-
-.topbar .muted {
-  margin-right: auto;
-}
-
-.sidebar {
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-}
-
-.sidebar ul {
-  list-style: none;
-  margin: 0;
-  padding: 0.5rem;
-}
-
-.sidebar a {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.sidebar a.active {
-  background: var(--primary);
-  color: var(--primary-text);
-}
-
 .content {
   padding: 1rem 1.5rem;
   overflow: auto;
 }
 
-/* Zoomed in (200% and more on a counter PC) or a narrow window: one column, the menu above the page, the top bar
-   wrapping, so that nothing but a wide table scrolls sideways (WCAG 1.4.10, #173). */
+/* Zoomed in (200% and more on a counter PC) or a narrow window: the page's padding narrows; the frame turns to one
+   column itself (AppLayout), so that nothing but a wide table scrolls sideways (WCAG 1.4.10, #173). */
 @media (max-width: 40rem) {
-  .layout,
-  .layout.with-rail {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-
-  .topbar {
-    flex-wrap: wrap;
-  }
-
-  .sidebar {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    max-height: 40vh;
-  }
-
   .content {
     padding: 1rem;
   }
@@ -414,24 +338,6 @@ td.wrap {
   word-break: break-word;
 }
 
-.backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgb(0 0 0 / 35%);
-  display: grid;
-  place-items: center;
-}
-
-.dialog {
-  width: min(420px, 100% - 2rem);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.5rem;
-  background: var(--surface);
-  border-radius: 10px;
-}
-
 .barcodes {
   list-style: none;
   margin: 0 0 0.5rem;
@@ -475,13 +381,6 @@ td.wrap {
 
 /* Only the labels go to the printer. */
 @media print {
-  .layout {
-    display: block;
-    height: auto;
-  }
-
-  .topbar,
-  .sidebar,
   .skip-link,
   .no-print {
     display: none !important;
@@ -730,97 +629,6 @@ ul.plain {
   align-items: center;
 }
 
-/* Sidebar sections (#75): a toggle per area; the area of the current page is marked. */
-.sidebar .nav-section {
-  margin-top: 0.25rem;
-}
-
-.sidebar .nav-section-toggle {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.sidebar .nav-section-toggle:hover {
-  background: var(--border);
-}
-
-.sidebar .nav-section-toggle.current {
-  color: var(--primary);
-}
-
-.sidebar .nav-section ul {
-  padding: 0 0 0 0.5rem;
-}
-
-.sidebar .nav-section a {
-  padding: 0.45rem 0.75rem;
-}
-
-/* Menu icons and the icon rail (#77). */
-.sidebar .nav-icon {
-  flex: none;
-}
-
-.sidebar .nav-label {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-}
-
-.sidebar .chevron {
-  flex: none;
-  margin-left: auto;
-}
-
-.layout.with-rail {
-  grid-template-columns: 56px 1fr;
-}
-
-.sidebar.rail ul {
-  padding: 0.5rem 0.25rem;
-}
-
-.sidebar.rail a,
-.sidebar.rail .nav-section-toggle {
-  justify-content: center;
-  padding: 0.6rem 0;
-}
-
-.sidebar.rail .nav-section-toggle {
-  color: inherit;
-}
-
-.sidebar.rail .nav-section-toggle.current {
-  background: var(--primary);
-  color: var(--primary-text);
-}
-
-.icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.35rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: inherit;
-}
-
-.icon-button:hover {
-  border-color: var(--border);
-}
-
 /* Audit log (#75): one line per date, details as short label/value pairs. */
 td.nowrap {
   white-space: nowrap;
@@ -988,26 +796,6 @@ td.number {
 
 .alert-item.info {
   border-left-color: var(--focus);
-}
-
-/* What needs action to keep the data safe (#155), across the top of every page for those who look after it. */
-.status-banner {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 1rem;
-  border-left: 4px solid var(--focus);
-  background: var(--surface);
-}
-
-.status-banner.critical {
-  border-left-color: var(--danger);
-}
-
-.status-banner ul {
-  flex: 1;
-  margin: 0;
-  padding-left: 1rem;
 }
 
 /* A one-time password, read aloud or copied by hand: large and unambiguous. */

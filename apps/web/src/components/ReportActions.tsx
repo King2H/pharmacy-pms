@@ -1,9 +1,11 @@
+import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { writeCsv } from '../lib/csv.js';
 import { errorMessage } from '../lib/errors.js';
 import { writeXlsx, type SheetData } from '../lib/xlsx.js';
 import { download } from './imports/importFile.js';
+import { Button, Notice } from './ui/index.js';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -39,24 +41,24 @@ export function ReportActions({
     }
   };
   return (
-    <>
-      <p className="actions no-print">
-        <button type="button" disabled={disabled || busy} onClick={() => void save('xlsx')}>
+    <div className="mb-4 print:hidden">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button icon={Download} disabled={disabled || busy} onClick={() => void save('xlsx')}>
           {t('report.export')}
-        </button>{' '}
-        <button type="button" disabled={disabled || busy} onClick={() => void save('csv')}>
+        </Button>
+        <Button icon={Download} disabled={disabled || busy} onClick={() => void save('csv')}>
           {t('report.exportCsv')}
-        </button>{' '}
-        <button type="button" onClick={() => window.print()}>
+        </Button>
+        <Button icon={Printer} onClick={() => window.print()}>
           {t('report.print')}
-        </button>
-      </p>
+        </Button>
+      </div>
       {error !== null && (
-        <p role="alert" className="form-error no-print">
-          {errorMessage(t, error)}
-        </p>
+        <div className="mt-4">
+          <Notice tone="critical">{errorMessage(t, error)}</Notice>
+        </div>
       )}
-    </>
+    </div>
   );
 }
 

@@ -79,22 +79,22 @@ describe('Sidebar sections', () => {
     const nav = await screen.findByRole('navigation', { name: 'Main menu' });
     await user.click(screen.getByRole('button', { name: 'Collapse menu' }));
 
-    expect(nav).toHaveClass('rail');
+    expect(screen.getByRole('button', { name: 'Expand menu' })).toHaveAttribute('aria-controls', 'sidebar');
     // Names stay for screen readers and as tooltips; the page list of each section folds into its icon.
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('title', 'Home');
     const inventory = within(nav).getByRole('button', { name: 'Inventory' });
     expect(inventory).toHaveAttribute('title', 'Inventory');
-    expect(inventory).toHaveClass('current');
+    // The section of the page shown is filled, as the rail has no room for the bar.
+    expect(inventory).toHaveClass('bg-primary');
     expect(inventory).toHaveAttribute('aria-expanded', 'false');
     expect(within(nav).queryByRole('link', { name: 'Stock counts' })).not.toBeInTheDocument();
     unmount();
 
     renderApp('/stock-counts');
     const again = await screen.findByRole('navigation', { name: 'Main menu' });
-    expect(again).toHaveClass('rail');
+    expect(screen.getByRole('button', { name: 'Expand menu' })).toBeInTheDocument();
     // Choosing a section in the rail brings the full menu back with that section open.
     await user.click(within(again).getByRole('button', { name: 'Purchasing' }));
-    expect(again).not.toHaveClass('rail');
     expect(within(again).getByRole('link', { name: 'Suppliers' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Collapse menu' })).toBeInTheDocument();
   });

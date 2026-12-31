@@ -74,13 +74,15 @@ Import from `components/ui/index.js`. Each has a test beside it.
 
 | Component | Use |
 |---|---|
-| `PageContainer` | the content area of a page |
+| `PageContainer` | the content area of a page, up to 1440 px wide. The padding around it is the shell's (see §4) |
 | `PageHeader` | the page's only `h1`, its description, a back link and actions |
 | `Card` | a section with a heading (`<section>` named by it); the only card |
-| `FilterBar` | a page's filters in a grid, with a line on what is shown |
+| `FilterBar` | a page's filters in a grid, with a line on what is shown. `role="search"` for a report's filters. Never printed |
+| `Field` | a control with its label above, for filters; `FormField` adds the hint and error |
+| `SummaryStrip` | a page's key figures in a row (a `<dl>`), such as a report's totals |
 | `Button`, `ButtonLink` | variants `primary`, `secondary`, `quiet`, `danger`; an optional Lucide icon beside the text, never instead of it. `type` defaults to `button` |
 | `Input`, `Select`, `Textarea`, `Checkbox` | native controls, styled. `FormField` and `SelectField` add the label, hint and error |
-| `Table`, `Th`, `Td`, `TotalRow` | a semantic table in a card, named by its visible heading. It scrolls sideways inside the card, by keyboard too. `numeric` right-aligns with tabular figures |
+| `Table`, `Th`, `Td`, `TotalRow` | a semantic table in a card, named by its visible heading. It scrolls sideways inside the card, by keyboard too. `numeric` right-aligns with tabular figures; `Th scope="row"` reads as the row's name |
 | `Badge` | a short status; the colour only repeats the words |
 | `Notice` | `info`, `success`, `warning`, `critical`. Critical is an alert (read out at once); the others are status messages |
 | `EmptyState`, `Loading` | nothing to show, and what to try; the waiting text |
@@ -105,6 +107,16 @@ Import from `components/ui/index.js`. Each has a test beside it.
 4. Four legacy class names are still built from pieces (receipt width, order status badge, allergy record). They
    are listed in `tools/web/styleSources.mjs` and go when their pages migrate.
 5. When the legacy layer is empty, it is removed and Preflight is reconsidered.
+
+**Since the pilot (T3):**
+- The legacy colour variables (`--bg`, `--muted`, `--border`, `--primary`, …) point at the theme's tokens, so
+  unmigrated pages take the new colours. Legacy controls (`button`, `input`, `select`) have the strong border
+  (`border-strong`, 3:1 against the page).
+- The shell (top bar, menu, status banner, switch-user dialog) is built from utilities and `components/ui`.
+- The page area, `<main class="content">`, stays legacy until T5: the legacy rule `.content h1` sizes the title of
+  every unmigrated page, and its padding is the padding of every page. `PageContainer` therefore adds none.
+- `QueryState`, `ReportActions` and `ReportPeriodFields` are restyled in place. A page that passes its own fields to
+  `ReportPeriodFields` shows them in its old style until that page migrates: wrap each in `Field`.
 
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.

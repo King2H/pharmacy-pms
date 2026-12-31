@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { screen, within } from '@testing-library/react';
 import { SYSTEM_PROBLEMS, type SystemProblem, type SystemStatusResponse } from '@pms/shared';
 import { en } from '../../i18n/en.js';
@@ -142,6 +143,36 @@ describe('system status (#155)', () => {
     expect(screen.getByText('400.0 GB free of 500.0 GB (80 %)')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: /Succeeded \(read back\)/ })).toBeInTheDocument();
     expect(screen.getByText(en.system.offsiteNotSetUp)).toBeInTheDocument();
+  });
+
+  it('shows the most serious problem on one line, the others one click away, and none of it in print (#195)', async () => {
+    const failing = problem({ code: 'job_failed', level: 'warning', banner: true, subject: 'expiry-quarantine' });
+    fakeApi(
+      on('GET', '/auth/session', ok(session({ permissions: ['backups.manage', 'users.manage'] }))),
+      on('GET', '/system/status', ok(status([failing, stale]))),
+      on('GET', '/users', ok([])),
+    );
+    renderApp('/users');
+    const user = userEvent.setup();
+    const banner = await screen.findByRole('alert');
+    expect(banner).toHaveTextContent(/No successful backup for more than 26 hours/);
+    expect(banner).not.toHaveTextContent(/Expiry quarantine/);
+    expect(banner.parentElement).toHaveClass('print:hidden');
+
+    const more = within(banner).getByRole('button', { name: 'Show all (2)' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    expect(
+      within(banner)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      expect.stringMatching(/No successful backup for more than 26 hours/),
+      expect.stringMatching(/The daily job “Expiry quarantine” failed/),
+    ]);
+    await user.click(within(banner).getByRole('button', { name: 'Show fewer' }));
+    expect(banner).not.toHaveTextContent(/Expiry quarantine/);
+    expect(within(banner).getByRole('link', { name: en.system.openStatus })).toHaveAttribute('href', '/system-status');
   });
 
   it('raises the banner when WAL archiving fails (#188)', async () => {

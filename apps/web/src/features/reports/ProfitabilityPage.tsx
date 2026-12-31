@@ -7,6 +7,7 @@ import {
   type ProfitGrouping,
 } from '@pms/shared';
 import type { TFunction } from 'i18next';
+import { Download, Info, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -14,6 +15,22 @@ import { download } from '../../components/imports/importFile.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  PageContainer,
+  PageHeader,
+  Select,
+  SummaryStrip,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { focusRing } from '../../components/ui/styles.js';
 import { writeCsv } from '../../lib/csv.js';
 import { writeXlsx } from '../../lib/xlsx.js';
 import { useSignedIn } from '../auth/index.js';
@@ -99,6 +116,7 @@ function exportReport(
 export function ProfitabilityPage() {
   const { t, i18n } = useTranslation();
   const { branch } = useSignedIn();
+  const birr = useBirr();
   const period = useReportPeriod();
   const [groupBy, setGroupBy] = useState<ProfitGrouping>('product');
   const [sort, setSort] = useState<Sort>('grossProfit');
@@ -106,66 +124,87 @@ export function ProfitabilityPage() {
   const query: ProfitabilityQuery | null = period.query ? { ...period.query, groupBy } : null;
   const report = useProfitability(query);
   const am = i18n.language === 'am';
+  const data = query === null ? undefined : report.data;
+  const rows = data ? sorted(data.rows, sort) : [];
+  const shown = period.query && (
+    <>
+      <DateText value={period.query.from} /> – <DateText value={period.query.to} /> ·{' '}
+      {period.query.scope === 'all' ? t('report.scopes.all') : t('report.scopes.branch', { code: branch.code })}
+    </>
+  );
   return (
-    <section aria-labelledby="page-title" className="profitability">
-      <h1 id="page-title">{t('profitability.title')}</h1>
-      <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)}>
-        <label>
-          {t('profitability.groupBy')}
-          <select
-            value={groupBy}
-            onChange={(event) => {
-              setOpened(null);
-              setGroupBy(event.target.value as ProfitGrouping);
-            }}
-          >
-            {PROFIT_GROUPINGS.map((grouping) => (
-              <option key={grouping} value={grouping}>
-                {t(`profitability.groupings.${grouping}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('profitability.sortBy')}
-          <select value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
-            {SORTS.map((s) => (
-              <option key={s} value={s}>
-                {t(`profitability.sorts.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </ReportPeriodFields>
-      {query === null ? (
-        <p className="muted">{t('report.chooseRange')}</p>
-      ) : (
-        <QueryState query={report}>
-          {(data) => {
-            const rows = sorted(data.rows, sort);
-            return (
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('profitability.title')}</span>}
+          actions={
+            data && (
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <Button icon={Download} onClick={() => exportReport(t, am, data, rows, 'xlsx')}>
+                  {t('report.export')}
+                </Button>
+                <Button icon={Download} onClick={() => exportReport(t, am, data, rows, 'csv')}>
+                  {t('report.exportCsv')}
+                </Button>
+                <Button icon={Printer} onClick={() => window.print()}>
+                  {t('report.print')}
+                </Button>
+              </div>
+            )
+          }
+        />
+        <ReportPeriodFields period={period} branchCode={branch.code} onChange={() => setOpened(null)} summary={shown}>
+          <Field label={t('profitability.groupBy')}>
+            <Select
+              value={groupBy}
+              onChange={(event) => {
+                setOpened(null);
+                setGroupBy(event.target.value as ProfitGrouping);
+              }}
+            >
+              {PROFIT_GROUPINGS.map((grouping) => (
+                <option key={grouping} value={grouping}>
+                  {t(`profitability.groupings.${grouping}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('profitability.sortBy')}>
+            <Select value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
+              {SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {t(`profitability.sorts.${s}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </ReportPeriodFields>
+        {query === null ? (
+          <p className="m-0 text-body text-text-muted">{t('report.chooseRange')}</p>
+        ) : (
+          <QueryState query={report}>
+            {(loaded) => (
               <>
-                <p className="actions no-print">
-                  <button type="button" onClick={() => exportReport(t, am, data, rows, 'xlsx')}>
-                    {t('report.export')}
-                  </button>{' '}
-                  <button type="button" onClick={() => exportReport(t, am, data, rows, 'csv')}>
-                    {t('report.exportCsv')}
-                  </button>{' '}
-                  <button type="button" onClick={() => window.print()}>
-                    {t('report.print')}
-                  </button>
-                </p>
-                <Rows report={data} rows={rows} opened={opened} onOpen={setOpened} />
-                {opened && <Documents report={data} row={opened} onClose={() => setOpened(null)} />}
+                <SummaryStrip
+                  items={[
+                    { label: t('profitability.netSales'), value: birr(loaded.totals.netSales) },
+                    { label: t('profitability.costOfSales'), value: birr(loaded.totals.costOfSales) },
+                    { label: t('profitability.grossProfit'), value: birr(loaded.totals.grossProfit) },
+                    { label: t('profitability.margin'), value: margin(loaded.totals.marginPercent) },
+                  ]}
+                />
+                <Rows report={loaded} rows={sorted(loaded.rows, sort)} opened={opened} onOpen={setOpened} />
+                {opened && <Documents report={loaded} row={opened} onClose={() => setOpened(null)} />}
               </>
-            );
-          }}
-        </QueryState>
-      )}
-    </section>
+            )}
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
+
+const margin = (percent: string | null) => (percent === null ? '—' : `${percent} %`);
 
 function Rows({
   report,
@@ -181,61 +220,58 @@ function Rows({
   const { t, i18n } = useTranslation();
   const birr = useBirr();
   const am = i18n.language === 'am';
+  const grouping = t(`profitability.groupings.${report.groupBy}`);
   const figures = (row: Pick<ProfitabilityRow, 'netSales' | 'costOfSales' | 'grossProfit' | 'marginPercent'>) => (
     <>
-      <td className="number">{birr(row.netSales)}</td>
-      <td className="number">{birr(row.costOfSales)}</td>
-      <td className="number">
-        <strong>{birr(row.grossProfit)}</strong>
-      </td>
-      <td className="number">{row.marginPercent === null ? '—' : `${row.marginPercent} %`}</td>
+      <Td numeric>{birr(row.netSales)}</Td>
+      <Td numeric>{birr(row.costOfSales)}</Td>
+      <Td numeric>
+        <strong className="font-semibold">{birr(row.grossProfit)}</strong>
+      </Td>
+      <Td numeric>{margin(row.marginPercent)}</Td>
     </>
   );
   return (
-    <div className="table-scroll">
-      <table>
-        <caption>{t('profitability.caption', { grouping: t(`profitability.groupings.${report.groupBy}`) })}</caption>
+    <>
+      <Table caption={t('profitability.caption', { grouping })}>
         <thead>
           <tr>
-            <th scope="col">{t(`profitability.groupings.${report.groupBy}`)}</th>
-            <th scope="col" className="number">
-              {t('profitability.netSales')}
-            </th>
-            <th scope="col" className="number">
-              {t('profitability.costOfSales')}
-            </th>
-            <th scope="col" className="number">
-              {t('profitability.grossProfit')}
-            </th>
-            <th scope="col" className="number">
-              {t('profitability.margin')}
-            </th>
+            <Th>{grouping}</Th>
+            <Th numeric>{t('profitability.netSales')}</Th>
+            <Th numeric>{t('profitability.costOfSales')}</Th>
+            <Th numeric>{t('profitability.grossProfit')}</Th>
+            <Th numeric>{t('profitability.margin')}</Th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 && (
             <tr>
-              <td colSpan={5} className="muted">
-                {t('profitability.empty')}
-              </td>
+              <Td colSpan={5}>
+                <EmptyState message={t('profitability.empty')} hint={t('report.emptyHint')} />
+              </Td>
             </tr>
           )}
           {rows.map((row) => {
             const isOpen = opened?.key === row.key;
             return (
-              <tr key={row.key} className={belowCost(row) ? 'warning' : undefined}>
-                <th scope="row">
+              <tr key={row.key}>
+                <Th scope="row">
                   <button
                     type="button"
-                    className="link"
+                    className={`m-0 min-h-0 cursor-pointer rounded border-0 bg-transparent p-0 text-left text-data font-medium text-link underline ${focusRing}`}
                     aria-expanded={isOpen}
                     onClick={() => onOpen(isOpen ? null : row)}
                   >
                     {report.groupBy === 'day' ? <DateText value={row.key} /> : rowName(t, am, row)}
                   </button>
-                  {row.detail && <span className="muted"> {row.detail}</span>}
-                  {belowCost(row) && <span className="badge"> {t('profitability.belowCost')}</span>}
-                </th>
+                  {row.detail && <span className="text-small font-normal text-text-muted"> {row.detail}</span>}
+                  {belowCost(row) && (
+                    <>
+                      {' '}
+                      <Badge tone="warning">{t('profitability.belowCost')}</Badge>
+                    </>
+                  )}
+                </Th>
                 {figures(row)}
               </tr>
             );
@@ -243,18 +279,21 @@ function Rows({
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">{t('profitability.rounding')}</th>
-            <td className="number">{birr(report.totals.rounding)}</td>
-            <td colSpan={3} />
+            <Th scope="row">{t('profitability.rounding')}</Th>
+            <Td numeric>{birr(report.totals.rounding)}</Td>
+            <Td colSpan={3} />
           </tr>
-          <tr>
-            <th scope="row">{t('profitability.total')}</th>
+          <TotalRow>
+            <Th scope="row">{t('profitability.total')}</Th>
             {figures(report.totals)}
-          </tr>
+          </TotalRow>
         </tfoot>
-      </table>
-      <p className="muted">{t('profitability.note')}</p>
-    </div>
+      </Table>
+      <p className="mt-0 mb-6 flex items-start gap-2 text-small text-text-muted">
+        <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+        <span>{t('profitability.note')}</span>
+      </p>
+    </>
   );
 }
 
@@ -273,78 +312,80 @@ function Documents({ report, row, onClose }: { report: Profitability; row: Profi
   });
   const name = report.groupBy === 'day' ? row.key : rowName(t, i18n.language === 'am', row);
   return (
-    <section aria-labelledby="documents-title" className="no-print">
-      <h2 id="documents-title">{t('profitability.documentsOf', { row: name })}</h2>
-      <QueryState query={documents}>
-        {(data) => (
-          <>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('pnl.document')}</th>
-                    <th scope="col">{t('pnl.documentType')}</th>
-                    <th scope="col">{t('pnl.date')}</th>
-                    <th scope="col">{t('pnl.branch')}</th>
-                    <th scope="col" className="number">
-                      {t('profitability.netSales')}
-                    </th>
-                    <th scope="col" className="number">
-                      {t('profitability.costOfSales')}
-                    </th>
-                    <th scope="col" className="number">
-                      {t('profitability.grossProfit')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.documents.map((doc) => (
-                    <tr key={`${doc.type}-${doc.id}`}>
-                      <th scope="row">
-                        {doc.type === 'sale' ? <Link to={`/sales/${doc.id}/receipt`}>{doc.number}</Link> : doc.number}
-                      </th>
-                      <td>{t(`pnl.documentTypes.${doc.type}`)}</td>
-                      <td>
-                        <DateText value={doc.businessDate} />
-                      </td>
-                      <td>{doc.branchCode}</td>
-                      <td className="number">{birr(doc.netSales)}</td>
-                      <td className="number">{birr(doc.costOfSales)}</td>
-                      <td className="number">{birr(doc.grossProfit)}</td>
+    <div className="print:hidden">
+      <Card
+        title={t('profitability.documentsOf', { row: name })}
+        actions={<Button onClick={onClose}>{t('pnl.close')}</Button>}
+      >
+        <QueryState query={documents}>
+          {(data) => (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse bg-surface text-data text-text">
+                  <thead>
+                    <tr>
+                      <Th>{t('pnl.document')}</Th>
+                      <Th>{t('pnl.documentType')}</Th>
+                      <Th>{t('pnl.date')}</Th>
+                      <Th>{t('pnl.branch')}</Th>
+                      <Th numeric>{t('profitability.netSales')}</Th>
+                      <Th numeric>{t('profitability.costOfSales')}</Th>
+                      <Th numeric>{t('profitability.grossProfit')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={4}>
-                      {t('pnl.documentsTotal', { number: data.total })}
-                    </th>
-                    <td className="number">{birr(data.netSales)}</td>
-                    <td className="number">{birr(data.costOfSales)}</td>
-                    <td className="number">
-                      <strong>{birr(data.grossProfit)}</strong>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            {data.total > PAGE_SIZE && (
-              <p>
-                <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  {t('pnl.previousPage')}
-                </button>{' '}
-                {t('pnl.pageOf', { page, pages: Math.ceil(data.total / PAGE_SIZE) })}{' '}
-                <button type="button" disabled={page * PAGE_SIZE >= data.total} onClick={() => setPage(page + 1)}>
-                  {t('pnl.nextPage')}
-                </button>
-              </p>
-            )}
-          </>
-        )}
-      </QueryState>
-      <button type="button" onClick={onClose}>
-        {t('pnl.close')}
-      </button>
-    </section>
+                  </thead>
+                  <tbody>
+                    {data.documents.map((doc) => (
+                      <tr key={`${doc.type}-${doc.id}`}>
+                        <Th scope="row">
+                          {doc.type === 'sale' ? (
+                            <Link
+                              to={`/sales/${doc.id}/receipt`}
+                              className={`rounded text-link underline ${focusRing}`}
+                            >
+                              {doc.number}
+                            </Link>
+                          ) : (
+                            doc.number
+                          )}
+                        </Th>
+                        <Td>{t(`pnl.documentTypes.${doc.type}`)}</Td>
+                        <Td>
+                          <DateText value={doc.businessDate} />
+                        </Td>
+                        <Td>{doc.branchCode}</Td>
+                        <Td numeric>{birr(doc.netSales)}</Td>
+                        <Td numeric>{birr(doc.costOfSales)}</Td>
+                        <Td numeric>{birr(doc.grossProfit)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row" colSpan={4}>
+                        {t('pnl.documentsTotal', { number: data.total })}
+                      </Th>
+                      <Td numeric>{birr(data.netSales)}</Td>
+                      <Td numeric>{birr(data.costOfSales)}</Td>
+                      <Td numeric>{birr(data.grossProfit)}</Td>
+                    </TotalRow>
+                  </tfoot>
+                </table>
+              </div>
+              {data.total > PAGE_SIZE && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
+                    {t('pnl.previousPage')}
+                  </Button>
+                  <span>{t('pnl.pageOf', { page, pages: Math.ceil(data.total / PAGE_SIZE) })}</span>
+                  <Button disabled={page * PAGE_SIZE >= data.total} onClick={() => setPage(page + 1)}>
+                    {t('pnl.nextPage')}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </QueryState>
+      </Card>
+    </div>
   );
 }

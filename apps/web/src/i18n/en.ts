@@ -585,6 +585,8 @@ export const en = {
   system: {
     title: 'System status',
     openStatus: 'Open the system status',
+    showAll: 'Show all ({{count}})',
+    showFewer: 'Show fewer',
     never: 'never',
     unknown: 'not reported',
     checkedAt: 'Checked {{at}}',
@@ -3489,6 +3491,7 @@ export const en = {
     scope: 'Branches',
     scopes: { branch: 'This branch ({{code}})', all: 'All branches' },
     chooseRange: 'Choose the first and last day of the range.',
+    emptyHint: 'Choose another period or branch.',
     export: 'Export to Excel',
     print: 'Print',
     exportCsv: 'Export to CSV',
