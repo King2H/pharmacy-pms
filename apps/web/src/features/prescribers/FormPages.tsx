@@ -10,10 +10,12 @@ import {
 import type { ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, Checkbox, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { fieldset, formAlert, legend } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { FacilityPicker, type PickedFacility } from './pickers.js';
@@ -45,23 +47,24 @@ function FormFrame({
 }) {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={back}>{t('common.cancel')}</Link>
-      </p>
-      <h1 id="page-title">{title}</h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {error != null && !fieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, error)}
-          </p>
-        )}
-        {children}
-        <button type="submit" className="primary" disabled={pending}>
-          {submit}
-        </button>
-      </form>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader back={{ to: back, label: t('common.cancel') }} title={<span id="page-title">{title}</span>} />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {error != null && !fieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, error)}
+            </p>
+          )}
+          {children}
+          <div>
+            <Button type="submit" variant="primary" disabled={pending}>
+              {submit}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -130,8 +133,8 @@ function FacilityEditor({ facility }: { facility?: Facility }) {
       submit={facility ? t('common.save') : t('facilities.add')}
       onSubmit={onSubmit}
     >
-      <fieldset>
-        <legend>{t('facilities.identity')}</legend>
+      <fieldset className={fieldset}>
+        <legend className={legend}>{t('facilities.identity')}</legend>
         <FormField
           label={t('facilities.name')}
           autoFocus
@@ -153,13 +156,7 @@ function FacilityEditor({ facility }: { facility?: Facility }) {
           error={error('phone', !!errors.phone, t('suppliers.phoneHint'))}
           {...register('phone', { validate: isPhone })}
         />
-        {facility && (
-          <div className="field">
-            <label>
-              <input type="checkbox" {...register('isActive')} /> {t('facilities.activeHelp')}
-            </label>
-          </div>
-        )}
+        {facility && <Checkbox label={t('facilities.activeHelp')} {...register('isActive')} />}
       </fieldset>
     </FormFrame>
   );
@@ -226,8 +223,8 @@ function PrescriberEditor({ prescriber }: { prescriber?: Prescriber }) {
       submit={prescriber ? t('common.save') : t('prescribers.add')}
       onSubmit={onSubmit}
     >
-      <fieldset>
-        <legend>{t('prescribers.identity')}</legend>
+      <fieldset className={fieldset}>
+        <legend className={legend}>{t('prescribers.identity')}</legend>
         <FormField
           label={t('prescribers.fullName')}
           autoFocus
@@ -270,13 +267,7 @@ function PrescriberEditor({ prescriber }: { prescriber?: Prescriber }) {
           error={error('phone', !!errors.phone, t('suppliers.phoneHint'))}
           {...register('phone', { validate: isPhone })}
         />
-        {prescriber && (
-          <div className="field">
-            <label>
-              <input type="checkbox" {...register('isActive')} /> {t('prescribers.activeHelp')}
-            </label>
-          </div>
-        )}
+        {prescriber && <Checkbox label={t('prescribers.activeHelp')} {...register('isActive')} />}
       </fieldset>
     </FormFrame>
   );

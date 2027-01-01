@@ -4,6 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { today } from '../../lib/dates.js';
 import { useSignedIn } from '../auth/index.js';
 import { usePatients } from './queries.js';
@@ -39,127 +51,131 @@ export function PatientsPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('patients.title')}</h1>
-        {canManage && (
-          <Link className="button primary" to="/patients/new">
-            {t('patients.add')}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('patients.filters')}>
-        <div className="field">
-          <label htmlFor="patient-search">{t('patients.search')}</label>
-          <input
-            id="patient-search"
-            type="search"
-            autoFocus
-            autoComplete="off"
-            value={searchText}
-            aria-describedby="patient-search-hint"
-            onChange={(event) => setSearchText(event.target.value)}
-          />
-          <p id="patient-search-hint" className="field-hint">
-            {t('patients.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('products.status')}
-          value={query.status}
-          onChange={(event) =>
-            setQuery((current) => ({ ...current, status: event.target.value as PatientQuery['status'], page: 1 }))
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('patients.title')}</span>}
+          actions={
+            canManage && (
+              <ButtonLink variant="primary" to="/patients/new">
+                {t('patients.add')}
+              </ButtonLink>
+            )
           }
-        >
-          <option value="active">{t('products.statuses.active')}</option>
-          <option value="inactive">{t('products.statuses.inactive')}</option>
-          <option value="all">{t('products.statuses.all')}</option>
-        </SelectField>
-      </div>
-      <QueryState query={patients}>
-        {({ patients: list, total }) => {
-          const page = query.page ?? 1;
-          const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-          const last = Math.min(page * PAGE_SIZE, total);
-          return (
-            <>
-              <p role="status">{t('patients.showing', { first, last, total })}</p>
-              {list.length > 0 && (
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('patients.code')}</th>
-                      <th scope="col">{t('patients.fullName')}</th>
-                      <th scope="col">{t('patients.sex')}</th>
-                      <th scope="col" className="number">
-                        {t('patients.age')}
-                      </th>
-                      <th scope="col">{t('patients.phone')}</th>
-                      <th scope="col">{t('patients.allergies')}</th>
-                      <th scope="col">{t('admin.active')}</th>
-                      <th scope="col">
-                        <span className="visually-hidden">{t('patients.history')}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((patient) => (
-                      <tr key={patient.id}>
-                        <td>
-                          <code>{patient.code}</code>
-                        </td>
-                        <td>
-                          {canManage ? (
-                            <Link to={`/patients/${patient.id}/edit`}>{patient.fullName}</Link>
-                          ) : (
-                            patient.fullName
-                          )}
-                        </td>
-                        <td>{t(`patients.sexes.${patient.sex}`)}</td>
-                        <td className="number">
-                          {ageOn(patient.birthDate, now)}
-                          {patient.birthDateEstimated && (
-                            <span className="muted" title={t('patients.estimated')}>
-                              {' ≈'}
-                            </span>
-                          )}
-                        </td>
-                        <td>{patient.phone ?? t('common.none')}</td>
-                        <td>{t(`allergies.status.${patient.allergyRecord.status}`)}</td>
-                        <td>{patient.isActive ? t('common.yes') : t('common.no')}</td>
-                        <td>
-                          <Link
-                            to={`/patients/${patient.id}/dispensing`}
-                            aria-label={t('patients.historyOf', { name: patient.fullName })}
-                          >
-                            {t('patients.history')}
-                          </Link>
-                        </td>
+        />
+        <FilterBar role="search" label={t('patients.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="patient-search" className={fieldLabel}>
+              {t('patients.search')}
+            </label>
+            <Input
+              id="patient-search"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              value={searchText}
+              aria-describedby="patient-search-hint"
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <p id="patient-search-hint" className={fieldHint}>
+              {t('patients.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('products.status')}
+            value={query.status}
+            onChange={(event) =>
+              setQuery((current) => ({ ...current, status: event.target.value as PatientQuery['status'], page: 1 }))
+            }
+          >
+            <option value="active">{t('products.statuses.active')}</option>
+            <option value="inactive">{t('products.statuses.inactive')}</option>
+            <option value="all">{t('products.statuses.all')}</option>
+          </SelectField>
+        </FilterBar>
+        <QueryState query={patients}>
+          {({ patients: list, total }) => {
+            const page = query.page ?? 1;
+            const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+            const last = Math.min(page * PAGE_SIZE, total);
+            return (
+              <>
+                <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                  {t('patients.showing', { first, last, total })}
+                </p>
+                {list.length > 0 && (
+                  <Table label={t('patients.title')}>
+                    <thead>
+                      <tr>
+                        <Th>{t('patients.code')}</Th>
+                        <Th>{t('patients.fullName')}</Th>
+                        <Th>{t('patients.sex')}</Th>
+                        <Th numeric>{t('patients.age')}</Th>
+                        <Th>{t('patients.phone')}</Th>
+                        <Th>{t('patients.allergies')}</Th>
+                        <Th>{t('admin.active')}</Th>
+                        <Th>
+                          <span className="visually-hidden">{t('patients.history')}</span>
+                        </Th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <nav className="pager" aria-label={t('products.pages')}>
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}
-                >
-                  {t('products.previous')}
-                </button>
-                <button
-                  type="button"
-                  disabled={last >= total}
-                  onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
-                >
-                  {t('products.next')}
-                </button>
-              </nav>
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+                    </thead>
+                    <tbody>
+                      {list.map((patient) => (
+                        <tr key={patient.id}>
+                          <Td>
+                            <code>{patient.code}</code>
+                          </Td>
+                          <Td>
+                            {canManage ? (
+                              <Link to={`/patients/${patient.id}/edit`} className={textLink}>
+                                {patient.fullName}
+                              </Link>
+                            ) : (
+                              patient.fullName
+                            )}
+                          </Td>
+                          <Td>{t(`patients.sexes.${patient.sex}`)}</Td>
+                          <Td numeric>
+                            {ageOn(patient.birthDate, now)}
+                            {patient.birthDateEstimated && (
+                              <span className="text-text-muted" title={t('patients.estimated')}>
+                                {' ≈'}
+                              </span>
+                            )}
+                          </Td>
+                          <Td>{patient.phone ?? t('common.none')}</Td>
+                          <Td>{t(`allergies.status.${patient.allergyRecord.status}`)}</Td>
+                          <Td>{patient.isActive ? t('common.yes') : t('common.no')}</Td>
+                          <Td>
+                            <Link
+                              to={`/patients/${patient.id}/dispensing`}
+                              className={textLink}
+                              aria-label={t('patients.historyOf', { name: patient.fullName })}
+                            >
+                              {t('patients.history')}
+                            </Link>
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+                <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+                  <Button disabled={page <= 1} onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}>
+                    {t('products.previous')}
+                  </Button>
+                  <Button
+                    disabled={last >= total}
+                    onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
+                  >
+                    {t('products.next')}
+                  </Button>
+                </nav>
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

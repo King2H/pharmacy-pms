@@ -760,19 +760,6 @@ td.number {
   margin: 0;
 }
 
-/* One prescribed medicine of the form: its fields side by side where they fit. */
-.rx-item {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0 1rem;
-}
-
-.rx-item > legend,
-.rx-item > .choice,
-.rx-item > .rx-item-actions {
-  grid-column: 1 / -1;
-}
-
 /*
  * Dispensing labels (#115): 80 × 50 mm, the common pharmacy label, one after the other so a label printer takes one
  * per label and an A4 sheet several. Captions are small; the patient, the medicine and its directions are not.

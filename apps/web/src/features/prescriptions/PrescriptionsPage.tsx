@@ -5,6 +5,18 @@ import { Link, useSearchParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { StateBadge } from './StateBadge.js';
 import { usePrescriptions } from './queries.js';
@@ -46,125 +58,135 @@ export function PrescriptionsPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('prescriptions.title')}</h1>
-        {canManage && (
-          <Link className="button primary" to="/prescriptions/new">
-            {t('prescriptions.add')}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('prescriptions.filters')}>
-        <div className="field">
-          <label htmlFor="prescriptions-search">{t('patients.search')}</label>
-          <input
-            id="prescriptions-search"
-            type="search"
-            autoFocus
-            autoComplete="off"
-            value={searchText}
-            aria-describedby="prescriptions-search-hint"
-            onChange={(event) => setSearchText(event.target.value)}
-          />
-          <p id="prescriptions-search-hint" className="field-hint">
-            {t('prescriptions.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('prescriptions.state')}
-          value={state}
-          onChange={(event) => {
-            setState(event.target.value as StateFilter);
-            setPage(1);
-          }}
-        >
-          <option value="all">{t('prescriptions.states.all')}</option>
-          <option value="active">{t('prescriptions.states.active')}</option>
-          {PRESCRIPTION_STATES.map((value) => (
-            <option key={value} value={value}>
-              {t(`prescriptions.states.${value}`)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t('prescriptions.kind')}
-          value={kind}
-          onChange={(event) => {
-            setKind(event.target.value as PrescriptionKind | '');
-            setPage(1);
-          }}
-        >
-          <option value="">{t('prescriptions.kinds.all')}</option>
-          {PRESCRIPTION_KINDS.map((value) => (
-            <option key={value} value={value}>
-              {t(`prescriptions.kinds.${value}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={prescriptions}>
-        {({ prescriptions: rows, total }) => {
-          const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-          const last = Math.min(page * PAGE_SIZE, total);
-          return (
-            <>
-              <p role="status">{t('patients.showing', { first, last, total })}</p>
-              {total > 0 && (
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('prescriptions.number')}</th>
-                      <th scope="col">{t('prescriptions.issueDate')}</th>
-                      <th scope="col">{t('prescriptions.patient')}</th>
-                      <th scope="col">{t('prescriptions.prescriber')}</th>
-                      <th scope="col">{t('prescriptions.kind')}</th>
-                      <th scope="col">{t('prescriptions.items')}</th>
-                      <th scope="col">{t('prescriptions.validUntil')}</th>
-                      <th scope="col">{t('prescriptions.state')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((rx) => (
-                      <tr key={rx.id}>
-                        <td>
-                          <Link to={`/prescriptions/${rx.id}`}>{rx.number}</Link>
-                        </td>
-                        <td>
-                          <DateText value={rx.issueDate} />
-                        </td>
-                        <td>
-                          {rx.patient.fullName} <span className="muted">{rx.patient.code}</span>
-                        </td>
-                        <td>{rx.prescriber.fullName}</td>
-                        <td>
-                          {t(`prescriptions.kinds.${rx.kind}`)}
-                          {rx.serialNumber && <span className="muted"> {rx.serialNumber}</span>}
-                        </td>
-                        <td>{rx.itemCount}</td>
-                        <td>
-                          <DateText value={rx.validUntil} />
-                        </td>
-                        <td>
-                          <StateBadge state={rx.state} />
-                        </td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('prescriptions.title')}</span>}
+          actions={
+            canManage && (
+              <ButtonLink variant="primary" to="/prescriptions/new">
+                {t('prescriptions.add')}
+              </ButtonLink>
+            )
+          }
+        />
+        <FilterBar role="search" label={t('prescriptions.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="prescriptions-search" className={fieldLabel}>
+              {t('patients.search')}
+            </label>
+            <Input
+              id="prescriptions-search"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              value={searchText}
+              aria-describedby="prescriptions-search-hint"
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <p id="prescriptions-search-hint" className={fieldHint}>
+              {t('prescriptions.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('prescriptions.state')}
+            value={state}
+            onChange={(event) => {
+              setState(event.target.value as StateFilter);
+              setPage(1);
+            }}
+          >
+            <option value="all">{t('prescriptions.states.all')}</option>
+            <option value="active">{t('prescriptions.states.active')}</option>
+            {PRESCRIPTION_STATES.map((value) => (
+              <option key={value} value={value}>
+                {t(`prescriptions.states.${value}`)}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={t('prescriptions.kind')}
+            value={kind}
+            onChange={(event) => {
+              setKind(event.target.value as PrescriptionKind | '');
+              setPage(1);
+            }}
+          >
+            <option value="">{t('prescriptions.kinds.all')}</option>
+            {PRESCRIPTION_KINDS.map((value) => (
+              <option key={value} value={value}>
+                {t(`prescriptions.kinds.${value}`)}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={prescriptions}>
+          {({ prescriptions: rows, total }) => {
+            const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+            const last = Math.min(page * PAGE_SIZE, total);
+            return (
+              <>
+                <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                  {t('patients.showing', { first, last, total })}
+                </p>
+                {total > 0 && (
+                  <Table label={t('prescriptions.title')}>
+                    <thead>
+                      <tr>
+                        <Th>{t('prescriptions.number')}</Th>
+                        <Th>{t('prescriptions.issueDate')}</Th>
+                        <Th>{t('prescriptions.patient')}</Th>
+                        <Th>{t('prescriptions.prescriber')}</Th>
+                        <Th>{t('prescriptions.kind')}</Th>
+                        <Th numeric>{t('prescriptions.items')}</Th>
+                        <Th>{t('prescriptions.validUntil')}</Th>
+                        <Th>{t('prescriptions.state')}</Th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <nav className="pager" aria-label={t('products.pages')}>
-                <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                  {t('products.previous')}
-                </button>
-                <button type="button" disabled={last >= total} onClick={() => setPage(page + 1)}>
-                  {t('products.next')}
-                </button>
-              </nav>
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+                    </thead>
+                    <tbody>
+                      {rows.map((rx) => (
+                        <tr key={rx.id}>
+                          <Td>
+                            <Link to={`/prescriptions/${rx.id}`} className={textLink}>
+                              {rx.number}
+                            </Link>
+                          </Td>
+                          <Td>
+                            <DateText value={rx.issueDate} />
+                          </Td>
+                          <Td>
+                            {rx.patient.fullName} <span className="text-text-muted">{rx.patient.code}</span>
+                          </Td>
+                          <Td>{rx.prescriber.fullName}</Td>
+                          <Td>
+                            {t(`prescriptions.kinds.${rx.kind}`)}
+                            {rx.serialNumber && <span className="text-text-muted"> {rx.serialNumber}</span>}
+                          </Td>
+                          <Td numeric>{rx.itemCount}</Td>
+                          <Td>
+                            <DateText value={rx.validUntil} />
+                          </Td>
+                          <Td>
+                            <StateBadge state={rx.state} />
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+                <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+                  <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                    {t('products.previous')}
+                  </Button>
+                  <Button disabled={last >= total} onClick={() => setPage(page + 1)}>
+                    {t('products.next')}
+                  </Button>
+                </nav>
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
