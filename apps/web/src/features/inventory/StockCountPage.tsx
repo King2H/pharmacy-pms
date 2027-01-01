@@ -8,10 +8,34 @@ import {
 } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  Card,
+  Checkbox,
+  DetailList,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldLabel,
+  fieldStack,
+  formActions,
+  formAlert,
+  formPanel,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
@@ -56,173 +80,142 @@ function CountView({ count }: { count: StockCount }) {
   const money = (value: string | null) => (value === null ? '—' : Money.of(value).format(language));
   const none = t('common.none');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/stock-counts">{t('counts.backToList')}</Link>
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">{t('counts.countTitle', { number: count.number })}</h1>
-        <div>
-          {open && canCount && (
-            <button type="button" className="primary" disabled={busy} onClick={() => change.act.mutate('submit')}>
-              {t('counts.submit')}
-            </button>
-          )}
-          {submitted && canReview && (
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/stock-counts', label: t('counts.backToList') }}
+          title={<span id="page-title">{t('counts.countTitle', { number: count.number })}</span>}
+          actions={
             <>
-              <button type="button" className="primary" disabled={busy} onClick={() => change.act.mutate('post')}>
-                {t('counts.post')}
-              </button>{' '}
-              <button type="button" disabled={busy} onClick={() => setAsking('reopen')}>
-                {t('counts.reopen')}
-              </button>
+              {open && canCount && (
+                <Button variant="primary" disabled={busy} onClick={() => change.act.mutate('submit')}>
+                  {t('counts.submit')}
+                </Button>
+              )}
+              {submitted && canReview && (
+                <>
+                  <Button variant="primary" disabled={busy} onClick={() => change.act.mutate('post')}>
+                    {t('counts.post')}
+                  </Button>
+                  <Button disabled={busy} onClick={() => setAsking('reopen')}>
+                    {t('counts.reopen')}
+                  </Button>
+                </>
+              )}
+              {((open && (canCount || canReview)) || (submitted && canReview)) && (
+                <Button disabled={busy} onClick={() => setAsking('cancel')}>
+                  {t('counts.cancel')}
+                </Button>
+              )}
             </>
-          )}{' '}
-          {((open && (canCount || canReview)) || (submitted && canReview)) && (
-            <button type="button" disabled={busy} onClick={() => setAsking('cancel')}>
-              {t('counts.cancel')}
-            </button>
-          )}
-        </div>
-      </div>
-      {failure && (
-        <p role="alert" className="form-error">
-          {errorMessage(t, failure)}
-          {stale !== undefined && ` ${t('counts.staleLines', { count: stale })}`}
-        </p>
-      )}
-      {asking && (
-        <form
-          className="panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!reason.trim()) return;
-            change.withReason.mutate(
-              { action: asking, reason: reason.trim() },
-              {
-                onSuccess: () => {
-                  setAsking(null);
-                  setReason('');
+          }
+        />
+        {failure && (
+          <p role="alert" className={formAlert}>
+            {errorMessage(t, failure)}
+            {stale !== undefined && ` ${t('counts.staleLines', { count: stale })}`}
+          </p>
+        )}
+        {asking && (
+          <form
+            className={formPanel}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!reason.trim()) return;
+              change.withReason.mutate(
+                { action: asking, reason: reason.trim() },
+                {
+                  onSuccess: () => {
+                    setAsking(null);
+                    setReason('');
+                  },
                 },
-              },
-            );
-          }}
-        >
-          <div className="field">
-            <label htmlFor="count-reason">{t(`counts.reasonFor.${asking}`)}</label>
-            <input
-              id="count-reason"
-              value={reason}
-              maxLength={500}
-              autoFocus
-              onChange={(event) => setReason(event.target.value)}
+              );
+            }}
+          >
+            <div className={`${fieldStack} mb-4 max-w-xl`}>
+              <label htmlFor="count-reason" className={fieldLabel}>
+                {t(`counts.reasonFor.${asking}`)}
+              </label>
+              <Input
+                id="count-reason"
+                value={reason}
+                maxLength={500}
+                autoFocus
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                variant={asking === 'cancel' ? 'danger' : 'primary'}
+                disabled={busy || !reason.trim()}
+              >
+                {t(`counts.confirm.${asking}`)}
+              </Button>
+              <Button onClick={() => setAsking(null)}>{t('counts.keep')}</Button>
+            </div>
+          </form>
+        )}
+        <DetailList
+          items={[
+            { label: t('counts.status'), value: t(`counts.statuses.${count.status}`) },
+            { label: t('counts.kind'), value: t(`counts.kinds.${count.kind}`) },
+            {
+              label: t('counts.scope'),
+              value: (
+                <>
+                  {scope(count)}
+                  {count.chosenProducts.length > 0 &&
+                    `: ${count.chosenProducts.map((product) => product.brandName).join(', ')}`}
+                </>
+              ),
+            },
+            {
+              label: t('counts.progress'),
+              value: t('counts.countedOf', { counted: count.counted, lines: count.lines }),
+            },
+            !!count.note && { label: t('counts.note'), value: count.note },
+            { label: t('counts.startedBy'), value: count.createdBy ?? none },
+            { label: t('counts.counters'), value: count.counters.length > 0 ? count.counters.join(', ') : none },
+            count.submitted && { label: t('counts.submittedBy'), value: count.submitted.name ?? none },
+            !!count.reopenReason && { label: t('counts.sentBack'), value: count.reopenReason },
+            count.posted && { label: t('counts.postedBy'), value: count.posted.name ?? none },
+            count.cancelled && {
+              label: t('counts.cancelledBy'),
+              value: t('counts.cancelledWith', { name: count.cancelled.name ?? none, reason: count.cancelReason }),
+            },
+          ]}
+        />
+        {count.review && (
+          <>
+            <h2 className={sectionHeading}>{t('counts.reviewTitle')}</h2>
+            <DetailList
+              label={t('counts.reviewTitle')}
+              items={[
+                { label: t('counts.variances'), value: count.review.variances },
+                { label: t('counts.unitsIn'), value: count.review.unitsIn },
+                { label: t('counts.unitsOut'), value: count.review.unitsOut },
+                count.review.valueIn !== null && { label: t('counts.valueIn'), value: money(count.review.valueIn) },
+                count.review.valueOut !== null && {
+                  label: t('counts.valueOut'),
+                  value: money(count.review.valueOut),
+                },
+              ]}
             />
-          </div>
-          <button type="submit" disabled={busy || !reason.trim()}>
-            {t(`counts.confirm.${asking}`)}
-          </button>{' '}
-          <button type="button" onClick={() => setAsking(null)}>
-            {t('counts.keep')}
-          </button>
-        </form>
-      )}
-      <dl className="details">
-        <div>
-          <dt>{t('counts.status')}</dt>
-          <dd>{t(`counts.statuses.${count.status}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('counts.kind')}</dt>
-          <dd>{t(`counts.kinds.${count.kind}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('counts.scope')}</dt>
-          <dd>
-            {scope(count)}
-            {count.chosenProducts.length > 0 &&
-              `: ${count.chosenProducts.map((product) => product.brandName).join(', ')}`}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('counts.progress')}</dt>
-          <dd>{t('counts.countedOf', { counted: count.counted, lines: count.lines })}</dd>
-        </div>
-        {count.note && (
-          <div>
-            <dt>{t('counts.note')}</dt>
-            <dd>{count.note}</dd>
-          </div>
+            {canReview && submitted && <p className="-mt-4 mb-6 text-body text-text-muted">{t('counts.reviewHint')}</p>}
+          </>
         )}
-        <div>
-          <dt>{t('counts.startedBy')}</dt>
-          <dd>{count.createdBy ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('counts.counters')}</dt>
-          <dd>{count.counters.length > 0 ? count.counters.join(', ') : none}</dd>
-        </div>
-        {count.submitted && (
-          <div>
-            <dt>{t('counts.submittedBy')}</dt>
-            <dd>{count.submitted.name ?? none}</dd>
-          </div>
-        )}
-        {count.reopenReason && (
-          <div>
-            <dt>{t('counts.sentBack')}</dt>
-            <dd>{count.reopenReason}</dd>
-          </div>
-        )}
-        {count.posted && (
-          <div>
-            <dt>{t('counts.postedBy')}</dt>
-            <dd>{count.posted.name ?? none}</dd>
-          </div>
-        )}
-        {count.cancelled && (
-          <div>
-            <dt>{t('counts.cancelledBy')}</dt>
-            <dd>{t('counts.cancelledWith', { name: count.cancelled.name ?? none, reason: count.cancelReason })}</dd>
-          </div>
-        )}
-      </dl>
-      {count.review && (
-        <>
-          <h2 id="review-title">{t('counts.reviewTitle')}</h2>
-          <dl className="details" aria-labelledby="review-title">
-            <div>
-              <dt>{t('counts.variances')}</dt>
-              <dd>{count.review.variances}</dd>
-            </div>
-            <div>
-              <dt>{t('counts.unitsIn')}</dt>
-              <dd>{count.review.unitsIn}</dd>
-            </div>
-            <div>
-              <dt>{t('counts.unitsOut')}</dt>
-              <dd>{count.review.unitsOut}</dd>
-            </div>
-            {count.review.valueIn !== null && (
-              <div>
-                <dt>{t('counts.valueIn')}</dt>
-                <dd>{money(count.review.valueIn)}</dd>
-              </div>
-            )}
-            {count.review.valueOut !== null && (
-              <div>
-                <dt>{t('counts.valueOut')}</dt>
-                <dd>{money(count.review.valueOut)}</dd>
-              </div>
-            )}
-          </dl>
-          {canReview && submitted && <p className="muted">{t('counts.reviewHint')}</p>}
-        </>
-      )}
-      {count.controlled.lines > 0 && <ControlledSignOff count={count} />}
-      <CountSheet count={count} editable={open && canCount} />
-    </section>
+        {count.controlled.lines > 0 && <ControlledSignOff count={count} />}
+        <CountSheet count={count} editable={open && canCount} />
+      </section>
+    </PageContainer>
   );
 }
+
+/** A term and its value inside a card, as a row of DetailList without a card of its own. */
+const factRow =
+  'grid gap-1 border-0 border-b border-solid border-border py-2 last:border-b-0 sm:grid-cols-[14rem_1fr] sm:gap-4';
 
 /**
  * The controlled medicines of a count (#114, R4): a pharmacist (rx.controlled) who neither started nor counted it
@@ -237,22 +230,21 @@ function ControlledSignOff({ count }: { count: StockCount }) {
   const canSign = count.status === 'submitted' && signed === null && permissions.includes('rx.controlled');
   const needsNote = (variances ?? 0) > 0;
   return (
-    <section className="panel" aria-labelledby="controlled-title">
-      <h2 id="controlled-title">{t('counts.controlled.title')}</h2>
-      <dl className="details">
-        <div>
-          <dt>{t('counts.controlled.lines')}</dt>
-          <dd>{lines}</dd>
+    <Card title={t('counts.controlled.title')} className="mb-6">
+      <dl className="m-0">
+        <div className={factRow}>
+          <dt className="text-body font-semibold text-text">{t('counts.controlled.lines')}</dt>
+          <dd className="m-0 text-body text-text">{lines}</dd>
         </div>
         {variances !== null && (
-          <div>
-            <dt>{t('counts.controlled.variances')}</dt>
-            <dd>{variances}</dd>
+          <div className={factRow}>
+            <dt className="text-body font-semibold text-text">{t('counts.controlled.variances')}</dt>
+            <dd className="m-0 text-body text-text">{variances}</dd>
           </div>
         )}
-        <div>
-          <dt>{t('counts.controlled.signOff')}</dt>
-          <dd>
+        <div className={factRow}>
+          <dt className="text-body font-semibold text-text">{t('counts.controlled.signOff')}</dt>
+          <dd className="m-0 text-body text-text">
             {signed ? (
               <>
                 {t('counts.controlled.signedBy', { name: signed.by ?? t('common.none') })}{' '}
@@ -266,21 +258,22 @@ function ControlledSignOff({ count }: { count: StockCount }) {
         </div>
       </dl>
       {signed === null && count.status !== 'posted' && count.status !== 'cancelled' && (
-        <p className="muted">{t('counts.controlled.hint')}</p>
+        <p className="mt-4 mb-0 text-body text-text-muted">{t('counts.controlled.hint')}</p>
       )}
       {canSign && (
         <form
+          className="mt-4 flex max-w-xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (needsNote && !note.trim()) return;
             signOff.mutate(note.trim() || null, { onSuccess: () => setNote('') });
           }}
         >
-          <div className="field">
-            <label htmlFor="controlled-note">
+          <div className={fieldStack}>
+            <label htmlFor="controlled-note" className={fieldLabel}>
               {needsNote ? t('counts.controlled.noteRequired') : t('counts.controlled.note')}
             </label>
-            <input
+            <Input
               id="controlled-note"
               value={note}
               maxLength={500}
@@ -289,16 +282,18 @@ function ControlledSignOff({ count }: { count: StockCount }) {
             />
           </div>
           {signOff.error && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={`${formAlert} mb-0`}>
               {errorMessage(t, signOff.error)}
             </p>
           )}
-          <button type="submit" className="primary" disabled={signOff.isPending || (needsNote && !note.trim())}>
-            {t('counts.controlled.sign')}
-          </button>
+          <div>
+            <Button type="submit" variant="primary" disabled={signOff.isPending || (needsNote && !note.trim())}>
+              {t('counts.controlled.sign')}
+            </Button>
+          </div>
         </form>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -340,134 +335,139 @@ function CountSheet({ count, editable }: { count: StockCount; editable: boolean 
 
   return (
     <>
-      <h2 id="sheet-title">{reviewing ? t('counts.linesTitle') : t('counts.sheetTitle')}</h2>
-      {editable && <p className="muted">{t('counts.blindHint')}</p>}
+      <h2 className={sectionHeading}>{reviewing ? t('counts.linesTitle') : t('counts.sheetTitle')}</h2>
+      {editable && <p className="mt-0 mb-4 text-body text-text-muted">{t('counts.blindHint')}</p>}
       <form
-        className="filters"
-        role="search"
-        aria-label={t('counts.filterLines')}
         onSubmit={(event) => {
           event.preventDefault();
           setQuery((current) => ({ ...current, search: search.trim() || undefined, page: 1 }));
         }}
       >
-        <div className="field">
-          <label htmlFor="count-search">{t('counts.search')}</label>
-          <input
-            id="count-search"
-            type="search"
-            value={search}
-            placeholder={t('counts.searchPlaceholder')}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        <SelectField
-          label={t('counts.show')}
-          value={query.show}
-          onChange={(event) =>
-            setQuery((current) => ({ ...current, show: event.target.value as StockCountLineQuery['show'], page: 1 }))
-          }
-        >
-          {filters.map((filter) => (
-            <option key={filter} value={filter}>
-              {t(`counts.filtersShow.${filter}`)}
-            </option>
-          ))}
-        </SelectField>
-        {count.controlled.lines > 0 && (
-          <div className="field">
-            <label>
-              <input
-                type="checkbox"
+        <FilterBar role="search" label={t('counts.filterLines')}>
+          <div className={fieldStack}>
+            <label htmlFor="count-search" className={fieldLabel}>
+              {t('counts.search')}
+            </label>
+            <Input
+              id="count-search"
+              type="search"
+              value={search}
+              placeholder={t('counts.searchPlaceholder')}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          <SelectField
+            label={t('counts.show')}
+            value={query.show}
+            onChange={(event) =>
+              setQuery((current) => ({ ...current, show: event.target.value as StockCountLineQuery['show'], page: 1 }))
+            }
+          >
+            {filters.map((filter) => (
+              <option key={filter} value={filter}>
+                {t(`counts.filtersShow.${filter}`)}
+              </option>
+            ))}
+          </SelectField>
+          {count.controlled.lines > 0 && (
+            <div className="flex items-end">
+              <Checkbox
                 checked={query.controlled === true}
                 onChange={(event) =>
                   setQuery((current) => ({ ...current, controlled: event.target.checked || undefined, page: 1 }))
                 }
-              />{' '}
-              {t('counts.controlled.only')}
-            </label>
+                label={t('counts.controlled.only')}
+              />
+            </div>
+          )}
+          <div className="flex items-end">
+            <Button type="submit">{t('counts.find')}</Button>
           </div>
-        )}
-        <button type="submit">{t('counts.find')}</button>
+        </FilterBar>
       </form>
       {failure && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {errorMessage(t, failure)}
         </p>
       )}
       <QueryState query={lines}>
         {({ lines: list, total }) =>
           list.length === 0 ? (
-            <p className="muted">{t('counts.noLines')}</p>
+            <EmptyState message={t('counts.noLines')} />
           ) : (
             <>
-              <table aria-labelledby="sheet-title">
+              <Table label={reviewing ? t('counts.linesTitle') : t('counts.sheetTitle')}>
                 <thead>
                   <tr>
-                    <th scope="col">{t('counts.product')}</th>
-                    <th scope="col">{t('counts.lot')}</th>
-                    <th scope="col">{t('counts.location')}</th>
-                    <th scope="col">{t('counts.counted')}</th>
-                    {reviewing && <th scope="col">{t('counts.expected')}</th>}
-                    {reviewing && <th scope="col">{t('counts.variance')}</th>}
+                    <Th>{t('counts.product')}</Th>
+                    <Th>{t('counts.lot')}</Th>
+                    <Th>{t('counts.location')}</Th>
+                    <Th>{t('counts.counted')}</Th>
+                    {reviewing && <Th numeric>{t('counts.expected')}</Th>}
+                    {reviewing && <Th numeric>{t('counts.variance')}</Th>}
                     {reviewing && list.some((line) => line.varianceValue !== null) && (
-                      <th scope="col">{t('counts.varianceValue')}</th>
+                      <Th numeric>{t('counts.varianceValue')}</Th>
                     )}
-                    {editable && <th scope="col">{t('counts.enter')}</th>}
+                    {editable && <Th>{t('counts.enter')}</Th>}
                   </tr>
                 </thead>
                 <tbody>
                   {list.map((line) => (
                     <tr key={line.id}>
-                      <td>
+                      <Td>
                         {line.product.brandName} ({line.product.internalCode})
-                      </td>
-                      <td>
+                      </Td>
+                      <Td>
                         {line.lot.batchNo} ·{' '}
                         {formatExpiry({ date: line.lot.expiryDate, precision: line.lot.expiryPrecision })}
                         {line.lot.batchStatus !== 'ok' && ` · ${t(`batches.statuses.${line.lot.batchStatus}`)}`}
-                      </td>
-                      <td>{localName(line.location, language)}</td>
-                      <td>
+                      </Td>
+                      <Td>{localName(line.location, language)}</Td>
+                      <Td>
                         {line.countedQty === null
                           ? t('counts.notCounted')
                           : t('counts.countedBy', { quantity: line.countedQty, name: line.countedBy ?? '' })}
-                      </td>
-                      {reviewing && <td>{line.expectedQty ?? '—'}</td>}
+                      </Td>
+                      {reviewing && <Td numeric>{line.expectedQty ?? '—'}</Td>}
                       {reviewing && (
-                        <td>
+                        <Td numeric>
                           {line.variance === null ? '—' : line.variance > 0 ? `+${line.variance}` : line.variance}
-                        </td>
+                        </Td>
                       )}
                       {reviewing && list.some((l) => l.varianceValue !== null) && (
-                        <td>{line.varianceValue === null ? '—' : Money.of(line.varianceValue).format(language)}</td>
+                        <Td numeric>
+                          {line.varianceValue === null ? '—' : Money.of(line.varianceValue).format(language)}
+                        </Td>
                       )}
                       {editable && (
-                        <td>
+                        <Td>
                           <EntryCell
                             line={line}
                             entry={entries[line.id]}
                             onChange={(entry) => setEntries((current) => ({ ...current, [line.id]: entry }))}
                           />
-                        </td>
+                        </Td>
                       )}
                     </tr>
                   ))}
                 </tbody>
-              </table>
-              {total > list.length && <p className="muted">{t('counts.showing', { shown: list.length, total })}</p>}
+              </Table>
+              {total > list.length && (
+                <p className="mt-0 mb-4 text-body text-text-muted">
+                  {t('counts.showing', { shown: list.length, total })}
+                </p>
+              )}
               {editable && (
-                <p>
-                  <button
-                    type="button"
-                    className="primary"
+                <div className={`${formActions} mt-0`}>
+                  <Button
+                    variant="primary"
                     disabled={pending.length === 0 || invalid || record.isPending}
                     onClick={() => save(list)}
                   >
                     {t('counts.save', { count: pending.length })}
-                  </button>
-                  {invalid && <span className="form-error"> {t('counts.wholeNumber')}</span>}
-                </p>
+                  </Button>
+                  {invalid && <span className={fieldError}>{t('counts.wholeNumber')}</span>}
+                </div>
               )}
             </>
           )
@@ -494,26 +494,30 @@ function EntryCell({
   const current = { quantity: entry?.quantity ?? '', unitId: entry?.unitId || base };
   const label = `${line.product.brandName} ${line.lot.batchNo}`;
   return (
-    <span className="inline-fields">
-      <input
-        inputMode="numeric"
-        size={6}
-        aria-label={t('counts.quantityOf', { lot: label })}
-        value={current.quantity}
-        onChange={(event) => onChange({ ...current, quantity: event.target.value.trim() })}
-      />{' '}
-      <select
-        aria-label={t('counts.unitOf', { lot: label })}
-        value={current.unitId}
-        onChange={(event) => onChange({ ...current, unitId: event.target.value })}
-      >
-        {active.map((unit) => (
-          <option key={unit.id} value={unit.id}>
-            {unitName(unit, i18n.language)}
-            {unit.factor > 1 && ` (${unit.factor})`}
-          </option>
-        ))}
-      </select>
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="w-24">
+        <Input
+          inputMode="numeric"
+          size={6}
+          aria-label={t('counts.quantityOf', { lot: label })}
+          value={current.quantity}
+          onChange={(event) => onChange({ ...current, quantity: event.target.value.trim() })}
+        />
+      </span>
+      <span className="min-w-32">
+        <Select
+          aria-label={t('counts.unitOf', { lot: label })}
+          value={current.unitId}
+          onChange={(event) => onChange({ ...current, unitId: event.target.value })}
+        >
+          {active.map((unit) => (
+            <option key={unit.id} value={unit.id}>
+              {unitName(unit, i18n.language)}
+              {unit.factor > 1 && ` (${unit.factor})`}
+            </option>
+          ))}
+        </Select>
+      </span>
     </span>
   );
 }

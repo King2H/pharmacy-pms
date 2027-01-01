@@ -164,6 +164,11 @@ payments, customers and their statement, payment methods and tax settings use th
 The customer payment receipt keeps the receipt layout it shares with the sales receipt; it moves with that receipt
 in T4.11.
 
+**Since the stock documents (T4.5):** opening stock, transfers, adjustments and counts use the same pieces, with no
+additions. Their line tables hold inputs in cells (lot, unit, quantity); a cell's input sits in a box of fixed or
+minimum width, so the table scrolls sideways on a narrow screen rather than squeezing it. Loading opening stock is
+the shared import wizard, which moves with the catalogue import in T4.8.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

@@ -2,9 +2,32 @@ import { formatExpiry, type BranchLocationEntry, type SaveStockTransferBody, typ
 import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldHint,
+  fieldLabel,
+  fieldStack,
+  formActions,
+  formAlert,
+  formGrid,
+  formPanel,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName, ProductPicker, unitName, useUnits } from '../catalogue/index.js';
@@ -78,7 +101,13 @@ function TransferEditor({ transfer, locations }: { transfer?: StockTransfer; loc
   const [fromId, toId] = useWatch({ control, name: ['fromLocationId', 'toLocationId'] });
 
   if (transfer && transfer.status !== 'draft') {
-    return <p role="alert">{t('transfers.notDraft')}</p>;
+    return (
+      <PageContainer>
+        <p role="alert" className={formAlert}>
+          {t('transfers.notDraft')}
+        </p>
+      </PageContainer>
+    );
   }
 
   const usable = locations.filter((l) => l.isActive);
@@ -107,100 +136,112 @@ function TransferEditor({ transfer, locations }: { transfer?: StockTransfer; loc
   );
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={transfer ? `/stock-transfers/${transfer.id}` : '/stock-transfers'}>{t('transfers.back')}</Link>
-      </p>
-      <h1 id="page-title">
-        {transfer ? t('transfers.editTitle', { number: transfer.number }) : t('transfers.addTitle')}
-      </h1>
-      <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
-        {save.error && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, save.error)}
-          </p>
-        )}
-        <SelectField
-          label={t('transfers.from')}
-          error={
-            formState.errors.fromLocationId ? t('errors.required') : fieldIssue(save.error, 'fromLocationId')?.message
-          }
-          {...register('fromLocationId', { required: true })}
-        >
-          <option value="">…</option>
-          {usable.map(locationOption)}
-        </SelectField>
-        <SelectField
-          label={t('transfers.to')}
-          error={
-            formState.errors.toLocationId
-              ? t('transfers.sameLocation')
-              : fieldIssue(save.error, 'toLocationId')?.message
-          }
-          {...register('toLocationId', { required: true, validate: (to) => to !== getValues('fromLocationId') })}
-        >
-          <option value="">…</option>
-          {usable.map(locationOption)}
-        </SelectField>
-        {releasing && (
-          <p className={permissions.includes('batches.block') ? 'muted' : 'form-error'} role="note">
-            {t(permissions.includes('batches.block') ? 'transfers.releaseNote' : 'transfers.releaseForbidden')}
-          </p>
-        )}
-        <div className="field">
-          <label htmlFor="transfer-notes">{t('transfers.notes')}</label>
-          <textarea id="transfer-notes" rows={2} maxLength={500} {...register('notes')} />
-        </div>
-
-        <h2 id="lines-title">{t('transfers.linesTitle')}</h2>
-        <ProductPicker
-          onPick={(product, unitId) =>
-            lines.append({
-              productId: product.id,
-              brandName: product.brandName,
-              internalCode: product.internalCode,
-              lotId: '',
-              productUnitId: unitId ?? '',
-              quantity: '1',
-            })
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: transfer ? `/stock-transfers/${transfer.id}` : '/stock-transfers', label: t('transfers.back') }}
+          title={
+            <span id="page-title">
+              {transfer ? t('transfers.editTitle', { number: transfer.number }) : t('transfers.addTitle')}
+            </span>
           }
         />
-        {lines.fields.length === 0 ? (
-          <p className="muted">{t('transfers.noLines')}</p>
-        ) : (
-          <table aria-labelledby="lines-title">
-            <thead>
-              <tr>
-                <th scope="col">{t('transfers.product')}</th>
-                <th scope="col">{t('transfers.lot')}</th>
-                <th scope="col">{t('transfers.unit')}</th>
-                <th scope="col">{t('transfers.quantity')}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t('transfers.remove')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.fields.map((field, index) => (
-                <LineRow
-                  key={field.id}
-                  form={form}
-                  index={index}
-                  fromId={fromId}
-                  error={save.error}
-                  onRemove={() => lines.remove(index)}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
-        <p>
-          <button type="submit" className="primary" disabled={save.isPending}>
-            {t('transfers.saveDraft')}
-          </button>
-        </p>
-      </form>
-    </section>
+        <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
+          {save.error && (
+            <p role="alert" className={formAlert}>
+              {errorMessage(t, save.error)}
+            </p>
+          )}
+          <div className={`${formPanel} flex max-w-3xl flex-col gap-4`}>
+            <div className={formGrid}>
+              <SelectField
+                label={t('transfers.from')}
+                error={
+                  formState.errors.fromLocationId
+                    ? t('errors.required')
+                    : fieldIssue(save.error, 'fromLocationId')?.message
+                }
+                {...register('fromLocationId', { required: true })}
+              >
+                <option value="">…</option>
+                {usable.map(locationOption)}
+              </SelectField>
+              <SelectField
+                label={t('transfers.to')}
+                error={
+                  formState.errors.toLocationId
+                    ? t('transfers.sameLocation')
+                    : fieldIssue(save.error, 'toLocationId')?.message
+                }
+                {...register('toLocationId', { required: true, validate: (to) => to !== getValues('fromLocationId') })}
+              >
+                <option value="">…</option>
+                {usable.map(locationOption)}
+              </SelectField>
+            </div>
+            {releasing && (
+              <p className={permissions.includes('batches.block') ? fieldHint : `${formAlert} mb-0`} role="note">
+                {t(permissions.includes('batches.block') ? 'transfers.releaseNote' : 'transfers.releaseForbidden')}
+              </p>
+            )}
+            <div className={fieldStack}>
+              <label htmlFor="transfer-notes" className={fieldLabel}>
+                {t('transfers.notes')}
+              </label>
+              <Textarea id="transfer-notes" rows={2} maxLength={500} {...register('notes')} />
+            </div>
+          </div>
+
+          <h2 className={sectionHeading}>{t('transfers.linesTitle')}</h2>
+          <ProductPicker
+            onPick={(product, unitId) =>
+              lines.append({
+                productId: product.id,
+                brandName: product.brandName,
+                internalCode: product.internalCode,
+                lotId: '',
+                productUnitId: unitId ?? '',
+                quantity: '1',
+              })
+            }
+          />
+          {lines.fields.length === 0 ? (
+            <EmptyState message={t('transfers.noLines')} />
+          ) : (
+            <Table label={t('transfers.linesTitle')}>
+              <thead>
+                <tr>
+                  <Th>{t('transfers.product')}</Th>
+                  <Th>{t('transfers.lot')}</Th>
+                  <Th>{t('transfers.unit')}</Th>
+                  <Th>{t('transfers.quantity')}</Th>
+                  <Th>
+                    <span className="visually-hidden">{t('transfers.remove')}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.fields.map((field, index) => (
+                  <LineRow
+                    key={field.id}
+                    form={form}
+                    index={index}
+                    fromId={fromId}
+                    error={save.error}
+                    onRemove={() => lines.remove(index)}
+                  />
+                ))}
+              </tbody>
+            </Table>
+          )}
+          <div className={formActions}>
+            <Button type="submit" variant="primary" disabled={save.isPending}>
+              {t('transfers.saveDraft')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -237,66 +278,72 @@ function LineRow({
   const name = `${line.brandName} (${line.internalCode})`;
   return (
     <tr>
-      <td>{name}</td>
-      <td>
-        {stock.data ? (
-          lots.length === 0 ? (
-            <span className="muted">{t('transfers.noLotHere')}</span>
+      <Td>{name}</Td>
+      <Td>
+        <div className="flex min-w-48 flex-col gap-1">
+          {stock.data ? (
+            lots.length === 0 ? (
+              <span className="text-text-muted">{t('transfers.noLotHere')}</span>
+            ) : (
+              <Select
+                aria-label={t('transfers.lotOf', { product: name })}
+                {...register(`lines.${index}.lotId`, { required: true })}
+              >
+                <option value="">…</option>
+                {lots.map((lot) => (
+                  <option key={lot.lotId} value={lot.lotId}>
+                    {lot.batchNo} · {formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })} ·{' '}
+                    {t('transfers.lotHolds', { count: lot.quantity })}
+                    {lot.batchStatus !== 'ok' ? ` · ${t(`stock.states.${lot.batchStatus}`)}` : ''}
+                  </option>
+                ))}
+              </Select>
+            )
           ) : (
-            <select
-              aria-label={t('transfers.lotOf', { product: name })}
-              {...register(`lines.${index}.lotId`, { required: true })}
+            '…'
+          )}
+          {(errors?.lotId || server('lotId')) && (
+            <p className={fieldError}>{server('lotId') ?? t('transfers.chooseLot')}</p>
+          )}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex min-w-32 flex-col gap-1">
+          {units.data ? (
+            <Select
+              aria-label={t('transfers.unitOf', { product: name })}
+              {...register(`lines.${index}.productUnitId`, { required: true })}
             >
-              <option value="">…</option>
-              {lots.map((lot) => (
-                <option key={lot.lotId} value={lot.lotId}>
-                  {lot.batchNo} · {formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })} ·{' '}
-                  {t('transfers.lotHolds', { count: lot.quantity })}
-                  {lot.batchStatus !== 'ok' ? ` · ${t(`stock.states.${lot.batchStatus}`)}` : ''}
+              {active.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unitName(unit, i18n.language)} ({unit.factor})
                 </option>
               ))}
-            </select>
-          )
-        ) : (
-          '…'
-        )}
-        {(errors?.lotId || server('lotId')) && (
-          <p className="form-error">{server('lotId') ?? t('transfers.chooseLot')}</p>
-        )}
-      </td>
-      <td>
-        {units.data ? (
-          <select
-            aria-label={t('transfers.unitOf', { product: name })}
-            {...register(`lines.${index}.productUnitId`, { required: true })}
-          >
-            {active.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unitName(unit, i18n.language)} ({unit.factor})
-              </option>
-            ))}
-          </select>
-        ) : (
-          '…'
-        )}
-        {server('productUnitId') && <p className="form-error">{server('productUnitId')}</p>}
-      </td>
-      <td>
-        <input
-          inputMode="numeric"
-          aria-label={t('transfers.quantityOf', { product: name })}
-          aria-invalid={errors?.quantity || server('quantity') ? true : undefined}
-          {...register(`lines.${index}.quantity`, { validate: (v) => WHOLE.test(v.trim()) && Number(v) > 0 })}
-        />
-        {(errors?.quantity || server('quantity')) && (
-          <p className="form-error">{server('quantity') ?? t('transfers.wholeNumber')}</p>
-        )}
-      </td>
-      <td>
-        <button type="button" onClick={onRemove} aria-label={t('transfers.removeLine', { product: name })}>
+            </Select>
+          ) : (
+            '…'
+          )}
+          {server('productUnitId') && <p className={fieldError}>{server('productUnitId')}</p>}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-28 flex-col gap-1">
+          <Input
+            inputMode="numeric"
+            aria-label={t('transfers.quantityOf', { product: name })}
+            aria-invalid={errors?.quantity || server('quantity') ? true : undefined}
+            {...register(`lines.${index}.quantity`, { validate: (v) => WHOLE.test(v.trim()) && Number(v) > 0 })}
+          />
+          {(errors?.quantity || server('quantity')) && (
+            <p className={fieldError}>{server('quantity') ?? t('transfers.wholeNumber')}</p>
+          )}
+        </div>
+      </Td>
+      <Td>
+        <Button variant="quiet" onClick={onRemove} aria-label={t('transfers.removeLine', { product: name })}>
           {t('transfers.remove')}
-        </button>
-      </td>
+        </Button>
+      </Td>
     </tr>
   );
 }

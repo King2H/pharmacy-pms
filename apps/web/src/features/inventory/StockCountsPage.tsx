@@ -5,6 +5,17 @@ import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  ButtonLink,
+  EmptyState,
+  FilterBar,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName } from '../catalogue/index.js';
 import { useStockCounts } from './queries.js';
@@ -34,72 +45,82 @@ export function StockCountsPage() {
   const counts = useStockCounts(query);
   const scope = useCountScope();
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('counts.title')}</h1>
-        {permissions.includes('inventory.adjust') && (
-          <Link className="button primary" to="/stock-counts/new">
-            {t('counts.add')}
-          </Link>
-        )}
-      </div>
-      <p className="muted">{t('counts.explain')}</p>
-      <div className="filters" role="search" aria-label={t('counts.filters')}>
-        <SelectField
-          label={t('counts.status')}
-          value={query.status}
-          onChange={(event) =>
-            setQuery((current) => ({ ...current, status: event.target.value as StockCountQuery['status'], page: 1 }))
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('counts.title')}</span>}
+          description={t('counts.explain')}
+          actions={
+            permissions.includes('inventory.adjust') && (
+              <ButtonLink variant="primary" to="/stock-counts/new">
+                {t('counts.add')}
+              </ButtonLink>
+            )
           }
-        >
-          {FILTERS.map((status) => (
-            <option key={status} value={status}>
-              {t(`counts.statuses.${status}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={counts}>
-        {({ counts: list, total }) =>
-          list.length === 0 ? (
-            <p className="muted">{t('counts.none')}</p>
-          ) : (
-            <>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('counts.number')}</th>
-                    <th scope="col">{t('counts.status')}</th>
-                    <th scope="col">{t('counts.kind')}</th>
-                    <th scope="col">{t('counts.scope')}</th>
-                    <th scope="col">{t('counts.progress')}</th>
-                    <th scope="col">{t('counts.startedBy')}</th>
-                    <th scope="col">{t('counts.startedAt')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((count) => (
-                    <tr key={count.id}>
-                      <td>
-                        <Link to={`/stock-counts/${count.id}`}>{count.number}</Link>
-                      </td>
-                      <td>{t(`counts.statuses.${count.status}`)}</td>
-                      <td>{t(`counts.kinds.${count.kind}`)}</td>
-                      <td>{scope(count)}</td>
-                      <td>{t('counts.countedOf', { counted: count.counted, lines: count.lines })}</td>
-                      <td>{count.createdBy ?? t('common.none')}</td>
-                      <td>
-                        <DateText value={count.createdAt.slice(0, 10)} />
-                      </td>
+        />
+        <FilterBar role="search" label={t('counts.filters')}>
+          <SelectField
+            label={t('counts.status')}
+            value={query.status}
+            onChange={(event) =>
+              setQuery((current) => ({ ...current, status: event.target.value as StockCountQuery['status'], page: 1 }))
+            }
+          >
+            {FILTERS.map((status) => (
+              <option key={status} value={status}>
+                {t(`counts.statuses.${status}`)}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={counts}>
+          {({ counts: list, total }) =>
+            list.length === 0 ? (
+              <EmptyState message={t('counts.none')} />
+            ) : (
+              <>
+                <Table label={t('counts.title')}>
+                  <thead>
+                    <tr>
+                      <Th>{t('counts.number')}</Th>
+                      <Th>{t('counts.status')}</Th>
+                      <Th>{t('counts.kind')}</Th>
+                      <Th>{t('counts.scope')}</Th>
+                      <Th>{t('counts.progress')}</Th>
+                      <Th>{t('counts.startedBy')}</Th>
+                      <Th>{t('counts.startedAt')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {total > list.length && <p className="muted">{t('counts.showing', { shown: list.length, total })}</p>}
-            </>
-          )
-        }
-      </QueryState>
-    </section>
+                  </thead>
+                  <tbody>
+                    {list.map((count) => (
+                      <tr key={count.id}>
+                        <Td>
+                          <Link to={`/stock-counts/${count.id}`} className={textLink}>
+                            {count.number}
+                          </Link>
+                        </Td>
+                        <Td>{t(`counts.statuses.${count.status}`)}</Td>
+                        <Td>{t(`counts.kinds.${count.kind}`)}</Td>
+                        <Td>{scope(count)}</Td>
+                        <Td>{t('counts.countedOf', { counted: count.counted, lines: count.lines })}</Td>
+                        <Td>{count.createdBy ?? t('common.none')}</Td>
+                        <Td>
+                          <DateText value={count.createdAt.slice(0, 10)} />
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                {total > list.length && (
+                  <p className="mt-0 mb-4 text-body text-text-muted">
+                    {t('counts.showing', { shown: list.length, total })}
+                  </p>
+                )}
+              </>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
