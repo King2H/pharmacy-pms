@@ -215,6 +215,11 @@ built on it), the product and customer pickers (`pickList` and `pickOption`), th
 the allergy check use the same pieces. Their keyboard steps, roles and names are unchanged. `AllergySummary` is printed
 in the patient's dispensing history, so it keeps its layout for now.
 
+**Since the counter (T4.12b):** the counter, its held sales and the prescription panel use the same pieces. The sale's
+lines, the held sales and the prescription items keep a plain table that scrolls in its own box, not `Table`: a named
+`Table` is a focusable region, which would add a Tab stop at the till. The keys, the order of the fields and every
+name are unchanged.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

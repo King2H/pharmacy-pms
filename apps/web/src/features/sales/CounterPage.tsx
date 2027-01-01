@@ -16,6 +16,16 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
+import { Badge, Button, DetailList, Notice, PageContainer, Td, Th } from '../../components/ui/index.js';
+import {
+  control,
+  fieldset,
+  formAlert,
+  formPanel,
+  legend,
+  sectionHeading,
+  textLink,
+} from '../../components/ui/styles.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReferenceReuseFields, referenceUse, useReferenceReuse } from '../../components/ReferenceReuse.js';
 import { ApiError } from '../../lib/api.js';
@@ -97,25 +107,35 @@ export function CounterPage({ late = false }: { late?: boolean }) {
   const { t } = useTranslation();
   const current = useCurrentShift();
   return (
-    <section aria-labelledby="page-title" className="counter">
-      <h1 id="page-title">{t(late ? 'lateEntry.title' : 'counter.title')}</h1>
-      {late && (
-        <p className="muted">
-          {t('lateEntry.explain')} <Link to="/paper-slips">{t('lateEntry.printSlips')}</Link>
-        </p>
-      )}
-      <QueryState query={current}>
-        {({ shift }) =>
-          shift ? (
-            <CounterData shiftNumber={shift.number} drawer={shift.drawer.name} late={late} />
-          ) : (
-            <p role="alert">
-              {t('counter.noShift')} <Link to="/shift">{t('nav.myShift')}</Link>
-            </p>
-          )
-        }
-      </QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <h1 id="page-title" className="mt-0 mb-3 text-title font-semibold text-text">
+          {t(late ? 'lateEntry.title' : 'counter.title')}
+        </h1>
+        {late && (
+          <p className={quiet}>
+            {t('lateEntry.explain')}{' '}
+            <Link to="/paper-slips" className={textLink}>
+              {t('lateEntry.printSlips')}
+            </Link>
+          </p>
+        )}
+        <QueryState query={current}>
+          {({ shift }) =>
+            shift ? (
+              <CounterData shiftNumber={shift.number} drawer={shift.drawer.name} late={late} />
+            ) : (
+              <p role="alert" className="m-0 text-body text-text">
+                {t('counter.noShift')}{' '}
+                <Link to="/shift" className={textLink}>
+                  {t('nav.myShift')}
+                </Link>
+              </p>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -125,7 +145,7 @@ function CounterData({ shiftNumber, drawer, late }: { shiftNumber: string; drawe
   const methods = usePaymentMethods({ status: 'active' });
   return (
     <>
-      <p className="muted">{t('counter.shift', { number: shiftNumber, drawer })}</p>
+      <p className={quiet}>{t('counter.shift', { number: shiftNumber, drawer })}</p>
       <QueryState query={settings}>
         {({ cashRounding, counterMode, discountLimitPercent }) => (
           <QueryState query={methods}>
@@ -144,6 +164,13 @@ function CounterData({ shiftNumber, drawer, late }: { shiftNumber: string; drawe
     </>
   );
 }
+
+/** A label that wraps its control: the words above it. */
+const wrapping = 'm-0 flex min-w-0 flex-col gap-1 text-body font-semibold text-text';
+/** What stops the sale, read out at once. */
+const alertText = 'm-0 text-body font-medium text-danger';
+/** The muted lines under the title: the shift, the keys. */
+const quiet = 'mt-0 mb-3 text-body text-text-muted';
 
 const rowFor = (method: PaymentMethod): PaymentRow => ({ method, amount: '', reference: '', payer: '', tendered: '' });
 
@@ -555,37 +582,38 @@ function Counter({
 
   return (
     <>
-      <p className="muted" role="note" aria-label={t('counter.keysLabel')}>
+      <p className="mt-0 mb-4 text-small text-text-muted" role="note" aria-label={t('counter.keysLabel')}>
         {t(late ? 'lateEntry.keys' : 'counter.keys')}
       </p>
-      {heldNotice && (
-        <p role="status" className="notice">
-          {heldNotice}
-        </p>
-      )}
+      {heldNotice && <Notice tone="success">{heldNotice}</Notice>}
       {done && (
-        <p role="status" className="notice">
+        <Notice tone="success">
           {t('counter.done', { number: done.number, total: birr(done.total), change: birr(done.change) })}{' '}
-          <Link to={`/sales/${done.id}/receipt?print=1`}>{t('counter.printReceipt')}</Link>
-        </p>
+          <Link to={`/sales/${done.id}/receipt?print=1`} className={textLink}>
+            {t('counter.printReceipt')}
+          </Link>
+        </Notice>
       )}
       {entered && (
-        <p role="status" className="notice">
+        <Notice tone="success">
           {t('lateEntry.done', {
             slip: entered.slip,
             number: entered.sale.number,
             total: birr(entered.sale.total),
             day: entered.sale.businessDate,
           })}{' '}
-          <Link to={`/sales/${entered.sale.id}/receipt`}>{t('lateEntry.receipt')}</Link>
-        </p>
+          <Link to={`/sales/${entered.sale.id}/receipt`} className={textLink}>
+            {t('lateEntry.receipt')}
+          </Link>
+        </Notice>
       )}
       {late && (
-        <fieldset className="paper-slip">
-          <legend>{t('lateEntry.slip')}</legend>
-          <label>
+        <fieldset className="m-0 mb-4 flex min-w-0 flex-wrap items-end gap-4 rounded-lg border border-border bg-surface p-4 shadow-card">
+          <legend className={legend}>{t('lateEntry.slip')}</legend>
+          <label className={`w-48 ${wrapping}`}>
             {t('lateEntry.slipNumber')}
             <input
+              className={control}
               value={slip}
               maxLength={40}
               autoComplete="off"
@@ -594,9 +622,10 @@ function Counter({
             />
           </label>
           <DateField label={t('lateEntry.day')} value={slipDay} onChange={setSlipDay} />
-          <label>
+          <label className={`w-28 ${wrapping}`}>
             {t('lateEntry.time')}
             <input
+              className={control}
               value={slipTime}
               inputMode="numeric"
               placeholder="14:30"
@@ -606,16 +635,15 @@ function Counter({
             />
           </label>
           {checked && slipIssue && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={`basis-full ${alertText}`}>
               {t(`lateEntry.issues.${slipIssue}`)}
             </p>
           )}
         </fieldset>
       )}
       {!late && (
-        <div className="actions">
-          <button
-            type="button"
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Button
             disabled={!canHold}
             onClick={() => {
               setHolding(true);
@@ -623,15 +651,15 @@ function Counter({
             }}
           >
             {t('counter.hold')}
-          </button>
-          <button type="button" onClick={() => setShowHeld((open) => !open)} aria-expanded={showHeld}>
+          </Button>
+          <Button onClick={() => setShowHeld((open) => !open)} aria-expanded={showHeld}>
             {t('counter.heldSales')}
-          </button>
+          </Button>
         </div>
       )}
       {holding && canHold && (
         <form
-          className="hold-form"
+          className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4 shadow-card"
           aria-labelledby="hold-title"
           onSubmit={(event) => {
             event.preventDefault();
@@ -644,10 +672,13 @@ function Counter({
             searchRef.current?.focus();
           }}
         >
-          <h2 id="hold-title">{t('counter.holdTitle')}</h2>
-          <label>
+          <h2 id="hold-title" className="m-0 w-full text-section font-semibold text-text">
+            {t('counter.holdTitle')}
+          </h2>
+          <label className={`min-w-64 flex-1 ${wrapping}`}>
             {t('counter.holdNote')}
             <input
+              className={control}
               ref={noteRef}
               autoFocus
               maxLength={80}
@@ -657,22 +688,20 @@ function Counter({
             />
           </label>
           {holdSale.error && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={`w-full ${alertText}`}>
               {errorMessage(t, holdSale.error)}
             </p>
           )}
-          <button type="submit" disabled={holdSale.isPending}>
+          <Button type="submit" variant="primary" disabled={holdSale.isPending}>
             {t('counter.holdConfirm')}
-          </button>
-          <button type="button" onClick={() => setHolding(false)}>
-            {t('counter.holdCancel')}
-          </button>
+          </Button>
+          <Button onClick={() => setHolding(false)}>{t('counter.holdCancel')}</Button>
         </form>
       )}
       {showHeld && (
         <>
           {recall.error && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={formAlert}>
               {errorMessage(t, recall.error)}
             </p>
           )}
@@ -689,18 +718,15 @@ function Counter({
         </>
       )}
       {twoSteps && (
-        <section className="dispensing" aria-label={t('counter.order.title')}>
+        <section className="mb-4 flex flex-col gap-3" aria-label={t('counter.order.title')}>
           {paying ? (
-            <p role="status" className="notice">
+            <Notice action={<Button onClick={clearSale}>{t('counter.order.putBack')}</Button>}>
               {t(paying.prescription ? 'counter.order.paying' : 'counter.order.payingPlain', {
                 number: paying.number,
                 prescription: paying.prescription?.number,
                 pharmacist: paying.verifiedBy?.name,
-              })}{' '}
-              <button type="button" onClick={clearSale}>
-                {t('counter.order.putBack')}
-              </button>
-            </p>
+              })}
+            </Notice>
           ) : (
             <DispensingOrderPicker
               label={t('counter.order.find')}
@@ -711,7 +737,7 @@ function Counter({
         </section>
       )}
       {canDispense && !twoSteps && (
-        <section className="dispensing" aria-label={t('counter.rx.title')}>
+        <section className="mb-4 flex flex-col gap-3" aria-label={t('counter.rx.title')}>
           <PrescriptionPicker
             label={t('counter.rx.find')}
             value={picked}
@@ -740,32 +766,35 @@ function Counter({
         </section>
       )}
       {!paying && (
-        <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
+        <div className="mb-4">
+          <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
+        </div>
       )}
       {notice && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {notice}
         </p>
       )}
 
       {lines.length === 0 ? (
-        <p className="muted">{t('counter.empty')}</p>
+        <p className="mt-0 mb-4 text-body text-text-muted">{t('counter.empty')}</p>
       ) : (
-        <div className="scroll-x">
-          <table aria-label={t('counter.lines')}>
+        // Not the shared Table: a named one scrolls in a focusable region, one more Tab stop at the till.
+        <div className="relative mb-4 overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
+          <table aria-label={t('counter.lines')} className="w-full border-collapse bg-surface text-data text-text">
             <thead>
               <tr>
-                <th scope="col">{t('counter.product')}</th>
-                <th scope="col">{t('counter.unit')}</th>
-                <th scope="col">{t('counter.quantity')}</th>
-                <th scope="col">{t('counter.price')}</th>
-                <th scope="col">{t('counter.discount')}</th>
-                <th scope="col">{t('counter.lineTotal')}</th>
-                <th scope="col">{t('counter.stockLeft')}</th>
-                <th scope="col">{t('counter.nearestExpiry')}</th>
-                <th scope="col">
+                <Th>{t('counter.product')}</Th>
+                <Th>{t('counter.unit')}</Th>
+                <Th>{t('counter.quantity')}</Th>
+                <Th numeric>{t('counter.price')}</Th>
+                <Th>{t('counter.discount')}</Th>
+                <Th numeric>{t('counter.lineTotal')}</Th>
+                <Th numeric>{t('counter.stockLeft')}</Th>
+                <Th>{t('counter.nearestExpiry')}</Th>
+                <Th>
                   <span className="visually-hidden">{t('counter.remove')}</span>
-                </th>
+                </Th>
               </tr>
             </thead>
             <tbody>
@@ -775,29 +804,33 @@ function Counter({
                 const product = line.product.brandName;
                 return (
                   <tr key={`${line.product.id}-${line.unitId}`}>
-                    <th scope="row">
+                    <Th scope="row">
                       {product}{' '}
                       {line.product.productClass !== 'otc' && (
-                        <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
+                        <Badge tone="danger">{t(`counter.classes.${line.product.productClass}`)}</Badge>
                       )}
                       {dispenses && links[index]?.item && links[index].issue === null && (
-                        <span className="muted"> {t('counter.rx.fromItem', { line: links[index].item.lineNo })}</span>
+                        <span className="text-text-muted">
+                          {' '}
+                          {t('counter.rx.fromItem', { line: links[index].item.lineNo })}
+                        </span>
                       )}
                       {paying?.lines[index]?.prescriptionItem && (
-                        <span className="muted">
+                        <span className="text-text-muted">
                           {' '}
                           {t('counter.rx.fromItem', { line: paying.lines[index].prescriptionItem.lineNo })}
                         </span>
                       )}
                       {links[index]?.issue && (
-                        <span className="form-error" role="alert">
+                        <span className="font-medium text-danger" role="alert">
                           {' '}
                           {t(`counter.rx.issues.${links[index].issue}`)}
                         </span>
                       )}
-                    </th>
-                    <td>
+                    </Th>
+                    <Td>
                       <select
+                        className={`min-w-32 ${control}`}
                         aria-label={t('counter.unitOf', { product })}
                         ref={index === last ? unitRef : undefined}
                         value={line.unitId}
@@ -811,9 +844,10 @@ function Counter({
                           </option>
                         ))}
                       </select>
-                    </td>
-                    <td>
+                    </Td>
+                    <Td>
                       <input
+                        className={`min-w-20 max-w-24 ${control}`}
                         aria-label={t('counter.quantityOf', { product })}
                         ref={index === last ? quantityRef : undefined}
                         type="number"
@@ -828,13 +862,13 @@ function Counter({
                         }}
                         onKeyDown={backToSearch}
                       />
-                    </td>
-                    <td>{unit ? birr(unit.price) : ''}</td>
-                    <td>
+                    </Td>
+                    <Td numeric>{unit ? birr(unit.price) : ''}</Td>
+                    <Td>
                       <input
                         aria-label={t('counter.discountOf', { product })}
                         ref={index === last ? discountRef : undefined}
-                        className="discount"
+                        className={`min-w-32 max-w-32 ${control}`}
                         value={line.discount}
                         disabled={paying !== null}
                         placeholder={t('counter.discountHint')}
@@ -842,24 +876,25 @@ function Counter({
                         onChange={(event) => updateLine(index, { discount: event.target.value })}
                         onKeyDown={backToSearch}
                       />
-                    </td>
-                    <td>{birr(totals.lines[index]?.lineTotal.toFixed() ?? '0')}</td>
-                    <td className={leftOver < 0 ? 'form-error' : undefined}>
-                      {leftOver < 0
-                        ? t('counter.short', { count: -leftOver })
-                        : t('counter.baseUnits', { count: leftOver })}
-                    </td>
-                    <td>{line.product.nearestExpiry ? <DateText value={line.product.nearestExpiry} /> : '—'}</td>
-                    <td>
-                      <button
-                        type="button"
+                    </Td>
+                    <Td numeric>{birr(totals.lines[index]?.lineTotal.toFixed() ?? '0')}</Td>
+                    <Td numeric>
+                      <span className={leftOver < 0 ? 'font-medium text-danger' : undefined}>
+                        {leftOver < 0
+                          ? t('counter.short', { count: -leftOver })
+                          : t('counter.baseUnits', { count: leftOver })}
+                      </span>
+                    </Td>
+                    <Td>{line.product.nearestExpiry ? <DateText value={line.product.nearestExpiry} /> : '—'}</Td>
+                    <Td>
+                      <Button
                         disabled={paying !== null}
                         onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
                         aria-label={t('counter.removeLine', { product })}
                       >
                         ×
-                      </button>
-                    </td>
+                      </Button>
+                    </Td>
                   </tr>
                 );
               })}
@@ -868,11 +903,11 @@ function Counter({
         </div>
       )}
 
-      <label className="sale-discount">
+      <label className={`mb-4 ${wrapping}`}>
         {t('counter.saleDiscount')}
         <input
           ref={saleDiscountRef}
-          className="discount"
+          className={`max-w-40 ${control}`}
           value={saleDiscount}
           placeholder={t('counter.discountHint')}
           aria-invalid={discounts.sale}
@@ -881,36 +916,27 @@ function Counter({
         />
       </label>
       {(discounts.sale || discounts.lines.some(Boolean)) && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {t('counter.issues.discount')}
         </p>
       )}
 
-      <dl className="details totals" aria-label={t('counter.totals')}>
-        {totals.discountTotal.isPositive() && (
-          <>
-            <dt>{t('counter.gross')}</dt>
-            <dd>{birr(totals.gross.toFixed())}</dd>
-            <dt>{t('counter.discountTotal', { percent: discountPercent(totals) })}</dt>
-            <dd>{birr(totals.discountTotal.negate().toFixed())}</dd>
-          </>
-        )}
-        {!totals.rounding.isZero() && (
-          <>
-            <dt>{t('counter.subtotal')}</dt>
-            <dd>{birr(totals.subtotal.toFixed())}</dd>
-            <dt>{t('counter.rounding')}</dt>
-            <dd>{birr(totals.rounding.toFixed())}</dd>
-          </>
-        )}
-        <dt>{t('counter.total')}</dt>
-        <dd>
-          <strong>{birr(totals.total.toFixed())}</strong>
-        </dd>
-      </dl>
+      <DetailList
+        label={t('counter.totals')}
+        items={[
+          totals.discountTotal.isPositive() && { label: t('counter.gross'), value: birr(totals.gross.toFixed()) },
+          totals.discountTotal.isPositive() && {
+            label: t('counter.discountTotal', { percent: discountPercent(totals) }),
+            value: birr(totals.discountTotal.negate().toFixed()),
+          },
+          !totals.rounding.isZero() && { label: t('counter.subtotal'), value: birr(totals.subtotal.toFixed()) },
+          !totals.rounding.isZero() && { label: t('counter.rounding'), value: birr(totals.rounding.toFixed()) },
+          { label: t('counter.total'), value: <strong>{birr(totals.total.toFixed())}</strong> },
+        ]}
+      />
 
       <form
-        className="product-form"
+        className={`max-w-160 ${formPanel}`}
         noValidate
         aria-labelledby="pay-title"
         onSubmit={(event) => {
@@ -918,17 +944,20 @@ function Counter({
           submit();
         }}
       >
-        <h2 id="pay-title">{t('counter.payTitle')}</h2>
+        <h2 id="pay-title" className={sectionHeading}>
+          {t('counter.payTitle')}
+        </h2>
         {rows.map((row, index) => {
           const method = name(row.method as PaymentMethod);
           const issue = checked ? issues[index] : null;
           const change = row.method.kind === 'cash' ? changeFor(row, amounts[index] ?? null) : null;
           return (
-            <fieldset key={row.method.id} className="payment">
-              <legend>{method}</legend>
-              <label>
+            <fieldset key={row.method.id} className={`mb-4 ${fieldset}`}>
+              <legend className={legend}>{method}</legend>
+              <label className={wrapping}>
                 {t('counter.amount')}
                 <input
+                  className={control}
                   inputMode="decimal"
                   ref={index === 0 && row.method.kind !== 'cash' ? payRef : undefined}
                   value={row.amount}
@@ -938,9 +967,10 @@ function Counter({
                 />
               </label>
               {row.method.requiresReference && (
-                <label>
+                <label className={wrapping}>
                   {t('counter.reference')}
                   <input
+                    className={control}
                     value={row.reference}
                     aria-invalid={issue === 'reference'}
                     onChange={(event) => updateRow(index, { reference: event.target.value })}
@@ -948,9 +978,10 @@ function Counter({
                 </label>
               )}
               {!UNREFERENCED_PAYMENT_METHOD_KINDS.includes(row.method.kind) && (
-                <label>
+                <label className={wrapping}>
                   {t('counter.payer')}
                   <input
+                    className={control}
                     value={row.payer}
                     maxLength={60}
                     autoComplete="off"
@@ -960,9 +991,10 @@ function Counter({
               )}
               {row.method.kind === 'cash' && (
                 <>
-                  <label>
+                  <label className={wrapping}>
                     {t('counter.tendered')}
                     <input
+                      className={control}
                       inputMode="decimal"
                       ref={payRef}
                       value={row.tendered}
@@ -970,20 +1002,20 @@ function Counter({
                       onChange={(event) => updateRow(index, { tendered: event.target.value })}
                     />
                   </label>
-                  <p role="status">{t('counter.change', { amount: birr(change?.toFixed() ?? '0') })}</p>
+                  <p role="status" className="m-0 text-body font-semibold text-text">
+                    {t('counter.change', { amount: birr(change?.toFixed() ?? '0') })}
+                  </p>
                 </>
               )}
               {row.method.kind === 'credit' &&
                 (customer ? (
-                  <div className="credit-customer">
-                    <p>
+                  <div className="flex flex-col gap-2">
+                    <p className="m-0 flex flex-wrap items-center gap-2 text-body text-text">
                       {t('counter.creditCustomer', { name: customer.name, code: customer.code })}{' '}
-                      <button type="button" onClick={() => setCustomer(null)}>
-                        {t('counter.changeCustomer')}
-                      </button>
+                      <Button onClick={() => setCustomer(null)}>{t('counter.changeCustomer')}</Button>
                     </p>
                     {credit.data && (
-                      <p role="status">
+                      <p role="status" className="m-0 text-body text-text">
                         {t('counter.creditState', {
                           balance: birr(credit.data.balance),
                           limit: birr(credit.data.creditLimit),
@@ -996,36 +1028,37 @@ function Counter({
                   <CustomerPicker label={t('counter.findCustomer')} onPick={setCustomer} />
                 ))}
               {issue && (
-                <p role="alert" className="form-error">
+                <p role="alert" className={alertText}>
                   {t(`counter.issues.${issue}`)}
                 </p>
               )}
               {row.method.kind === 'credit' && checked && creditIssue && (
-                <p role="alert" className="form-error">
+                <p role="alert" className={alertText}>
                   {t(`counter.issues.${creditIssue}`, {
                     available: birr(credit.data?.available ?? '0'),
                   })}
                 </p>
               )}
               {rows.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
-                  aria-label={t('counter.removePayment', { method })}
-                >
-                  ×
-                </button>
+                <div>
+                  <Button
+                    onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
+                    aria-label={t('counter.removePayment', { method })}
+                  >
+                    ×
+                  </Button>
+                </div>
               )}
             </fieldset>
           );
         })}
-        <div className="actions">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           {methods
             .filter((method) => !rows.some((row) => row.method.id === method.id))
             .map((method) => (
-              <button type="button" key={method.id} onClick={() => setRows((current) => [...current, rowFor(method)])}>
+              <Button key={method.id} onClick={() => setRows((current) => [...current, rowFor(method)])}>
                 {t('counter.addPayment', { method: name(method) })}
-              </button>
+              </Button>
             ))}
         </div>
         {record && prescription.data && (
@@ -1060,20 +1093,22 @@ function Counter({
         )}
         <ReferenceReuseFields reuse={reuse} checked={checked} />
         {!left.isZero() && lines.length > 0 && (
-          <p role="status">
+          <p role="status" className="mt-4 mb-0 text-body font-semibold text-text">
             {left.isPositive()
               ? t('counter.toPay', { amount: birr(left.toFixed()) })
               : t('counter.overpaid', { amount: birr(left.negate().toFixed()) })}
           </p>
         )}
         {complete.error && !(asked && approving) && !(askedToVerify && verifying) && !reuseAsked && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`mt-4 ${formAlert}`}>
             {refusal ? t(`${refusedKey}.${refusal}`, errorMessage(t, complete.error)) : errorMessage(t, complete.error)}
           </p>
         )}
-        <button type="submit" disabled={complete.isPending || lines.length === 0}>
-          {late ? t('lateEntry.enter') : t(approving ? 'counter.completeApproved' : 'counter.complete')}
-        </button>
+        <div className="mt-4">
+          <Button type="submit" variant="primary" disabled={complete.isPending || lines.length === 0}>
+            {late ? t('lateEntry.enter') : t(approving ? 'counter.completeApproved' : 'counter.complete')}
+          </Button>
+        </div>
       </form>
     </>
   );

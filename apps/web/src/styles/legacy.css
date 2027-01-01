@@ -194,17 +194,6 @@ a.button.primary {
   margin: 0;
 }
 
-.product-form {
-  max-width: 40rem;
-}
-
-.product-form fieldset {
-  margin: 0 0 1rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -364,13 +353,6 @@ ul.plain {
   padding: 0;
 }
 
-/* A table that scrolls sideways in its own box when the window is narrow, so the page does not (#173). */
-.scroll-x {
-  overflow-x: auto;
-  /* Holds the visually hidden labels in the cells too, which are positioned and would widen the page. */
-  position: relative;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -498,25 +480,6 @@ td.number {
   }
 }
 
-/* Holding a sale and the branch's held sales sit above the sale they replace, set apart from it (#91). */
-.hold-form,
-.held-sales {
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
-  margin: 0.5rem 0;
-}
-.hold-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem;
-}
-.hold-form h2 {
-  width: 100%;
-  margin: 0;
-}
-
 /*
  * Dispensing labels (#115): 80 × 50 mm, the common pharmacy label, one after the other so a label printer takes one
  * per label and an A4 sheet several. Captions are small; the patient, the medicine and its directions are not.
@@ -596,14 +559,6 @@ td.number {
   .labels-page .dispensing-label {
     break-after: page;
   }
-}
-
-.paper-slip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  align-items: end;
-  margin: 0.5rem 0 1rem;
 }
 
 .paper-slips {
