@@ -3,13 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { DetailList, EmptyState, Table, Td, Th } from '../../components/ui/index.js';
+import { sectionHeading, textLink } from '../../components/ui/styles.js';
 import { birr } from './labels.js';
 import { useProductPurchaseCosts } from './queries.js';
 
 /** A change in percent, signed: "+11.11 %" or "−5.00 %". */
 export function ChangeText({ percent }: { percent: string | null }) {
   const { t } = useTranslation();
-  if (percent === null) return <span className="muted">{t('common.none')}</span>;
+  if (percent === null) return <span className="text-text-muted">{t('common.none')}</span>;
   const value = Money.of(percent);
   const sign = value.isPositive() ? '+' : value.isNegative() ? '−' : '';
   return (
@@ -30,68 +32,78 @@ export function ProductPurchasesSection({ productId, baseUnit }: { productId: st
   const cost = (amount: string) => birr(amount, i18n.language, 4);
   return (
     <section aria-labelledby="purchases-title">
-      <h2 id="purchases-title">{t('purchaseHistory.costsTitle')}</h2>
+      <h2 id="purchases-title" className={sectionHeading}>
+        {t('purchaseHistory.costsTitle')}
+      </h2>
       <QueryState query={costs}>
         {({ lastCost, lowest, highest, trend }) =>
           lastCost === null ? (
-            <p className="muted">{t('purchaseHistory.noCost')}</p>
+            <EmptyState message={t('purchaseHistory.noCost')} />
           ) : (
             <>
-              <dl className="details" aria-label={t('purchaseHistory.costsSummary')}>
-                <div>
-                  <dt>{t('purchaseHistory.lastCost', { unit: baseUnit ?? '' })}</dt>
-                  <dd>
-                    {cost(lastCost.baseUnitCost)} <ChangeText percent={lastCost.changePercent} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t('purchaseHistory.lastBought')}</dt>
-                  <dd>
-                    <DateText value={lastCost.postedDate} /> · {lastCost.supplier.name}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t('purchaseHistory.range', { count: trend.length })}</dt>
-                  <dd>
-                    {cost(lowest as string)} – {cost(highest as string)}
-                  </dd>
-                </div>
-              </dl>
-              <table>
-                <caption>{t('purchaseHistory.trend')}</caption>
+              <DetailList
+                label={t('purchaseHistory.costsSummary')}
+                items={[
+                  {
+                    label: t('purchaseHistory.lastCost', { unit: baseUnit ?? '' }),
+                    value: (
+                      <>
+                        {cost(lastCost.baseUnitCost)} <ChangeText percent={lastCost.changePercent} />
+                      </>
+                    ),
+                  },
+                  {
+                    label: t('purchaseHistory.lastBought'),
+                    value: (
+                      <>
+                        <DateText value={lastCost.postedDate} /> · {lastCost.supplier.name}
+                      </>
+                    ),
+                  },
+                  {
+                    label: t('purchaseHistory.range', { count: trend.length }),
+                    value: `${cost(lowest as string)} – ${cost(highest as string)}`,
+                  },
+                ]}
+              />
+              <Table caption={t('purchaseHistory.trend')}>
                 <thead>
                   <tr>
-                    <th scope="col">{t('purchaseHistory.date')}</th>
-                    <th scope="col">{t('purchaseHistory.receipt')}</th>
-                    <th scope="col">{t('purchaseHistory.supplier')}</th>
-                    <th scope="col">{t('purchaseHistory.baseUnitCost')}</th>
-                    <th scope="col">{t('purchaseHistory.change')}</th>
+                    <Th>{t('purchaseHistory.date')}</Th>
+                    <Th>{t('purchaseHistory.receipt')}</Th>
+                    <Th>{t('purchaseHistory.supplier')}</Th>
+                    <Th numeric>{t('purchaseHistory.baseUnitCost')}</Th>
+                    <Th numeric>{t('purchaseHistory.change')}</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {trend.map((point) => (
                     <tr key={point.receiptId + point.baseUnitCost}>
-                      <td>
+                      <Td>
                         <DateText value={point.postedDate} />
-                      </td>
-                      <td>
-                        <Link to={`/goods-receipts/${point.receiptId}`}>{point.receiptNumber}</Link>
-                      </td>
-                      <td>{point.supplier.name}</td>
-                      <td>{cost(point.baseUnitCost)}</td>
-                      <td>
+                      </Td>
+                      <Td>
+                        <Link to={`/goods-receipts/${point.receiptId}`} className={textLink}>
+                          {point.receiptNumber}
+                        </Link>
+                      </Td>
+                      <Td>{point.supplier.name}</Td>
+                      <Td numeric>{cost(point.baseUnitCost)}</Td>
+                      <Td numeric>
                         <ChangeText percent={point.changePercent} />
-                      </td>
+                      </Td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </>
           )
         }
       </QueryState>
-      <p>
-        <Link to={`/purchase-history?product=${productId}`}>{t('purchaseHistory.allPurchases')}</Link>
+      <p className="mt-0 mb-6 text-body">
+        <Link to={`/purchase-history?product=${productId}`} className={textLink}>
+          {t('purchaseHistory.allPurchases')}
+        </Link>
       </p>
     </section>
   );

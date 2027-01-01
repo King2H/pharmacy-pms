@@ -2,6 +2,8 @@ import type { MarkupCap } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, Input, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { fieldError } from '../../components/ui/styles.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { localName } from '../catalogue/index.js';
 import { useMarkupCaps, useSetMarkupCap } from './queries.js';
@@ -13,30 +15,31 @@ export function MarkupCapsPage() {
   const { t } = useTranslation();
   const caps = useMarkupCaps();
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('markupCaps.title')}</h1>
-      <p className="field-hint">{t('markupCaps.intro')}</p>
-      <QueryState query={caps}>
-        {({ mode, caps: list }) => (
-          <>
-            <p>{t(`markupCaps.mode.${mode}`)}</p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('products.category')}</th>
-                  <th scope="col">{t('markupCaps.cap')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((cap) => (
-                  <CapRow key={cap.categoryId} cap={cap} />
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-      </QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('markupCaps.title')}</span>} description={t('markupCaps.intro')} />
+        <QueryState query={caps}>
+          {({ mode, caps: list }) => (
+            <>
+              <p className="mt-0 mb-4 text-body text-text">{t(`markupCaps.mode.${mode}`)}</p>
+              <Table label={t('markupCaps.title')}>
+                <thead>
+                  <tr>
+                    <Th>{t('products.category')}</Th>
+                    <Th>{t('markupCaps.cap')}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((cap) => (
+                    <CapRow key={cap.categoryId} cap={cap} />
+                  ))}
+                </tbody>
+              </Table>
+            </>
+          )}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -48,13 +51,13 @@ function CapRow({ cap }: { cap: MarkupCap }) {
   const name = localName(cap, i18n.language);
   return (
     <tr>
-      <th scope="row">
+      <Th scope="row">
         {name}
-        {!cap.isActive && <span className="muted"> ({t('products.inactive')})</span>}
-      </th>
-      <td>
+        {!cap.isActive && <span className="text-text-muted"> ({t('products.inactive')})</span>}
+      </Th>
+      <Td>
         <form
-          className="inline-form"
+          className="m-0 flex flex-wrap items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             const text = value.trim();
@@ -63,25 +66,31 @@ function CapRow({ cap }: { cap: MarkupCap }) {
             if (ok) save.mutate({ categoryId: cap.categoryId, body: { maxMarkupPercent: text === '' ? null : text } });
           }}
         >
-          <input
-            aria-label={t('markupCaps.capFor', { category: name })}
-            inputMode="decimal"
-            placeholder={t('markupCaps.none')}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />{' '}
-          %
-          <button type="submit" disabled={save.isPending}>
+          <div className="w-28">
+            <Input
+              aria-label={t('markupCaps.capFor', { category: name })}
+              inputMode="decimal"
+              placeholder={t('markupCaps.none')}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+          </div>
+          <span className="text-body text-text">%</span>
+          <Button type="submit" disabled={save.isPending}>
             {t('common.save')}
-          </button>
-          {save.isSuccess && <span role="status"> {t('markupCaps.saved')}</span>}
+          </Button>
+          {save.isSuccess && (
+            <span role="status" className="text-body text-text">
+              {t('markupCaps.saved')}
+            </span>
+          )}
           {(problem ?? save.error) && (
-            <p className="field-error">
+            <p className={`${fieldError} basis-full`}>
               {problem ?? fieldIssue(save.error, 'maxMarkupPercent')?.message ?? errorMessage(t, save.error)}
             </p>
           )}
         </form>
-      </td>
+      </Td>
     </tr>
   );
 }

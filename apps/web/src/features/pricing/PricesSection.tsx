@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, EmptyState, Input, Table, Td, Th } from '../../components/ui/index.js';
+import { fieldError, fieldHint, focusRing, formAlert, linkButton, sectionHeading } from '../../components/ui/styles.js';
 import type { Language } from '../../i18n/index.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
@@ -43,7 +45,9 @@ export function PricesSection({
   const money = (amount: string) => Money.of(amount).format(language);
   return (
     <section aria-labelledby="prices-title">
-      <h2 id="prices-title">{t('prices.title')}</h2>
+      <h2 id="prices-title" className={sectionHeading}>
+        {t('prices.title')}
+      </h2>
       <QueryState query={prices}>
         {({ prices: list, markupCapPercent }) => (
           <QueryState query={units}>
@@ -55,10 +59,10 @@ export function PricesSection({
               return (
                 <>
                   {markupCapPercent !== null && (
-                    <p className="field-hint">{t('prices.capNote', { percent: markupCapPercent })}</p>
+                    <p className={`${fieldHint} mb-2`}>{t('prices.capNote', { percent: markupCapPercent })}</p>
                   )}
                   {baseCost && (
-                    <p className="field-hint">
+                    <p className={`${fieldHint} mb-2`}>
                       {t('prices.costNote', {
                         cost: baseCost.format(language, 4),
                         unit: base ? unitName(base, language) : '',
@@ -66,17 +70,17 @@ export function PricesSection({
                     </p>
                   )}
                   {sellable.length === 0 ? (
-                    <p className="muted">{t('prices.noSellableUnit')}</p>
+                    <EmptyState message={t('prices.noSellableUnit')} />
                   ) : (
-                    <table>
+                    <Table>
                       <thead>
                         <tr>
-                          <th scope="col">{t('units.unit')}</th>
-                          <th scope="col">{t('prices.current')}</th>
-                          <th scope="col">{t('prices.perBaseUnit', { base: base ? unitName(base, language) : '' })}</th>
-                          {baseCost && <th scope="col">{t('prices.markup')}</th>}
-                          <th scope="col">{t('prices.scheduled')}</th>
-                          {canChange && <th scope="col">{t('prices.change')}</th>}
+                          <Th>{t('units.unit')}</Th>
+                          <Th numeric>{t('prices.current')}</Th>
+                          <Th numeric>{t('prices.perBaseUnit', { base: base ? unitName(base, language) : '' })}</Th>
+                          {baseCost && <Th numeric>{t('prices.markup')}</Th>}
+                          <Th>{t('prices.scheduled')}</Th>
+                          {canChange && <Th>{t('prices.change')}</Th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -94,33 +98,39 @@ export function PricesSection({
                           const markup = current && unitCost ? markupPercent(Money.of(current.price), unitCost) : null;
                           return (
                             <tr key={unit.id}>
-                              <th scope="row">{unitName(unit, language)}</th>
-                              <td>
-                                {current ? money(current.price) : <span className="muted">{t('prices.notSet')}</span>}
-                              </td>
-                              <td>
+                              <Th scope="row">{unitName(unit, language)}</Th>
+                              <Td numeric>
+                                {current ? (
+                                  money(current.price)
+                                ) : (
+                                  <span className="text-text-muted">{t('prices.notSet')}</span>
+                                )}
+                              </Td>
+                              <Td numeric>
                                 {perBase
                                   ? perBase.format(language, perBase.round().equals(perBase) ? 2 : 4)
                                   : t('common.none')}
-                                {dearer && <p className="field-error">{t('prices.packDearer')}</p>}
-                              </td>
+                                {dearer && (
+                                  <p className={`${fieldError} whitespace-normal`}>{t('prices.packDearer')}</p>
+                                )}
+                              </Td>
                               {baseCost && (
-                                <td>
+                                <Td numeric>
                                   {markup === null ? t('common.none') : `${markup} %`}
                                   {markup !== null && markup.startsWith('-') && (
-                                    <p className="field-error">{t('prices.belowCost')}</p>
+                                    <p className={`${fieldError} whitespace-normal`}>{t('prices.belowCost')}</p>
                                   )}
-                                </td>
+                                </Td>
                               )}
-                              <td>
-                                <ul className="barcodes">
+                              <Td>
+                                <ul className="m-0 flex list-none flex-col gap-1 p-0">
                                   {scheduled.map((price) => (
-                                    <li key={price.id}>
+                                    <li key={price.id} className="flex flex-wrap items-center gap-x-2">
                                       {money(price.price)} · <DateText value={price.effectiveFrom} dateTime />
                                       {canChange && (
                                         <button
                                           type="button"
-                                          className="link"
+                                          className={linkButton}
                                           aria-label={t('prices.cancelFor', { unit: unitName(unit, language) })}
                                           onClick={() => cancel.mutate(price.id)}
                                         >
@@ -130,20 +140,20 @@ export function PricesSection({
                                     </li>
                                   ))}
                                 </ul>
-                              </td>
+                              </Td>
                               {canChange && (
-                                <td>
+                                <Td>
                                   <PriceForm productId={productId} unit={unit} />
-                                </td>
+                                </Td>
                               )}
                             </tr>
                           );
                         })}
                       </tbody>
-                    </table>
+                    </Table>
                   )}
                   {cancel.error && (
-                    <p role="alert" className="form-error">
+                    <p role="alert" className={formAlert}>
                       {errorMessage(t, cancel.error)}
                     </p>
                   )}
@@ -178,7 +188,7 @@ function PriceForm({ productId, unit }: { productId: string; unit: ProductUnit }
           (error ? errorMessage(t, error) : undefined));
   return (
     <form
-      className="inline-form"
+      className="m-0 flex flex-wrap items-start gap-2"
       aria-label={t('prices.changeFor', { unit: name })}
       onSubmit={(event) => {
         event.preventDefault();
@@ -197,29 +207,33 @@ function PriceForm({ productId, unit }: { productId: string; unit: ProductUnit }
         );
       }}
     >
-      <input
-        aria-label={t('prices.newPriceFor', { unit: name })}
-        aria-invalid={problem ? true : undefined}
-        inputMode="decimal"
-        placeholder={t('prices.newPrice')}
-        value={price}
-        onChange={(event) => setPrice(event.target.value)}
-      />
-      <details>
-        <summary>{t('prices.later')}</summary>
-        <DateField label={t('prices.startsOn')} value={start} onChange={setStart} />
-      </details>
-      <button type="submit" disabled={set.isPending}>
+      <div className="w-32">
+        <Input
+          aria-label={t('prices.newPriceFor', { unit: name })}
+          aria-invalid={problem ? true : undefined}
+          inputMode="decimal"
+          placeholder={t('prices.newPrice')}
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+        />
+      </div>
+      <Button type="submit" disabled={set.isPending}>
         {t('common.save')}
-      </button>
-      {(problem ?? serverProblem) && <p className="field-error">{problem ?? serverProblem}</p>}
+      </Button>
+      <details className="basis-full">
+        <summary className={`cursor-pointer rounded text-body text-link ${focusRing}`}>{t('prices.later')}</summary>
+        <div className="mt-2">
+          <DateField label={t('prices.startsOn')} value={start} onChange={setStart} />
+        </div>
+      </details>
+      {(problem ?? serverProblem) && <p className={`${fieldError} basis-full`}>{problem ?? serverProblem}</p>}
       {markup?.status === 'above_cap' && (
-        <p role="status" className="field-error">
+        <p role="status" className={`${fieldError} basis-full`}>
           {t('prices.aboveCapWarned', { markup: markup.markupPercent, cap: markup.capPercent })}
         </p>
       )}
       {markup?.status === 'no_cost' && (
-        <p role="status" className="field-hint">
+        <p role="status" className={`${fieldHint} basis-full`}>
           {t('prices.capNotChecked')}
         </p>
       )}
@@ -235,36 +249,38 @@ function PriceHistory({ prices, units }: { prices: PriceEntry[]; units: ProductU
     return unit ? unitName(unit, language) : '';
   };
   return (
-    <details>
-      <summary>{t('prices.history')}</summary>
-      <table>
+    <details className="mb-6">
+      <summary className={`mb-2 cursor-pointer rounded text-body font-medium text-link ${focusRing}`}>
+        {t('prices.history')}
+      </summary>
+      <Table label={t('prices.history')}>
         <thead>
           <tr>
-            <th scope="col">{t('units.unit')}</th>
-            <th scope="col">{t('prices.price')}</th>
-            <th scope="col">{t('prices.starts')}</th>
-            <th scope="col">{t('prices.status')}</th>
-            <th scope="col">{t('prices.setBy')}</th>
+            <Th>{t('units.unit')}</Th>
+            <Th numeric>{t('prices.price')}</Th>
+            <Th>{t('prices.starts')}</Th>
+            <Th>{t('prices.status')}</Th>
+            <Th>{t('prices.setBy')}</Th>
           </tr>
         </thead>
         <tbody>
           {prices.map((price) => (
             <tr key={price.id}>
-              <td>{nameOf(price.unitId)}</td>
-              <td>{Money.of(price.price).format(language)}</td>
-              <td>
+              <Td>{nameOf(price.unitId)}</Td>
+              <Td numeric>{Money.of(price.price).format(language)}</Td>
+              <Td>
                 <DateText value={price.effectiveFrom} dateTime />
-              </td>
-              <td>{t(`prices.statuses.${price.status}`)}</td>
-              <td>
+              </Td>
+              <Td>{t(`prices.statuses.${price.status}`)}</Td>
+              <Td>
                 {price.cancelledBy
                   ? t('prices.cancelledBy', { name: price.cancelledBy })
                   : (price.setBy ?? t('common.none'))}
-              </td>
+              </Td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </details>
   );
 }

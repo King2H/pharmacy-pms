@@ -5,6 +5,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName, strengthOf } from './labels.js';
 import { productListQuery, useProducts } from './queries.js';
@@ -32,7 +44,7 @@ export function ProductsPage() {
   const products = useProducts({ ...query, search: search || undefined });
   const filter = (changes: Partial<ProductQuery>) => setQuery((current) => ({ ...current, ...changes, page: 1 }));
   const searchBox = useRef<HTMLInputElement>(null);
-  const results = useRef<HTMLTableElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const client = useQueryClient();
 
   const searchFor = (text: string) => {
@@ -72,156 +84,167 @@ export function ProductsPage() {
   };
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('products.title')}</h1>
-        {permissions.includes('catalog.manage') && (
-          <div>
-            <Link className="button" to="/products/import">
-              {t('imports.open')}
-            </Link>{' '}
-            <Link className="button primary" to="/products/new">
-              {t('products.add')}
-            </Link>
-          </div>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('products.filters')}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void openOrSearch();
-          }}
-        >
-          <div className="field">
-            <label htmlFor="product-search">{t('products.search')}</label>
-            <input
-              id="product-search"
-              ref={searchBox}
-              type="search"
-              autoFocus
-              autoComplete="off"
-              value={searchText}
-              aria-describedby="product-search-hint"
-              aria-keyshortcuts="/"
-              onChange={(event) => setSearchText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  setSearchText('');
-                  searchFor('');
-                } else if (event.key === 'ArrowDown') {
-                  const first = results.current?.querySelector<HTMLAnchorElement>('tbody a');
-                  if (first) {
-                    event.preventDefault();
-                    first.focus();
-                  }
-                }
-              }}
-            />
-            <p id="product-search-hint" className="field-hint">
-              {t('products.searchHint')}
-            </p>
-          </div>
-          <button type="submit">{t('products.searchButton')}</button>
-        </form>
-        <ReferencePicker
-          kind="categories"
-          status="all"
-          label={t('products.category')}
-          value={category}
-          onChange={(entry) => {
-            setCategory(entry);
-            filter({ categoryId: entry?.id });
-          }}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('products.title')}</span>}
+          actions={
+            permissions.includes('catalog.manage') && (
+              <>
+                <ButtonLink to="/products/import">{t('imports.open')}</ButtonLink>
+                <ButtonLink variant="primary" to="/products/new">
+                  {t('products.add')}
+                </ButtonLink>
+              </>
+            )
+          }
         />
-        <SelectField
-          label={t('products.productClass')}
-          value={query.productClass ?? ''}
-          onChange={(event) => filter({ productClass: (event.target.value || undefined) as ProductClass | undefined })}
-        >
-          <option value="">{t('products.all')}</option>
-          {PRODUCT_CLASSES.map((code) => (
-            <option key={code} value={code}>
-              {t(`products.classes.${code}`)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t('products.status')}
-          value={query.status}
-          onChange={(event) => filter({ status: event.target.value as ProductQuery['status'] })}
-        >
-          <option value="active">{t('products.statuses.active')}</option>
-          <option value="inactive">{t('products.statuses.inactive')}</option>
-          <option value="all">{t('products.statuses.all')}</option>
-        </SelectField>
-      </div>
-      <QueryState query={products}>
-        {({ products: list, total }) => {
-          const page = query.page ?? 1;
-          const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-          const last = Math.min(page * PAGE_SIZE, total);
-          return (
-            <>
-              <p role="status">{t('products.showing', { first, last, total })}</p>
-              {list.length > 0 && (
-                <table ref={results} onKeyDown={moveBetweenResults}>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('products.internalCode')}</th>
-                      <th scope="col">{t('products.brandName')}</th>
-                      <th scope="col">{t('products.generic')}</th>
-                      <th scope="col">{t('products.strength')}</th>
-                      <th scope="col">{t('products.dosageForm')}</th>
-                      <th scope="col">{t('products.productClass')}</th>
-                      <th scope="col">{t('admin.active')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((product) => (
-                      <tr key={product.id}>
-                        <td>
-                          <code>{product.internalCode}</code>
-                        </td>
-                        <td>
-                          <Link to={`/products/${product.id}`}>{product.brandName}</Link>
-                        </td>
-                        <td>{product.generic?.innName ?? t('common.none')}</td>
-                        <td>{strengthOf(product) || t('common.none')}</td>
-                        <td>{localName(product.dosageForm, i18n.language) || t('common.none')}</td>
-                        <td>{t(`products.classes.${product.productClass}`)}</td>
-                        <td>{product.isActive ? t('common.yes') : t('common.no')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <nav className="pager" aria-label={t('products.pages')}>
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}
-                >
-                  {t('products.previous')}
-                </button>
-                <button
-                  type="button"
-                  disabled={last >= total}
-                  onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
-                >
-                  {t('products.next')}
-                </button>
-              </nav>
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+        <FilterBar role="search" label={t('products.filters')}>
+          <form
+            className="m-0 flex flex-wrap items-start gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void openOrSearch();
+            }}
+          >
+            <div className={`${fieldStack} min-w-64`}>
+              <label htmlFor="product-search" className={fieldLabel}>
+                {t('products.search')}
+              </label>
+              <Input
+                id="product-search"
+                ref={searchBox}
+                type="search"
+                autoFocus
+                autoComplete="off"
+                value={searchText}
+                aria-describedby="product-search-hint"
+                aria-keyshortcuts="/"
+                onChange={(event) => setSearchText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setSearchText('');
+                    searchFor('');
+                  } else if (event.key === 'ArrowDown') {
+                    const first = results.current?.querySelector<HTMLAnchorElement>('tbody a');
+                    if (first) {
+                      event.preventDefault();
+                      first.focus();
+                    }
+                  }
+                }}
+              />
+              <p id="product-search-hint" className={fieldHint}>
+                {t('products.searchHint')}
+              </p>
+            </div>
+            <div className="pt-7">
+              <Button type="submit">{t('products.searchButton')}</Button>
+            </div>
+          </form>
+          <ReferencePicker
+            kind="categories"
+            status="all"
+            label={t('products.category')}
+            value={category}
+            onChange={(entry) => {
+              setCategory(entry);
+              filter({ categoryId: entry?.id });
+            }}
+          />
+          <SelectField
+            label={t('products.productClass')}
+            value={query.productClass ?? ''}
+            onChange={(event) =>
+              filter({ productClass: (event.target.value || undefined) as ProductClass | undefined })
+            }
+          >
+            <option value="">{t('products.all')}</option>
+            {PRODUCT_CLASSES.map((code) => (
+              <option key={code} value={code}>
+                {t(`products.classes.${code}`)}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={t('products.status')}
+            value={query.status}
+            onChange={(event) => filter({ status: event.target.value as ProductQuery['status'] })}
+          >
+            <option value="active">{t('products.statuses.active')}</option>
+            <option value="inactive">{t('products.statuses.inactive')}</option>
+            <option value="all">{t('products.statuses.all')}</option>
+          </SelectField>
+        </FilterBar>
+        <QueryState query={products}>
+          {({ products: list, total }) => {
+            const page = query.page ?? 1;
+            const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+            const last = Math.min(page * PAGE_SIZE, total);
+            return (
+              <>
+                <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                  {t('products.showing', { first, last, total })}
+                </p>
+                {list.length > 0 && (
+                  // The ↑/↓ keys move between the result links; the table is left unnamed so it adds no Tab stop.
+                  <div ref={results} onKeyDown={moveBetweenResults}>
+                    <Table>
+                      <thead>
+                        <tr>
+                          <Th>{t('products.internalCode')}</Th>
+                          <Th>{t('products.brandName')}</Th>
+                          <Th>{t('products.generic')}</Th>
+                          <Th>{t('products.strength')}</Th>
+                          <Th>{t('products.dosageForm')}</Th>
+                          <Th>{t('products.productClass')}</Th>
+                          <Th>{t('admin.active')}</Th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list.map((product) => (
+                          <tr key={product.id}>
+                            <Td>
+                              <code>{product.internalCode}</code>
+                            </Td>
+                            <Td>
+                              <Link to={`/products/${product.id}`} className={textLink}>
+                                {product.brandName}
+                              </Link>
+                            </Td>
+                            <Td>{product.generic?.innName ?? t('common.none')}</Td>
+                            <Td>{strengthOf(product) || t('common.none')}</Td>
+                            <Td>{localName(product.dosageForm, i18n.language) || t('common.none')}</Td>
+                            <Td>{t(`products.classes.${product.productClass}`)}</Td>
+                            <Td>{product.isActive ? t('common.yes') : t('common.no')}</Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                )}
+                <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+                  <Button disabled={page <= 1} onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}>
+                    {t('products.previous')}
+                  </Button>
+                  <Button
+                    disabled={last >= total}
+                    onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
+                  >
+                    {t('products.next')}
+                  </Button>
+                </nav>
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
 /** ↑ and ↓ move between the product links of the results; ↑ from the first goes back to the search box. */
-function moveBetweenResults(event: React.KeyboardEvent<HTMLTableElement>) {
+function moveBetweenResults(event: React.KeyboardEvent<HTMLDivElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('tbody a')];
   const at = links.indexOf(document.activeElement as HTMLAnchorElement);

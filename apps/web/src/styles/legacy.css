@@ -288,43 +288,6 @@ a.button.primary {
   background: var(--surface);
 }
 
-/* Sub-navigation between the lists of one page. */
-.tabs ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  list-style: none;
-  margin: 0 0 1rem;
-  padding: 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.tabs a {
-  display: block;
-  padding: 0.45rem 0.75rem;
-  color: inherit;
-  text-decoration: none;
-  border-bottom: 3px solid transparent;
-}
-
-.tabs a.active {
-  border-bottom-color: var(--primary);
-  font-weight: 600;
-}
-
-.panel {
-  max-width: 32rem;
-  margin-top: 1.5rem;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.panel h3 {
-  margin-top: 0;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -408,15 +371,6 @@ label:has(> input[type='checkbox']) {
 }
 
 /* Jump links to the sections of a long page (the product page). */
-.section-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
 section[aria-labelledby] > h2 {
   scroll-margin-top: 1rem;
 }
@@ -576,36 +530,6 @@ ul.plain {
   overflow-x: auto;
   /* Holds the visually hidden labels in the cells too, which are positioned and would widen the page. */
   position: relative;
-}
-
-/* A product to review its prices (#55). */
-.review {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-}
-
-.review h2 {
-  margin-top: 0;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  list-style: none;
-  margin: 0 0 0.5rem;
-  padding: 0;
-}
-
-.tags li {
-  border: 1px solid var(--danger);
-  border-radius: 999px;
-  color: var(--danger);
-  padding: 0.1rem 0.6rem;
-  font-size: 0.875rem;
 }
 
 .actions {

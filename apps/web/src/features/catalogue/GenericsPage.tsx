@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, Checkbox, EmptyState, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { formAlert, formPanel, linkButton } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useCreateGeneric, useGenerics, useUpdateGeneric } from './queries.js';
@@ -14,55 +16,59 @@ export function GenericsPage() {
   const generics = useGenerics();
   const [editing, setEditing] = useState<Generic | null>(null);
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('generics.title')}</h1>
-      <QueryState query={generics}>
-        {(list) =>
-          list.length === 0 ? (
-            <p className="muted">{t('generics.empty')}</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('generics.innName')}</th>
-                  <th scope="col">{t('generics.atcCode')}</th>
-                  <th scope="col">{t('generics.notes')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                  <th scope="col">
-                    <span className="visually-hidden">{t('reference.edit')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((generic) => (
-                  <tr key={generic.id}>
-                    <td>{generic.innName}</td>
-                    <td>{generic.atcCode ? <code>{generic.atcCode}</code> : t('common.none')}</td>
-                    <td className="wrap">{generic.notes ?? ''}</td>
-                    <td>{generic.isActive ? t('common.yes') : t('common.no')}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="link"
-                        aria-label={t('reference.editEntry', { name: generic.innName })}
-                        onClick={() => setEditing(generic)}
-                      >
-                        {t('reference.edit')}
-                      </button>
-                    </td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('generics.title')}</span>} />
+        <QueryState query={generics}>
+          {(list) =>
+            list.length === 0 ? (
+              <EmptyState message={t('generics.empty')} />
+            ) : (
+              <Table label={t('generics.title')}>
+                <thead>
+                  <tr>
+                    <Th>{t('generics.innName')}</Th>
+                    <Th>{t('generics.atcCode')}</Th>
+                    <Th>{t('generics.notes')}</Th>
+                    <Th>{t('admin.active')}</Th>
+                    <Th>
+                      <span className="visually-hidden">{t('reference.edit')}</span>
+                    </Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )
-        }
-      </QueryState>
-      {editing ? (
-        <GenericForm key={editing.id} generic={editing} onDone={() => setEditing(null)} />
-      ) : (
-        <GenericForm key="new" onDone={() => undefined} />
-      )}
-    </section>
+                </thead>
+                <tbody>
+                  {list.map((generic) => (
+                    <tr key={generic.id}>
+                      <Td>{generic.innName}</Td>
+                      <Td>{generic.atcCode ? <code>{generic.atcCode}</code> : t('common.none')}</Td>
+                      <Td>
+                        <span className="break-words">{generic.notes ?? ''}</span>
+                      </Td>
+                      <Td>{generic.isActive ? t('common.yes') : t('common.no')}</Td>
+                      <Td>
+                        <button
+                          type="button"
+                          className={linkButton}
+                          aria-label={t('reference.editEntry', { name: generic.innName })}
+                          onClick={() => setEditing(generic)}
+                        >
+                          {t('reference.edit')}
+                        </button>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )
+          }
+        </QueryState>
+        {editing ? (
+          <GenericForm key={editing.id} generic={editing} onDone={() => setEditing(null)} />
+        ) : (
+          <GenericForm key="new" onDone={() => undefined} />
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -96,12 +102,17 @@ function GenericForm({ generic, onDone }: { generic?: Generic; onDone: () => voi
     else create.mutate(body, { onSuccess: () => reset(empty) });
   });
   return (
-    <form className="panel" onSubmit={onSubmit} noValidate aria-labelledby="generic-form-title">
-      <h2 id="generic-form-title">
+    <form
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="generic-form-title"
+    >
+      <h2 id="generic-form-title" className="m-0 text-section font-semibold text-text">
         {generic ? t('generics.editTitle', { name: generic.innName }) : t('generics.add')}
       </h2>
       {mutation.error && !fieldError && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, mutation.error)}
         </p>
       )}
@@ -127,21 +138,13 @@ function GenericForm({ generic, onDone }: { generic?: Generic; onDone: () => voi
         })}
       />
       <FormField label={t('generics.notes')} {...register('notes')} />
-      {generic && (
-        <div className="field">
-          <label>
-            <input type="checkbox" {...register('isActive')} /> {t('generics.activeHelp')}
-          </label>
-        </div>
-      )}
-      <button type="submit" className="primary" disabled={mutation.isPending}>
-        {generic ? t('common.save') : t('generics.add')}
-      </button>
-      {generic && (
-        <button type="button" onClick={onDone}>
-          {t('common.cancel')}
-        </button>
-      )}
+      {generic && <Checkbox label={t('generics.activeHelp')} {...register('isActive')} />}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={mutation.isPending}>
+          {generic ? t('common.save') : t('generics.add')}
+        </Button>
+        {generic && <Button onClick={onDone}>{t('common.cancel')}</Button>}
+      </div>
     </form>
   );
 }

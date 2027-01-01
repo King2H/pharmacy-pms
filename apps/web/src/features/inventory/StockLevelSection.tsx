@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, DetailList, EmptyState } from '../../components/ui/index.js';
+import { fieldHint, formAlert, formPanel, sectionHeading } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useSetStockLevel, useStockLevel } from './queries.js';
@@ -27,22 +29,22 @@ export function StockLevelSection({
   const branchName = i18n.language === 'am' ? branch.nameAm : branch.nameEn;
   return (
     <section aria-labelledby="stock-level-title">
-      <h2 id="stock-level-title">{t('stockLevel.title', { branch: branchName })}</h2>
+      <h2 id="stock-level-title" className={sectionHeading}>
+        {t('stockLevel.title', { branch: branchName })}
+      </h2>
       <QueryState query={level}>
         {({ level: current }) =>
           canManage ? (
             <StockLevelForm productId={productId} current={current} baseUnit={baseUnit} />
           ) : current === null ? (
-            <p className="muted">{t('stockLevel.notSet')}</p>
+            <EmptyState message={t('stockLevel.notSet')} />
           ) : (
-            <dl className="details">
-              {(['minStock', 'reorderLevel', 'reorderQty'] as const).map((field) => (
-                <div key={field}>
-                  <dt>{t(`stockLevel.${field}`)}</dt>
-                  <dd>{current[field] === null ? t('common.none') : `${current[field]} ${baseUnit ?? ''}`.trim()}</dd>
-                </div>
-              ))}
-            </dl>
+            <DetailList
+              items={(['minStock', 'reorderLevel', 'reorderQty'] as const).map((field) => ({
+                label: t(`stockLevel.${field}`),
+                value: current[field] === null ? t('common.none') : `${current[field]} ${baseUnit ?? ''}`.trim(),
+              }))}
+            />
           )
         }
       </QueryState>
@@ -71,7 +73,7 @@ function StockLevelForm({
   const hint = t('stockLevel.inBaseUnits', { unit: baseUnit ?? t('stockLevel.baseUnit') });
   return (
     <form
-      className="panel"
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
       noValidate
       aria-labelledby="stock-level-title"
       onSubmit={handleSubmit((form) =>
@@ -82,9 +84,9 @@ function StockLevelForm({
         }),
       )}
     >
-      {baseUnit === null && <p className="field-hint">{t('stockLevel.addBaseFirst')}</p>}
+      {baseUnit === null && <p className={fieldHint}>{t('stockLevel.addBaseFirst')}</p>}
       {save.error && !fieldIssue(save.error, 'reorderLevel') && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, save.error)}
         </p>
       )}
@@ -120,10 +122,16 @@ function StockLevelForm({
         error={formState.errors.reorderQty && t('stockLevel.positive')}
         {...register('reorderQty', { validate: (value) => value.trim() === '' || (whole(value) && Number(value) > 0) })}
       />
-      <button type="submit" className="primary" disabled={save.isPending}>
-        {t('common.save')}
-      </button>
-      {save.isSuccess && <span role="status"> {t('stockLevel.saved')}</span>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" disabled={save.isPending}>
+          {t('common.save')}
+        </Button>
+        {save.isSuccess && (
+          <span role="status" className="text-body text-text">
+            {t('stockLevel.saved')}
+          </span>
+        )}
+      </div>
     </form>
   );
 }

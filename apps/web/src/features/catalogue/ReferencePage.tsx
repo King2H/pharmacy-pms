@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, Checkbox, EmptyState, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { focusRing, formAlert, formPanel, linkButton, sectionHeading } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useCreateReferenceEntry, useReferenceEntries, useUpdateReferenceEntry } from './queries.js';
@@ -17,19 +19,38 @@ export function ReferencePage() {
   const { t } = useTranslation();
   const { kind } = useParams();
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('reference.title')}</h1>
-      <nav className="tabs" aria-label={t('reference.lists')}>
-        <ul>
-          {REFERENCE_KIND_CODES.map((code) => (
-            <li key={code}>
-              <NavLink to={`/reference/${code}`}>{t(`reference.kinds.${code}`)}</NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {isKind(kind) ? <ReferenceList key={kind} kind={kind} /> : <p role="alert">{t('common.notFound')}</p>}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('reference.title')}</span>} />
+        <nav aria-label={t('reference.lists')}>
+          <ul className="mt-0 mb-6 flex list-none flex-wrap gap-1 border-0 border-b border-solid border-border p-0">
+            {REFERENCE_KIND_CODES.map((code) => (
+              <li key={code}>
+                <NavLink
+                  to={`/reference/${code}`}
+                  className={({ isActive }) =>
+                    `-mb-px block rounded-t border-0 border-b-3 border-solid px-3 py-2 text-body no-underline ${focusRing} ${
+                      isActive
+                        ? 'border-primary font-semibold text-text'
+                        : 'border-transparent text-text-muted hover:text-text'
+                    }`
+                  }
+                >
+                  {t(`reference.kinds.${code}`)}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {isKind(kind) ? (
+          <ReferenceList key={kind} kind={kind} />
+        ) : (
+          <p role="alert" className={formAlert}>
+            {t('common.notFound')}
+          </p>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -39,37 +60,37 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
   const [editing, setEditing] = useState<ReferenceEntry | null>(null);
   return (
     <>
-      <h2>{t(`reference.kinds.${kind}`)}</h2>
+      <h2 className={sectionHeading}>{t(`reference.kinds.${kind}`)}</h2>
       <QueryState query={entries}>
         {(list) =>
           list.length === 0 ? (
-            <p className="muted">{t('reference.empty')}</p>
+            <EmptyState message={t('reference.empty')} />
           ) : (
-            <table>
+            <Table label={t(`reference.kinds.${kind}`)}>
               <thead>
                 <tr>
-                  <th scope="col">{t('admin.code')}</th>
-                  <th scope="col">{t('reference.nameEn')}</th>
-                  <th scope="col">{t('reference.nameAm')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                  <th scope="col">
+                  <Th>{t('admin.code')}</Th>
+                  <Th>{t('reference.nameEn')}</Th>
+                  <Th>{t('reference.nameAm')}</Th>
+                  <Th>{t('admin.active')}</Th>
+                  <Th>
                     <span className="visually-hidden">{t('reference.edit')}</span>
-                  </th>
+                  </Th>
                 </tr>
               </thead>
               <tbody>
                 {list.map((entry) => (
                   <tr key={entry.id}>
-                    <td>
+                    <Td>
                       <code>{entry.code}</code>
-                    </td>
-                    <td lang="en">{entry.nameEn}</td>
-                    <td lang="am">{entry.nameAm}</td>
-                    <td>{entry.isActive ? t('common.yes') : t('common.no')}</td>
-                    <td>
+                    </Td>
+                    <Td lang="en">{entry.nameEn}</Td>
+                    <Td lang="am">{entry.nameAm}</Td>
+                    <Td>{entry.isActive ? t('common.yes') : t('common.no')}</Td>
+                    <Td>
                       <button
                         type="button"
-                        className="link"
+                        className={linkButton}
                         aria-label={t('reference.editEntry', {
                           name: i18n.language === 'am' ? entry.nameAm : entry.nameEn,
                         })}
@@ -77,11 +98,11 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
                       >
                         {t('reference.edit')}
                       </button>
-                    </td>
+                    </Td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )
         }
       </QueryState>
@@ -129,10 +150,17 @@ function AddEntryForm({ kind }: { kind: ReferenceKind }) {
     create.mutate(form, { onSuccess: () => reset({ code: '', nameEn: '', nameAm: '' }) }),
   );
   return (
-    <form className="panel" onSubmit={onSubmit} noValidate aria-labelledby="add-title">
-      <h3 id="add-title">{t('reference.add')}</h3>
+    <form
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="add-title"
+    >
+      <h3 id="add-title" className="m-0 text-body font-semibold text-text">
+        {t('reference.add')}
+      </h3>
       {create.error && !fieldError && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, create.error)}
         </p>
       )}
@@ -155,9 +183,11 @@ function AddEntryForm({ kind }: { kind: ReferenceKind }) {
         error={nameError(t, formState.errors.nameAm, create.error, 'nameAm')}
         {...register('nameAm', { required: true, validate: notBlank })}
       />
-      <button type="submit" className="primary" disabled={create.isPending}>
-        {t('reference.add')}
-      </button>
+      <div>
+        <Button type="submit" variant="primary" disabled={create.isPending}>
+          {t('reference.add')}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -171,12 +201,17 @@ function EditEntryForm({ kind, entry, onDone }: { kind: ReferenceKind; entry: Re
   const onSubmit = handleSubmit((form) => update.mutate({ id: entry.id, ...form }, { onSuccess: onDone }));
   const fieldError = serverIssue(update.error, 'nameEn') || serverIssue(update.error, 'nameAm');
   return (
-    <form className="panel" onSubmit={onSubmit} noValidate aria-labelledby="edit-title">
-      <h3 id="edit-title">
+    <form
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="edit-title"
+    >
+      <h3 id="edit-title" className="m-0 text-body font-semibold text-text">
         {t('reference.editTitle')} <code>{entry.code}</code>
       </h3>
       {update.error && !fieldError && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, update.error)}
         </p>
       )}
@@ -193,17 +228,13 @@ function EditEntryForm({ kind, entry, onDone }: { kind: ReferenceKind; entry: Re
         error={nameError(t, formState.errors.nameAm, update.error, 'nameAm')}
         {...register('nameAm', { required: true, validate: notBlank })}
       />
-      <div className="field">
-        <label>
-          <input type="checkbox" {...register('isActive')} /> {t('reference.activeHelp')}
-        </label>
+      <Checkbox label={t('reference.activeHelp')} {...register('isActive')} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={update.isPending}>
+          {t('common.save')}
+        </Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
       </div>
-      <button type="submit" className="primary" disabled={update.isPending}>
-        {t('common.save')}
-      </button>
-      <button type="button" onClick={onDone}>
-        {t('common.cancel')}
-      </button>
     </form>
   );
 }

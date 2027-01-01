@@ -2,9 +2,10 @@ import { MAX_QUANTITY, barcodeProblem, type ProductUnit } from '@pms/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, ButtonLink, Checkbox, EmptyState, Input, Table, Td, Th } from '../../components/ui/index.js';
+import { fieldError, fieldHint, formAlert, formPanel, linkButton } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useUnitChanges, useUnits } from './queries.js';
@@ -20,16 +21,14 @@ export function UnitsSection({ productId, canManage }: { productId: string; canM
   const failure = [changes.update, changes.addBarcode, changes.removeBarcode].find((m) => m.error)?.error;
   return (
     <section aria-labelledby="units-title">
-      <div className="page-head">
-        <h2 id="units-title">{t('units.title')}</h2>
-        {canManage && (
-          <Link className="button" to={`/products/${productId}/labels`}>
-            {t('units.printLabels')}
-          </Link>
-        )}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="units-title" className="m-0 text-section font-semibold text-text">
+          {t('units.title')}
+        </h2>
+        {canManage && <ButtonLink to={`/products/${productId}/labels`}>{t('units.printLabels')}</ButtonLink>}
       </div>
       {failure !== undefined && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {failure instanceof ApiError && failure.code === 'ALREADY_EXISTS'
             ? t('units.barcodeTaken')
             : (fieldIssue(failure, 'barcode')?.message ?? errorMessage(t, failure))}
@@ -39,17 +38,17 @@ export function UnitsSection({ productId, canManage }: { productId: string; canM
         {(list) => {
           const base = list.find((unit) => unit.factor === 1);
           return list.length === 0 ? (
-            <p className="muted">{t('units.none')}</p>
+            <EmptyState message={t('units.none')} />
           ) : (
-            <table>
+            <Table>
               <thead>
                 <tr>
-                  <th scope="col">{t('units.unit')}</th>
-                  <th scope="col">{t('units.contains')}</th>
-                  <th scope="col">{t('units.sellable')}</th>
-                  <th scope="col">{t('units.purchasable')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                  <th scope="col">{t('units.barcodes')}</th>
+                  <Th>{t('units.unit')}</Th>
+                  <Th>{t('units.contains')}</Th>
+                  <Th>{t('units.sellable')}</Th>
+                  <Th>{t('units.purchasable')}</Th>
+                  <Th>{t('admin.active')}</Th>
+                  <Th>{t('units.barcodes')}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -63,7 +62,7 @@ export function UnitsSection({ productId, canManage }: { productId: string; canM
                   />
                 ))}
               </tbody>
-            </table>
+            </Table>
           );
         }}
       </QueryState>
@@ -93,35 +92,32 @@ function UnitRow({
   const isBase = unit.factor === 1;
   return (
     <tr>
-      <th scope="row">{name}</th>
-      <td>{isBase ? t('units.baseUnit') : t('units.factor', { count: unit.factor, base: baseName })}</td>
+      <Th scope="row">{name}</Th>
+      <Td>{isBase ? t('units.baseUnit') : t('units.factor', { count: unit.factor, base: baseName })}</Td>
       {(['isSellable', 'isPurchasable', 'isActive'] as const).map((field) => (
-        <td key={field}>
+        <Td key={field}>
           {canManage && !(isBase && field === 'isActive') ? (
-            <label>
-              <input
-                type="checkbox"
-                checked={unit[field]}
-                onChange={() => toggle(field)}
-                aria-label={t(`units.toggle.${field}`, { unit: name })}
-              />{' '}
-              {flag(unit[field])}
-            </label>
+            <Checkbox
+              label={flag(unit[field])}
+              checked={unit[field]}
+              onChange={() => toggle(field)}
+              aria-label={t(`units.toggle.${field}`, { unit: name })}
+            />
           ) : (
             flag(unit[field])
           )}
-        </td>
+        </Td>
       ))}
-      <td>
-        <ul className="barcodes">
+      <Td>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {unit.barcodes.map((code) => (
-            <li key={code.id}>
+            <li key={code.id} className="flex flex-wrap items-center gap-2">
               <code>{code.barcode}</code>
-              {code.source === 'internal' && <span className="muted"> ({t('units.internal')})</span>}
+              {code.source === 'internal' && <span className="text-text-muted">({t('units.internal')})</span>}
               {canManage && (
                 <button
                   type="button"
-                  className="link"
+                  className={linkButton}
                   aria-label={t('units.removeBarcode', { barcode: code.barcode })}
                   onClick={() => changes.removeBarcode.mutate({ unitId: unit.id, barcodeId: code.id })}
                 >
@@ -133,7 +129,7 @@ function UnitRow({
         </ul>
         {canManage && (
           <form
-            className="inline-form"
+            className="mt-2 flex flex-wrap items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               const code = barcode.trim();
@@ -146,25 +142,26 @@ function UnitRow({
               );
             }}
           >
-            <input
-              aria-label={t('units.barcodeFor', { unit: name })}
-              aria-invalid={problem ? true : undefined}
-              placeholder={t('units.scan')}
-              value={barcode}
-              onChange={(event) => setBarcode(event.target.value)}
-            />
-            <button type="submit">{t('units.add')}</button>
-            <button
-              type="button"
+            <div className="w-44">
+              <Input
+                aria-label={t('units.barcodeFor', { unit: name })}
+                aria-invalid={problem ? true : undefined}
+                placeholder={t('units.scan')}
+                value={barcode}
+                onChange={(event) => setBarcode(event.target.value)}
+              />
+            </div>
+            <Button type="submit">{t('units.add')}</Button>
+            <Button
               onClick={() => changes.addBarcode.mutate({ unitId: unit.id, body: { generate: true } })}
               aria-label={t('units.generateFor', { unit: name })}
             >
               {t('units.generate')}
-            </button>
-            {problem && <p className="field-error">{problem}</p>}
+            </Button>
+            {problem && <p className={`${fieldError} basis-full`}>{problem}</p>}
           </form>
         )}
-      </td>
+      </Td>
     </tr>
   );
 }
@@ -190,11 +187,20 @@ function AddUnitForm({ productId, first }: { productId: string; first: boolean }
     ),
   );
   return (
-    <form className="panel" onSubmit={onSubmit} noValidate aria-labelledby="add-unit-title">
-      <h3 id="add-unit-title">{first ? t('units.addBase') : t('units.addPack')}</h3>
-      {first && <p className="field-hint">{t('units.baseHint')}</p>}
+    <form
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="add-unit-title"
+    >
+      <div className="flex flex-col gap-1">
+        <h3 id="add-unit-title" className="m-0 text-body font-semibold text-text">
+          {first ? t('units.addBase') : t('units.addPack')}
+        </h3>
+        {first && <p className={fieldHint}>{t('units.baseHint')}</p>}
+      </div>
       {create.error && !factorTaken && !fieldIssue(create.error, 'factor') && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, create.error)}
         </p>
       )}
@@ -224,17 +230,15 @@ function AddUnitForm({ productId, first }: { productId: string; first: boolean }
           })}
         />
       )}
-      <div className="field">
-        <label>
-          <input type="checkbox" {...register('isSellable')} /> {t('units.sellable')}
-        </label>
-        <label>
-          <input type="checkbox" {...register('isPurchasable')} /> {t('units.purchasable')}
-        </label>
+      <div className="flex flex-wrap gap-x-6">
+        <Checkbox label={t('units.sellable')} {...register('isSellable')} />
+        <Checkbox label={t('units.purchasable')} {...register('isPurchasable')} />
       </div>
-      <button type="submit" className="primary" disabled={create.isPending}>
-        {first ? t('units.addBase') : t('units.addPack')}
-      </button>
+      <div>
+        <Button type="submit" variant="primary" disabled={create.isPending}>
+          {first ? t('units.addBase') : t('units.addPack')}
+        </Button>
+      </div>
     </form>
   );
 }

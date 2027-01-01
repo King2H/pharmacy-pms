@@ -34,36 +34,42 @@ export function ProductImportPage() {
       save={({ fileName, rows, report }) => save.mutateAsync({ fileName, rows, create: report.toCreate })}
       confirmation={({ toCreate: { generics, manufacturers } }) =>
         generics.length + manufacturers.length === 0 ? null : (
-          <>
-            <h2 id="import-new">{t('imports.toCreate')}</h2>
+          <div className="mb-4 flex flex-col gap-3">
+            <h2 id="import-new" className="m-0 text-section font-semibold text-text">
+              {t('imports.toCreate')}
+            </h2>
             {generics.length > 0 && (
-              <>
-                <h3>{t('imports.newGenerics', { count: generics.length })}</h3>
-                <p>{generics.join(', ')}</p>
-              </>
+              <div>
+                <h3 className="mt-0 mb-1 text-body font-semibold text-text">
+                  {t('imports.newGenerics', { count: generics.length })}
+                </h3>
+                <p className="m-0 text-body text-text">{generics.join(', ')}</p>
+              </div>
             )}
             {manufacturers.length > 0 && (
-              <>
-                <h3>{t('imports.newManufacturers', { count: manufacturers.length })}</h3>
-                <p>{manufacturers.join(', ')}</p>
-              </>
+              <div>
+                <h3 className="mt-0 mb-1 text-body font-semibold text-text">
+                  {t('imports.newManufacturers', { count: manufacturers.length })}
+                </h3>
+                <p className="m-0 text-body text-text">{manufacturers.join(', ')}</p>
+              </div>
             )}
-          </>
+          </div>
         )
       }
       done={(result) => (
-        <>
-          <p>{t('imports.done', { count: result.imported })}</p>
+        <div className="flex flex-col gap-1">
+          <p className="m-0">{t('imports.done', { count: result.imported })}</p>
           {result.createdGenerics + result.createdManufacturers > 0 && (
-            <p>
+            <p className="m-0">
               {t('imports.doneCreated', {
                 generics: result.createdGenerics,
                 manufacturers: result.createdManufacturers,
               })}
             </p>
           )}
-          <p className="muted">{t('imports.doneNext')}</p>
-        </>
+          <p className="m-0 text-text-muted">{t('imports.doneNext')}</p>
+        </div>
       )}
     />
   );
