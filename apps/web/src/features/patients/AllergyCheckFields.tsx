@@ -10,6 +10,12 @@ import {
 } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { control, fieldError, fieldset, fieldStack, focusRing, legend, textLink } from '../../components/ui/styles.js';
+
+/** A label that wraps its control: the words above it. */
+const wrapping = 'm-0 flex min-w-0 flex-col gap-1 text-body font-semibold text-text';
+/** What must be done before the sale can go on, read out at once. */
+const alertText = 'm-0 text-body font-medium text-danger';
 
 /** What the pharmacist entered: the record version they acknowledged, and an override if a medicine warns. */
 export interface AllergyCheckState {
@@ -66,41 +72,47 @@ export function AllergyCheckFields({
 
   if (record.status === 'not_recorded') {
     return (
-      <fieldset className="allergy-check" aria-label={t('allergyCheck.title')}>
-        <legend>{t('allergyCheck.title')}</legend>
-        <p role="alert" className="form-error">
+      <fieldset className={fieldset} aria-label={t('allergyCheck.title')}>
+        <legend className={legend}>{t('allergyCheck.title')}</legend>
+        <p role="alert" className={alertText}>
           {t('allergyCheck.notRecorded')}{' '}
-          <Link to={`/patients/${patientId}/edit#allergies`}>{t('allergyCheck.record')}</Link>
+          <Link to={`/patients/${patientId}/edit#allergies`} className={textLink}>
+            {t('allergyCheck.record')}
+          </Link>
         </p>
       </fieldset>
     );
   }
   return (
-    <fieldset className="allergy-check" aria-label={t('allergyCheck.title')}>
-      <legend>{t('allergyCheck.title')}</legend>
+    <fieldset className={fieldset} aria-label={t('allergyCheck.title')}>
+      <legend className={legend}>{t('allergyCheck.title')}</legend>
       {value.seen !== null && !acknowledged && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={alertText}>
           {t('allergyCheck.changed')}
         </p>
       )}
-      <div className="field">
-        <label>
+      <div className={fieldStack}>
+        <label className="m-0 flex cursor-pointer items-start gap-2 text-body text-text">
           <input
             type="checkbox"
+            className={`m-0 mt-0.5 size-5 shrink-0 cursor-pointer p-0 accent-primary ${focusRing}`}
             checked={acknowledged}
             onChange={(event) => onChange({ ...value, seen: event.target.checked ? record.changedAt : null })}
           />{' '}
           {t(record.status === 'no_known' ? 'allergyCheck.ackNoKnown' : 'allergyCheck.ackReviewed')}
         </label>
-        {checked && !acknowledged && <p className="field-error">{t('allergyCheck.ackRequired')}</p>}
+        {checked && !acknowledged && <p className={fieldError}>{t('allergyCheck.ackRequired')}</p>}
       </div>
       {warnings.length > 0 && (
         <>
-          <div role="alert" className="allergy-warning">
-            <p>
+          <div
+            role="alert"
+            className="rounded border-2 border-danger bg-danger-subtle px-4 py-3 text-body text-danger-strong"
+          >
+            <p className="m-0">
               <strong>{t('allergyCheck.warningTitle')}</strong>
             </p>
-            <ul>
+            <ul className="my-2 ps-5">
               {warnings.map((warning) => (
                 <li key={`${warning.allergyId}-${warning.productId}`}>
                   {t('allergyCheck.warning', {
@@ -111,11 +123,12 @@ export function AllergyCheckFields({
                 </li>
               ))}
             </ul>
-            <p>{t('allergyCheck.overrideExplain')}</p>
+            <p className="m-0">{t('allergyCheck.overrideExplain')}</p>
           </div>
-          <label>
+          <label className={wrapping}>
             {t('allergyCheck.reason')}
             <select
+              className={control}
               value={value.reason}
               onChange={(event) => onChange({ ...value, reason: event.target.value as AllergyOverrideReason | '' })}
             >
@@ -127,10 +140,11 @@ export function AllergyCheckFields({
               ))}
             </select>
           </label>
-          {checked && value.reason === '' && <p className="field-error">{t('allergyCheck.reasonRequired')}</p>}
-          <label>
+          {checked && value.reason === '' && <p className={fieldError}>{t('allergyCheck.reasonRequired')}</p>}
+          <label className={wrapping}>
             {t('allergyCheck.note')}
             <textarea
+              className={control}
               maxLength={500}
               rows={2}
               value={value.note}
@@ -138,7 +152,7 @@ export function AllergyCheckFields({
               onChange={(event) => onChange({ ...value, note: event.target.value })}
             />
           </label>
-          {checked && value.note.trim() === '' && <p className="field-error">{t('allergyCheck.noteRequired')}</p>}
+          {checked && value.note.trim() === '' && <p className={fieldError}>{t('allergyCheck.noteRequired')}</p>}
         </>
       )}
     </fieldset>

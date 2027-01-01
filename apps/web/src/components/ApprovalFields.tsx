@@ -1,6 +1,10 @@
 import type { ApprovalInput, VerificationInput } from '@pms/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { control, fieldHint, fieldset, formGrid, legend } from './ui/styles.js';
+
+/** A label that wraps its control: the words above it. */
+const wrapping = 'm-0 flex min-w-0 flex-col gap-1 text-body font-semibold text-text';
 
 /** What the approver types: who, their PIN or password, and why. */
 export interface ApprovalDraft {
@@ -62,51 +66,57 @@ export function ApprovalFields({
   const { t } = useTranslation();
   const issues = approvalIssues(approval);
   return (
-    <fieldset className="approval">
-      <legend>{title}</legend>
-      <p className="muted">{explain}</p>
-      <label>
-        {who ?? t('adjustments.approver')}
-        <input
-          autoComplete="off"
-          value={approval.username}
-          aria-invalid={checked && issues.username}
-          onChange={(event) => onChange({ ...approval, username: event.target.value })}
-        />
-      </label>
-      <label>
-        {t('adjustments.secretKind')}
-        <select
-          value={approval.secretKind}
-          onChange={(event) =>
-            onChange({ ...approval, secretKind: event.target.value as 'pin' | 'password', secret: '' })
-          }
-        >
-          <option value="pin">{t('adjustments.pin')}</option>
-          <option value="password">{t('adjustments.password')}</option>
-        </select>
-      </label>
-      <label>
-        {t(approval.secretKind === 'pin' ? 'adjustments.approverPin' : 'adjustments.approverPassword')}
-        <input
-          type="password"
-          autoComplete="off"
-          inputMode={approval.secretKind === 'pin' ? 'numeric' : undefined}
-          value={approval.secret}
-          aria-invalid={checked && issues.secret}
-          onChange={(event) => onChange({ ...approval, secret: event.target.value })}
-        />
-      </label>
-      {withReason && (
-        <label>
-          {t('adjustments.approvalReason')}
+    <fieldset className={fieldset}>
+      <legend className={legend}>{title}</legend>
+      <p className={fieldHint}>{explain}</p>
+      <div className={formGrid}>
+        <label className={wrapping}>
+          {who ?? t('adjustments.approver')}
           <input
-            value={approval.reason}
-            aria-invalid={checked && issues.reason}
-            onChange={(event) => onChange({ ...approval, reason: event.target.value })}
+            className={control}
+            autoComplete="off"
+            value={approval.username}
+            aria-invalid={checked && issues.username}
+            onChange={(event) => onChange({ ...approval, username: event.target.value })}
           />
         </label>
-      )}
+        <label className={wrapping}>
+          {t('adjustments.secretKind')}
+          <select
+            className={control}
+            value={approval.secretKind}
+            onChange={(event) =>
+              onChange({ ...approval, secretKind: event.target.value as 'pin' | 'password', secret: '' })
+            }
+          >
+            <option value="pin">{t('adjustments.pin')}</option>
+            <option value="password">{t('adjustments.password')}</option>
+          </select>
+        </label>
+        <label className={wrapping}>
+          {t(approval.secretKind === 'pin' ? 'adjustments.approverPin' : 'adjustments.approverPassword')}
+          <input
+            className={control}
+            type="password"
+            autoComplete="off"
+            inputMode={approval.secretKind === 'pin' ? 'numeric' : undefined}
+            value={approval.secret}
+            aria-invalid={checked && issues.secret}
+            onChange={(event) => onChange({ ...approval, secret: event.target.value })}
+          />
+        </label>
+        {withReason && (
+          <label className={wrapping}>
+            {t('adjustments.approvalReason')}
+            <input
+              className={control}
+              value={approval.reason}
+              aria-invalid={checked && issues.reason}
+              onChange={(event) => onChange({ ...approval, reason: event.target.value })}
+            />
+          </label>
+        )}
+      </div>
     </fieldset>
   );
 }

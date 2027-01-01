@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '../i18n/index.js';
 import { fromParts, monthNames, toParts, today, type CalendarPreference } from '../lib/dates.js';
+import { control, fieldError, fieldLabel, focusRing } from './ui/styles.js';
 import { useCalendar } from './useCalendar.js';
 
 interface Parts {
@@ -60,12 +61,16 @@ export function DateField({
   };
 
   return (
-    <fieldset className="date-field" aria-describedby={invalid ? `${id}-error` : undefined}>
-      <legend>{label}</legend>
-      <label>
+    <fieldset
+      className="m-0 flex min-w-0 flex-wrap items-end gap-2 border-0 p-0"
+      aria-describedby={invalid ? `${id}-error` : undefined}
+    >
+      <legend className={`mb-1 p-0 ${fieldLabel}`}>{label}</legend>
+      <label className="flex w-22 flex-col gap-1 text-small text-text">
         <span>{t('dates.day')}</span>
         <input
           inputMode="numeric"
+          className={control}
           maxLength={2}
           size={2}
           value={parts.day}
@@ -73,9 +78,10 @@ export function DateField({
           onChange={(e) => update({ ...parts, day: e.target.value.replace(/\D/g, '') })}
         />
       </label>
-      <label>
+      <label className="flex min-w-32 flex-col gap-1 text-small text-text">
         <span>{t('dates.month')}</span>
         <select
+          className={control}
           value={parts.month}
           aria-invalid={invalid}
           onChange={(e) => update({ ...parts, month: e.target.value })}
@@ -88,10 +94,11 @@ export function DateField({
           ))}
         </select>
       </label>
-      <label>
+      <label className="flex w-22 flex-col gap-1 text-small text-text">
         <span>{t('dates.year')}</span>
         <input
           inputMode="numeric"
+          className={control}
           maxLength={4}
           size={4}
           value={parts.year}
@@ -99,11 +106,15 @@ export function DateField({
           onChange={(e) => update({ ...parts, year: e.target.value.replace(/\D/g, '') })}
         />
       </label>
-      <button type="button" className="link" onClick={() => update(partsOf(today(), calendar))}>
+      <button
+        type="button"
+        className={`m-0 min-h-control cursor-pointer rounded border-0 bg-transparent px-2 font-sans text-body text-link underline ${focusRing}`}
+        onClick={() => update(partsOf(today(), calendar))}
+      >
         {t('dates.today')}
       </button>
       {invalid && (
-        <p id={`${id}-error`} role="alert" className="field-error">
+        <p id={`${id}-error`} role="alert" className={`basis-full ${fieldError}`}>
           {t('errors.invalidDate')}
         </p>
       )}

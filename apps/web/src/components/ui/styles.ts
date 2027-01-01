@@ -34,6 +34,10 @@ export const fieldLabel = 'text-body font-semibold text-text';
 export const fieldHint = 'm-0 text-small text-text-muted';
 export const fieldError = 'm-0 text-small font-medium text-danger';
 
+/** Search results offered as buttons under a search box (the product and customer pickers): one full-width row each. */
+export const pickList = 'm-0 mt-1 flex list-none flex-col gap-1 p-0';
+export const pickOption = `m-0 flex min-h-control w-full cursor-pointer flex-wrap items-center gap-x-2 rounded border border-border bg-surface px-3 py-2 text-left font-sans text-body text-text hover:bg-surface-subtle ${focusRing}`;
+
 /** A link in running text or a table cell. */
 export const textLink = `rounded text-link underline ${focusRing}`;
 

@@ -1,6 +1,7 @@
 import type { Customer } from '@pms/shared';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { control, fieldLabel, fieldStack, pickList, pickOption } from '../../components/ui/styles.js';
 import { useCustomers } from './queries.js';
 
 /** Results follow the typing after this pause. */
@@ -33,11 +34,14 @@ export function CustomerPicker({ label, onPick }: { label: string; onPick: (cust
     setSearch('');
   };
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className={fieldStack}>
+      <label htmlFor={id} className={fieldLabel}>
+        {label}
+      </label>
       <input
         id={id}
         type="search"
+        className={control}
         autoComplete="off"
         value={typed}
         placeholder={t('customerPicker.hint')}
@@ -51,17 +55,17 @@ export function CustomerPicker({ label, onPick }: { label: string; onPick: (cust
       {search.length >= 2 &&
         !found.isPending &&
         (customers.length === 0 ? (
-          <p className="muted">{t('customerPicker.none')}</p>
+          <p className="m-0 text-small text-text-muted">{t('customerPicker.none')}</p>
         ) : (
-          <ul aria-label={t('customerPicker.results')} className="pick-list">
+          <ul aria-label={t('customerPicker.results')} className={pickList}>
             {customers.map((customer) => (
               <li key={customer.id}>
-                <button type="button" onClick={() => pick(customer)}>
-                  {customer.name} <span className="muted">{customer.code}</span>
+                <button type="button" className={pickOption} onClick={() => pick(customer)}>
+                  {customer.name} <span className="text-text-muted">{customer.code}</span>
                 </button>
               </li>
             ))}
-            {more > 0 && <li className="muted">{t('customerPicker.more', { count: more })}</li>}
+            {more > 0 && <li className="text-small text-text-muted">{t('customerPicker.more', { count: more })}</li>}
           </ul>
         ))}
     </div>

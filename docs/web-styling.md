@@ -210,6 +210,11 @@ T4.12.
 the same pieces; a table named by a heading already on the page takes `labelledBy`. The printed disposal record keeps
 its layout: only its back link and print button changed.
 
+**Since the counter's shared pieces (T4.12a):** the search box that picks a record (`SearchPicker`, and every picker
+built on it), the product and customer pickers (`pickList` and `pickOption`), the date field, the approval fields and
+the allergy check use the same pieces. Their keyboard steps, roles and names are unchanged. `AllergySummary` is printed
+in the patient's dispensing history, so it keeps its layout for now.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

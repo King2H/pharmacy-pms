@@ -1,6 +1,7 @@
 import { useQuery, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { control, fieldError, fieldHint, fieldLabel, fieldStack, focusRing } from './ui/styles.js';
 
 /** Results follow the typing after this pause. */
 const TYPING_PAUSE_MS = 250;
@@ -125,14 +126,17 @@ export function SearchPicker<T>({
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   const expanded = open && shown.length > 0;
   return (
-    <div className="field search-picker">
-      <label htmlFor={id}>{label}</label>
-      <div className="search-picker-box">
+    <div className={`relative ${fieldStack}`}>
+      <label htmlFor={id} className={fieldLabel}>
+        {label}
+      </label>
+      <div className="flex items-center gap-1">
         <input
           id={id}
           ref={inputRef}
           type="text"
           role="combobox"
+          className={`${control} min-w-0 flex-1`}
           autoComplete="off"
           aria-autocomplete="list"
           aria-expanded={expanded}
@@ -155,7 +159,7 @@ export function SearchPicker<T>({
         {clearable && value !== null && !disabled && (
           <button
             type="button"
-            className="search-picker-clear"
+            className={`m-0 inline-flex min-h-control min-w-control shrink-0 cursor-pointer items-center justify-center rounded border border-border-strong bg-surface p-0 font-sans text-section text-text hover:bg-surface-subtle ${focusRing}`}
             aria-label={t('searchPicker.clear', { label })}
             onClick={() => {
               close();
@@ -167,23 +171,27 @@ export function SearchPicker<T>({
         )}
       </div>
       {hint && (
-        <p id={`${id}-hint`} className="field-hint">
+        <p id={`${id}-hint`} className={fieldHint}>
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="field-error">
+        <p id={`${id}-error`} className={fieldError}>
           {error}
         </p>
       )}
-      <div className="search-picker-results" hidden={!open}>
-        <ul id={listId} role="listbox" aria-label={label} className="pick-list" hidden={!expanded}>
+      <div
+        className="absolute top-full z-10 mt-1 max-h-80 min-w-full overflow-y-auto rounded border border-border bg-surface shadow-dialog"
+        hidden={!open}
+      >
+        <ul id={listId} role="listbox" aria-label={label} className="m-0 list-none p-0 py-1" hidden={!expanded}>
           {expanded &&
             shown.map((item, index) => (
               <li
                 key={itemKey(item)}
                 id={optionId(index)}
                 role="option"
+                className="group cursor-pointer px-3 py-2 text-body text-text aria-selected:bg-focus aria-selected:text-on-primary"
                 aria-selected={index === active}
                 // Chosen before the box loses focus, which would close the list.
                 onMouseDown={(event) => event.preventDefault()}
@@ -193,13 +201,13 @@ export function SearchPicker<T>({
                 {itemDetail && (
                   <>
                     {' '}
-                    <span className="muted">{itemDetail(item)}</span>
+                    <span className="text-text-muted group-aria-selected:text-inherit">{itemDetail(item)}</span>
                   </>
                 )}
               </li>
             ))}
         </ul>
-        <p className="muted search-picker-status" aria-live="polite">
+        <p className="m-0 px-3 py-2 text-small text-text-muted empty:hidden" aria-live="polite">
           {results.isPending || !current
             ? t('common.loading')
             : shown.length === 0
