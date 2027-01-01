@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { localName } from '../catalogue/index.js';
 import { useDisposal } from './queries.js';
 
@@ -21,11 +23,11 @@ function DisposalView({ disposal }: { disposal: Disposal }) {
   const withCost = disposal.value !== null;
   return (
     <article className="printed-document" aria-labelledby="page-title">
-      <p className="no-print">
-        <Link to="/disposals">{t('disposals.backToList')}</Link>{' '}
-        <button type="button" onClick={() => window.print()}>
-          {t('disposals.print')}
-        </button>
+      <p className="mt-0 mb-4 flex flex-wrap items-center gap-4 print:hidden">
+        <Link to="/disposals" className={textLink}>
+          {t('disposals.backToList')}
+        </Link>
+        <Button onClick={() => window.print()}>{t('disposals.print')}</Button>
       </p>
       <h1 id="page-title">{t('disposals.disposalTitle', { number: disposal.number })}</h1>
       <dl className="details">

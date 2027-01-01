@@ -200,6 +200,10 @@ same pieces. The signed-out screens share `authScreen`, `authCard` and `authTitl
 `secretCode`; a stock alert or a system problem is an `alertItem` with the `alertEdge` of its level (all in
 `components/ui/styles.ts`). The printed recovery-code sheet (`RecoveryCodesList`) keeps its layout.
 
+**Since disposals (T4.7b):** the disposal form and the Quarantine picker it shares with returns to the supplier use
+the same pieces; a table named by a heading already on the page takes `labelledBy`. The printed disposal record keeps
+its layout: only its back link and print button changed.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

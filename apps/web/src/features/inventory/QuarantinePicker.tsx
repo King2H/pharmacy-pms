@@ -1,6 +1,8 @@
 import { formatExpiry, Money, type QuarantineLineInput, type QuarantineLot } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../lib/api.js';
+import { Badge, Input, Table, Td, Th } from '../../components/ui/index.js';
+import { fieldError, focusRing } from '../../components/ui/styles.js';
 import { localName } from '../catalogue/index.js';
 
 /** What is taken, by `lotId|locationId`: the quantity as typed, in base units. */
@@ -56,30 +58,24 @@ export function QuarantinePicker({
   const { t, i18n } = useTranslation();
   const language = i18n.language === 'am' ? 'am' : 'en';
   const withCost = lots.some((lot) => lot.unitCost !== null);
-  if (lots.length === 0) return <p className="muted">{t('quarantine.empty')}</p>;
+  if (lots.length === 0) return <p className="mt-0 mb-4 text-body text-text-muted">{t('quarantine.empty')}</p>;
   const toggle = (lot: QuarantineLot) => {
     const key = lotKey(lot);
     const { [key]: taken, ...rest } = picks;
     onChange(taken === undefined ? { ...picks, [key]: String(lot.quantity) } : rest);
   };
   return (
-    <table aria-labelledby={labelledBy}>
+    <Table labelledBy={labelledBy}>
       <thead>
         <tr>
-          <th scope="col">{t('quarantine.take')}</th>
-          <th scope="col">{t('quarantine.product')}</th>
-          <th scope="col">{t('quarantine.batch')}</th>
-          <th scope="col">{t('quarantine.why')}</th>
-          <th scope="col">{t('quarantine.receivedFrom')}</th>
-          <th scope="col" className="number">
-            {t('quarantine.held')}
-          </th>
-          <th scope="col">{t('quarantine.quantity')}</th>
-          {withCost && (
-            <th scope="col" className="number">
-              {t('quarantine.value')}
-            </th>
-          )}
+          <Th>{t('quarantine.take')}</Th>
+          <Th>{t('quarantine.product')}</Th>
+          <Th>{t('quarantine.batch')}</Th>
+          <Th>{t('quarantine.why')}</Th>
+          <Th>{t('quarantine.receivedFrom')}</Th>
+          <Th numeric>{t('quarantine.held')}</Th>
+          <Th>{t('quarantine.quantity')}</Th>
+          {withCost && <Th numeric>{t('quarantine.value')}</Th>}
         </tr>
       </thead>
       <tbody>
@@ -92,54 +88,55 @@ export function QuarantinePicker({
           const quantity = taken !== undefined && validQuantity(taken, lot.quantity) ? Number(taken) : 0;
           return (
             <tr key={key}>
-              <td>
+              <Td>
                 <input
                   type="checkbox"
+                  className={`m-0 size-5 shrink-0 cursor-pointer p-0 accent-primary disabled:cursor-not-allowed ${focusRing}`}
                   checked={taken !== undefined}
                   onChange={() => toggle(lot)}
                   aria-label={t('quarantine.takeLot', { lot: name })}
                 />
-              </td>
-              <td>
+              </Td>
+              <Td>
                 {lot.product.brandName} ({lot.product.internalCode})
-              </td>
-              <td>
+              </Td>
+              <Td>
                 {lot.batchNo} · {formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })} ·{' '}
                 {localName(lot.location, language)}
-              </td>
-              <td>
-                <span className={`badge ${lot.reason === 'held' ? 'watch' : 'urgent'}`}>
-                  {t(`quarantine.reasons.${lot.reason}`)}
-                </span>
-              </td>
-              <td>
+              </Td>
+              <Td>
+                <Badge tone={lot.reason === 'held' ? 'info' : 'danger'}>{t(`quarantine.reasons.${lot.reason}`)}</Badge>
+              </Td>
+              <Td>
                 {lot.receivedFrom.number ?? lot.receivedFrom.type}
                 {lot.receivedFrom.party && ` · ${lot.receivedFrom.party}`}
-              </td>
-              <td className="number">{lot.quantity}</td>
-              <td>
+              </Td>
+              <Td numeric>{lot.quantity}</Td>
+              <Td>
                 {taken !== undefined && (
-                  <input
-                    inputMode="numeric"
-                    value={taken}
-                    onChange={(event) => onChange({ ...picks, [key]: event.target.value })}
-                    aria-label={t('quarantine.quantityOf', { lot: name })}
-                    aria-invalid={problem ? true : undefined}
-                  />
+                  <div className="w-24">
+                    <Input
+                      inputMode="numeric"
+                      value={taken}
+                      onChange={(event) => onChange({ ...picks, [key]: event.target.value })}
+                      aria-label={t('quarantine.quantityOf', { lot: name })}
+                      aria-invalid={problem ? true : undefined}
+                    />
+                  </div>
                 )}
-                {problem && <p className="form-error">{problem}</p>}
-              </td>
+                {problem && <p className={`${fieldError} mt-1 mb-0`}>{problem}</p>}
+              </Td>
               {withCost && (
-                <td className="number">
+                <Td numeric>
                   {lot.unitCost === null || quantity === 0
                     ? '—'
                     : Money.of(lot.unitCost).times(quantity).round().format(language)}
-                </td>
+                </Td>
               )}
             </tr>
           );
         })}
       </tbody>
-    </table>
+    </Table>
   );
 }

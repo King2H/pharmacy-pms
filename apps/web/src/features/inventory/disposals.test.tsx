@@ -119,8 +119,8 @@ describe('disposals', () => {
     renderApp('/disposals/new');
     const user = userEvent.setup();
     const table = await screen.findByRole('table', { name: 'Stock disposed of' });
-    expect(within(table).getByText('Expired')).toHaveClass('urgent');
-    expect(within(table).getByText('Held')).toHaveClass('watch');
+    expect(within(table).getByText('Expired')).toHaveClass('text-danger');
+    expect(within(table).getByText('Held')).toHaveClass('text-info');
 
     await user.click(screen.getByRole('button', { name: 'Post the disposal' }));
     expect(screen.getByText('Choose at least one lot from Quarantine.')).toBeInTheDocument();

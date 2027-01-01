@@ -10,20 +10,29 @@ import { focusRing } from './styles.js';
 export function Table({
   caption,
   label,
+  labelledBy,
   describedBy,
   actions,
   children,
 }: {
   caption?: ReactNode;
   label?: string;
+  /** The id of a heading already on the page that names the table, such as a form section's. */
+  labelledBy?: string;
   /** The id of a note that explains the figures, such as how invoices are aged. */
   describedBy?: string;
   actions?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();
-  const named = caption ? { 'aria-labelledby': id } : label ? { 'aria-label': label } : {};
-  const scrolls = caption || label ? { role: 'region', tabIndex: 0, ...named } : {};
+  const named = caption
+    ? { 'aria-labelledby': id }
+    : labelledBy
+      ? { 'aria-labelledby': labelledBy }
+      : label
+        ? { 'aria-label': label }
+        : {};
+  const scrolls = caption || labelledBy || label ? { role: 'region', tabIndex: 0, ...named } : {};
   return (
     <div className="mb-6 rounded-lg border border-border bg-surface shadow-card">
       {(caption || actions) && (
