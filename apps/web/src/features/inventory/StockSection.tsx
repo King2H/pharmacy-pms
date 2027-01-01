@@ -1,6 +1,8 @@
 import { formatExpiry, formatQuantity, Money, type StockLot } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState.js';
+import { DetailList, EmptyState, Table, Td, Th } from '../../components/ui/index.js';
+import { sectionHeading } from '../../components/ui/styles.js';
 import { today } from '../../lib/dates.js';
 import { useSignedIn } from '../auth/index.js';
 import { unitName, useUnits } from '../catalogue/index.js';
@@ -28,33 +30,30 @@ export function StockSection({ productId }: { productId: string }) {
   const on = today();
   return (
     <section aria-labelledby="stock-title">
-      <h2 id="stock-title">{t('stock.title', { branch: language === 'am' ? branch.nameAm : branch.nameEn })}</h2>
+      <h2 id="stock-title" className={sectionHeading}>
+        {t('stock.title', { branch: language === 'am' ? branch.nameAm : branch.nameEn })}
+      </h2>
       <QueryState query={stock}>
         {(s) => (
           <>
-            <dl className="details">
-              <div>
-                <dt>{t('stock.onHand')}</dt>
-                <dd>{quantity(s.onHand)}</dd>
-              </div>
-              <div>
-                <dt>{t('stock.sellable')}</dt>
-                <dd>{quantity(s.sellable)}</dd>
-              </div>
-            </dl>
+            <DetailList
+              items={[
+                { label: t('stock.onHand'), value: quantity(s.onHand) },
+                { label: t('stock.sellable'), value: quantity(s.sellable) },
+              ]}
+            />
             {s.lots.length === 0 ? (
-              <p className="muted">{t('stock.none')}</p>
+              <EmptyState message={t('stock.none')} />
             ) : (
-              <table>
-                <caption className="visually-hidden">{t('stock.lots')}</caption>
+              <Table label={t('stock.lots')}>
                 <thead>
                   <tr>
-                    <th scope="col">{t('stock.batch')}</th>
-                    <th scope="col">{t('stock.expiry')}</th>
-                    <th scope="col">{t('stock.location')}</th>
-                    <th scope="col">{t('stock.quantity')}</th>
-                    {s.lots.some((lot) => lot.unitCost !== null) && <th scope="col">{t('stock.unitCost')}</th>}
-                    <th scope="col">{t('stock.state')}</th>
+                    <Th>{t('stock.batch')}</Th>
+                    <Th>{t('stock.expiry')}</Th>
+                    <Th>{t('stock.location')}</Th>
+                    <Th numeric>{t('stock.quantity')}</Th>
+                    {s.lots.some((lot) => lot.unitCost !== null) && <Th numeric>{t('stock.unitCost')}</Th>}
+                    <Th>{t('stock.state')}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -62,25 +61,25 @@ export function StockSection({ productId }: { productId: string }) {
                     const state = lotState(lot, on);
                     return (
                       <tr key={`${lot.lotId}-${lot.location.id}`}>
-                        <td>{lot.batchNo}</td>
-                        <td>{formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })}</td>
-                        <td>{language === 'am' ? lot.location.nameAm : lot.location.nameEn}</td>
-                        <td>{quantity(lot.quantity)}</td>
+                        <Td>{lot.batchNo}</Td>
+                        <Td>{formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })}</Td>
+                        <Td>{language === 'am' ? lot.location.nameAm : lot.location.nameEn}</Td>
+                        <Td numeric>{quantity(lot.quantity)}</Td>
                         {lot.unitCost !== null && (
-                          <td>{Money.of(lot.unitCost).format(language === 'am' ? 'am' : 'en', 4)}</td>
+                          <Td numeric>{Money.of(lot.unitCost).format(language === 'am' ? 'am' : 'en', 4)}</Td>
                         )}
-                        <td>
+                        <Td>
                           {state === null ? (
                             t('stock.states.ok')
                           ) : (
-                            <strong className="form-error">{t(`stock.states.${state}`)}</strong>
+                            <strong className="font-semibold text-danger">{t(`stock.states.${state}`)}</strong>
                           )}
-                        </td>
+                        </Td>
                       </tr>
                     );
                   })}
                 </tbody>
-              </table>
+              </Table>
             )}
           </>
         )}

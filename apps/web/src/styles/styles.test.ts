@@ -20,7 +20,7 @@ import { problems } from '../../../../tools/web/check-css-baseline.mjs';
  * The legacy stylesheet's size after the last migration: 1393 lines at T1, 1181 after the pilot (T3), 1160 after the
  * shared form pieces (T4.0). It may only shrink: lower this in each PR that deletes legacy rules.
  */
-const LEGACY_LINES = 1078;
+const LEGACY_LINES = 1002;
 
 let generates: Awaited<ReturnType<typeof tailwindGenerates>>;
 const legacy = legacyClasses();
@@ -51,12 +51,12 @@ describe('style ownership', () => {
   it('catches an element that mixes the two, through constants too', () => {
     const page = `
       const extra = 'mt-4';
-      export const A = () => <div className="panel p-4" />;
-      export const B = () => <div className={\`panel \${extra}\`} />;
-      export const C = () => <div className="panel" />;`;
+      export const A = () => <div className="muted p-4" />;
+      export const B = () => <div className={\`muted \${extra}\`} />;
+      export const C = () => <div className="muted" />;`;
     expect(mixed('features/x/Page.tsx', page)).toEqual([
-      'features/x/Page.tsx:3: panel + p-4',
-      'features/x/Page.tsx:4: panel + mt-4',
+      'features/x/Page.tsx:3: muted + p-4',
+      'features/x/Page.tsx:4: muted + mt-4',
     ]);
   });
 

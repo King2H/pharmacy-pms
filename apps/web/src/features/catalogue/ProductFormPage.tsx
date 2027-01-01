@@ -14,10 +14,12 @@ import {
 } from '@pms/shared';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, Checkbox, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { fieldHint, fieldset, formAlert, legend } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { GenericPicker, type PickedGeneric } from './GenericPicker.js';
@@ -137,166 +139,168 @@ function ProductEditor({ product }: { product?: Product }) {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={product ? `/products/${product.id}` : '/products'}>{t('common.cancel')}</Link>
-      </p>
-      <h1 id="page-title">{product ? t('products.editTitle', { name: product.brandName }) : t('products.addTitle')}</h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {mutation.error && !anyFieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, mutation.error)}
-          </p>
-        )}
-        <fieldset>
-          <legend>{t('products.identity')}</legend>
-          {product ? (
-            <p>
-              {t('products.internalCode')}: <code>{product.internalCode}</code>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: product ? `/products/${product.id}` : '/products', label: t('common.cancel') }}
+          title={
+            <span id="page-title">
+              {product ? t('products.editTitle', { name: product.brandName }) : t('products.addTitle')}
+            </span>
+          }
+        />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {mutation.error && !anyFieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, mutation.error)}
             </p>
-          ) : (
-            <FormField
-              label={t('products.internalCode')}
-              hint={t('products.internalCodeHint')}
-              autoComplete="off"
-              error={error('internalCode', t('products.internalCodeHint'))}
-              {...register('internalCode', {
-                validate: (value) => value.trim() === '' || PRODUCT_CODE_PATTERN.test(value.trim().toUpperCase()),
-              })}
-            />
           )}
-          <FormField
-            label={t('products.brandName')}
-            autoFocus
-            error={error('brandName')}
-            {...register('brandName', { validate: (value) => value.trim() !== '' })}
-          />
-          <Controller
-            control={control}
-            name="generic"
-            render={({ field }) => (
-              <GenericPicker
-                label={t('products.generic')}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                inputRef={field.ref}
-                error={fieldIssue(mutation.error, 'genericId')?.message}
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('products.identity')}</legend>
+            {product ? (
+              <p className="m-0 text-body text-text">
+                {t('products.internalCode')}: <code>{product.internalCode}</code>
+              </p>
+            ) : (
+              <FormField
+                label={t('products.internalCode')}
+                hint={t('products.internalCodeHint')}
+                autoComplete="off"
+                error={error('internalCode', t('products.internalCodeHint'))}
+                {...register('internalCode', {
+                  validate: (value) => value.trim() === '' || PRODUCT_CODE_PATTERN.test(value.trim().toUpperCase()),
+                })}
               />
             )}
-          />
-          <FormField
-            label={t('products.efdaRegNo')}
-            autoComplete="off"
-            error={error('efdaRegNo')}
-            {...register('efdaRegNo')}
-          />
-        </fieldset>
-
-        <fieldset>
-          <legend>{t('products.strength')}</legend>
-          <p className="field-hint">{t('products.strengthHint')}</p>
-          <FormField
-            label={t('products.strengthValue')}
-            inputMode="decimal"
-            error={error('strengthValue', t('products.strengthValueHint'))}
-            {...register('strengthValue', { pattern: /^\s*(\d{1,10}(\.\d{1,4})?)?\s*$/ })}
-          />
-          <SelectField label={t('products.strengthUnit')} error={error('strengthUnit')} {...register('strengthUnit')}>
-            <option value="">{t('common.none')}</option>
-            {STRENGTH_UNITS.map((unit) => (
-              <option key={unit} value={unit}>
-                {unit}
-              </option>
-            ))}
-          </SelectField>
-          <FormField
-            label={t('products.strengthText')}
-            hint={t('products.strengthTextHint')}
-            error={error('strengthText')}
-            {...register('strengthText')}
-          />
-        </fieldset>
-
-        <fieldset>
-          <legend>{t('products.attributes')}</legend>
-          {REFERENCE_FIELDS.map((name) => (
+            <FormField
+              label={t('products.brandName')}
+              autoFocus
+              error={error('brandName')}
+              {...register('brandName', { validate: (value) => value.trim() !== '' })}
+            />
             <Controller
-              key={name}
               control={control}
-              name={name}
-              rules={{ required: name === 'categoryId' }}
+              name="generic"
               render={({ field }) => (
-                <ReferencePicker
-                  kind={PRODUCT_REFERENCE_FIELDS[name]}
-                  label={t(`products.fields.${name}`)}
+                <GenericPicker
+                  label={t('products.generic')}
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   inputRef={field.ref}
-                  required={name === 'categoryId'}
-                  clearable={name !== 'categoryId'}
-                  error={error(name)}
+                  error={fieldIssue(mutation.error, 'genericId')?.message}
                 />
               )}
             />
-          ))}
-        </fieldset>
+            <FormField
+              label={t('products.efdaRegNo')}
+              autoComplete="off"
+              error={error('efdaRegNo')}
+              {...register('efdaRegNo')}
+            />
+          </fieldset>
 
-        <fieldset>
-          <legend>{t('products.regulation')}</legend>
-          <SelectField label={t('products.productClass')} error={error('productClass')} {...register('productClass')}>
-            {PRODUCT_CLASSES.map((code) => (
-              <option key={code} value={code}>
-                {t(`products.classes.${code}`)}
-              </option>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('products.strength')}</legend>
+            <p className={fieldHint}>{t('products.strengthHint')}</p>
+            <FormField
+              label={t('products.strengthValue')}
+              inputMode="decimal"
+              error={error('strengthValue', t('products.strengthValueHint'))}
+              {...register('strengthValue', { pattern: /^\s*(\d{1,10}(\.\d{1,4})?)?\s*$/ })}
+            />
+            <SelectField label={t('products.strengthUnit')} error={error('strengthUnit')} {...register('strengthUnit')}>
+              <option value="">{t('common.none')}</option>
+              {STRENGTH_UNITS.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </SelectField>
+            <FormField
+              label={t('products.strengthText')}
+              hint={t('products.strengthTextHint')}
+              error={error('strengthText')}
+              {...register('strengthText')}
+            />
+          </fieldset>
+
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('products.attributes')}</legend>
+            {REFERENCE_FIELDS.map((name) => (
+              <Controller
+                key={name}
+                control={control}
+                name={name}
+                rules={{ required: name === 'categoryId' }}
+                render={({ field }) => (
+                  <ReferencePicker
+                    kind={PRODUCT_REFERENCE_FIELDS[name]}
+                    label={t(`products.fields.${name}`)}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    inputRef={field.ref}
+                    required={name === 'categoryId'}
+                    clearable={name !== 'categoryId'}
+                    error={error(name)}
+                  />
+                )}
+              />
             ))}
-          </SelectField>
-          {productClass === 'controlled' && (
-            <SelectField
-              label={t('products.controlledSchedule')}
-              error={error('controlledSchedule')}
-              {...register('controlledSchedule', { required: true })}
-            >
-              <option value="">{t('products.choose')}</option>
-              {CONTROLLED_SCHEDULES.map((code) => (
-                <option key={code} value={code}>
-                  {t(`products.schedules.${code}`)}
-                </option>
-              ))}
-            </SelectField>
-          )}
-          {product ? (
-            <p className="field-hint">
-              {t('products.taxCategoryNow', { category: t(`products.taxCategories.${product.taxCategory}`) })}
-            </p>
-          ) : (
-            <SelectField
-              label={t('products.taxCategory')}
-              hint={t('products.taxCategoryHint')}
-              error={error('taxCategory')}
-              {...register('taxCategory')}
-            >
-              {TAX_CATEGORIES.map((code) => (
-                <option key={code} value={code}>
-                  {t(`products.taxCategories.${code}`)}
-                </option>
-              ))}
-            </SelectField>
-          )}
-          {product && (
-            <div className="field">
-              <label>
-                <input type="checkbox" {...register('isActive')} /> {t('products.activeHelp')}
-              </label>
-            </div>
-          )}
-        </fieldset>
+          </fieldset>
 
-        <button type="submit" className="primary" disabled={mutation.isPending}>
-          {product ? t('common.save') : t('products.add')}
-        </button>
-      </form>
-    </section>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('products.regulation')}</legend>
+            <SelectField label={t('products.productClass')} error={error('productClass')} {...register('productClass')}>
+              {PRODUCT_CLASSES.map((code) => (
+                <option key={code} value={code}>
+                  {t(`products.classes.${code}`)}
+                </option>
+              ))}
+            </SelectField>
+            {productClass === 'controlled' && (
+              <SelectField
+                label={t('products.controlledSchedule')}
+                error={error('controlledSchedule')}
+                {...register('controlledSchedule', { required: true })}
+              >
+                <option value="">{t('products.choose')}</option>
+                {CONTROLLED_SCHEDULES.map((code) => (
+                  <option key={code} value={code}>
+                    {t(`products.schedules.${code}`)}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {product ? (
+              <p className={fieldHint}>
+                {t('products.taxCategoryNow', { category: t(`products.taxCategories.${product.taxCategory}`) })}
+              </p>
+            ) : (
+              <SelectField
+                label={t('products.taxCategory')}
+                hint={t('products.taxCategoryHint')}
+                error={error('taxCategory')}
+                {...register('taxCategory')}
+              >
+                {TAX_CATEGORIES.map((code) => (
+                  <option key={code} value={code}>
+                    {t(`products.taxCategories.${code}`)}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {product && <Checkbox label={t('products.activeHelp')} {...register('isActive')} />}
+          </fieldset>
+
+          <div>
+            <Button type="submit" variant="primary" disabled={mutation.isPending}>
+              {product ? t('common.save') : t('products.add')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, Field, Input, Select, Table, Td, Th } from '../../components/ui/index.js';
+import { formAlert, formPanel, linkButton } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useProductTaxCategories, useScheduleTaxCategory, useWithdrawTaxCategory } from './queries.js';
@@ -18,50 +20,52 @@ export function TaxCategorySection({ productId, canManage }: { productId: string
   const withdraw = useWithdrawTaxCategory(productId);
   return (
     <section aria-labelledby="tax-category-title">
-      <h2 id="tax-category-title">{t('products.taxCategoryTitle')}</h2>
-      <p className="muted">{t('products.taxCategoryExplain')}</p>
+      <h2 id="tax-category-title" className="mt-0 mb-1 text-section font-semibold text-text">
+        {t('products.taxCategoryTitle')}
+      </h2>
+      <p className="mt-0 mb-4 text-body text-text-muted">{t('products.taxCategoryExplain')}</p>
       <QueryState query={categories}>
         {(data) => (
           <>
-            <table>
+            <Table>
               <thead>
                 <tr>
-                  <th scope="col">{t('tax.from')}</th>
-                  <th scope="col">{t('products.taxCategory')}</th>
-                  <th scope="col">{t('tax.status')}</th>
-                  <th scope="col">{t('tax.reason')}</th>
-                  {canManage && <th scope="col" />}
+                  <Th>{t('tax.from')}</Th>
+                  <Th>{t('products.taxCategory')}</Th>
+                  <Th>{t('tax.status')}</Th>
+                  <Th>{t('tax.reason')}</Th>
+                  {canManage && <Th />}
                 </tr>
               </thead>
               <tbody>
                 {data.changes.map((change) => (
                   <tr key={change.id}>
-                    <td>
+                    <Td>
                       <DateText value={change.effectiveFrom} />
-                    </td>
-                    <td>{t(`products.taxCategories.${change.category}`)}</td>
-                    <td>{t(`tax.statuses.${change.status}`)}</td>
-                    <td>{change.reason ?? t('tax.fromStart')}</td>
+                    </Td>
+                    <Td>{t(`products.taxCategories.${change.category}`)}</Td>
+                    <Td>{t(`tax.statuses.${change.status}`)}</Td>
+                    <Td>{change.reason ?? t('tax.fromStart')}</Td>
                     {canManage && (
-                      <td>
+                      <Td>
                         {change.status === 'scheduled' && (
                           <button
                             type="button"
-                            className="link"
+                            className={linkButton}
                             disabled={withdraw.isPending}
                             onClick={() => withdraw.mutate(change.id)}
                           >
                             {t('tax.withdraw')}
                           </button>
                         )}
-                      </td>
+                      </Td>
                     )}
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
             {withdraw.error && (
-              <p role="alert" className="form-error">
+              <p role="alert" className={formAlert}>
                 {errorMessage(t, withdraw.error)}
               </p>
             )}
@@ -100,36 +104,45 @@ function ScheduleCategory({ productId, today, current }: { productId: string; to
       ? t('tax.startsAfterToday')
       : schedule.error && errorMessage(t, schedule.error);
   return (
-    <form aria-labelledby="tax-category-change" onSubmit={submit} noValidate>
-      <h3 id="tax-category-change">{t('products.taxCategoryChange')}</h3>
-      <label>
-        {t('products.taxCategory')}
-        <select value={category} onChange={(event) => setCategory(event.target.value as TaxCategory)}>
-          {TAX_CATEGORIES.map((code) => (
-            <option key={code} value={code}>
-              {t(`products.taxCategories.${code}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+    <form
+      aria-labelledby="tax-category-change"
+      onSubmit={submit}
+      noValidate
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+    >
+      <h3 id="tax-category-change" className="m-0 text-body font-semibold text-text">
+        {t('products.taxCategoryChange')}
+      </h3>
+      <div className="max-w-xs">
+        <Field label={t('products.taxCategory')}>
+          <Select value={category} onChange={(event) => setCategory(event.target.value as TaxCategory)}>
+            {TAX_CATEGORIES.map((code) => (
+              <option key={code} value={code}>
+                {t(`products.taxCategories.${code}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
       <DateField label={t('tax.from')} value={effectiveFrom} onChange={setEffectiveFrom} />
-      <label>
-        {t('tax.reason')}
-        <input
+      <Field label={t('tax.reason')}>
+        <Input
           value={reason}
           maxLength={500}
           aria-invalid={checked && reasonShort}
           onChange={(event) => setReason(event.target.value)}
         />
-      </label>
+      </Field>
       {refusal && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {refusal}
         </p>
       )}
-      <button type="submit" disabled={schedule.isPending}>
-        {t('products.taxCategorySchedule')}
-      </button>
+      <div>
+        <Button type="submit" disabled={schedule.isPending}>
+          {t('products.taxCategorySchedule')}
+        </Button>
+      </div>
     </form>
   );
 }

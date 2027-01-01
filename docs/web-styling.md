@@ -181,6 +181,13 @@ the same lines in a `Table`, so the print is unchanged. The printed supplier ret
 `PageContainer` moved its text by a fraction of a pixel on paper. Supplier import is the shared import wizard (T4.8); the supplier and quarantine pickers wait for the
 counter.
 
+**Since the catalogue (T4.8):** the product list, product page and form, generics, reference data, markup caps, price
+review and the product import use the same pieces, as do the sections other modules add to the product page (prices,
+purchases, stock, stock level). The reference lists' tabs are `NavLink`s styled in place. On the product list the
+↑/↓ handler sits on a wrapper round the `Table`, which is left unnamed so it adds no Tab stop. A table inside a section
+already named by its heading takes no label of its own. The printed labels keep their layout: only the controls above
+them, inside the existing `no-print` wrappers, changed.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 
