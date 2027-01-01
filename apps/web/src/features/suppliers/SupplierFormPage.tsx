@@ -8,9 +8,11 @@ import {
 } from '@pms/shared';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, Checkbox, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { fieldset, formAlert, legend } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useCreateSupplier, useSupplier, useUpdateSupplier } from './queries.js';
@@ -90,89 +92,91 @@ function SupplierEditor({ supplier }: { supplier?: Supplier }) {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={supplier ? `/suppliers/${supplier.id}` : '/suppliers'}>{t('common.cancel')}</Link>
-      </p>
-      <h1 id="page-title">{supplier ? t('suppliers.editTitle', { name: supplier.name }) : t('suppliers.addTitle')}</h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {mutation.error && !anyFieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, mutation.error)}
-          </p>
-        )}
-        <fieldset>
-          <legend>{t('suppliers.identity')}</legend>
-          {supplier ? (
-            <p>
-              {t('suppliers.code')}: <code>{supplier.code}</code>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: supplier ? `/suppliers/${supplier.id}` : '/suppliers', label: t('common.cancel') }}
+          title={
+            <span id="page-title">
+              {supplier ? t('suppliers.editTitle', { name: supplier.name }) : t('suppliers.addTitle')}
+            </span>
+          }
+        />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {mutation.error && !anyFieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, mutation.error)}
             </p>
-          ) : (
+          )}
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('suppliers.identity')}</legend>
+            {supplier ? (
+              <p className="m-0 text-body text-text">
+                {t('suppliers.code')}: <code>{supplier.code}</code>
+              </p>
+            ) : (
+              <FormField
+                label={t('suppliers.code')}
+                hint={t('suppliers.codeHint')}
+                autoComplete="off"
+                error={error('code', t('suppliers.codeHint'))}
+                {...register('code', { validate: emptyOr(SUPPLIER_CODE_PATTERN, (value) => value.toUpperCase()) })}
+              />
+            )}
             <FormField
-              label={t('suppliers.code')}
-              hint={t('suppliers.codeHint')}
-              autoComplete="off"
-              error={error('code', t('suppliers.codeHint'))}
-              {...register('code', { validate: emptyOr(SUPPLIER_CODE_PATTERN, (value) => value.toUpperCase()) })}
+              label={t('suppliers.name')}
+              autoFocus
+              error={error('name')}
+              {...register('name', { validate: (value) => value.trim() !== '' })}
             />
-          )}
-          <FormField
-            label={t('suppliers.name')}
-            autoFocus
-            error={error('name')}
-            {...register('name', { validate: (value) => value.trim() !== '' })}
-          />
-          <FormField
-            label={t('suppliers.tin')}
-            hint={t('suppliers.tinHint')}
-            inputMode="numeric"
-            autoComplete="off"
-            error={error('tin', t('suppliers.tinHint'))}
-            {...register('tin', { validate: emptyOr(TIN_PATTERN, (value) => value.replace(/\s+/g, '')) })}
-          />
-          <FormField label={t('suppliers.licenceNo')} error={error('licenceNo')} {...register('licenceNo')} />
-        </fieldset>
-        <fieldset>
-          <legend>{t('suppliers.contact')}</legend>
-          <FormField label={t('suppliers.contactName')} error={error('contactName')} {...register('contactName')} />
-          <FormField
-            label={t('suppliers.phone')}
-            type="tel"
-            error={error('phone', t('suppliers.phoneHint'))}
-            {...register('phone', { validate: emptyOr(PHONE_PATTERN, (value) => value.replace(/\s+/g, ' ')) })}
-          />
-          <FormField
-            label={t('suppliers.email')}
-            type="email"
-            error={error('email', t('suppliers.emailHint'))}
-            {...register('email', { validate: emptyOr(EMAIL_PATTERN) })}
-          />
-          <FormField label={t('suppliers.address')} error={error('address')} {...register('address')} />
-        </fieldset>
-        <fieldset>
-          <legend>{t('suppliers.paymentHeading')}</legend>
-          <FormField
-            label={t('suppliers.paymentTermsDays')}
-            hint={t('suppliers.paymentTermsHint')}
-            inputMode="numeric"
-            error={error('paymentTermsDays', t('suppliers.paymentTermsHint'))}
-            {...register('paymentTermsDays', {
-              validate: (value) => /^\d{1,3}$/.test(value.trim()) && Number(value) <= MAX_PAYMENT_TERMS_DAYS,
-            })}
-          />
-          <FormField label={t('suppliers.notes')} error={error('notes')} {...register('notes')} />
-          {supplier && (
-            <div className="field">
-              <label>
-                <input type="checkbox" {...register('isActive')} /> {t('suppliers.activeHelp')}
-              </label>
-            </div>
-          )}
-        </fieldset>
-        <button type="submit" className="primary" disabled={mutation.isPending}>
-          {supplier ? t('common.save') : t('suppliers.add')}
-        </button>
-      </form>
-    </section>
+            <FormField
+              label={t('suppliers.tin')}
+              hint={t('suppliers.tinHint')}
+              inputMode="numeric"
+              autoComplete="off"
+              error={error('tin', t('suppliers.tinHint'))}
+              {...register('tin', { validate: emptyOr(TIN_PATTERN, (value) => value.replace(/\s+/g, '')) })}
+            />
+            <FormField label={t('suppliers.licenceNo')} error={error('licenceNo')} {...register('licenceNo')} />
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('suppliers.contact')}</legend>
+            <FormField label={t('suppliers.contactName')} error={error('contactName')} {...register('contactName')} />
+            <FormField
+              label={t('suppliers.phone')}
+              type="tel"
+              error={error('phone', t('suppliers.phoneHint'))}
+              {...register('phone', { validate: emptyOr(PHONE_PATTERN, (value) => value.replace(/\s+/g, ' ')) })}
+            />
+            <FormField
+              label={t('suppliers.email')}
+              type="email"
+              error={error('email', t('suppliers.emailHint'))}
+              {...register('email', { validate: emptyOr(EMAIL_PATTERN) })}
+            />
+            <FormField label={t('suppliers.address')} error={error('address')} {...register('address')} />
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('suppliers.paymentHeading')}</legend>
+            <FormField
+              label={t('suppliers.paymentTermsDays')}
+              hint={t('suppliers.paymentTermsHint')}
+              inputMode="numeric"
+              error={error('paymentTermsDays', t('suppliers.paymentTermsHint'))}
+              {...register('paymentTermsDays', {
+                validate: (value) => /^\d{1,3}$/.test(value.trim()) && Number(value) <= MAX_PAYMENT_TERMS_DAYS,
+              })}
+            />
+            <FormField label={t('suppliers.notes')} error={error('notes')} {...register('notes')} />
+            {supplier && <Checkbox label={t('suppliers.activeHelp')} {...register('isActive')} />}
+          </fieldset>
+          <div>
+            <Button type="submit" variant="primary" disabled={mutation.isPending}>
+              {supplier ? t('common.save') : t('suppliers.add')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }

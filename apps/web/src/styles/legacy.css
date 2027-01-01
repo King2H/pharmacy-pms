@@ -578,16 +578,6 @@ ul.plain {
   position: relative;
 }
 
-/* Wide tables (a goods receipt's lines) scroll sideways on a narrow screen instead of squeezing their inputs. */
-.table-scroll {
-  overflow-x: auto;
-}
-
-.table-scroll input:not([type='checkbox']),
-.table-scroll select {
-  min-width: 7rem;
-}
-
 /* A product to review its prices (#55). */
 .review {
   background: var(--surface);

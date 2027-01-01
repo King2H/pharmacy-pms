@@ -4,6 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { useSuppliers } from './queries.js';
 
@@ -35,106 +47,109 @@ export function SuppliersPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('suppliers.title')}</h1>
-        {permissions.includes('purchasing.manage') && (
-          <div>
-            <Link className="button" to="/suppliers/import">
-              {t('imports.open')}
-            </Link>{' '}
-            <Link className="button primary" to="/suppliers/new">
-              {t('suppliers.add')}
-            </Link>
-          </div>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('suppliers.filters')}>
-        <div className="field">
-          <label htmlFor="supplier-search">{t('suppliers.search')}</label>
-          <input
-            id="supplier-search"
-            type="search"
-            autoFocus
-            autoComplete="off"
-            value={searchText}
-            aria-describedby="supplier-search-hint"
-            onChange={(event) => setSearchText(event.target.value)}
-          />
-          <p id="supplier-search-hint" className="field-hint">
-            {t('suppliers.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('products.status')}
-          value={query.status}
-          onChange={(event) =>
-            setQuery((current) => ({ ...current, status: event.target.value as SupplierQuery['status'], page: 1 }))
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('suppliers.title')}</span>}
+          actions={
+            permissions.includes('purchasing.manage') && (
+              <>
+                <ButtonLink to="/suppliers/import">{t('imports.open')}</ButtonLink>
+                <ButtonLink variant="primary" to="/suppliers/new">
+                  {t('suppliers.add')}
+                </ButtonLink>
+              </>
+            )
           }
-        >
-          <option value="active">{t('products.statuses.active')}</option>
-          <option value="inactive">{t('products.statuses.inactive')}</option>
-          <option value="all">{t('products.statuses.all')}</option>
-        </SelectField>
-      </div>
-      <QueryState query={suppliers}>
-        {({ suppliers: list, total }) => {
-          const page = query.page ?? 1;
-          const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-          const last = Math.min(page * PAGE_SIZE, total);
-          return (
-            <>
-              <p role="status">{t('suppliers.showing', { first, last, total })}</p>
-              {list.length > 0 && (
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('suppliers.code')}</th>
-                      <th scope="col">{t('suppliers.name')}</th>
-                      <th scope="col">{t('suppliers.tin')}</th>
-                      <th scope="col">{t('suppliers.phone')}</th>
-                      <th scope="col">{t('suppliers.paymentTerms')}</th>
-                      <th scope="col">{t('admin.active')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((supplier) => (
-                      <tr key={supplier.id}>
-                        <td>
-                          <code>{supplier.code}</code>
-                        </td>
-                        <td>
-                          <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link>
-                        </td>
-                        <td>{supplier.tin ?? t('common.none')}</td>
-                        <td>{supplier.phone ?? t('common.none')}</td>
-                        <td>{t('suppliers.terms', { count: supplier.paymentTermsDays })}</td>
-                        <td>{supplier.isActive ? t('common.yes') : t('common.no')}</td>
+        />
+        <FilterBar role="search" label={t('suppliers.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="supplier-search" className={fieldLabel}>
+              {t('suppliers.search')}
+            </label>
+            <Input
+              id="supplier-search"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              value={searchText}
+              aria-describedby="supplier-search-hint"
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <p id="supplier-search-hint" className={fieldHint}>
+              {t('suppliers.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('products.status')}
+            value={query.status}
+            onChange={(event) =>
+              setQuery((current) => ({ ...current, status: event.target.value as SupplierQuery['status'], page: 1 }))
+            }
+          >
+            <option value="active">{t('products.statuses.active')}</option>
+            <option value="inactive">{t('products.statuses.inactive')}</option>
+            <option value="all">{t('products.statuses.all')}</option>
+          </SelectField>
+        </FilterBar>
+        <QueryState query={suppliers}>
+          {({ suppliers: list, total }) => {
+            const page = query.page ?? 1;
+            const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+            const last = Math.min(page * PAGE_SIZE, total);
+            return (
+              <>
+                <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                  {t('suppliers.showing', { first, last, total })}
+                </p>
+                {list.length > 0 && (
+                  <Table label={t('suppliers.title')}>
+                    <thead>
+                      <tr>
+                        <Th>{t('suppliers.code')}</Th>
+                        <Th>{t('suppliers.name')}</Th>
+                        <Th>{t('suppliers.tin')}</Th>
+                        <Th>{t('suppliers.phone')}</Th>
+                        <Th>{t('suppliers.paymentTerms')}</Th>
+                        <Th>{t('admin.active')}</Th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <nav className="pager" aria-label={t('products.pages')}>
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}
-                >
-                  {t('products.previous')}
-                </button>
-                <button
-                  type="button"
-                  disabled={last >= total}
-                  onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
-                >
-                  {t('products.next')}
-                </button>
-              </nav>
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+                    </thead>
+                    <tbody>
+                      {list.map((supplier) => (
+                        <tr key={supplier.id}>
+                          <Td>
+                            <code>{supplier.code}</code>
+                          </Td>
+                          <Td>
+                            <Link to={`/suppliers/${supplier.id}`} className={textLink}>
+                              {supplier.name}
+                            </Link>
+                          </Td>
+                          <Td>{supplier.tin ?? t('common.none')}</Td>
+                          <Td>{supplier.phone ?? t('common.none')}</Td>
+                          <Td>{t('suppliers.terms', { count: supplier.paymentTermsDays })}</Td>
+                          <Td>{supplier.isActive ? t('common.yes') : t('common.no')}</Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+                <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+                  <Button disabled={page <= 1} onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}>
+                    {t('products.previous')}
+                  </Button>
+                  <Button
+                    disabled={last >= total}
+                    onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
+                  >
+                    {t('products.next')}
+                  </Button>
+                </nav>
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

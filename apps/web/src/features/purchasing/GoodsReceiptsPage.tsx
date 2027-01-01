@@ -5,6 +5,17 @@ import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  ButtonLink,
+  EmptyState,
+  FilterBar,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { birr } from './labels.js';
 import { useGoodsReceipts } from './queries.js';
@@ -19,77 +30,85 @@ export function GoodsReceiptsPage() {
   const [query, setQuery] = useState<Partial<GoodsReceiptQuery>>({ status: 'all', page: 1, pageSize: PAGE_SIZE });
   const receipts = useGoodsReceipts(query);
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('goodsReceipts.title')}</h1>
-        {permissions.includes('purchasing.manage') && (
-          <Link className="button primary" to="/goods-receipts/new">
-            {t('goodsReceipts.add')}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('goodsReceipts.filters')}>
-        <SelectField
-          label={t('goodsReceipts.status')}
-          value={query.status}
-          onChange={(event) =>
-            setQuery((current) => ({
-              ...current,
-              status: event.target.value as GoodsReceiptQuery['status'],
-              page: 1,
-            }))
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('goodsReceipts.title')}</span>}
+          actions={
+            permissions.includes('purchasing.manage') && (
+              <ButtonLink variant="primary" to="/goods-receipts/new">
+                {t('goodsReceipts.add')}
+              </ButtonLink>
+            )
           }
-        >
-          {FILTERS.map((status) => (
-            <option key={status} value={status}>
-              {t(`goodsReceipts.statuses.${status}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={receipts}>
-        {({ receipts: list, total }) =>
-          list.length === 0 ? (
-            <p className="muted">{t('goodsReceipts.none')}</p>
-          ) : (
-            <>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('goodsReceipts.number')}</th>
-                    <th scope="col">{t('goodsReceipts.supplier')}</th>
-                    <th scope="col">{t('goodsReceipts.invoiceNo')}</th>
-                    <th scope="col">{t('goodsReceipts.order')}</th>
-                    <th scope="col">{t('goodsReceipts.postedDate')}</th>
-                    <th scope="col">{t('purchaseOrders.lines')}</th>
-                    <th scope="col">{t('goodsReceipts.total')}</th>
-                    <th scope="col">{t('goodsReceipts.status')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((receipt) => (
-                    <tr key={receipt.id}>
-                      <td>
-                        <Link to={`/goods-receipts/${receipt.id}`}>{receipt.number}</Link>
-                      </td>
-                      <td>{receipt.supplier.name}</td>
-                      <td>{receipt.supplierInvoiceNo ?? t('common.none')}</td>
-                      <td>{receipt.purchaseOrder?.number ?? t('common.none')}</td>
-                      <td>{receipt.postedDate ? <DateText value={receipt.postedDate} /> : t('common.none')}</td>
-                      <td>{receipt.lines}</td>
-                      <td>{birr(receipt.total, i18n.language)}</td>
-                      <td>{t(`goodsReceipts.statuses.${receipt.status}`)}</td>
+        />
+        <FilterBar role="search" label={t('goodsReceipts.filters')}>
+          <SelectField
+            label={t('goodsReceipts.status')}
+            value={query.status}
+            onChange={(event) =>
+              setQuery((current) => ({
+                ...current,
+                status: event.target.value as GoodsReceiptQuery['status'],
+                page: 1,
+              }))
+            }
+          >
+            {FILTERS.map((status) => (
+              <option key={status} value={status}>
+                {t(`goodsReceipts.statuses.${status}`)}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={receipts}>
+          {({ receipts: list, total }) =>
+            list.length === 0 ? (
+              <EmptyState message={t('goodsReceipts.none')} />
+            ) : (
+              <>
+                <Table label={t('goodsReceipts.title')}>
+                  <thead>
+                    <tr>
+                      <Th>{t('goodsReceipts.number')}</Th>
+                      <Th>{t('goodsReceipts.supplier')}</Th>
+                      <Th>{t('goodsReceipts.invoiceNo')}</Th>
+                      <Th>{t('goodsReceipts.order')}</Th>
+                      <Th>{t('goodsReceipts.postedDate')}</Th>
+                      <Th numeric>{t('purchaseOrders.lines')}</Th>
+                      <Th numeric>{t('goodsReceipts.total')}</Th>
+                      <Th>{t('goodsReceipts.status')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {total > list.length && (
-                <p className="muted">{t('purchaseOrders.showing', { shown: list.length, total })}</p>
-              )}
-            </>
-          )
-        }
-      </QueryState>
-    </section>
+                  </thead>
+                  <tbody>
+                    {list.map((receipt) => (
+                      <tr key={receipt.id}>
+                        <Td>
+                          <Link to={`/goods-receipts/${receipt.id}`} className={textLink}>
+                            {receipt.number}
+                          </Link>
+                        </Td>
+                        <Td>{receipt.supplier.name}</Td>
+                        <Td>{receipt.supplierInvoiceNo ?? t('common.none')}</Td>
+                        <Td>{receipt.purchaseOrder?.number ?? t('common.none')}</Td>
+                        <Td>{receipt.postedDate ? <DateText value={receipt.postedDate} /> : t('common.none')}</Td>
+                        <Td numeric>{receipt.lines}</Td>
+                        <Td numeric>{birr(receipt.total, i18n.language)}</Td>
+                        <Td>{t(`goodsReceipts.statuses.${receipt.status}`)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                {total > list.length && (
+                  <p className="mt-0 mb-4 text-body text-text-muted">
+                    {t('purchaseOrders.showing', { shown: list.length, total })}
+                  </p>
+                )}
+              </>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

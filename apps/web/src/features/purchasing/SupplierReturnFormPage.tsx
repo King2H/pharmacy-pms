@@ -7,10 +7,22 @@ import {
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, Checkbox, PageContainer, PageHeader, Textarea } from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldHint,
+  fieldLabel,
+  fieldStack,
+  formActions,
+  formAlert,
+  formGrid,
+  formPanel,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { lineIssues, linesOf, QuarantinePicker, validQuantity, type Picks } from '../inventory/index.js';
 import { SupplierPicker, type PickedSupplier } from '../suppliers/index.js';
@@ -59,81 +71,99 @@ export function SupplierReturnFormPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/supplier-returns">{t('supplierReturns.back')}</Link>
-      </p>
-      <h1 id="page-title">{t('supplierReturns.addTitle')}</h1>
-      <p className="muted">{t('supplierReturns.postedAtOnce')}</p>
-      <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
-        {create.error !== null && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, create.error)}
-          </p>
-        )}
-        <Controller
-          control={control}
-          name="supplier"
-          rules={{ required: true }}
-          render={({ field }) => (
-            <SupplierPicker
-              label={t('supplierReturns.supplier')}
-              value={field.value}
-              onChange={(supplier) => {
-                field.onChange(supplier);
-                setPicks({});
-              }}
-              onBlur={field.onBlur}
-              inputRef={field.ref}
-              error={formState.errors.supplier ? t('errors.required') : fieldIssue(create.error, 'supplierId')?.message}
-            />
-          )}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/supplier-returns', label: t('supplierReturns.back') }}
+          title={<span id="page-title">{t('supplierReturns.addTitle')}</span>}
+          description={t('supplierReturns.postedAtOnce')}
         />
-        <SelectField
-          label={t('supplierReturns.reason')}
-          error={formState.errors.reason ? t('errors.required') : undefined}
-          {...register('reason', { required: true })}
-        >
-          <option value="">…</option>
-          {SUPPLIER_RETURN_REASONS.map((reason) => (
-            <option key={reason} value={reason}>
-              {t(`supplierReturns.reasons.${reason}`)}
-            </option>
-          ))}
-        </SelectField>
-        <FormField label={t('supplierReturns.supplierReference')} maxLength={40} {...register('supplierReference')} />
-        <div className="field">
-          <label htmlFor="return-note">{t('supplierReturns.note')}</label>
-          <textarea id="return-note" rows={2} maxLength={1000} {...register('note')} />
-        </div>
-        <label>
-          <input type="checkbox" {...register('requestCredit')} /> {t('supplierReturns.requestCredit')}
-        </label>
-        <p className="field-hint">{t('supplierReturns.requestCreditHint')}</p>
-
-        <h2 id="lots-title">{t('supplierReturns.linesTitle')}</h2>
-        {supplierId === '' ? (
-          <p className="muted">{t('supplierReturns.supplierFirst')}</p>
-        ) : (
-          <QueryState query={returnable}>
-            {() => (
-              <QuarantinePicker
-                lots={lots}
-                picks={picks}
-                onChange={setPicks}
-                issues={lineIssues(create.error, sent)}
-                labelledBy="lots-title"
+        <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
+          {create.error !== null && (
+            <p role="alert" className={formAlert}>
+              {errorMessage(t, create.error)}
+            </p>
+          )}
+          <div className={`${formPanel} flex max-w-3xl flex-col gap-4`}>
+            <Controller
+              control={control}
+              name="supplier"
+              rules={{ required: true }}
+              render={({ field }) => (
+                <SupplierPicker
+                  label={t('supplierReturns.supplier')}
+                  value={field.value}
+                  onChange={(supplier) => {
+                    field.onChange(supplier);
+                    setPicks({});
+                  }}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  error={
+                    formState.errors.supplier ? t('errors.required') : fieldIssue(create.error, 'supplierId')?.message
+                  }
+                />
+              )}
+            />
+            <div className={formGrid}>
+              <SelectField
+                label={t('supplierReturns.reason')}
+                error={formState.errors.reason ? t('errors.required') : undefined}
+                {...register('reason', { required: true })}
+              >
+                <option value="">…</option>
+                {SUPPLIER_RETURN_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {t(`supplierReturns.reasons.${reason}`)}
+                  </option>
+                ))}
+              </SelectField>
+              <FormField
+                label={t('supplierReturns.supplierReference')}
+                maxLength={40}
+                {...register('supplierReference')}
               />
-            )}
-          </QueryState>
-        )}
-        {formState.isSubmitted && lines.length === 0 && <p className="form-error">{t('supplierReturns.chooseLots')}</p>}
-        <p>
-          <button type="submit" className="primary" disabled={create.isPending}>
-            {t('supplierReturns.post')}
-          </button>
-        </p>
-      </form>
-    </section>
+            </div>
+            <div className={fieldStack}>
+              <label htmlFor="return-note" className={fieldLabel}>
+                {t('supplierReturns.note')}
+              </label>
+              <Textarea id="return-note" rows={2} maxLength={1000} {...register('note')} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Checkbox label={t('supplierReturns.requestCredit')} {...register('requestCredit')} />
+              <p className={fieldHint}>{t('supplierReturns.requestCreditHint')}</p>
+            </div>
+          </div>
+
+          <h2 id="lots-title" className={sectionHeading}>
+            {t('supplierReturns.linesTitle')}
+          </h2>
+          {supplierId === '' ? (
+            <p className="mt-0 mb-4 text-body text-text-muted">{t('supplierReturns.supplierFirst')}</p>
+          ) : (
+            <QueryState query={returnable}>
+              {() => (
+                <QuarantinePicker
+                  lots={lots}
+                  picks={picks}
+                  onChange={setPicks}
+                  issues={lineIssues(create.error, sent)}
+                  labelledBy="lots-title"
+                />
+              )}
+            </QueryState>
+          )}
+          {formState.isSubmitted && lines.length === 0 && (
+            <p className={`${fieldError} mt-2`}>{t('supplierReturns.chooseLots')}</p>
+          )}
+          <div className={formActions}>
+            <Button type="submit" variant="primary" disabled={create.isPending}>
+              {t('supplierReturns.post')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
