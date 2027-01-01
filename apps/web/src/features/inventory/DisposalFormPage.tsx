@@ -9,11 +9,25 @@ import {
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, PageContainer, PageHeader, Textarea } from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldHint,
+  fieldLabel,
+  fieldset,
+  fieldStack,
+  formActions,
+  formAlert,
+  formGrid,
+  formPanel,
+  legend,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useCreateDisposal, useQuarantineStock } from './queries.js';
 import { lineIssues, linesOf, QuarantinePicker, validQuantity, type Picks } from './QuarantinePicker.js';
@@ -81,107 +95,126 @@ function DisposalEditor({ lots }: { lots: QuarantineLot[] }) {
   };
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/disposals">{t('disposals.back')}</Link>
-      </p>
-      <h1 id="page-title">{t('disposals.addTitle')}</h1>
-      <p className="muted">{t('disposals.postedAtOnce')}</p>
-      <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
-        {create.error !== null && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, create.error)}
-          </p>
-        )}
-        <h2 id="lots-title">{t('disposals.linesTitle')}</h2>
-        <QuarantinePicker
-          lots={lots}
-          picks={picks}
-          onChange={setPicks}
-          issues={lineIssues(create.error, sent)}
-          labelledBy="lots-title"
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/disposals', label: t('disposals.back') }}
+          title={<span id="page-title">{t('disposals.addTitle')}</span>}
+          description={t('disposals.postedAtOnce')}
         />
-        {formState.isSubmitted && lines.length === 0 && <p className="form-error">{t('disposals.chooseLots')}</p>}
-
-        <h2>{t('disposals.howTitle')}</h2>
-        <SelectField
-          label={t('disposals.method')}
-          error={formState.errors.method ? t('errors.required') : server('method')}
-          {...register('method', { required: true })}
-        >
-          <option value="">…</option>
-          {DISPOSAL_METHODS.map((m) => (
-            <option key={m} value={m}>
-              {t(`disposals.methods.${m}`)}
-            </option>
-          ))}
-        </SelectField>
-        {method === 'other' && (
-          <FormField
-            label={t('disposals.methodNote')}
-            error={formState.errors.methodNote ? t('errors.required') : server('methodNote')}
-            {...register('methodNote', { validate: (v) => method !== 'other' || v.trim().length > 0 })}
-          />
-        )}
-        <DateField
-          label={t('disposals.disposedOn')}
-          value={disposedOn}
-          onChange={(day) => setValue('disposedOn', day)}
-        />
-        <p className="field-hint">{t('disposals.disposedOnHint')}</p>
-        {server('disposedOn') && <p className="form-error">{server('disposedOn')}</p>}
-        <FormField
-          label={t('disposals.authorityReference')}
-          maxLength={80}
-          error={server('authorityReference')}
-          {...register('authorityReference')}
-        />
-        <div className="field">
-          <label htmlFor="disposal-note">{t('disposals.note')}</label>
-          <textarea id="disposal-note" rows={2} maxLength={1000} {...register('note')} />
-        </div>
-
-        <fieldset>
-          <legend>{t('disposals.witnessesTitle')}</legend>
-          <p className="muted">{t('disposals.witnessesExplain', { count: MIN_DISPOSAL_WITNESSES })}</p>
-          {witnesses.fields.map((field, index) => {
-            const errors = formState.errors.witnesses?.[index];
-            return (
-              <div key={field.id} className="inline-form">
-                <FormField
-                  label={t('disposals.witnessName', { n: index + 1 })}
-                  error={errors?.name ? t('disposals.nameRequired') : witnessIssue(index)}
-                  {...register(`witnesses.${index}.name`, { validate: (v) => v.trim().length >= 2 })}
-                />
-                <FormField
-                  label={t('disposals.witnessRole', { n: index + 1 })}
-                  error={errors?.role ? t('disposals.roleRequired') : undefined}
-                  {...register(`witnesses.${index}.role`, { validate: (v) => v.trim().length >= 2 })}
-                />
-                {witnesses.fields.length > MIN_DISPOSAL_WITNESSES && (
-                  <button
-                    type="button"
-                    onClick={() => witnesses.remove(index)}
-                    aria-label={t('disposals.removeWitness', { n: index + 1 })}
-                  >
-                    {t('disposals.remove')}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          {witnesses.fields.length < MAX_DISPOSAL_WITNESSES && (
-            <button type="button" onClick={() => witnesses.append({ name: '', role: '' })}>
-              {t('disposals.addWitness')}
-            </button>
+        <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
+          {create.error !== null && (
+            <p role="alert" className={formAlert}>
+              {errorMessage(t, create.error)}
+            </p>
           )}
-        </fieldset>
-        <p>
-          <button type="submit" className="primary" disabled={create.isPending}>
-            {t('disposals.post')}
-          </button>
-        </p>
-      </form>
-    </section>
+          <h2 id="lots-title" className={sectionHeading}>
+            {t('disposals.linesTitle')}
+          </h2>
+          <QuarantinePicker
+            lots={lots}
+            picks={picks}
+            onChange={setPicks}
+            issues={lineIssues(create.error, sent)}
+            labelledBy="lots-title"
+          />
+          {formState.isSubmitted && lines.length === 0 && (
+            <p className={`${fieldError} mt-0 mb-4`}>{t('disposals.chooseLots')}</p>
+          )}
+
+          <div className={`${formPanel} flex max-w-3xl flex-col gap-4`}>
+            <h2 className="m-0 text-section font-semibold text-text">{t('disposals.howTitle')}</h2>
+            <div className={formGrid}>
+              <SelectField
+                label={t('disposals.method')}
+                error={formState.errors.method ? t('errors.required') : server('method')}
+                {...register('method', { required: true })}
+              >
+                <option value="">…</option>
+                {DISPOSAL_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`disposals.methods.${m}`)}
+                  </option>
+                ))}
+              </SelectField>
+              {method === 'other' && (
+                <FormField
+                  label={t('disposals.methodNote')}
+                  error={formState.errors.methodNote ? t('errors.required') : server('methodNote')}
+                  {...register('methodNote', { validate: (v) => method !== 'other' || v.trim().length > 0 })}
+                />
+              )}
+              <div className="flex flex-col gap-1">
+                <DateField
+                  label={t('disposals.disposedOn')}
+                  value={disposedOn}
+                  onChange={(day) => setValue('disposedOn', day)}
+                />
+                <p className={`${fieldHint} m-0`}>{t('disposals.disposedOnHint')}</p>
+                {server('disposedOn') && <p className={`${fieldError} m-0`}>{server('disposedOn')}</p>}
+              </div>
+              <FormField
+                label={t('disposals.authorityReference')}
+                maxLength={80}
+                error={server('authorityReference')}
+                {...register('authorityReference')}
+              />
+            </div>
+            <div className={fieldStack}>
+              <label htmlFor="disposal-note" className={fieldLabel}>
+                {t('disposals.note')}
+              </label>
+              <Textarea id="disposal-note" rows={2} maxLength={1000} {...register('note')} />
+            </div>
+
+            <fieldset className={fieldset}>
+              <legend className={legend}>{t('disposals.witnessesTitle')}</legend>
+              <p className="mt-0 mb-4 text-body text-text-muted">
+                {t('disposals.witnessesExplain', { count: MIN_DISPOSAL_WITNESSES })}
+              </p>
+              <div className="flex flex-col gap-4">
+                {witnesses.fields.map((field, index) => {
+                  const errors = formState.errors.witnesses?.[index];
+                  return (
+                    <div key={field.id} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+                      <FormField
+                        label={t('disposals.witnessName', { n: index + 1 })}
+                        error={errors?.name ? t('disposals.nameRequired') : witnessIssue(index)}
+                        {...register(`witnesses.${index}.name`, { validate: (v) => v.trim().length >= 2 })}
+                      />
+                      <FormField
+                        label={t('disposals.witnessRole', { n: index + 1 })}
+                        error={errors?.role ? t('disposals.roleRequired') : undefined}
+                        {...register(`witnesses.${index}.role`, { validate: (v) => v.trim().length >= 2 })}
+                      />
+                      {witnesses.fields.length > MIN_DISPOSAL_WITNESSES && (
+                        <div className="sm:pt-7">
+                          <Button
+                            onClick={() => witnesses.remove(index)}
+                            aria-label={t('disposals.removeWitness', { n: index + 1 })}
+                          >
+                            {t('disposals.remove')}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {witnesses.fields.length < MAX_DISPOSAL_WITNESSES && (
+                <div className="mt-4">
+                  <Button onClick={() => witnesses.append({ name: '', role: '' })}>{t('disposals.addWitness')}</Button>
+                </div>
+              )}
+            </fieldset>
+          </div>
+          <div className={formActions}>
+            <Button type="submit" variant="primary" disabled={create.isPending}>
+              {t('disposals.post')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }

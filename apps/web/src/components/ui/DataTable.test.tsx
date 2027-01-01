@@ -90,6 +90,23 @@ describe('Table', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
+  it('takes its name from a heading already on the page', () => {
+    render(
+      <>
+        <h2 id="stock-heading">Stock to take</h2>
+        <Table labelledBy="stock-heading">
+          <tbody>
+            <tr>
+              <Td>Amoxil</Td>
+            </tr>
+          </tbody>
+        </Table>
+      </>,
+    );
+    expect(screen.getByRole('table', { name: 'Stock to take' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Stock to take' })).toHaveAttribute('tabindex', '0');
+  });
+
   it('points to the note that explains its figures, so a screen reader reads it with the table', () => {
     render(
       <>
