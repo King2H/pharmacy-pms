@@ -25,6 +25,36 @@ export function SummaryStrip({ items }: { items: readonly { label: ReactNode; va
   );
 }
 
+/**
+ * A document's facts as terms and values (supplier, dates, amounts), one row each: the term beside its value on wide
+ * screens, above it on narrow ones. Rows given as false or null are left out, so a page can list optional facts inline.
+ */
+export function DetailList({
+  items,
+  label,
+}: {
+  items: readonly ({ label: ReactNode; value: ReactNode } | false | null | undefined)[];
+  /** A name for the list when the page holds more than one. */
+  label?: string;
+}) {
+  return (
+    <dl aria-label={label} className="mt-0 mb-6 rounded-lg border border-border bg-surface px-4 shadow-card">
+      {items.map(
+        (item, index) =>
+          item && (
+            <div
+              key={index}
+              className="grid gap-1 border-0 border-b border-solid border-border py-2 last:border-b-0 sm:grid-cols-[14rem_1fr] sm:gap-4"
+            >
+              <dt className="text-body font-semibold text-text">{item.label}</dt>
+              <dd className="m-0 text-body text-text">{item.value}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  );
+}
+
 /** The page's only h1, with an optional description, back link and actions (which wrap below on narrow screens). */
 export function PageHeader({
   title,

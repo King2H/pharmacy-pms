@@ -48,3 +48,24 @@ type Side = 'm' | 'mt' | 'mb' | 'my' | 'mx' | 'ms' | 'me';
 export type SpacingClass = `${Side}-${string}` | `${Side}-${string} ${Side}-${string}`;
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+
+/** A form shown on a page beside other content: a card of its own. */
+export const formPanel = 'mb-6 rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6';
+
+/** A form's fields, two to a row on wide screens. */
+export const formGrid = 'grid gap-4 sm:grid-cols-2';
+
+/** A form's buttons, after its fields. */
+export const formActions = 'mt-6 flex flex-wrap items-center gap-2';
+
+/** What the server refused, at the top of a form: read out as soon as it shows (role="alert"). */
+export const formAlert =
+  'mt-0 mb-4 rounded-lg border border-danger bg-danger-subtle px-4 py-3 text-body font-medium text-danger-strong';
+
+/** A section's heading where no table or card carries it, as over an empty state. */
+export const sectionHeading = 'mt-0 mb-3 text-section font-semibold text-text';
+
+/** A group of a form's fields under its legend, as a card of its own. */
+export const fieldset =
+  'm-0 flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6';
+export const legend = 'px-1 text-section font-semibold text-text';

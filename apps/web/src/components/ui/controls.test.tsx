@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Checkbox, Field, Input, Select, Textarea } from './index.js';
+import { Checkbox, Field, Input, Radio, Select, Textarea } from './index.js';
 
 describe('form controls', () => {
   it('pass their attributes through to the native element, including the label link and the error state', async () => {
@@ -51,6 +51,23 @@ describe('form controls', () => {
     box.focus();
     await userEvent.keyboard(' ');
     expect(box).not.toBeChecked();
+  });
+
+  it('let one radio of a group be chosen by its label, with the arrow keys too', async () => {
+    render(
+      <fieldset>
+        <legend>Allocation</legend>
+        <Radio name="allocation" label="Oldest first" defaultChecked />
+        <Radio name="allocation" label="Choose sales" />
+      </fieldset>,
+    );
+    const oldest = screen.getByRole('radio', { name: 'Oldest first' });
+    const choose = screen.getByRole('radio', { name: 'Choose sales' });
+    await userEvent.click(screen.getByText('Choose sales'));
+    expect(choose).toBeChecked();
+    expect(oldest).not.toBeChecked();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(oldest).toBeChecked();
   });
 
   it('put a label above its control, naming it', async () => {

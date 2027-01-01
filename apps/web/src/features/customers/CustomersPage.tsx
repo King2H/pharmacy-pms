@@ -4,6 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { useCustomers } from './queries.js';
 
@@ -39,118 +51,122 @@ export function CustomersPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('customers.title')}</h1>
-        {canManage && (
-          <Link className="button primary" to="/customers/new">
-            {t('customers.add')}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('customers.filters')}>
-        <div className="field">
-          <label htmlFor="customer-search">{t('customers.search')}</label>
-          <input
-            id="customer-search"
-            type="search"
-            autoFocus
-            autoComplete="off"
-            value={searchText}
-            aria-describedby="customer-search-hint"
-            onChange={(event) => setSearchText(event.target.value)}
-          />
-          <p id="customer-search-hint" className="field-hint">
-            {t('customers.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('products.status')}
-          value={query.status}
-          onChange={(event) =>
-            setQuery((current) => ({ ...current, status: event.target.value as CustomerQuery['status'], page: 1 }))
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('customers.title')}</span>}
+          actions={
+            canManage && (
+              <ButtonLink variant="primary" to="/customers/new">
+                {t('customers.add')}
+              </ButtonLink>
+            )
           }
-        >
-          <option value="active">{t('products.statuses.active')}</option>
-          <option value="inactive">{t('products.statuses.inactive')}</option>
-          <option value="all">{t('products.statuses.all')}</option>
-        </SelectField>
-      </div>
-      <QueryState query={customers}>
-        {({ customers: list, total }) => {
-          const page = query.page ?? 1;
-          const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-          const last = Math.min(page * PAGE_SIZE, total);
-          return (
-            <>
-              <p role="status">{t('customers.showing', { first, last, total })}</p>
-              {list.length > 0 && (
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('customers.code')}</th>
-                      <th scope="col">{t('customers.name')}</th>
-                      <th scope="col">{t('customers.tin')}</th>
-                      <th scope="col">{t('customers.phone')}</th>
-                      <th scope="col" className="number">
-                        {t('customers.creditLimit')}
-                      </th>
-                      <th scope="col">{t('admin.active')}</th>
-                      {canSeeStatements && <th scope="col">{t('statement.title')}</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((customer) => (
-                      <tr key={customer.id}>
-                        <td>
-                          <code>{customer.code}</code>
-                        </td>
-                        <td>
-                          {canManage ? (
-                            <Link to={`/customers/${customer.id}/edit`}>{customer.name}</Link>
-                          ) : (
-                            customer.name
-                          )}
-                        </td>
-                        <td>{customer.tin ?? t('common.none')}</td>
-                        <td>{customer.phone ?? t('common.none')}</td>
-                        <td className="number">{Money.of(customer.creditLimit).format(language)}</td>
-                        <td>{customer.isActive ? t('common.yes') : t('common.no')}</td>
-                        {canSeeStatements && (
-                          <td>
-                            <Link
-                              to={`/customers/${customer.id}/statement`}
-                              aria-label={t('statement.of', { name: customer.name })}
-                            >
-                              {t('statement.open')}
-                            </Link>
-                          </td>
-                        )}
+        />
+        <FilterBar role="search" label={t('customers.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="customer-search" className={fieldLabel}>
+              {t('customers.search')}
+            </label>
+            <Input
+              id="customer-search"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              value={searchText}
+              aria-describedby="customer-search-hint"
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <p id="customer-search-hint" className={fieldHint}>
+              {t('customers.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('products.status')}
+            value={query.status}
+            onChange={(event) =>
+              setQuery((current) => ({ ...current, status: event.target.value as CustomerQuery['status'], page: 1 }))
+            }
+          >
+            <option value="active">{t('products.statuses.active')}</option>
+            <option value="inactive">{t('products.statuses.inactive')}</option>
+            <option value="all">{t('products.statuses.all')}</option>
+          </SelectField>
+        </FilterBar>
+        <QueryState query={customers}>
+          {({ customers: list, total }) => {
+            const page = query.page ?? 1;
+            const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+            const last = Math.min(page * PAGE_SIZE, total);
+            return (
+              <>
+                <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                  {t('customers.showing', { first, last, total })}
+                </p>
+                {list.length > 0 && (
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th>{t('customers.code')}</Th>
+                        <Th>{t('customers.name')}</Th>
+                        <Th>{t('customers.tin')}</Th>
+                        <Th>{t('customers.phone')}</Th>
+                        <Th numeric>{t('customers.creditLimit')}</Th>
+                        <Th>{t('admin.active')}</Th>
+                        {canSeeStatements && <Th>{t('statement.title')}</Th>}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <nav className="pager" aria-label={t('products.pages')}>
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}
-                >
-                  {t('products.previous')}
-                </button>
-                <button
-                  type="button"
-                  disabled={last >= total}
-                  onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
-                >
-                  {t('products.next')}
-                </button>
-              </nav>
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+                    </thead>
+                    <tbody>
+                      {list.map((customer) => (
+                        <tr key={customer.id}>
+                          <Td>
+                            <code>{customer.code}</code>
+                          </Td>
+                          <Td>
+                            {canManage ? (
+                              <Link to={`/customers/${customer.id}/edit`} className={textLink}>
+                                {customer.name}
+                              </Link>
+                            ) : (
+                              customer.name
+                            )}
+                          </Td>
+                          <Td>{customer.tin ?? t('common.none')}</Td>
+                          <Td>{customer.phone ?? t('common.none')}</Td>
+                          <Td numeric>{Money.of(customer.creditLimit).format(language)}</Td>
+                          <Td>{customer.isActive ? t('common.yes') : t('common.no')}</Td>
+                          {canSeeStatements && (
+                            <Td>
+                              <Link
+                                to={`/customers/${customer.id}/statement`}
+                                className={textLink}
+                                aria-label={t('statement.of', { name: customer.name })}
+                              >
+                                {t('statement.open')}
+                              </Link>
+                            </Td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+                <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+                  <Button disabled={page <= 1} onClick={() => setQuery((current) => ({ ...current, page: page - 1 }))}>
+                    {t('products.previous')}
+                  </Button>
+                  <Button
+                    disabled={last >= total}
+                    onClick={() => setQuery((current) => ({ ...current, page: page + 1 }))}
+                  >
+                    {t('products.next')}
+                  </Button>
+                </nav>
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

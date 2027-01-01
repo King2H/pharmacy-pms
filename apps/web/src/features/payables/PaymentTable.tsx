@@ -2,51 +2,55 @@ import type { SupplierPaymentSummary } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
+import { Table, Td, Th } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { birr } from './labels.js';
 
 /** Supplier payments: what each settled, withheld and paid. */
 export function PaymentTable({
   payments,
   showSupplier = false,
+  caption,
 }: {
   payments: readonly SupplierPaymentSummary[];
   showSupplier?: boolean;
+  caption?: string;
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t('payables.paymentNumber')}</th>
-            <th scope="col">{t('payables.paymentDate')}</th>
-            {showSupplier && <th scope="col">{t('payables.supplier')}</th>}
-            <th scope="col">{t('payables.method')}</th>
-            <th scope="col">{t('payables.settled')}</th>
-            <th scope="col">{t('payables.withheld')}</th>
-            <th scope="col">{t('payables.paid')}</th>
-            <th scope="col">{t('payables.status')}</th>
+    <Table caption={caption}>
+      <thead>
+        <tr>
+          <Th>{t('payables.paymentNumber')}</Th>
+          <Th>{t('payables.paymentDate')}</Th>
+          {showSupplier && <Th>{t('payables.supplier')}</Th>}
+          <Th>{t('payables.method')}</Th>
+          <Th numeric>{t('payables.settled')}</Th>
+          <Th numeric>{t('payables.withheld')}</Th>
+          <Th numeric>{t('payables.paid')}</Th>
+          <Th>{t('payables.status')}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {payments.map((payment) => (
+          <tr key={payment.id}>
+            <Td>
+              <Link to={`/payables/payments/${payment.id}`} className={textLink}>
+                {payment.number}
+              </Link>
+            </Td>
+            <Td>
+              <DateText value={payment.paymentDate} />
+            </Td>
+            {showSupplier && <Td>{payment.supplier.name}</Td>}
+            <Td>{t(`payables.methods.${payment.method}`)}</Td>
+            <Td numeric>{birr(payment.amount, i18n.language)}</Td>
+            <Td numeric>{birr(payment.withholdingAmount, i18n.language)}</Td>
+            <Td numeric>{birr(payment.paidAmount, i18n.language)}</Td>
+            <Td>{t(`payables.statuses.${payment.status}`)}</Td>
           </tr>
-        </thead>
-        <tbody>
-          {payments.map((payment) => (
-            <tr key={payment.id}>
-              <td>
-                <Link to={`/payables/payments/${payment.id}`}>{payment.number}</Link>
-              </td>
-              <td>
-                <DateText value={payment.paymentDate} />
-              </td>
-              {showSupplier && <td>{payment.supplier.name}</td>}
-              <td>{t(`payables.methods.${payment.method}`)}</td>
-              <td>{birr(payment.amount, i18n.language)}</td>
-              <td>{birr(payment.withholdingAmount, i18n.language)}</td>
-              <td>{birr(payment.paidAmount, i18n.language)}</td>
-              <td>{t(`payables.statuses.${payment.status}`)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }

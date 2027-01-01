@@ -10,7 +10,6 @@ import {
 } from '@pms/shared';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   ApprovalFields,
   approvalInput,
@@ -21,6 +20,20 @@ import {
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Button,
+  ButtonLink,
+  DetailList,
+  Field,
+  Input,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { formActions, formAlert, formPanel, linkButton, sectionHeading } from '../../components/ui/styles.js';
 import { useCalendar } from '../../components/useCalendar.js';
 import { ApiError } from '../../lib/api.js';
 import { formatDate } from '../../lib/dates.js';
@@ -64,29 +77,35 @@ export function TaxSettingsPage() {
   const configuration = useTaxConfiguration();
   const manage = permissions.includes('settings.manage');
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('tax.title')}</h1>
-        {(permissions.includes('finance.manage') || permissions.includes('reports.all')) && (
-          <Link to="/tax-summary">{t('nav.taxSummary')}</Link>
-        )}
-      </div>
-      <p className="muted">{t('tax.explain')}</p>
-      <QueryState query={configuration}>
-        {(data) => (
-          <>
-            <InForce data={data} />
-            <Changes data={data} manage={manage} />
-            {manage && (
-              <>
-                <RegimeForm today={data.today} />
-                <RateForm today={data.today} />
-              </>
-            )}
-          </>
-        )}
-      </QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('tax.title')}</span>}
+          description={t('tax.explain')}
+          actions={
+            (permissions.includes('finance.manage') || permissions.includes('reports.all')) && (
+              <ButtonLink variant="quiet" to="/tax-summary">
+                {t('nav.taxSummary')}
+              </ButtonLink>
+            )
+          }
+        />
+        <QueryState query={configuration}>
+          {(data) => (
+            <>
+              <InForce data={data} />
+              <Changes data={data} manage={manage} />
+              {manage && (
+                <>
+                  <RegimeForm today={data.today} />
+                  <RateForm today={data.today} />
+                </>
+              )}
+            </>
+          )}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -106,17 +125,10 @@ function InForce({ data }: { data: TaxConfiguration }) {
   ];
   return (
     <section aria-labelledby="in-force-title">
-      <h2 id="in-force-title">
+      <h2 id="in-force-title" className={sectionHeading}>
         {t('tax.inForce')} <DateText value={data.today} />
       </h2>
-      <dl className="details">
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <DetailList items={rows.map(([label, value]) => ({ label, value }))} />
     </section>
   );
 }
@@ -152,47 +164,47 @@ function Changes({ data, manage }: { data: TaxConfiguration; manage: boolean }) 
   ].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
   return (
     <section aria-labelledby="changes-title">
-      <h2 id="changes-title">{t('tax.changes')}</h2>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t('tax.from')}</th>
-              <th scope="col">{t('tax.change')}</th>
-              <th scope="col">{t('tax.status')}</th>
-              <th scope="col">{t('tax.reason')}</th>
-              <th scope="col">{t('tax.approvedBy')}</th>
-              {manage && <th scope="col" />}
+      <h2 id="changes-title" className={sectionHeading}>
+        {t('tax.changes')}
+      </h2>
+      <Table>
+        <thead>
+          <tr>
+            <Th>{t('tax.from')}</Th>
+            <Th>{t('tax.change')}</Th>
+            <Th>{t('tax.status')}</Th>
+            <Th>{t('tax.reason')}</Th>
+            <Th>{t('tax.approvedBy')}</Th>
+            {manage && <Th />}
+          </tr>
+        </thead>
+        <tbody>
+          {changes.map((change) => (
+            <tr key={change.id}>
+              <Td>
+                <DateText value={change.effectiveFrom} />
+              </Td>
+              <Td>{change.what}</Td>
+              <Td>{t(`tax.statuses.${change.status}`)}</Td>
+              <Td>{change.reason}</Td>
+              <Td>
+                {change.approvedBy
+                  ? t('tax.askedAndApproved', { asked: change.createdBy, approved: change.approvedBy })
+                  : '—'}
+              </Td>
+              {manage && (
+                <Td>
+                  {change.status === 'scheduled' && (
+                    <button type="button" className={linkButton} onClick={() => setWithdrawing(change)}>
+                      {t('tax.withdraw')}
+                    </button>
+                  )}
+                </Td>
+              )}
             </tr>
-          </thead>
-          <tbody>
-            {changes.map((change) => (
-              <tr key={change.id}>
-                <td>
-                  <DateText value={change.effectiveFrom} />
-                </td>
-                <td>{change.what}</td>
-                <td>{t(`tax.statuses.${change.status}`)}</td>
-                <td>{change.reason}</td>
-                <td>
-                  {change.approvedBy
-                    ? t('tax.askedAndApproved', { asked: change.createdBy, approved: change.approvedBy })
-                    : '—'}
-                </td>
-                {manage && (
-                  <td>
-                    {change.status === 'scheduled' && (
-                      <button type="button" className="link" onClick={() => setWithdrawing(change)}>
-                        {t('tax.withdraw')}
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Table>
       {withdrawing && <WithdrawForm key={withdrawing.id} change={withdrawing} onDone={() => setWithdrawing(null)} />}
     </section>
   );
@@ -215,8 +227,10 @@ function WithdrawForm({ change, onDone }: { change: Change; onDone: () => void }
   };
   const message = refusal(withdraw.error);
   return (
-    <form aria-labelledby="withdraw-title" onSubmit={submit} noValidate>
-      <h3 id="withdraw-title">{t('tax.withdrawTitle', { what: change.what })}</h3>
+    <form aria-labelledby="withdraw-title" onSubmit={submit} noValidate className={formPanel}>
+      <h3 id="withdraw-title" className="mt-0 mb-4 text-body font-semibold text-text">
+        {t('tax.withdrawTitle', { what: change.what })}
+      </h3>
       <ApprovalFields
         title={t('tax.approvalTitle')}
         explain={t('tax.approvalExplain')}
@@ -225,16 +239,16 @@ function WithdrawForm({ change, onDone }: { change: Change; onDone: () => void }
         checked={checked}
       />
       {message && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mt-4`}>
           {message}
         </p>
       )}
-      <button type="submit" className="danger" disabled={withdraw.isPending}>
-        {t('tax.withdraw')}
-      </button>{' '}
-      <button type="button" onClick={onDone}>
-        {t('common.cancel')}
-      </button>
+      <div className={formActions}>
+        <Button type="submit" variant="danger" disabled={withdraw.isPending}>
+          {t('tax.withdraw')}
+        </Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
+      </div>
     </form>
   );
 }
@@ -263,20 +277,25 @@ function RegimeForm({ today }: { today: string }) {
   };
   const message = refusal(schedule.error);
   return (
-    <form aria-labelledby="regime-form-title" onSubmit={submit} noValidate>
-      <h2 id="regime-form-title">{t('tax.changeRegime')}</h2>
-      <p className="muted">{t('tax.changeRegimeExplain')}</p>
-      <label>
-        {t('tax.regime')}
-        <select value={regime} onChange={(event) => setRegime(event.target.value as TaxRegime)}>
-          {TAX_REGIMES.map((code) => (
-            <option key={code} value={code}>
-              {t(`tax.regimes.${code}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <DateField label={t('tax.from')} value={effectiveFrom} onChange={setEffectiveFrom} />
+    <form aria-labelledby="regime-form-title" onSubmit={submit} noValidate className={formPanel}>
+      <h2 id="regime-form-title" className="mt-0 mb-1 text-section font-semibold text-text">
+        {t('tax.changeRegime')}
+      </h2>
+      <p className="mt-0 mb-4 text-body text-text-muted">{t('tax.changeRegimeExplain')}</p>
+      <div className="mb-4 flex flex-col gap-4">
+        <div className="max-w-xs">
+          <Field label={t('tax.regime')}>
+            <Select value={regime} onChange={(event) => setRegime(event.target.value as TaxRegime)}>
+              {TAX_REGIMES.map((code) => (
+                <option key={code} value={code}>
+                  {t(`tax.regimes.${code}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <DateField label={t('tax.from')} value={effectiveFrom} onChange={setEffectiveFrom} />
+      </div>
       <ApprovalFields
         title={t('tax.approvalTitle')}
         explain={t('tax.approvalExplain')}
@@ -285,13 +304,15 @@ function RegimeForm({ today }: { today: string }) {
         checked={checked}
       />
       {message && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mt-4`}>
           {message}
         </p>
       )}
-      <button type="submit" className="primary" disabled={schedule.isPending}>
-        {t('tax.scheduleRegime')}
-      </button>
+      <div className={formActions}>
+        <Button type="submit" variant="primary" disabled={schedule.isPending}>
+          {t('tax.scheduleRegime')}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -330,39 +351,42 @@ function RateForm({ today }: { today: string }) {
   };
   const message = refusal(schedule.error);
   return (
-    <form aria-labelledby="rate-form-title" onSubmit={submit} noValidate>
-      <h2 id="rate-form-title">{t('tax.changeRate')}</h2>
-      <label>
-        {t('tax.rateKind')}
-        <select value={kind} onChange={(event) => setKind(event.target.value as TaxRateKind)}>
-          {TAX_RATE_KINDS.map((code) => (
-            <option key={code} value={code}>
-              {t(`tax.kinds.${code}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {t('tax.ratePercent')}
-        <input
-          inputMode="decimal"
-          value={ratePercent}
-          aria-invalid={checked && ratePercent.trim() === ''}
-          onChange={(event) => setRatePercent(event.target.value)}
-        />
-      </label>
-      {withholding && (
-        <label>
-          {t('tax.threshold')}
-          <input
-            inputMode="decimal"
-            value={threshold}
-            aria-invalid={checked && threshold.trim() === ''}
-            onChange={(event) => setThreshold(event.target.value)}
-          />
-        </label>
-      )}
-      <DateField label={t('tax.from')} value={effectiveFrom} onChange={setEffectiveFrom} />
+    <form aria-labelledby="rate-form-title" onSubmit={submit} noValidate className={formPanel}>
+      <h2 id="rate-form-title" className="mt-0 mb-4 text-section font-semibold text-text">
+        {t('tax.changeRate')}
+      </h2>
+      <div className="mb-4 flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label={t('tax.rateKind')}>
+            <Select value={kind} onChange={(event) => setKind(event.target.value as TaxRateKind)}>
+              {TAX_RATE_KINDS.map((code) => (
+                <option key={code} value={code}>
+                  {t(`tax.kinds.${code}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('tax.ratePercent')}>
+            <Input
+              inputMode="decimal"
+              value={ratePercent}
+              aria-invalid={checked && ratePercent.trim() === ''}
+              onChange={(event) => setRatePercent(event.target.value)}
+            />
+          </Field>
+          {withholding && (
+            <Field label={t('tax.threshold')}>
+              <Input
+                inputMode="decimal"
+                value={threshold}
+                aria-invalid={checked && threshold.trim() === ''}
+                onChange={(event) => setThreshold(event.target.value)}
+              />
+            </Field>
+          )}
+        </div>
+        <DateField label={t('tax.from')} value={effectiveFrom} onChange={setEffectiveFrom} />
+      </div>
       <ApprovalFields
         title={t('tax.approvalTitle')}
         explain={t('tax.approvalExplain')}
@@ -371,13 +395,15 @@ function RateForm({ today }: { today: string }) {
         checked={checked}
       />
       {message && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mt-4`}>
           {message}
         </p>
       )}
-      <button type="submit" className="primary" disabled={schedule.isPending}>
-        {t('tax.scheduleRate')}
-      </button>
+      <div className={formActions}>
+        <Button type="submit" variant="primary" disabled={schedule.isPending}>
+          {t('tax.scheduleRate')}
+        </Button>
+      </div>
     </form>
   );
 }

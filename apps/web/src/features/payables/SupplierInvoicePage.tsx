@@ -5,6 +5,18 @@ import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Button,
+  ButtonLink,
+  DetailList,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { formActions, formAlert, formGrid, formPanel, sectionHeading, textLink } from '../../components/ui/styles.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { birr } from './labels.js';
@@ -28,170 +40,162 @@ function InvoiceView({ invoice }: { invoice: SupplierInvoice }) {
   const money = (amount: string) => birr(amount, i18n.language);
   const open = Money.of(invoice.open).isPositive();
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={`/payables/suppliers/${invoice.supplier.id}`}>
-          {t('payables.backToAccount', { name: invoice.supplier.name })}
-        </Link>
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">{t('payables.invoiceTitle', { number: invoice.invoiceNo })}</h1>
-        {canManage && open && (
-          <div>
-            <Link className="button primary" to={`/payables/payments/new?supplier=${invoice.supplier.id}`}>
-              {t('payables.pay')}
-            </Link>{' '}
-            {!crediting && (
-              <button type="button" onClick={() => setCrediting(true)}>
-                {t('payables.addCreditNote')}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-      {crediting && <CreditNoteForm invoice={invoice} onDone={() => setCrediting(false)} />}
-      <dl className="details">
-        <div>
-          <dt>{t('payables.supplier')}</dt>
-          <dd>
-            {invoice.supplier.name} ({invoice.supplier.code})
-          </dd>
-        </div>
-        <div>
-          <dt>{t('payables.goodsReceipt')}</dt>
-          <dd>
-            <Link to={`/goods-receipts/${invoice.goodsReceipt.id}`}>{invoice.goodsReceipt.number}</Link>
-          </dd>
-        </div>
-        <div>
-          <dt>{t('payables.invoiceDate')}</dt>
-          <dd>
-            <DateText value={invoice.invoiceDate} />
-          </dd>
-        </div>
-        <div>
-          <dt>{t('payables.dueDate')}</dt>
-          <dd>
-            <DateText value={invoice.dueDate} />
-            {invoice.daysOverdue > 0 && ` · ${t('payables.daysOverdue', { count: invoice.daysOverdue })}`}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('payables.subtotal')}</dt>
-          <dd>{money(invoice.subtotal)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.tax')}</dt>
-          <dd>{money(invoice.taxAmount)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.amount')}</dt>
-          <dd>{money(invoice.amount)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.paidSettled')}</dt>
-          <dd>{money(invoice.paid)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.credited')}</dt>
-          <dd>{money(invoice.credited)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.open')}</dt>
-          <dd>
-            <strong>{money(invoice.open)}</strong> · {t(`payables.invoiceStatuses.${invoice.status}`)}
-          </dd>
-        </div>
-      </dl>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{
+            to: `/payables/suppliers/${invoice.supplier.id}`,
+            label: t('payables.backToAccount', { name: invoice.supplier.name }),
+          }}
+          title={<span id="page-title">{t('payables.invoiceTitle', { number: invoice.invoiceNo })}</span>}
+          actions={
+            canManage &&
+            open && (
+              <>
+                <ButtonLink variant="primary" to={`/payables/payments/new?supplier=${invoice.supplier.id}`}>
+                  {t('payables.pay')}
+                </ButtonLink>
+                {!crediting && <Button onClick={() => setCrediting(true)}>{t('payables.addCreditNote')}</Button>}
+              </>
+            )
+          }
+        />
+        {crediting && <CreditNoteForm invoice={invoice} onDone={() => setCrediting(false)} />}
+        <DetailList
+          items={[
+            { label: t('payables.supplier'), value: `${invoice.supplier.name} (${invoice.supplier.code})` },
+            {
+              label: t('payables.goodsReceipt'),
+              value: (
+                <Link to={`/goods-receipts/${invoice.goodsReceipt.id}`} className={textLink}>
+                  {invoice.goodsReceipt.number}
+                </Link>
+              ),
+            },
+            { label: t('payables.invoiceDate'), value: <DateText value={invoice.invoiceDate} /> },
+            {
+              label: t('payables.dueDate'),
+              value: (
+                <>
+                  <DateText value={invoice.dueDate} />
+                  {invoice.daysOverdue > 0 && ` · ${t('payables.daysOverdue', { count: invoice.daysOverdue })}`}
+                </>
+              ),
+            },
+            { label: t('payables.subtotal'), value: money(invoice.subtotal) },
+            { label: t('payables.tax'), value: money(invoice.taxAmount) },
+            { label: t('payables.amount'), value: money(invoice.amount) },
+            { label: t('payables.paidSettled'), value: money(invoice.paid) },
+            { label: t('payables.credited'), value: money(invoice.credited) },
+            {
+              label: t('payables.open'),
+              value: (
+                <>
+                  <strong className="font-semibold">{money(invoice.open)}</strong> ·{' '}
+                  {t(`payables.invoiceStatuses.${invoice.status}`)}
+                </>
+              ),
+            },
+          ]}
+        />
 
-      <h2>{t('payables.paymentsOnInvoice')}</h2>
-      {invoice.payments.length === 0 ? (
-        <p className="muted">{t('payables.noPayments')}</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t('payables.paymentNumber')}</th>
-              <th scope="col">{t('payables.paymentDate')}</th>
-              <th scope="col">{t('payables.method')}</th>
-              <th scope="col">{t('payables.settled')}</th>
-              <th scope="col">{t('payables.withheld')}</th>
-              <th scope="col">{t('payables.status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoice.payments.map((payment) => (
-              <tr key={payment.id}>
-                <td>
-                  <Link to={`/payables/payments/${payment.id}`}>{payment.number}</Link>
-                </td>
-                <td>
-                  <DateText value={payment.paymentDate} />
-                </td>
-                <td>{t(`payables.methods.${payment.method}`)}</td>
-                <td>{money(payment.amount)}</td>
-                <td>{money(payment.withholdingAmount)}</td>
-                <td>{t(`payables.statuses.${payment.status}`)}</td>
+        {invoice.payments.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('payables.paymentsOnInvoice')}</h2>
+            <EmptyState message={t('payables.noPayments')} />
+          </>
+        ) : (
+          <Table caption={t('payables.paymentsOnInvoice')}>
+            <thead>
+              <tr>
+                <Th>{t('payables.paymentNumber')}</Th>
+                <Th>{t('payables.paymentDate')}</Th>
+                <Th>{t('payables.method')}</Th>
+                <Th numeric>{t('payables.settled')}</Th>
+                <Th numeric>{t('payables.withheld')}</Th>
+                <Th>{t('payables.status')}</Th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            </thead>
+            <tbody>
+              {invoice.payments.map((payment) => (
+                <tr key={payment.id}>
+                  <Td>
+                    <Link to={`/payables/payments/${payment.id}`} className={textLink}>
+                      {payment.number}
+                    </Link>
+                  </Td>
+                  <Td>
+                    <DateText value={payment.paymentDate} />
+                  </Td>
+                  <Td>{t(`payables.methods.${payment.method}`)}</Td>
+                  <Td numeric>{money(payment.amount)}</Td>
+                  <Td numeric>{money(payment.withholdingAmount)}</Td>
+                  <Td>{t(`payables.statuses.${payment.status}`)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
 
-      <h2>{t('payables.creditNotes')}</h2>
-      {voidNote.error && (
-        <p role="alert" className="form-error">
-          {errorMessage(t, voidNote.error)}
-        </p>
-      )}
-      {invoice.creditNotes.length === 0 ? (
-        <p className="muted">{t('payables.noCreditNotes')}</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t('payables.creditNoteNumber')}</th>
-              <th scope="col">{t('payables.noteDate')}</th>
-              <th scope="col">{t('payables.supplierReference')}</th>
-              <th scope="col">{t('payables.amount')}</th>
-              <th scope="col">{t('payables.reason')}</th>
-              <th scope="col">{t('payables.status')}</th>
-              {canManage && <th scope="col" aria-label={t('payables.voidCreditNote')} />}
-            </tr>
-          </thead>
-          <tbody>
-            {invoice.creditNotes.map((note) => (
-              <tr key={note.id}>
-                <td>{note.number}</td>
-                <td>
-                  <DateText value={note.noteDate} />
-                </td>
-                <td>{note.supplierReference ?? t('common.none')}</td>
-                <td>{money(note.amount)}</td>
-                <td>{note.voidReason ? `${note.reason} · ${note.voidReason}` : note.reason}</td>
-                <td>{t(`payables.statuses.${note.status}`)}</td>
+        {voidNote.error && (
+          <p role="alert" className={formAlert}>
+            {errorMessage(t, voidNote.error)}
+          </p>
+        )}
+        {invoice.creditNotes.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('payables.creditNotes')}</h2>
+            <EmptyState message={t('payables.noCreditNotes')} />
+          </>
+        ) : (
+          <Table caption={t('payables.creditNotes')}>
+            <thead>
+              <tr>
+                <Th>{t('payables.creditNoteNumber')}</Th>
+                <Th>{t('payables.noteDate')}</Th>
+                <Th>{t('payables.supplierReference')}</Th>
+                <Th numeric>{t('payables.amount')}</Th>
+                <Th>{t('payables.reason')}</Th>
+                <Th>{t('payables.status')}</Th>
                 {canManage && (
-                  <td>
-                    {note.status === 'posted' && voidingNote !== note.id && (
-                      <button type="button" onClick={() => setVoidingNote(note.id)}>
-                        {t('payables.voidCreditNote')}
-                      </button>
-                    )}
-                  </td>
+                  <Th>
+                    <span className="visually-hidden">{t('payables.voidCreditNote')}</span>
+                  </Th>
                 )}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {voidingNote && (
-        <VoidForm
-          busy={voidNote.isPending}
-          onVoid={(reason) => voidNote.mutate({ id: voidingNote, reason }, { onSuccess: () => setVoidingNote(null) })}
-          onKeep={() => setVoidingNote(null)}
-        />
-      )}
-    </section>
+            </thead>
+            <tbody>
+              {invoice.creditNotes.map((note) => (
+                <tr key={note.id}>
+                  <Td>{note.number}</Td>
+                  <Td>
+                    <DateText value={note.noteDate} />
+                  </Td>
+                  <Td>{note.supplierReference ?? t('common.none')}</Td>
+                  <Td numeric>{money(note.amount)}</Td>
+                  <Td>{note.voidReason ? `${note.reason} · ${note.voidReason}` : note.reason}</Td>
+                  <Td>{t(`payables.statuses.${note.status}`)}</Td>
+                  {canManage && (
+                    <Td>
+                      {note.status === 'posted' && voidingNote !== note.id && (
+                        <Button onClick={() => setVoidingNote(note.id)}>{t('payables.voidCreditNote')}</Button>
+                      )}
+                    </Td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+        {voidingNote && (
+          <VoidForm
+            busy={voidNote.isPending}
+            onVoid={(reason) => voidNote.mutate({ id: voidingNote, reason }, { onSuccess: () => setVoidingNote(null) })}
+            onKeep={() => setVoidingNote(null)}
+          />
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -221,7 +225,7 @@ function CreditNoteForm({ invoice, onDone }: { invoice: SupplierInvoice; onDone:
   const reasonError = reason.trim() === '' ? t('errors.required') : undefined;
   return (
     <form
-      className="panel"
+      className={formPanel}
       aria-label={t('payables.addCreditNote')}
       noValidate
       onSubmit={(event) => {
@@ -242,44 +246,46 @@ function CreditNoteForm({ invoice, onDone }: { invoice: SupplierInvoice; onDone:
       }}
     >
       {credit.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {errorMessage(t, credit.error)}
         </p>
       )}
-      <FormField
-        label={t('payables.creditAmount')}
-        inputMode="decimal"
-        value={amount}
-        autoFocus
-        error={tried ? amountError : undefined}
-        onChange={(event) => setAmount(event.target.value)}
-      />
-      <FormField
-        label={t('payables.creditTax')}
-        inputMode="decimal"
-        value={tax}
-        error={tried ? taxError : undefined}
-        onChange={(event) => setTax(event.target.value)}
-      />
-      <FormField
-        label={t('payables.supplierReference')}
-        maxLength={40}
-        value={reference}
-        onChange={(event) => setReference(event.target.value)}
-      />
-      <FormField
-        label={t('payables.reason')}
-        maxLength={500}
-        value={reason}
-        error={tried ? reasonError : undefined}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      <button type="submit" className="primary" disabled={credit.isPending}>
-        {t('payables.saveCreditNote')}
-      </button>{' '}
-      <button type="button" onClick={onDone}>
-        {t('payables.keep')}
-      </button>
+      <div className={formGrid}>
+        <FormField
+          label={t('payables.creditAmount')}
+          inputMode="decimal"
+          value={amount}
+          autoFocus
+          error={tried ? amountError : undefined}
+          onChange={(event) => setAmount(event.target.value)}
+        />
+        <FormField
+          label={t('payables.creditTax')}
+          inputMode="decimal"
+          value={tax}
+          error={tried ? taxError : undefined}
+          onChange={(event) => setTax(event.target.value)}
+        />
+        <FormField
+          label={t('payables.supplierReference')}
+          maxLength={40}
+          value={reference}
+          onChange={(event) => setReference(event.target.value)}
+        />
+        <FormField
+          label={t('payables.reason')}
+          maxLength={500}
+          value={reason}
+          error={tried ? reasonError : undefined}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </div>
+      <div className={formActions}>
+        <Button type="submit" variant="primary" disabled={credit.isPending}>
+          {t('payables.saveCreditNote')}
+        </Button>
+        <Button onClick={onDone}>{t('payables.keep')}</Button>
+      </div>
     </form>
   );
 }

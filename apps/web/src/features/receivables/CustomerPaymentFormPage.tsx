@@ -6,6 +6,16 @@ import { DateField } from '../../components/DateField.js';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import {
+  Button,
+  Checkbox,
+  DetailList,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  Textarea,
+} from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, formAlert, formPanel, sectionHeading, textLink } from '../../components/ui/styles.js';
+import {
   ReferenceReuseFields,
   referenceUse,
   reuseErrorMessage,
@@ -43,35 +53,41 @@ export function CustomerPaymentFormPage() {
   const finance = permissions.includes('finance.manage');
   const readsList = finance || permissions.includes('reports.all');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={readsList ? '/customer-payments' : '/counter'}>
-          {readsList ? t('receivables.backToPayments') : t('receivables.backToCounter')}
-        </Link>
-      </p>
-      <h1 id="page-title">{t('receivables.takeTitle')}</h1>
-      {!finance && <p>{t('receivables.atCounter')}</p>}
-      <CustomerPicker
-        label={customerId ? t('receivables.otherCustomer') : t('receivables.customer')}
-        onPick={(customer) => setParams({ customer: customer.id })}
-      />
-      {customerId && (
-        <QueryState query={openSales}>
-          {(account) => (
-            <QueryState query={methods}>
-              {({ paymentMethods }) => (
-                <PaymentForm
-                  key={customerId}
-                  account={account}
-                  methods={paymentMethods.filter((method) => method.isActive && method.kind !== 'credit')}
-                  finance={finance}
-                />
-              )}
-            </QueryState>
-          )}
-        </QueryState>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={
+            readsList
+              ? { to: '/customer-payments', label: t('receivables.backToPayments') }
+              : { to: '/counter', label: t('receivables.backToCounter') }
+          }
+          title={<span id="page-title">{t('receivables.takeTitle')}</span>}
+          description={finance ? undefined : t('receivables.atCounter')}
+        />
+        <div className="mb-6 max-w-xl">
+          <CustomerPicker
+            label={customerId ? t('receivables.otherCustomer') : t('receivables.customer')}
+            onPick={(customer) => setParams({ customer: customer.id })}
+          />
+        </div>
+        {customerId && (
+          <QueryState query={openSales}>
+            {(account) => (
+              <QueryState query={methods}>
+                {({ paymentMethods }) => (
+                  <PaymentForm
+                    key={customerId}
+                    account={account}
+                    methods={paymentMethods.filter((method) => method.isActive && method.kind !== 'credit')}
+                    finance={finance}
+                  />
+                )}
+              </QueryState>
+            )}
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -119,25 +135,21 @@ function PaymentForm({
 
   const heading = (
     <>
-      <h2>{t('receivables.customerOf', { name: customer.name, code: customer.code })}</h2>
-      <dl className="details">
-        <div>
-          <dt>{t('receivables.balance')}</dt>
-          <dd>
-            <strong>{birr(account.balance)}</strong>
-          </dd>
-        </div>
-        <div>
-          <dt>{t('receivables.onAccount')}</dt>
-          <dd>{birr(account.onAccount)}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.terms')}</dt>
-          <dd>{t('receivables.termsDays', { count: customer.paymentTermsDays })}</dd>
-        </div>
-      </dl>
-      <p>
-        <Link to={`/customers/${customer.id}/statement`}>{t('receivables.statement')}</Link>
+      <h2 className={sectionHeading}>{t('receivables.customerOf', { name: customer.name, code: customer.code })}</h2>
+      <DetailList
+        items={[
+          {
+            label: t('receivables.balance'),
+            value: <strong className="font-semibold">{birr(account.balance)}</strong>,
+          },
+          { label: t('receivables.onAccount'), value: birr(account.onAccount) },
+          { label: t('receivables.terms'), value: t('receivables.termsDays', { count: customer.paymentTermsDays }) },
+        ]}
+      />
+      <p className="mt-0 mb-6">
+        <Link to={`/customers/${customer.id}/statement`} className={`text-body ${textLink}`}>
+          {t('receivables.statement')}
+        </Link>
       </p>
     </>
   );
@@ -145,7 +157,7 @@ function PaymentForm({
     return (
       <>
         {heading}
-        <p className="muted">{t('receivables.nothingOwed')}</p>
+        <EmptyState message={t('receivables.nothingOwed')} />
       </>
     );
   }
@@ -154,7 +166,7 @@ function PaymentForm({
       {heading}
       <form
         noValidate
-        className="product-form"
+        className={`${formPanel} flex max-w-3xl flex-col gap-4`}
         onSubmit={(event) => {
           event.preventDefault();
           setTried(true);
@@ -178,7 +190,7 @@ function PaymentForm({
         }}
       >
         {record.error && !referenceUse(record.error) && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mb-0`}>
             {reuseErrorMessage(t, record.error)}
           </p>
         )}
@@ -190,11 +202,9 @@ function PaymentForm({
           error={tried ? amountError : server('amount')}
           onChange={(event) => setAmount(event.target.value)}
         />
-        <p>
-          <button type="button" onClick={() => setAmount(balance.toFixed())}>
-            {t('receivables.payAll')}
-          </button>
-        </p>
+        <div>
+          <Button onClick={() => setAmount(balance.toFixed())}>{t('receivables.payAll')}</Button>
+        </div>
         <SelectField
           label={t('receivables.method')}
           value={methodId ?? ''}
@@ -208,10 +218,11 @@ function PaymentForm({
         </SelectField>
         {cash ? (
           finance && (
-            <label>
-              <input type="checkbox" checked={intoDrawer} onChange={(event) => setIntoDrawer(event.target.checked)} />{' '}
-              {t('receivables.intoDrawer')}
-            </label>
+            <Checkbox
+              label={t('receivables.intoDrawer')}
+              checked={intoDrawer}
+              onChange={(event) => setIntoDrawer(event.target.checked)}
+            />
           )
         ) : (
           <>
@@ -245,13 +256,15 @@ function PaymentForm({
           canChoose={finance}
         />
         {tried && allocationError && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mb-0`}>
             {allocationError}
           </p>
         )}
-        <div className="field">
-          <label htmlFor="payment-notes">{t('receivables.notes')}</label>
-          <textarea
+        <div className={fieldStack}>
+          <label htmlFor="payment-notes" className={fieldLabel}>
+            {t('receivables.notes')}
+          </label>
+          <Textarea
             id="payment-notes"
             rows={2}
             maxLength={2000}
@@ -259,9 +272,11 @@ function PaymentForm({
             onChange={(event) => setNotes(event.target.value)}
           />
         </div>
-        <button type="submit" className="primary" disabled={record.isPending}>
-          {t('receivables.take')}
-        </button>
+        <div>
+          <Button type="submit" variant="primary" disabled={record.isPending}>
+            {t('receivables.take')}
+          </Button>
+        </div>
       </form>
     </>
   );

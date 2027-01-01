@@ -1,9 +1,11 @@
 import { AMOUNT_PATTERN, PHONE_PATTERN, SUPPLIER_CODE_PATTERN, TIN_PATTERN, type Customer } from '@pms/shared';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, Checkbox, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { fieldset, formAlert, legend } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useCreateCustomer, useCustomer, useUpdateCustomer } from './queries.js';
@@ -87,87 +89,89 @@ function CustomerEditor({ customer }: { customer?: Customer }) {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/customers">{t('common.cancel')}</Link>
-      </p>
-      <h1 id="page-title">{customer ? t('customers.editTitle', { name: customer.name }) : t('customers.addTitle')}</h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {mutation.error && !anyFieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, mutation.error)}
-          </p>
-        )}
-        <fieldset>
-          <legend>{t('customers.identity')}</legend>
-          {customer ? (
-            <p>
-              {t('customers.code')}: <code>{customer.code}</code>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/customers', label: t('common.cancel') }}
+          title={
+            <span id="page-title">
+              {customer ? t('customers.editTitle', { name: customer.name }) : t('customers.addTitle')}
+            </span>
+          }
+        />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {mutation.error && !anyFieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, mutation.error)}
             </p>
-          ) : (
+          )}
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('customers.identity')}</legend>
+            {customer ? (
+              <p className="m-0 text-body text-text">
+                {t('customers.code')}: <code>{customer.code}</code>
+              </p>
+            ) : (
+              <FormField
+                label={t('customers.code')}
+                hint={t('customers.codeHint')}
+                autoComplete="off"
+                error={error('code', t('customers.codeHint'))}
+                {...register('code', { validate: emptyOr(SUPPLIER_CODE_PATTERN, (value) => value.toUpperCase()) })}
+              />
+            )}
             <FormField
-              label={t('customers.code')}
-              hint={t('customers.codeHint')}
-              autoComplete="off"
-              error={error('code', t('customers.codeHint'))}
-              {...register('code', { validate: emptyOr(SUPPLIER_CODE_PATTERN, (value) => value.toUpperCase()) })}
+              label={t('customers.name')}
+              autoFocus
+              error={error('name')}
+              {...register('name', { validate: (value) => value.trim() !== '' })}
             />
-          )}
-          <FormField
-            label={t('customers.name')}
-            autoFocus
-            error={error('name')}
-            {...register('name', { validate: (value) => value.trim() !== '' })}
-          />
-          <FormField
-            label={t('customers.tin')}
-            hint={t('suppliers.tinHint')}
-            inputMode="numeric"
-            autoComplete="off"
-            error={error('tin', t('suppliers.tinHint'))}
-            {...register('tin', { validate: emptyOr(TIN_PATTERN, (value) => value.replace(/\s+/g, '')) })}
-          />
-        </fieldset>
-        <fieldset>
-          <legend>{t('customers.contact')}</legend>
-          <FormField label={t('customers.contactName')} error={error('contactName')} {...register('contactName')} />
-          <FormField
-            label={t('customers.phone')}
-            type="tel"
-            error={error('phone', t('suppliers.phoneHint'))}
-            {...register('phone', { validate: emptyOr(PHONE_PATTERN, (value) => value.replace(/\s+/g, ' ')) })}
-          />
-          <FormField label={t('customers.address')} error={error('address')} {...register('address')} />
-        </fieldset>
-        <fieldset>
-          <legend>{t('customers.creditHeading')}</legend>
-          <FormField
-            label={t('customers.creditLimit')}
-            hint={t('customers.creditLimitHint')}
-            inputMode="decimal"
-            error={error('creditLimit', t('customers.creditLimitHint'))}
-            {...register('creditLimit', { validate: isLimit })}
-          />
-          <FormField
-            label={t('customers.paymentTermsDays')}
-            hint={t('customers.paymentTermsDaysHint')}
-            inputMode="numeric"
-            error={error('paymentTermsDays', t('customers.paymentTermsDaysHint'))}
-            {...register('paymentTermsDays', { validate: isTerms })}
-          />
-          <FormField label={t('customers.notes')} error={error('notes')} {...register('notes')} />
-          {customer && (
-            <div className="field">
-              <label>
-                <input type="checkbox" {...register('isActive')} /> {t('customers.activeHelp')}
-              </label>
-            </div>
-          )}
-        </fieldset>
-        <button type="submit" className="primary" disabled={mutation.isPending}>
-          {customer ? t('common.save') : t('customers.add')}
-        </button>
-      </form>
-    </section>
+            <FormField
+              label={t('customers.tin')}
+              hint={t('suppliers.tinHint')}
+              inputMode="numeric"
+              autoComplete="off"
+              error={error('tin', t('suppliers.tinHint'))}
+              {...register('tin', { validate: emptyOr(TIN_PATTERN, (value) => value.replace(/\s+/g, '')) })}
+            />
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('customers.contact')}</legend>
+            <FormField label={t('customers.contactName')} error={error('contactName')} {...register('contactName')} />
+            <FormField
+              label={t('customers.phone')}
+              type="tel"
+              error={error('phone', t('suppliers.phoneHint'))}
+              {...register('phone', { validate: emptyOr(PHONE_PATTERN, (value) => value.replace(/\s+/g, ' ')) })}
+            />
+            <FormField label={t('customers.address')} error={error('address')} {...register('address')} />
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('customers.creditHeading')}</legend>
+            <FormField
+              label={t('customers.creditLimit')}
+              hint={t('customers.creditLimitHint')}
+              inputMode="decimal"
+              error={error('creditLimit', t('customers.creditLimitHint'))}
+              {...register('creditLimit', { validate: isLimit })}
+            />
+            <FormField
+              label={t('customers.paymentTermsDays')}
+              hint={t('customers.paymentTermsDaysHint')}
+              inputMode="numeric"
+              error={error('paymentTermsDays', t('customers.paymentTermsDaysHint'))}
+              {...register('paymentTermsDays', { validate: isTerms })}
+            />
+            <FormField label={t('customers.notes')} error={error('notes')} {...register('notes')} />
+            {customer && <Checkbox label={t('customers.activeHelp')} {...register('isActive')} />}
+          </fieldset>
+          <div>
+            <Button type="submit" variant="primary" disabled={mutation.isPending}>
+              {customer ? t('common.save') : t('customers.add')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }

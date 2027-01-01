@@ -13,6 +13,19 @@ import { useSearchParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldError, fieldHint, fieldLabel, fieldStack, formAlert, formPanel } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
@@ -48,99 +61,107 @@ export function PaymentMethodsPage() {
   const name = (method: PaymentMethod) => (i18n.language === 'am' && method.nameAm) || method.nameEn;
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('paymentMethods.title')}</h1>
-        {canManage && editing === null && (
-          <button type="button" className="primary" onClick={() => setEditing('new')}>
-            {t('paymentMethods.add')}
-          </button>
-        )}
-      </div>
-      <p>{t('paymentMethods.intro')}</p>
-      {editing !== null && (
-        <PaymentMethodEditor
-          key={editing === 'new' ? 'new' : editing.id}
-          method={editing === 'new' ? undefined : editing}
-          onDone={() => setEditing(null)}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('paymentMethods.title')}</span>}
+          description={t('paymentMethods.intro')}
+          actions={
+            canManage &&
+            editing === null && (
+              <Button variant="primary" onClick={() => setEditing('new')}>
+                {t('paymentMethods.add')}
+              </Button>
+            )
+          }
         />
-      )}
-      <div className="filters" role="search" aria-label={t('paymentMethods.filters')}>
-        <div className="field">
-          <label htmlFor="payment-method-search">{t('paymentMethods.search')}</label>
-          <input
-            id="payment-method-search"
-            type="search"
-            autoComplete="off"
-            value={searchText}
-            aria-describedby="payment-method-search-hint"
-            onChange={(event) => setSearchText(event.target.value)}
+        {editing !== null && (
+          <PaymentMethodEditor
+            key={editing === 'new' ? 'new' : editing.id}
+            method={editing === 'new' ? undefined : editing}
+            onDone={() => setEditing(null)}
           />
-          <p id="payment-method-search-hint" className="field-hint">
-            {t('paymentMethods.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('products.status')}
-          value={status}
-          onChange={(event) => setStatus(event.target.value as PaymentMethodQuery['status'])}
-        >
-          <option value="active">{t('products.statuses.active')}</option>
-          <option value="inactive">{t('products.statuses.inactive')}</option>
-          <option value="all">{t('products.statuses.all')}</option>
-        </SelectField>
-      </div>
-      <QueryState query={methods}>
-        {({ paymentMethods }) =>
-          paymentMethods.length === 0 ? (
-            <p role="status">{t('paymentMethods.none')}</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('paymentMethods.order')}</th>
-                  <th scope="col">{t('paymentMethods.code')}</th>
-                  <th scope="col">{t('paymentMethods.name')}</th>
-                  <th scope="col">{t('paymentMethods.kind')}</th>
-                  <th scope="col">{t('paymentMethods.reference')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                  {canManage && (
-                    <th scope="col">
-                      <span className="visually-hidden">{t('paymentMethods.edit')}</span>
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {paymentMethods.map((method) => (
-                  <tr key={method.id}>
-                    <td className="number">{method.sortOrder}</td>
-                    <td>
-                      <code>{method.code}</code>
-                    </td>
-                    <td>{name(method)}</td>
-                    <td>{t(`paymentMethods.kinds.${method.kind}`)}</td>
-                    <td>{method.requiresReference ? t('common.yes') : t('common.no')}</td>
-                    <td>{method.isActive ? t('common.yes') : t('common.no')}</td>
+        )}
+        <FilterBar role="search" label={t('paymentMethods.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="payment-method-search" className={fieldLabel}>
+              {t('paymentMethods.search')}
+            </label>
+            <Input
+              id="payment-method-search"
+              type="search"
+              autoComplete="off"
+              value={searchText}
+              aria-describedby="payment-method-search-hint"
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <p id="payment-method-search-hint" className={fieldHint}>
+              {t('paymentMethods.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('products.status')}
+            value={status}
+            onChange={(event) => setStatus(event.target.value as PaymentMethodQuery['status'])}
+          >
+            <option value="active">{t('products.statuses.active')}</option>
+            <option value="inactive">{t('products.statuses.inactive')}</option>
+            <option value="all">{t('products.statuses.all')}</option>
+          </SelectField>
+        </FilterBar>
+        <QueryState query={methods}>
+          {({ paymentMethods }) =>
+            paymentMethods.length === 0 ? (
+              <div role="status">
+                <EmptyState message={t('paymentMethods.none')} />
+              </div>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th numeric>{t('paymentMethods.order')}</Th>
+                    <Th>{t('paymentMethods.code')}</Th>
+                    <Th>{t('paymentMethods.name')}</Th>
+                    <Th>{t('paymentMethods.kind')}</Th>
+                    <Th>{t('paymentMethods.reference')}</Th>
+                    <Th>{t('admin.active')}</Th>
                     {canManage && (
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() => setEditing(method)}
-                          aria-label={t('paymentMethods.editNamed', { name: method.nameEn })}
-                        >
-                          {t('paymentMethods.edit')}
-                        </button>
-                      </td>
+                      <Th>
+                        <span className="visually-hidden">{t('paymentMethods.edit')}</span>
+                      </Th>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )
-        }
-      </QueryState>
-    </section>
+                </thead>
+                <tbody>
+                  {paymentMethods.map((method) => (
+                    <tr key={method.id}>
+                      <Td numeric>{method.sortOrder}</Td>
+                      <Td>
+                        <code>{method.code}</code>
+                      </Td>
+                      <Td>{name(method)}</Td>
+                      <Td>{t(`paymentMethods.kinds.${method.kind}`)}</Td>
+                      <Td>{method.requiresReference ? t('common.yes') : t('common.no')}</Td>
+                      <Td>{method.isActive ? t('common.yes') : t('common.no')}</Td>
+                      {canManage && (
+                        <Td>
+                          <Button
+                            onClick={() => setEditing(method)}
+                            aria-label={t('paymentMethods.editNamed', { name: method.nameEn })}
+                          >
+                            {t('paymentMethods.edit')}
+                          </Button>
+                        </Td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -195,17 +216,22 @@ function PaymentMethodEditor({ method, onDone }: { method?: PaymentMethod; onDon
   });
 
   return (
-    <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="method-form-title">
-      <h2 id="method-form-title">
+    <form
+      className={`${formPanel} flex max-w-2xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="method-form-title"
+    >
+      <h2 id="method-form-title" className="m-0 text-section font-semibold text-text">
         {method ? t('paymentMethods.editTitle', { name: method.nameEn }) : t('paymentMethods.addTitle')}
       </h2>
       {mutation.error && !anyFieldError && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, mutation.error)}
         </p>
       )}
       {method ? (
-        <p>
+        <p className="m-0 text-body text-text">
           {t('paymentMethods.code')}: <code>{method.code}</code> · {t(`paymentMethods.kinds.${method.kind}`)}
         </p>
       ) : (
@@ -246,28 +272,22 @@ function PaymentMethodEditor({ method, onDone }: { method?: PaymentMethod; onDon
         {...register('sortOrder', { validate: (value) => /^\d{1,3}$/.test(value.trim()) })}
       />
       {!noReference && (
-        <div className="field">
-          <label>
-            <input type="checkbox" {...register('requiresReference')} /> {t('paymentMethods.requiresReference')}
-          </label>
-          {error('requiresReference') && <p className="field-error">{error('requiresReference')}</p>}
+        <div className={fieldStack}>
+          <Checkbox label={t('paymentMethods.requiresReference')} {...register('requiresReference')} />
+          {error('requiresReference') && <p className={fieldError}>{error('requiresReference')}</p>}
         </div>
       )}
       {method && method.kind !== 'cash' && (
-        <div className="field">
-          <label>
-            <input type="checkbox" {...register('isActive')} /> {t('paymentMethods.activeHelp')}
-          </label>
-          {error('isActive') && <p className="field-error">{error('isActive')}</p>}
+        <div className={fieldStack}>
+          <Checkbox label={t('paymentMethods.activeHelp')} {...register('isActive')} />
+          {error('isActive') && <p className={fieldError}>{error('isActive')}</p>}
         </div>
       )}
-      <div>
-        <button type="submit" className="primary" disabled={mutation.isPending}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={mutation.isPending}>
           {method ? t('common.save') : t('paymentMethods.add')}
-        </button>{' '}
-        <button type="button" onClick={onDone}>
-          {t('common.cancel')}
-        </button>
+        </Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
       </div>
     </form>
   );
