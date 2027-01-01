@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
+import { control, fieldLabel, fieldStack, pickList, pickOption } from '../../components/ui/styles.js';
 import { productListQuery, useProducts } from './queries.js';
 
 export interface PickedProduct {
@@ -47,13 +48,16 @@ export function ProductPicker({
     if (product) pick(product, exact?.unitId ?? null);
   };
   return (
-    <div className="field">
-      <label htmlFor={id}>{t('productPicker.label')}</label>
+    <div className={fieldStack}>
+      <label htmlFor={id} className={fieldLabel}>
+        {t('productPicker.label')}
+      </label>
       <input
         id={id}
         ref={inputRef}
         autoFocus={autoFocus}
         type="search"
+        className={control}
         autoComplete="off"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -70,12 +74,12 @@ function ProductResults({ search, onPick }: { search: string; onPick: (product: 
   const found = products.data?.products ?? [];
   if (products.isPending) return null;
   return found.length === 0 ? (
-    <p className="muted">{t('productPicker.none')}</p>
+    <p className="m-0 text-small text-text-muted">{t('productPicker.none')}</p>
   ) : (
-    <ul aria-label={t('productPicker.results')} className="pick-list">
+    <ul aria-label={t('productPicker.results')} className={pickList}>
       {found.map((product) => (
         <li key={product.id}>
-          <button type="button" onClick={() => onPick(product)}>
+          <button type="button" className={pickOption} onClick={() => onPick(product)}>
             {product.brandName} ({product.internalCode})
           </button>
         </li>

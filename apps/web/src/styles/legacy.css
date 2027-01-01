@@ -57,13 +57,6 @@ button.primary {
   font-weight: 600;
 }
 
-button.link {
-  border: none;
-  background: none;
-  color: var(--focus);
-  text-decoration: underline;
-}
-
 button[aria-pressed='true'] {
   background: var(--primary);
   border-color: var(--primary);
@@ -92,24 +85,10 @@ button[aria-pressed='true'] {
   text-align: center;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.field label,
 fieldset legend {
   font-weight: 600;
 }
 
-.field-hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.field-error,
 .form-error {
   margin: 0;
   color: var(--danger);
@@ -117,34 +96,6 @@ fieldset legend {
 
 input[aria-invalid='true'] {
   border-color: var(--danger);
-}
-
-/* Date picker */
-.date-field {
-  border: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.date-field legend {
-  margin-bottom: 0.25rem;
-}
-
-.date-field label {
-  display: flex;
-  flex-direction: column;
-}
-
-.date-field input {
-  width: 5.5rem;
-}
-
-.date-field .field-error {
-  flex-basis: 100%;
 }
 
 .content {
@@ -223,10 +174,6 @@ a.button.primary {
 }
 
 /* The search box narrows, and its button moves below it, rather than running off a narrow window (#173). */
-.filters form .field {
-  min-width: 0;
-}
-
 .filters form button {
   margin-top: 1.6rem;
 }
@@ -382,76 +329,9 @@ tr.warning td:first-child {
   margin: 0.5rem 0;
 }
 
-/* A medicine matches a recorded allergy (#160): it must not be missed. */
-.allergy-warning {
-  border: 2px solid var(--danger);
-  padding: 0.4rem 0.75rem;
-  margin: 0.5rem 0;
-}
-
 /* Witnesses sign by hand on the printed disposal record: leave room for it. */
 table.signatures td {
   height: 2.5rem;
-}
-
-.pick-list {
-  list-style: none;
-  padding: 0;
-  margin: 0.25rem 0;
-}
-
-/* A record picked by typing (#96): the results open under the box, over what follows. */
-.search-picker {
-  position: relative;
-}
-
-.search-picker-box {
-  display: flex;
-  gap: 0.25rem;
-  align-items: center;
-}
-
-.search-picker-box input {
-  flex: 1;
-}
-
-.search-picker-clear {
-  padding: 0.2rem 0.5rem;
-}
-
-.search-picker-results {
-  position: absolute;
-  z-index: 10;
-  min-width: 100%;
-  max-height: 20rem;
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
-}
-
-.search-picker-results [role='option'] {
-  padding: 0.35rem 0.6rem;
-  cursor: pointer;
-}
-
-.search-picker-results [role='option'][aria-selected='true'] {
-  background: var(--focus);
-  color: #fff;
-}
-
-.search-picker-results [role='option'][aria-selected='true'] .muted {
-  color: inherit;
-}
-
-.search-picker-status {
-  margin: 0;
-  padding: 0 0.6rem;
-}
-
-.search-picker-status:empty {
-  display: none;
 }
 
 @media print {
