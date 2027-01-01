@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { ButtonLink, EmptyState, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { useSupplierReturns } from './queries.js';
 
@@ -16,65 +18,67 @@ export function SupplierReturnsPage() {
   const language = i18n.language === 'am' ? 'am' : 'en';
   const money = (value: string | null) => (value === null ? '—' : Money.of(value).format(language));
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('supplierReturns.title')}</h1>
-        {permissions.includes('purchasing.manage') && (
-          <Link className="button primary" to="/supplier-returns/new">
-            {t('supplierReturns.add')}
-          </Link>
-        )}
-      </div>
-      <p className="muted">{t('supplierReturns.explain')}</p>
-      <QueryState query={returns}>
-        {({ returns: list, total }) =>
-          list.length === 0 ? (
-            <p className="muted">{t('supplierReturns.none')}</p>
-          ) : (
-            <>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('supplierReturns.number')}</th>
-                    <th scope="col">{t('supplierReturns.date')}</th>
-                    <th scope="col">{t('supplierReturns.supplier')}</th>
-                    <th scope="col">{t('supplierReturns.reason')}</th>
-                    <th scope="col" className="number">
-                      {t('supplierReturns.baseUnits')}
-                    </th>
-                    <th scope="col" className="number">
-                      {t('supplierReturns.creditDue')}
-                    </th>
-                    <th scope="col" className="number">
-                      {t('supplierReturns.credited')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <Link to={`/supplier-returns/${row.id}`}>{row.number}</Link>
-                      </td>
-                      <td>
-                        <DateText value={row.businessDate} />
-                      </td>
-                      <td>{row.supplier.name}</td>
-                      <td>{t(`supplierReturns.reasons.${row.reason}`)}</td>
-                      <td className="number">{row.quantity}</td>
-                      <td className="number">{money(row.creditDue)}</td>
-                      <td className="number">{money(row.credited)}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('supplierReturns.title')}</span>}
+          description={t('supplierReturns.explain')}
+          actions={
+            permissions.includes('purchasing.manage') && (
+              <ButtonLink variant="primary" to="/supplier-returns/new">
+                {t('supplierReturns.add')}
+              </ButtonLink>
+            )
+          }
+        />
+        <QueryState query={returns}>
+          {({ returns: list, total }) =>
+            list.length === 0 ? (
+              <EmptyState message={t('supplierReturns.none')} />
+            ) : (
+              <>
+                <Table label={t('supplierReturns.title')}>
+                  <thead>
+                    <tr>
+                      <Th>{t('supplierReturns.number')}</Th>
+                      <Th>{t('supplierReturns.date')}</Th>
+                      <Th>{t('supplierReturns.supplier')}</Th>
+                      <Th>{t('supplierReturns.reason')}</Th>
+                      <Th numeric>{t('supplierReturns.baseUnits')}</Th>
+                      <Th numeric>{t('supplierReturns.creditDue')}</Th>
+                      <Th numeric>{t('supplierReturns.credited')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {total > list.length && (
-                <p className="muted">{t('supplierReturns.showing', { shown: list.length, total })}</p>
-              )}
-            </>
-          )
-        }
-      </QueryState>
-    </section>
+                  </thead>
+                  <tbody>
+                    {list.map((row) => (
+                      <tr key={row.id}>
+                        <Td>
+                          <Link to={`/supplier-returns/${row.id}`} className={textLink}>
+                            {row.number}
+                          </Link>
+                        </Td>
+                        <Td>
+                          <DateText value={row.businessDate} />
+                        </Td>
+                        <Td>{row.supplier.name}</Td>
+                        <Td>{t(`supplierReturns.reasons.${row.reason}`)}</Td>
+                        <Td numeric>{row.quantity}</Td>
+                        <Td numeric>{money(row.creditDue)}</Td>
+                        <Td numeric>{money(row.credited)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                {total > list.length && (
+                  <p className="mt-0 mb-4 text-body text-text-muted">
+                    {t('supplierReturns.showing', { shown: list.length, total })}
+                  </p>
+                )}
+              </>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

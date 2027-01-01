@@ -175,6 +175,12 @@ the same pieces, with no additions. A batch page's sections with nothing to show
 so a month reads against the busiest one. The disposal form, the printed disposal record and the quarantine picker
 they share with supplier returns are not in T4.6.
 
+**Since purchasing (T4.7):** suppliers, purchase orders, goods receipts and supplier returns use the same pieces,
+with no additions. The printed purchase order keeps its own lines table (`OrderLines`); the order's screen page shows
+the same lines in a `Table`, so the print is unchanged. The printed supplier return is left as it is: wrapping it in
+`PageContainer` moved its text by a fraction of a pixel on paper. Supplier import is the shared import wizard (T4.8); the supplier and quarantine pickers wait for the
+counter.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

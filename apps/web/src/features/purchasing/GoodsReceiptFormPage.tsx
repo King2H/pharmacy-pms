@@ -12,10 +12,31 @@ import {
 import { useEffect } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { DateField } from '../../components/DateField.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Button,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldLabel,
+  fieldStack,
+  formActions,
+  formAlert,
+  formPanel,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { localName, ProductPicker, unitName, useUnits } from '../catalogue/index.js';
@@ -157,7 +178,14 @@ function ReceiptEditor({
   // Against an order, the supplier is the order's.
   const lockedSupplier = purchaseOrder ? (receipt?.supplier ?? order?.supplier) : undefined;
 
-  if (receipt && receipt.status !== 'draft') return <p role="alert">{t('goodsReceipts.notDraft')}</p>;
+  if (receipt && receipt.status !== 'draft')
+    return (
+      <PageContainer>
+        <p role="alert" className={formAlert}>
+          {t('goodsReceipts.notDraft')}
+        </p>
+      </PageContainer>
+    );
 
   const submit = handleSubmit(async (values) => {
     const body: CreateGoodsReceiptBody = {
@@ -184,110 +212,122 @@ function ReceiptEditor({
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={receipt ? `/goods-receipts/${receipt.id}` : '/goods-receipts'}>{t('goodsReceipts.back')}</Link>
-      </p>
-      <h1 id="page-title">
-        {receipt ? t('goodsReceipts.editTitle', { number: receipt.number }) : t('goodsReceipts.addTitle')}
-      </h1>
-      {purchaseOrder && <p>{t('goodsReceipts.againstOrder', { number: purchaseOrder.number })}</p>}
-      <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
-        {save.error && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, save.error)}
-          </p>
-        )}
-        {lockedSupplier ? (
-          <dl className="details">
-            <div>
-              <dt>{t('goodsReceipts.supplier')}</dt>
-              <dd>
-                {lockedSupplier.name} ({lockedSupplier.code})
-              </dd>
-            </div>
-          </dl>
-        ) : (
-          <Controller
-            control={control}
-            name="supplier"
-            rules={{ required: true }}
-            render={({ field }) => (
-              <SupplierPicker
-                label={t('goodsReceipts.supplier')}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                inputRef={field.ref}
-                error={formState.errors.supplier ? t('errors.required') : fieldIssue(save.error, 'supplierId')?.message}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: receipt ? `/goods-receipts/${receipt.id}` : '/goods-receipts', label: t('goodsReceipts.back') }}
+          title={
+            <span id="page-title">
+              {receipt ? t('goodsReceipts.editTitle', { number: receipt.number }) : t('goodsReceipts.addTitle')}
+            </span>
+          }
+          description={purchaseOrder && t('goodsReceipts.againstOrder', { number: purchaseOrder.number })}
+        />
+        <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
+          {save.error && (
+            <p role="alert" className={formAlert}>
+              {errorMessage(t, save.error)}
+            </p>
+          )}
+          <div className={`${formPanel} flex max-w-3xl flex-col gap-4`}>
+            {lockedSupplier ? (
+              <dl className="m-0 flex flex-col gap-1">
+                <dt className={fieldLabel}>{t('goodsReceipts.supplier')}</dt>
+                <dd className="m-0 text-body text-text">
+                  {lockedSupplier.name} ({lockedSupplier.code})
+                </dd>
+              </dl>
+            ) : (
+              <Controller
+                control={control}
+                name="supplier"
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <SupplierPicker
+                    label={t('goodsReceipts.supplier')}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    inputRef={field.ref}
+                    error={
+                      formState.errors.supplier ? t('errors.required') : fieldIssue(save.error, 'supplierId')?.message
+                    }
+                  />
+                )}
               />
             )}
-          />
-        )}
-        <div className="field">
-          <label htmlFor="grn-invoice">{t('goodsReceipts.invoiceNo')}</label>
-          <input id="grn-invoice" maxLength={40} autoComplete="off" {...register('supplierInvoiceNo')} />
-        </div>
-        <DateField
-          label={t('goodsReceipts.invoiceDate')}
-          value={invoiceDate}
-          onChange={(iso) => setValue('invoiceDate', iso)}
-        />
-        <FormField
-          label={t('goodsReceipts.invoiceTax')}
-          hint={t('goodsReceipts.invoiceTaxHint')}
-          inputMode="decimal"
-          autoComplete="off"
-          error={
-            formState.errors.invoiceTaxAmount || fieldIssue(save.error, 'invoiceTaxAmount')
-              ? t('goodsReceipts.invoiceTaxInvalid')
-              : undefined
-          }
-          {...register('invoiceTaxAmount', { validate: (value) => value.trim() === '' || amount(value) })}
-        />
-        <div className="field">
-          <label htmlFor="grn-notes">{t('goodsReceipts.notes')}</label>
-          <textarea id="grn-notes" rows={2} maxLength={2000} {...register('notes')} />
-        </div>
+            <div className={`${fieldStack} max-w-sm`}>
+              <label htmlFor="grn-invoice" className={fieldLabel}>
+                {t('goodsReceipts.invoiceNo')}
+              </label>
+              <Input id="grn-invoice" maxLength={40} autoComplete="off" {...register('supplierInvoiceNo')} />
+            </div>
+            <DateField
+              label={t('goodsReceipts.invoiceDate')}
+              value={invoiceDate}
+              onChange={(iso) => setValue('invoiceDate', iso)}
+            />
+            <div className="max-w-sm">
+              <FormField
+                label={t('goodsReceipts.invoiceTax')}
+                hint={t('goodsReceipts.invoiceTaxHint')}
+                inputMode="decimal"
+                autoComplete="off"
+                error={
+                  formState.errors.invoiceTaxAmount || fieldIssue(save.error, 'invoiceTaxAmount')
+                    ? t('goodsReceipts.invoiceTaxInvalid')
+                    : undefined
+                }
+                {...register('invoiceTaxAmount', { validate: (value) => value.trim() === '' || amount(value) })}
+              />
+            </div>
+            <div className={fieldStack}>
+              <label htmlFor="grn-notes" className={fieldLabel}>
+                {t('goodsReceipts.notes')}
+              </label>
+              <Textarea id="grn-notes" rows={2} maxLength={2000} {...register('notes')} />
+            </div>
+          </div>
 
-        <h2 id="lines-title">{t('goodsReceipts.linesTitle')}</h2>
-        <ProductPicker
-          onPick={(product, unitId) =>
-            lines.append({
-              productId: product.id,
-              brandName: product.brandName,
-              internalCode: product.internalCode,
-              purchaseOrderLineId: null,
-              productUnitId: unitId ?? '',
-              batchNo: '',
-              mfgDate: null,
-              expiry: '',
-              paidQty: '1',
-              bonusQty: '0',
-              unitCost: '',
-              locationId: place,
-            })
-          }
-        />
-        {lines.fields.length === 0 ? (
-          <p className="muted">{t('goodsReceipts.noLines')}</p>
-        ) : (
-          <div className="table-scroll">
-            <table aria-labelledby="lines-title">
+          <h2 id="lines-title" className={sectionHeading}>
+            {t('goodsReceipts.linesTitle')}
+          </h2>
+          <ProductPicker
+            onPick={(product, unitId) =>
+              lines.append({
+                productId: product.id,
+                brandName: product.brandName,
+                internalCode: product.internalCode,
+                purchaseOrderLineId: null,
+                productUnitId: unitId ?? '',
+                batchNo: '',
+                mfgDate: null,
+                expiry: '',
+                paidQty: '1',
+                bonusQty: '0',
+                unitCost: '',
+                locationId: place,
+              })
+            }
+          />
+          {lines.fields.length === 0 ? (
+            <EmptyState message={t('goodsReceipts.noLines')} />
+          ) : (
+            <Table label={t('goodsReceipts.linesTitle')}>
               <thead>
                 <tr>
-                  <th scope="col">{t('purchaseOrders.product')}</th>
-                  <th scope="col">{t('purchaseOrders.unit')}</th>
-                  <th scope="col">{t('goodsReceipts.batch')}</th>
-                  <th scope="col">{t('goodsReceipts.expiry')}</th>
-                  <th scope="col">{t('goodsReceipts.mfgDate')}</th>
-                  <th scope="col">{t('goodsReceipts.paidQty')}</th>
-                  <th scope="col">{t('goodsReceipts.bonusQty')}</th>
-                  <th scope="col">{t('goodsReceipts.unitCost')}</th>
-                  <th scope="col">{t('goodsReceipts.location')}</th>
-                  <th scope="col">
+                  <Th>{t('purchaseOrders.product')}</Th>
+                  <Th>{t('purchaseOrders.unit')}</Th>
+                  <Th>{t('goodsReceipts.batch')}</Th>
+                  <Th>{t('goodsReceipts.expiry')}</Th>
+                  <Th>{t('goodsReceipts.mfgDate')}</Th>
+                  <Th>{t('goodsReceipts.paidQty')}</Th>
+                  <Th>{t('goodsReceipts.bonusQty')}</Th>
+                  <Th>{t('goodsReceipts.unitCost')}</Th>
+                  <Th>{t('goodsReceipts.location')}</Th>
+                  <Th>
                     <span className="visually-hidden">{t('purchaseOrders.remove')}</span>
-                  </th>
+                  </Th>
                 </tr>
               </thead>
               <tbody>
@@ -302,16 +342,16 @@ function ReceiptEditor({
                   />
                 ))}
               </tbody>
-            </table>
+            </Table>
+          )}
+          <div className={formActions}>
+            <Button type="submit" variant="primary" disabled={save.isPending}>
+              {t('goodsReceipts.saveDraft')}
+            </Button>
           </div>
-        )}
-        <p>
-          <button type="submit" className="primary" disabled={save.isPending}>
-            {t('goodsReceipts.saveDraft')}
-          </button>
-        </p>
-      </form>
-    </section>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -352,104 +392,120 @@ function LineRow({
   };
   const shown = (field: keyof LineForm, message: string) => {
     const text = problem(field, message);
-    return text ? <p className="form-error">{text}</p> : null;
+    return text ? <p className={fieldError}>{text}</p> : null;
   };
   return (
     <tr>
-      <td>{name}</td>
-      <td>
-        {/* Mounted once the units are known, so the select starts on the line's unit (a scanned pack's). */}
-        {units.data ? (
-          <select
-            aria-label={t('purchaseOrders.unitOf', { product: name })}
-            {...register(`lines.${index}.productUnitId`, { required: true })}
+      <Td>{name}</Td>
+      <Td>
+        <div className="flex min-w-32 flex-col gap-1">
+          {/* Mounted once the units are known, so the select starts on the line's unit (a scanned pack's). */}
+          {units.data ? (
+            <Select
+              aria-label={t('purchaseOrders.unitOf', { product: name })}
+              {...register(`lines.${index}.productUnitId`, { required: true })}
+            >
+              {line.productUnitId === '' && <option value="">…</option>}
+              {purchasable.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unitName(unit, i18n.language)} ({unit.factor})
+                </option>
+              ))}
+            </Select>
+          ) : (
+            '…'
+          )}
+          {shown('productUnitId', t('purchaseOrders.noPurchaseUnit'))}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-32 flex-col gap-1">
+          <Input
+            aria-label={t('goodsReceipts.batchOf', { product: name })}
+            autoComplete="off"
+            maxLength={40}
+            {...register(`lines.${index}.batchNo`, {
+              validate: (v) => BATCH_NO_PATTERN.test(v.trim().toUpperCase()),
+            })}
+          />
+          {shown('batchNo', t('goodsReceipts.batchFormat'))}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-44 flex-col gap-1">
+          <Input
+            aria-label={t('goodsReceipts.expiryOf', { product: name })}
+            placeholder="2027-03-15 · 03/2027"
+            autoComplete="off"
+            {...register(`lines.${index}.expiry`, { validate: (v) => parseExpiry(v) !== null })}
+          />
+          {shown('expiry', t('goodsReceipts.expiryFormat'))}
+        </div>
+      </Td>
+      <Td>
+        <div className="w-40">
+          <Input
+            type="date"
+            aria-label={t('goodsReceipts.mfgDateOf', { product: name })}
+            value={line.mfgDate ?? ''}
+            onChange={(event) => setValue(`lines.${index}.mfgDate`, event.target.value || null)}
+          />
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-24 flex-col gap-1">
+          <Input
+            inputMode="numeric"
+            aria-label={t('goodsReceipts.paidQtyOf', { product: name })}
+            {...register(`lines.${index}.paidQty`, {
+              validate: (v, all) => WHOLE.test(v.trim()) && Number(v) + Number(all.lines[index]?.bonusQty || '0') > 0,
+            })}
+          />
+          {shown('paidQty', t('goodsReceipts.quantityFormat'))}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-24 flex-col gap-1">
+          <Input
+            inputMode="numeric"
+            aria-label={t('goodsReceipts.bonusQtyOf', { product: name })}
+            {...register(`lines.${index}.bonusQty`, { validate: (v) => v.trim() === '' || WHOLE.test(v.trim()) })}
+          />
+          {shown('bonusQty', t('purchaseOrders.wholeNumber'))}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-32 flex-col gap-1">
+          <Input
+            inputMode="decimal"
+            aria-label={t('goodsReceipts.unitCostOf', { product: name })}
+            {...register(`lines.${index}.unitCost`, { validate: cost })}
+          />
+          {shown('unitCost', t('purchaseOrders.costFormat'))}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex min-w-36 flex-col gap-1">
+          <Select
+            aria-label={t('goodsReceipts.locationOf', { product: name })}
+            {...register(`lines.${index}.locationId`, { required: true })}
           >
-            {line.productUnitId === '' && <option value="">…</option>}
-            {purchasable.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unitName(unit, i18n.language)} ({unit.factor})
-              </option>
-            ))}
-          </select>
-        ) : (
-          '…'
-        )}
-        {shown('productUnitId', t('purchaseOrders.noPurchaseUnit'))}
-      </td>
-      <td>
-        <input
-          aria-label={t('goodsReceipts.batchOf', { product: name })}
-          autoComplete="off"
-          maxLength={40}
-          {...register(`lines.${index}.batchNo`, {
-            validate: (v) => BATCH_NO_PATTERN.test(v.trim().toUpperCase()),
-          })}
-        />
-        {shown('batchNo', t('goodsReceipts.batchFormat'))}
-      </td>
-      <td>
-        <input
-          aria-label={t('goodsReceipts.expiryOf', { product: name })}
-          placeholder="2027-03-15 · 03/2027"
-          autoComplete="off"
-          {...register(`lines.${index}.expiry`, { validate: (v) => parseExpiry(v) !== null })}
-        />
-        {shown('expiry', t('goodsReceipts.expiryFormat'))}
-      </td>
-      <td>
-        <input
-          type="date"
-          aria-label={t('goodsReceipts.mfgDateOf', { product: name })}
-          value={line.mfgDate ?? ''}
-          onChange={(event) => setValue(`lines.${index}.mfgDate`, event.target.value || null)}
-        />
-      </td>
-      <td>
-        <input
-          inputMode="numeric"
-          aria-label={t('goodsReceipts.paidQtyOf', { product: name })}
-          {...register(`lines.${index}.paidQty`, {
-            validate: (v, all) => WHOLE.test(v.trim()) && Number(v) + Number(all.lines[index]?.bonusQty || '0') > 0,
-          })}
-        />
-        {shown('paidQty', t('goodsReceipts.quantityFormat'))}
-      </td>
-      <td>
-        <input
-          inputMode="numeric"
-          aria-label={t('goodsReceipts.bonusQtyOf', { product: name })}
-          {...register(`lines.${index}.bonusQty`, { validate: (v) => v.trim() === '' || WHOLE.test(v.trim()) })}
-        />
-        {shown('bonusQty', t('purchaseOrders.wholeNumber'))}
-      </td>
-      <td>
-        <input
-          inputMode="decimal"
-          aria-label={t('goodsReceipts.unitCostOf', { product: name })}
-          {...register(`lines.${index}.unitCost`, { validate: cost })}
-        />
-        {shown('unitCost', t('purchaseOrders.costFormat'))}
-      </td>
-      <td>
-        <select
-          aria-label={t('goodsReceipts.locationOf', { product: name })}
-          {...register(`lines.${index}.locationId`, { required: true })}
-        >
-          {locations
-            .filter((location) => location.isActive || location.id === line.locationId)
-            .map((location) => (
-              <option key={location.id} value={location.id}>
-                {localName(location, i18n.language)}
-              </option>
-            ))}
-        </select>
-        {shown('locationId', t('errors.required'))}
-      </td>
-      <td>
-        <button type="button" onClick={onRemove} aria-label={t('purchaseOrders.removeLine', { product: name })}>
+            {locations
+              .filter((location) => location.isActive || location.id === line.locationId)
+              .map((location) => (
+                <option key={location.id} value={location.id}>
+                  {localName(location, i18n.language)}
+                </option>
+              ))}
+          </Select>
+          {shown('locationId', t('errors.required'))}
+        </div>
+      </Td>
+      <Td>
+        <Button variant="quiet" onClick={onRemove} aria-label={t('purchaseOrders.removeLine', { product: name })}>
           {t('purchaseOrders.remove')}
-        </button>
-      </td>
+        </Button>
+      </Td>
     </tr>
   );
 }
