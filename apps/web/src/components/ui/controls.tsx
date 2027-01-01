@@ -65,3 +65,22 @@ export function Checkbox({
     </label>
   );
 }
+
+/** One choice of a few, its label beside it: the Checkbox twin for radio groups (name them with a fieldset). */
+export function Radio({
+  label,
+  ref,
+  ...input
+}: NoStyle<Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>> & { label: ReactNode; ref?: Ref<HTMLInputElement> }) {
+  return (
+    <label className="m-0 inline-flex min-h-control cursor-pointer items-center gap-2 text-body text-text">
+      <input
+        ref={ref}
+        type="radio"
+        className={`m-0 size-5 shrink-0 cursor-pointer p-0 accent-primary disabled:cursor-not-allowed ${focusRing}`}
+        {...input}
+      />
+      <span>{label}</span>
+    </label>
+  );
+}

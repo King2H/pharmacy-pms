@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
+import { ButtonLink, EmptyState, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { sectionHeading } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { InvoiceTable } from './InvoiceTable.js';
 import { PaymentTable } from './PaymentTable.js';
@@ -15,32 +17,48 @@ export function SupplierAccountPage() {
   const payments = useSupplierPayments({ supplierId: id, pageSize: 20 });
   const supplier = invoices.data?.invoices[0]?.supplier ?? payments.data?.payments[0]?.supplier;
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/payables">{t('payables.backToPayables')}</Link>
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">
-          {supplier ? t('payables.accountTitle', { name: supplier.name }) : t('payables.account')}
-        </h1>
-        {permissions.includes('finance.manage') && (
-          <Link className="button primary" to={`/payables/payments/new?supplier=${id}`}>
-            {t('payables.pay')}
-          </Link>
-        )}
-      </div>
-      <h2>{t('payables.unpaidInvoices')}</h2>
-      <QueryState query={invoices}>
-        {({ invoices: list }) =>
-          list.length === 0 ? <p className="muted">{t('payables.noUnpaid')}</p> : <InvoiceTable invoices={list} />
-        }
-      </QueryState>
-      <h2>{t('payables.latestPayments')}</h2>
-      <QueryState query={payments}>
-        {({ payments: list }) =>
-          list.length === 0 ? <p className="muted">{t('payables.noPayments')}</p> : <PaymentTable payments={list} />
-        }
-      </QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/payables', label: t('payables.backToPayables') }}
+          title={
+            <span id="page-title">
+              {supplier ? t('payables.accountTitle', { name: supplier.name }) : t('payables.account')}
+            </span>
+          }
+          actions={
+            permissions.includes('finance.manage') && (
+              <ButtonLink variant="primary" to={`/payables/payments/new?supplier=${id}`}>
+                {t('payables.pay')}
+              </ButtonLink>
+            )
+          }
+        />
+        <QueryState query={invoices}>
+          {({ invoices: list }) =>
+            list.length === 0 ? (
+              <>
+                <h2 className={sectionHeading}>{t('payables.unpaidInvoices')}</h2>
+                <EmptyState message={t('payables.noUnpaid')} />
+              </>
+            ) : (
+              <InvoiceTable invoices={list} caption={t('payables.unpaidInvoices')} />
+            )
+          }
+        </QueryState>
+        <QueryState query={payments}>
+          {({ payments: list }) =>
+            list.length === 0 ? (
+              <>
+                <h2 className={sectionHeading}>{t('payables.latestPayments')}</h2>
+                <EmptyState message={t('payables.noPayments')} />
+              </>
+            ) : (
+              <PaymentTable payments={list} caption={t('payables.latestPayments')} />
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

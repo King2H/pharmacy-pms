@@ -2,6 +2,8 @@ import { AMOUNT_PATTERN, Money, type OpenSalesResponse } from '@pms/shared';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
+import { Input, Radio, Td, Th } from '../../components/ui/index.js';
+import { fieldError, focusRing, innerTable, legend } from '../../components/ui/styles.js';
 import { useBirr } from '../shifts/index.js';
 
 export type OpenSale = OpenSalesResponse['sales'][number];
@@ -103,47 +105,37 @@ export function AllocationFields({
   const update = (sale: OpenSale, change: Partial<Row>) =>
     onChange({ ...choice, rows: { ...choice.rows, [sale.saleId]: { ...rowOf(choice, sale), ...change } } });
   return (
-    <fieldset>
-      <legend>{t('receivables.allocation')}</legend>
+    <fieldset className="m-0 mb-6 min-w-0 rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6">
+      <legend className={legend}>{t('receivables.allocation')}</legend>
       {canChoose && (
-        <div className="inline-options">
-          <label>
-            <input
-              type="radio"
-              name="allocation"
-              checked={choice.oldestFirst}
-              onChange={() => onChange({ ...choice, oldestFirst: true })}
-            />
-            {t('receivables.oldestFirst')}
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="allocation"
-              checked={!choice.oldestFirst}
-              onChange={() => onChange({ ...choice, oldestFirst: false })}
-            />
-            {t('receivables.chooseSales')}
-          </label>
+        <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2">
+          <Radio
+            name="allocation"
+            label={t('receivables.oldestFirst')}
+            checked={choice.oldestFirst}
+            onChange={() => onChange({ ...choice, oldestFirst: true })}
+          />
+          <Radio
+            name="allocation"
+            label={t('receivables.chooseSales')}
+            checked={!choice.oldestFirst}
+            onChange={() => onChange({ ...choice, oldestFirst: false })}
+          />
         </div>
       )}
       {sales.length === 0 ? (
-        <p className="muted">{t('receivables.noOpenSales')}</p>
+        <p className="mt-0 mb-4 text-body text-text-muted">{t('receivables.noOpenSales')}</p>
       ) : (
-        <div className="table-scroll">
-          <table aria-label={t('receivables.openSales')}>
+        <div className="mb-4 overflow-x-auto rounded-lg border border-border">
+          <table aria-label={t('receivables.openSales')} className={innerTable}>
             <thead>
               <tr>
-                {!choice.oldestFirst && <th scope="col">{t('receivables.settleIt')}</th>}
-                <th scope="col">{t('receivables.sale')}</th>
-                <th scope="col">{t('receivables.saleDate')}</th>
-                <th scope="col">{t('receivables.dueDate')}</th>
-                <th scope="col" className="number">
-                  {t('receivables.owed')}
-                </th>
-                <th scope="col" className="number">
-                  {t('receivables.gets')}
-                </th>
+                {!choice.oldestFirst && <Th>{t('receivables.settleIt')}</Th>}
+                <Th>{t('receivables.sale')}</Th>
+                <Th>{t('receivables.saleDate')}</Th>
+                <Th>{t('receivables.dueDate')}</Th>
+                <Th numeric>{t('receivables.owed')}</Th>
+                <Th numeric>{t('receivables.gets')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -153,31 +145,32 @@ export function AllocationFields({
                 return (
                   <tr key={sale.saleId}>
                     {!choice.oldestFirst && (
-                      <td>
+                      <Td>
                         <input
                           type="checkbox"
+                          className={`m-0 size-5 cursor-pointer p-0 accent-primary ${focusRing}`}
                           aria-label={t('receivables.settleSale', { number: sale.number })}
                           checked={row.selected}
                           onChange={(event) => update(sale, { selected: event.target.checked })}
                         />
-                      </td>
+                      </Td>
                     )}
-                    <td>
+                    <Td>
                       <code>{sale.number}</code>
-                    </td>
-                    <td>
+                    </Td>
+                    <Td>
                       <DateText value={sale.businessDate} />
-                    </td>
-                    <td>
+                    </Td>
+                    <Td>
                       <DateText value={sale.dueDate} />
-                    </td>
-                    <td className="number">{birr(sale.owed)}</td>
-                    <td className="number">
+                    </Td>
+                    <Td numeric>{birr(sale.owed)}</Td>
+                    <Td numeric>
                       {choice.oldestFirst ? (
                         birr((preview.get(sale.saleId) ?? Money.zero).toFixed())
                       ) : (
-                        <>
-                          <input
+                        <div className="ml-auto flex w-36 flex-col gap-1 text-left">
+                          <Input
                             inputMode="decimal"
                             aria-label={t('receivables.amountFor', { number: sale.number })}
                             aria-invalid={error ? true : undefined}
@@ -185,10 +178,10 @@ export function AllocationFields({
                             value={row.amount}
                             onChange={(event) => update(sale, { amount: event.target.value })}
                           />
-                          {error && <p className="field-error">{error}</p>}
-                        </>
+                          {error && <p className={`${fieldError} whitespace-normal`}>{error}</p>}
+                        </div>
                       )}
-                    </td>
+                    </Td>
                   </tr>
                 );
               })}
@@ -196,14 +189,16 @@ export function AllocationFields({
           </table>
         </div>
       )}
-      <dl className="details" aria-label={t('receivables.allocationSummary')}>
-        <div>
-          <dt>{t('receivables.toSales')}</dt>
-          <dd>{birr(allocated.toFixed())}</dd>
+      <dl aria-label={t('receivables.allocationSummary')} className="m-0 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-lg border border-border px-4 py-2">
+          <dt className="text-small text-text-muted">{t('receivables.toSales')}</dt>
+          <dd className="m-0 text-body font-semibold text-text tabular-nums">{birr(allocated.toFixed())}</dd>
         </div>
-        <div>
-          <dt>{t('receivables.onAccount')}</dt>
-          <dd>{birr((available.lessThan(allocated) ? Money.zero : available.minus(allocated)).toFixed())}</dd>
+        <div className="rounded-lg border border-border px-4 py-2">
+          <dt className="text-small text-text-muted">{t('receivables.onAccount')}</dt>
+          <dd className="m-0 text-body font-semibold text-text tabular-nums">
+            {birr((available.lessThan(allocated) ? Money.zero : available.minus(allocated)).toFixed())}
+          </dd>
         </div>
       </dl>
     </fieldset>

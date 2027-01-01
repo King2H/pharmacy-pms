@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { Card, FilterBar, PageContainer, PageHeader, SummaryStrip } from './index.js';
+import { Card, DetailList, FilterBar, PageContainer, PageHeader, SummaryStrip } from './index.js';
 
 describe('page layout', () => {
   it('gives the page one h1, its description, a back link and its actions', () => {
@@ -98,5 +98,20 @@ describe('page layout', () => {
     );
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Net sales', 'Margin']);
     expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['62.00 ብር', '48.4 %']);
+  });
+
+  it("lists a document's facts as terms and values, leaving out the rows given as false", () => {
+    render(
+      <DetailList
+        label="Invoice"
+        items={[{ label: 'Supplier', value: 'Ethio Pharma Import' }, false, { label: 'Amount', value: 'ETB 600.00' }]}
+      />,
+    );
+    expect(screen.getAllByRole('definition')[0]?.closest('dl')).toHaveAccessibleName('Invoice');
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Supplier', 'Amount']);
+    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual([
+      'Ethio Pharma Import',
+      'ETB 600.00',
+    ]);
   });
 });

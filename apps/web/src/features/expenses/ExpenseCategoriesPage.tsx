@@ -2,10 +2,22 @@ import { EXPENSE_CATEGORY_CODE_PATTERN, type ExpenseCategory, type ExpenseCatego
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, formAlert, formPanel } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useCategoryName } from './ExpenseCategoryPicker.js';
@@ -35,87 +47,92 @@ export function ExpenseCategoriesPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/expenses">{t('expenses.backToExpenses')}</Link>
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">{t('expenseCategories.title')}</h1>
-        {editing === null && (
-          <button type="button" className="primary" onClick={() => setEditing('new')}>
-            {t('expenseCategories.add')}
-          </button>
-        )}
-      </div>
-      {editing !== null && (
-        <CategoryEditor
-          key={editing === 'new' ? 'new' : editing.id}
-          category={editing === 'new' ? undefined : editing}
-          onDone={() => setEditing(null)}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/expenses', label: t('expenses.backToExpenses') }}
+          title={<span id="page-title">{t('expenseCategories.title')}</span>}
+          actions={
+            editing === null && (
+              <Button variant="primary" onClick={() => setEditing('new')}>
+                {t('expenseCategories.add')}
+              </Button>
+            )
+          }
         />
-      )}
-      <div className="filters" role="search" aria-label={t('expenseCategories.filters')}>
-        <div className="field">
-          <label htmlFor="category-search">{t('expenseCategories.search')}</label>
-          <input
-            id="category-search"
-            type="search"
-            autoComplete="off"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+        {editing !== null && (
+          <CategoryEditor
+            key={editing === 'new' ? 'new' : editing.id}
+            category={editing === 'new' ? undefined : editing}
+            onDone={() => setEditing(null)}
           />
-        </div>
-        <SelectField
-          label={t('products.status')}
-          value={status}
-          onChange={(event) => setStatus(event.target.value as ExpenseCategoryQuery['status'])}
-        >
-          <option value="active">{t('products.statuses.active')}</option>
-          <option value="inactive">{t('products.statuses.inactive')}</option>
-          <option value="all">{t('products.statuses.all')}</option>
-        </SelectField>
-      </div>
-      <QueryState query={categories}>
-        {({ categories: list }) =>
-          list.length === 0 ? (
-            <p role="status">{t('expenseCategories.none')}</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('expenseCategories.code')}</th>
-                  <th scope="col">{t('expenseCategories.name')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                  <th scope="col">
-                    <span className="visually-hidden">{t('expenseCategories.edit')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((category) => (
-                  <tr key={category.id}>
-                    <td>
-                      <code>{category.code}</code>
-                    </td>
-                    <td>{name(category)}</td>
-                    <td>{category.isActive ? t('common.yes') : t('common.no')}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => setEditing(category)}
-                        aria-label={t('expenseCategories.editNamed', { name: category.nameEn })}
-                      >
-                        {t('expenseCategories.edit')}
-                      </button>
-                    </td>
+        )}
+        <FilterBar role="search" label={t('expenseCategories.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="category-search" className={fieldLabel}>
+              {t('expenseCategories.search')}
+            </label>
+            <Input
+              id="category-search"
+              type="search"
+              autoComplete="off"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+          </div>
+          <SelectField
+            label={t('products.status')}
+            value={status}
+            onChange={(event) => setStatus(event.target.value as ExpenseCategoryQuery['status'])}
+          >
+            <option value="active">{t('products.statuses.active')}</option>
+            <option value="inactive">{t('products.statuses.inactive')}</option>
+            <option value="all">{t('products.statuses.all')}</option>
+          </SelectField>
+        </FilterBar>
+        <QueryState query={categories}>
+          {({ categories: list }) =>
+            list.length === 0 ? (
+              <div role="status">
+                <EmptyState message={t('expenseCategories.none')} />
+              </div>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{t('expenseCategories.code')}</Th>
+                    <Th>{t('expenseCategories.name')}</Th>
+                    <Th>{t('admin.active')}</Th>
+                    <Th>
+                      <span className="visually-hidden">{t('expenseCategories.edit')}</span>
+                    </Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )
-        }
-      </QueryState>
-    </section>
+                </thead>
+                <tbody>
+                  {list.map((category) => (
+                    <tr key={category.id}>
+                      <Td>
+                        <code>{category.code}</code>
+                      </Td>
+                      <Td>{name(category)}</Td>
+                      <Td>{category.isActive ? t('common.yes') : t('common.no')}</Td>
+                      <Td>
+                        <Button
+                          onClick={() => setEditing(category)}
+                          aria-label={t('expenseCategories.editNamed', { name: category.nameEn })}
+                        >
+                          {t('expenseCategories.edit')}
+                        </Button>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -155,17 +172,22 @@ function CategoryEditor({ category, onDone }: { category?: ExpenseCategory; onDo
   });
 
   return (
-    <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="category-form-title">
-      <h2 id="category-form-title">
+    <form
+      className={`${formPanel} flex max-w-2xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="category-form-title"
+    >
+      <h2 id="category-form-title" className="m-0 text-section font-semibold text-text">
         {category ? t('expenseCategories.editTitle', { name: category.nameEn }) : t('expenseCategories.addTitle')}
       </h2>
       {mutation.error && !anyFieldError && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, mutation.error)}
         </p>
       )}
       {category ? (
-        <p>
+        <p className="m-0 text-body text-text">
           {t('expenseCategories.code')}: <code>{category.code}</code>
         </p>
       ) : (
@@ -184,20 +206,12 @@ function CategoryEditor({ category, onDone }: { category?: ExpenseCategory; onDo
         {...register('nameEn', { validate: (value) => value.trim() !== '' && value.trim().length <= 80 })}
       />
       <FormField label={t('expenseCategories.nameAm')} error={error('nameAm')} {...register('nameAm')} />
-      {category && (
-        <div className="field">
-          <label>
-            <input type="checkbox" {...register('isActive')} /> {t('expenseCategories.activeHelp')}
-          </label>
-        </div>
-      )}
-      <div>
-        <button type="submit" className="primary" disabled={mutation.isPending}>
+      {category && <Checkbox label={t('expenseCategories.activeHelp')} {...register('isActive')} />}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={mutation.isPending}>
           {category ? t('common.save') : t('expenseCategories.add')}
-        </button>{' '}
-        <button type="button" onClick={onDone}>
-          {t('common.cancel')}
-        </button>
+        </Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
       </div>
     </form>
   );

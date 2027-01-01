@@ -9,12 +9,34 @@ import {
 } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  Checkbox,
+  DetailList,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldLabel,
+  fieldStack,
+  focusRing,
+  formAlert,
+  formGrid,
+  formPanel,
+} from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import {
   ReferenceReuseFields,
@@ -42,37 +64,41 @@ export function SupplierPaymentFormPage() {
   const payables = usePayables({});
   const invoices = useSupplierInvoices({ supplierId, status: 'unpaid', pageSize: 200 }, supplierId !== '');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/payables">{t('payables.backToPayables')}</Link>
-      </p>
-      <h1 id="page-title">{t('payables.payTitle')}</h1>
-      <SupplierPicker
-        label={t('payables.supplier')}
-        status="all"
-        value={[picked, supplier.data].find((s) => s && s.id === supplierId) ?? null}
-        onChange={(chosen) => {
-          setPicked(chosen);
-          setParams(chosen ? { supplier: chosen.id } : {});
-        }}
-      />
-      {supplierId !== '' && (
-        <QueryState query={invoices}>
-          {({ invoices: list }) =>
-            list.length === 0 ? (
-              <p className="muted">{t('payables.noUnpaid')}</p>
-            ) : (
-              <PaymentForm
-                key={supplierId}
-                supplierId={supplierId}
-                invoices={list}
-                rule={payables.data?.withholding.enabled ? payables.data.withholding : null}
-              />
-            )
-          }
-        </QueryState>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/payables', label: t('payables.backToPayables') }}
+          title={<span id="page-title">{t('payables.payTitle')}</span>}
+        />
+        <div className="mb-6 max-w-xl">
+          <SupplierPicker
+            label={t('payables.supplier')}
+            status="all"
+            value={[picked, supplier.data].find((s) => s && s.id === supplierId) ?? null}
+            onChange={(chosen) => {
+              setPicked(chosen);
+              setParams(chosen ? { supplier: chosen.id } : {});
+            }}
+          />
+        </div>
+        {supplierId !== '' && (
+          <QueryState query={invoices}>
+            {({ invoices: list }) =>
+              list.length === 0 ? (
+                <EmptyState message={t('payables.noUnpaid')} />
+              ) : (
+                <PaymentForm
+                  key={supplierId}
+                  supplierId={supplierId}
+                  invoices={list}
+                  rule={payables.data?.withholding.enabled ? payables.data.withholding : null}
+                />
+              )
+            }
+          </QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -152,46 +178,47 @@ function PaymentForm({
       }}
     >
       {pay.error && !referenceUse(pay.error) && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {pay.error instanceof ApiError && pay.error.code === 'INVOICE_BALANCE_EXCEEDED'
             ? t('payables.balanceChanged')
             : reuseErrorMessage(t, pay.error)}
         </p>
       )}
-      <div className="table-scroll">
-        <table aria-label={t('payables.unpaidInvoices')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('payables.settleIt')}</th>
-              <th scope="col">{t('payables.invoiceNo')}</th>
-              <th scope="col">{t('payables.dueDate')}</th>
-              <th scope="col">{t('payables.open')}</th>
-              <th scope="col">{t('payables.toSettle')}</th>
-              {rule && <th scope="col">{t('payables.withheld')}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((invoice) => {
-              const row = rows[invoice.id] as Row;
-              const error = rowError(invoice);
-              return (
-                <tr key={invoice.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={t('payables.settleInvoice', { number: invoice.invoiceNo })}
-                      checked={row.selected}
-                      onChange={(event) => update(invoice.id, { selected: event.target.checked })}
-                    />
-                  </td>
-                  <td>{invoice.invoiceNo}</td>
-                  <td>
-                    <DateText value={invoice.dueDate} />
-                    {invoice.daysOverdue > 0 && ` · ${t('payables.daysOverdue', { count: invoice.daysOverdue })}`}
-                  </td>
-                  <td>{money(invoice.open)}</td>
-                  <td>
-                    <input
+      <Table label={t('payables.unpaidInvoices')}>
+        <thead>
+          <tr>
+            <Th>{t('payables.settleIt')}</Th>
+            <Th>{t('payables.invoiceNo')}</Th>
+            <Th>{t('payables.dueDate')}</Th>
+            <Th numeric>{t('payables.open')}</Th>
+            <Th>{t('payables.toSettle')}</Th>
+            {rule && <Th numeric>{t('payables.withheld')}</Th>}
+          </tr>
+        </thead>
+        <tbody>
+          {invoices.map((invoice) => {
+            const row = rows[invoice.id] as Row;
+            const error = rowError(invoice);
+            return (
+              <tr key={invoice.id}>
+                <Td>
+                  <input
+                    type="checkbox"
+                    className={`m-0 size-5 cursor-pointer p-0 accent-primary ${focusRing}`}
+                    aria-label={t('payables.settleInvoice', { number: invoice.invoiceNo })}
+                    checked={row.selected}
+                    onChange={(event) => update(invoice.id, { selected: event.target.checked })}
+                  />
+                </Td>
+                <Td>{invoice.invoiceNo}</Td>
+                <Td>
+                  <DateText value={invoice.dueDate} />
+                  {invoice.daysOverdue > 0 && ` · ${t('payables.daysOverdue', { count: invoice.daysOverdue })}`}
+                </Td>
+                <Td numeric>{money(invoice.open)}</Td>
+                <Td>
+                  <div className="flex w-40 flex-col gap-1">
+                    <Input
                       inputMode="decimal"
                       aria-label={t('payables.amountFor', { number: invoice.invoiceNo })}
                       aria-invalid={error ? true : undefined}
@@ -199,76 +226,83 @@ function PaymentForm({
                       value={row.amount}
                       onChange={(event) => update(invoice.id, { amount: event.target.value })}
                     />
-                    {error && <p className="field-error">{error}</p>}
-                  </td>
-                  {rule && <td>{row.selected && !error ? money(withheldOn(invoice)) : ''}</td>}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    {error && <p className={fieldError}>{error}</p>}
+                  </div>
+                </Td>
+                {rule && <Td numeric>{row.selected && !error ? money(withheldOn(invoice)) : ''}</Td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
       {tried && chosen.length === 0 && !invalid && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {t('payables.chooseInvoices')}
         </p>
       )}
-      {rule && (
-        <label>
-          <input type="checkbox" checked={withhold} onChange={(event) => setWithhold(event.target.checked)} />{' '}
-          {t('payables.withhold', { rate: rule.ratePercent, threshold: money(rule.threshold) })}
-        </label>
-      )}
-      <SelectField
-        label={t('payables.method')}
-        value={method}
-        onChange={(event) => setMethod(event.target.value as SupplierPaymentMethod)}
-      >
-        {SUPPLIER_PAYMENT_METHODS.map((value) => (
-          <option key={value} value={value}>
-            {t(`payables.methods.${value}`)}
-          </option>
-        ))}
-      </SelectField>
-      <FormField
-        label={t('payables.reference')}
-        hint={t('payables.referenceHint')}
-        maxLength={60}
-        value={reference}
-        error={tried && referenceMissing ? t('payables.referenceNeeded') : undefined}
-        onChange={(event) => setReference(event.target.value)}
-      />
-      <ReferenceReuseFields reuse={reuse} checked={tried} />
-      <DateField label={t('payables.paymentDateOptional')} value={paymentDate} onChange={setPaymentDate} />
-      <div className="field">
-        <label htmlFor="payment-notes">{t('payables.notes')}</label>
-        <textarea
-          id="payment-notes"
-          rows={2}
-          maxLength={2000}
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-        />
+      <div className={formPanel}>
+        {rule && (
+          <div className="mb-4">
+            <Checkbox
+              label={t('payables.withhold', { rate: rule.ratePercent, threshold: money(rule.threshold) })}
+              checked={withhold}
+              onChange={(event) => setWithhold(event.target.checked)}
+            />
+          </div>
+        )}
+        <div className={formGrid}>
+          <SelectField
+            label={t('payables.method')}
+            value={method}
+            onChange={(event) => setMethod(event.target.value as SupplierPaymentMethod)}
+          >
+            {SUPPLIER_PAYMENT_METHODS.map((value) => (
+              <option key={value} value={value}>
+                {t(`payables.methods.${value}`)}
+              </option>
+            ))}
+          </SelectField>
+          <FormField
+            label={t('payables.reference')}
+            hint={t('payables.referenceHint')}
+            maxLength={60}
+            value={reference}
+            error={tried && referenceMissing ? t('payables.referenceNeeded') : undefined}
+            onChange={(event) => setReference(event.target.value)}
+          />
+        </div>
+        <ReferenceReuseFields reuse={reuse} checked={tried} />
+        {/* Day, month, year and Today sit on one line: one grid column is too narrow for them. */}
+        <div className="mt-4">
+          <DateField label={t('payables.paymentDateOptional')} value={paymentDate} onChange={setPaymentDate} />
+        </div>
+        <div className={`${fieldStack} mt-4`}>
+          <label htmlFor="payment-notes" className={fieldLabel}>
+            {t('payables.notes')}
+          </label>
+          <Textarea
+            id="payment-notes"
+            rows={2}
+            maxLength={2000}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </div>
       </div>
-      <dl className="details" aria-label={t('payables.summary')}>
-        <div>
-          <dt>{t('payables.settled')}</dt>
-          <dd>{money(settled)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.withheld')}</dt>
-          <dd>{money(withheld)}</dd>
-        </div>
-        <div>
-          <dt>{t('payables.toPay')}</dt>
-          <dd>
-            <strong>{money(settled.minus(withheld))}</strong>
-          </dd>
-        </div>
-      </dl>
-      <button type="submit" className="primary" disabled={pay.isPending}>
+      <DetailList
+        label={t('payables.summary')}
+        items={[
+          { label: t('payables.settled'), value: money(settled) },
+          { label: t('payables.withheld'), value: money(withheld) },
+          {
+            label: t('payables.toPay'),
+            value: <strong className="font-semibold">{money(settled.minus(withheld))}</strong>,
+          },
+        ]}
+      />
+      <Button type="submit" variant="primary" disabled={pay.isPending}>
         {t('payables.recordPayment')}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -6,6 +6,20 @@ import { DateField } from '../../components/DateField.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  TotalRow,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, sectionHeading, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
 import { ExpenseCategoryPicker, type PickedCategory, useCategoryName } from './ExpenseCategoryPicker.js';
@@ -51,140 +65,151 @@ export function ExpensesPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('expenses.title')}</h1>
-        {permissions.includes('finance.manage') && (
-          <span>
-            <Link to="/expense-categories">{t('nav.expenseCategories')}</Link>{' '}
-            <Link className="button primary" to="/expenses/new">
-              {t('expenses.record')}
-            </Link>
-          </span>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('expenses.filters')}>
-        <DateField
-          label={t('expenses.from')}
-          value={from}
-          onChange={(value) => {
-            setFrom(value);
-            setPage(1);
-          }}
-        />
-        <DateField
-          label={t('expenses.to')}
-          value={to}
-          onChange={(value) => {
-            setTo(value);
-            setPage(1);
-          }}
-        />
-        <ExpenseCategoryPicker
-          label={t('expenses.category')}
-          status="all"
-          clearable
-          value={category}
-          onChange={(value) => {
-            setCategory(value);
-            setPage(1);
-          }}
-        />
-        <div className="field">
-          <label htmlFor="expense-search">{t('expenses.search')}</label>
-          <input
-            id="expense-search"
-            type="search"
-            autoComplete="off"
-            value={payeeText}
-            aria-describedby="expense-search-hint"
-            onChange={(event) => setPayeeText(event.target.value)}
-          />
-          <p id="expense-search-hint" className="field-hint">
-            {t('expenses.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('expenses.status')}
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as ExpenseQuery['status']);
-            setPage(1);
-          }}
-        >
-          {STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {t(`expenses.statuses.${value}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={expenses}>
-        {(result) => (
-          <>
-            <h2>{t('expenses.byCategory')}</h2>
-            {result.byCategory.length === 0 ? (
-              <p className="muted">{t('expenses.nothingSpent')}</p>
-            ) : (
-              <table aria-label={t('expenses.byCategory')}>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('expenses.category')}</th>
-                    <th scope="col">{t('expenses.count')}</th>
-                    <th scope="col">{t('expenses.amount')}</th>
-                    <th scope="col">{t('expenses.vat')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.byCategory.map((line) => (
-                    <tr key={line.category.id}>
-                      <td>{categoryName(line.category)}</td>
-                      <td className="number">{line.count}</td>
-                      <td className="number">{birr(line.amount)}</td>
-                      <td className="number">{birr(line.vatAmount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={2}>
-                      {t('expenses.total')}
-                    </th>
-                    <td className="number">
-                      <strong>{birr(result.totalAmount)}</strong>
-                    </td>
-                    <td className="number">{birr(result.totalVat)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            )}
-            <h2>{t('expenses.listTitle')}</h2>
-            {result.expenses.length === 0 ? (
-              <p className="muted">{t('expenses.none')}</p>
-            ) : (
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('expenses.title')}</span>}
+          actions={
+            permissions.includes('finance.manage') && (
               <>
-                <ExpenseTable expenses={result.expenses} />
-                <div className="pager">
-                  {page > 1 && (
-                    <button type="button" onClick={() => setPage(page - 1)}>
-                      {t('expenses.previous')}
-                    </button>
-                  )}
-                  <span className="muted">
-                    {t('expenses.showing', { shown: result.expenses.length, total: result.total })}
-                  </span>
-                  {page * PAGE_SIZE < result.total && (
-                    <button type="button" onClick={() => setPage(page + 1)}>
-                      {t('expenses.next')}
-                    </button>
-                  )}
-                </div>
+                <ButtonLink variant="quiet" to="/expense-categories">
+                  {t('nav.expenseCategories')}
+                </ButtonLink>
+                <ButtonLink variant="primary" to="/expenses/new">
+                  {t('expenses.record')}
+                </ButtonLink>
               </>
-            )}
-          </>
-        )}
-      </QueryState>
-    </section>
+            )
+          }
+        />
+        <FilterBar role="search" label={t('expenses.filters')}>
+          {/* Day, month, year and Today sit on one line: one column is too narrow for them. */}
+          <div className="sm:col-span-2">
+            <DateField
+              label={t('expenses.from')}
+              value={from}
+              onChange={(value) => {
+                setFrom(value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <DateField
+              label={t('expenses.to')}
+              value={to}
+              onChange={(value) => {
+                setTo(value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <ExpenseCategoryPicker
+            label={t('expenses.category')}
+            status="all"
+            clearable
+            value={category}
+            onChange={(value) => {
+              setCategory(value);
+              setPage(1);
+            }}
+          />
+          <div className={fieldStack}>
+            <label htmlFor="expense-search" className={fieldLabel}>
+              {t('expenses.search')}
+            </label>
+            <Input
+              id="expense-search"
+              type="search"
+              autoComplete="off"
+              value={payeeText}
+              aria-describedby="expense-search-hint"
+              onChange={(event) => setPayeeText(event.target.value)}
+            />
+            <p id="expense-search-hint" className={fieldHint}>
+              {t('expenses.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('expenses.status')}
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as ExpenseQuery['status']);
+              setPage(1);
+            }}
+          >
+            {STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {t(`expenses.statuses.${value}`)}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={expenses}>
+          {(result) => (
+            <>
+              {result.byCategory.length === 0 ? (
+                <>
+                  <h2 className={sectionHeading}>{t('expenses.byCategory')}</h2>
+                  <EmptyState message={t('expenses.nothingSpent')} />
+                </>
+              ) : (
+                <Table caption={t('expenses.byCategory')}>
+                  <thead>
+                    <tr>
+                      <Th>{t('expenses.category')}</Th>
+                      <Th numeric>{t('expenses.count')}</Th>
+                      <Th numeric>{t('expenses.amount')}</Th>
+                      <Th numeric>{t('expenses.vat')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.byCategory.map((line) => (
+                      <tr key={line.category.id}>
+                        <Td>{categoryName(line.category)}</Td>
+                        <Td numeric>{line.count}</Td>
+                        <Td numeric>{birr(line.amount)}</Td>
+                        <Td numeric>{birr(line.vatAmount)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <TotalRow>
+                      <Th scope="row" colSpan={2}>
+                        {t('expenses.total')}
+                      </Th>
+                      <Td numeric>
+                        <strong className="font-semibold">{birr(result.totalAmount)}</strong>
+                      </Td>
+                      <Td numeric>{birr(result.totalVat)}</Td>
+                    </TotalRow>
+                  </tfoot>
+                </Table>
+              )}
+              {result.expenses.length === 0 ? (
+                <>
+                  <h2 className={sectionHeading}>{t('expenses.listTitle')}</h2>
+                  <EmptyState message={t('expenses.none')} />
+                </>
+              ) : (
+                <>
+                  <ExpenseTable expenses={result.expenses} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {page > 1 && <Button onClick={() => setPage(page - 1)}>{t('expenses.previous')}</Button>}
+                    <span className="text-body text-text-muted">
+                      {t('expenses.showing', { shown: result.expenses.length, total: result.total })}
+                    </span>
+                    {page * PAGE_SIZE < result.total && (
+                      <Button onClick={() => setPage(page + 1)}>{t('expenses.next')}</Button>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -193,41 +218,41 @@ function ExpenseTable({ expenses }: { expenses: readonly ExpenseSummary[] }) {
   const birr = useBirr();
   const categoryName = useCategoryName();
   return (
-    <div className="table-scroll">
-      <table aria-label={t('expenses.listTitle')}>
-        <thead>
-          <tr>
-            <th scope="col">{t('expenses.number')}</th>
-            <th scope="col">{t('expenses.date')}</th>
-            <th scope="col">{t('expenses.category')}</th>
-            <th scope="col">{t('expenses.payee')}</th>
-            <th scope="col">{t('expenses.method')}</th>
-            <th scope="col">{t('expenses.amount')}</th>
-            <th scope="col">{t('expenses.status')}</th>
+    <Table caption={t('expenses.listTitle')}>
+      <thead>
+        <tr>
+          <Th>{t('expenses.number')}</Th>
+          <Th>{t('expenses.date')}</Th>
+          <Th>{t('expenses.category')}</Th>
+          <Th>{t('expenses.payee')}</Th>
+          <Th>{t('expenses.method')}</Th>
+          <Th numeric>{t('expenses.amount')}</Th>
+          <Th>{t('expenses.status')}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {expenses.map((expense) => (
+          <tr key={expense.id}>
+            <Td>
+              <Link to={`/expenses/${expense.id}`} className={textLink}>
+                {expense.number}
+              </Link>
+            </Td>
+            <Td>
+              <DateText value={expense.expenseDate} />
+            </Td>
+            <Td>{categoryName(expense.category)}</Td>
+            <Td>{expense.payee}</Td>
+            <Td>
+              {t(`expenses.methods.${expense.method}`)}
+              {expense.fromDrawer && ` · ${t('expenses.drawer')}`}
+              {expense.reference && ` · ${expense.reference}`}
+            </Td>
+            <Td numeric>{birr(expense.amount)}</Td>
+            <Td>{t(`expenses.statuses.${expense.status}`)}</Td>
           </tr>
-        </thead>
-        <tbody>
-          {expenses.map((expense) => (
-            <tr key={expense.id}>
-              <td>
-                <Link to={`/expenses/${expense.id}`}>{expense.number}</Link>
-              </td>
-              <td>
-                <DateText value={expense.expenseDate} />
-              </td>
-              <td>{categoryName(expense.category)}</td>
-              <td>{expense.payee}</td>
-              <td>
-                {t(`expenses.methods.${expense.method}`)}
-                {expense.fromDrawer && ` · ${t('expenses.drawer')}`}
-                {expense.reference && ` · ${expense.reference}`}
-              </td>
-              <td className="number">{birr(expense.amount)}</td>
-              <td>{t(`expenses.statuses.${expense.status}`)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }

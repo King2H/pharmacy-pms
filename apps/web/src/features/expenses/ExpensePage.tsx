@@ -1,10 +1,12 @@
 import type { Expense } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { AttachmentList } from '../../components/AttachmentList.js';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, DetailList, Input, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, formAlert, formPanel } from '../../components/ui/styles.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
@@ -31,129 +33,111 @@ function ExpenseView({ expense }: { expense: Expense }) {
   const finance = permissions.includes('finance.manage');
   const none = t('common.none');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        {finance || permissions.includes('reports.all') ? (
-          <Link to="/expenses">{t('expenses.backToExpenses')}</Link>
-        ) : (
-          <Link to="/shift">{t('expenses.backToShift')}</Link>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={
+            finance || permissions.includes('reports.all')
+              ? { to: '/expenses', label: t('expenses.backToExpenses') }
+              : { to: '/shift', label: t('expenses.backToShift') }
+          }
+          title={<span id="page-title">{t('expenses.expenseTitle', { number: expense.number })}</span>}
+          actions={
+            finance &&
+            expense.status === 'posted' &&
+            !voiding && <Button onClick={() => setVoiding(true)}>{t('expenses.void')}</Button>
+          }
+        />
+        {voidExpense.error && (
+          <p role="alert" className={formAlert}>
+            {errorMessage(t, voidExpense.error)}
+          </p>
         )}
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">{t('expenses.expenseTitle', { number: expense.number })}</h1>
-        {finance && expense.status === 'posted' && !voiding && (
-          <button type="button" onClick={() => setVoiding(true)}>
-            {t('expenses.void')}
-          </button>
+        {voiding && (
+          <form
+            className={formPanel}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (reason.trim()) voidExpense.mutate({ reason: reason.trim() }, { onSuccess: () => setVoiding(false) });
+            }}
+          >
+            <div className={`${fieldStack} mb-4 max-w-xl`}>
+              <label htmlFor="void-reason" className={fieldLabel}>
+                {t('expenses.voidReason')}
+              </label>
+              <Input
+                id="void-reason"
+                maxLength={500}
+                value={reason}
+                autoFocus
+                onChange={(event) => setReason(event.target.value)}
+              />
+              {expense.shift && <p className={fieldHint}>{t('expenses.voidDrawerHint')}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="danger" disabled={!reason.trim() || voidExpense.isPending}>
+                {t('expenses.confirmVoid')}
+              </Button>
+              <Button onClick={() => setVoiding(false)}>{t('expenses.keep')}</Button>
+            </div>
+          </form>
         )}
-      </div>
-      {voidExpense.error && (
-        <p role="alert" className="form-error">
-          {errorMessage(t, voidExpense.error)}
-        </p>
-      )}
-      {voiding && (
-        <form
-          className="panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (reason.trim()) voidExpense.mutate({ reason: reason.trim() }, { onSuccess: () => setVoiding(false) });
+        <DetailList
+          items={[
+            { label: t('expenses.status'), value: t(`expenses.statuses.${expense.status}`) },
+            { label: t('expenses.date'), value: <DateText value={expense.expenseDate} /> },
+            { label: t('expenses.category'), value: categoryName(expense.category) },
+            { label: t('expenses.payee'), value: expense.payee },
+            { label: t('expenses.amount'), value: <strong className="font-semibold">{birr(expense.amount)}</strong> },
+            { label: t('expenses.vat'), value: birr(expense.vatAmount) },
+            {
+              label: t('expenses.method'),
+              value: (
+                <>
+                  {t(`expenses.methods.${expense.method}`)}
+                  {expense.shift && ` · ${t('expenses.fromShift', { number: expense.shift.number })}`}
+                </>
+              ),
+            },
+            { label: t('expenses.reference'), value: expense.reference ?? none },
+            { label: t('expenses.description'), value: expense.description ?? none },
+            {
+              label: t('expenses.recordedBy'),
+              value: (
+                <>
+                  {expense.createdBy.name} · <DateText value={expense.createdAt} dateTime />
+                </>
+              ),
+            },
+            expense.voidReason
+              ? {
+                  label: t('expenses.voidReason'),
+                  value: (
+                    <>
+                      {expense.voidReason}
+                      {expense.voidedBy && ` · ${expense.voidedBy.name}`}
+                    </>
+                  ),
+                }
+              : null,
+          ]}
+        />
+        <AttachmentList
+          attachments={expense.attachments}
+          fileUrl={(attachmentId) => expensesApi.fileUrl(expense.id, attachmentId)}
+          canAttach={finance || expense.createdBy.id === user.id}
+          upload={attach}
+          texts={{
+            title: t('expenses.receiptsTitle'),
+            none: t('expenses.noReceipts'),
+            attach: t('expenses.attach'),
+            hint: t('prescriptions.attachHint'),
+            uploading: t('prescriptions.uploading'),
+            tooLarge: t('prescriptions.fileTooLarge'),
+            photoOf: (name) => t('expenses.receiptOf', { name }),
           }}
-        >
-          <div className="field">
-            <label htmlFor="void-reason">{t('expenses.voidReason')}</label>
-            <input
-              id="void-reason"
-              maxLength={500}
-              value={reason}
-              autoFocus
-              onChange={(event) => setReason(event.target.value)}
-            />
-            {expense.shift && <p className="field-hint">{t('expenses.voidDrawerHint')}</p>}
-          </div>
-          <button type="submit" className="primary" disabled={!reason.trim() || voidExpense.isPending}>
-            {t('expenses.confirmVoid')}
-          </button>{' '}
-          <button type="button" onClick={() => setVoiding(false)}>
-            {t('expenses.keep')}
-          </button>
-        </form>
-      )}
-      <dl className="details">
-        <div>
-          <dt>{t('expenses.status')}</dt>
-          <dd>{t(`expenses.statuses.${expense.status}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('expenses.date')}</dt>
-          <dd>
-            <DateText value={expense.expenseDate} />
-          </dd>
-        </div>
-        <div>
-          <dt>{t('expenses.category')}</dt>
-          <dd>{categoryName(expense.category)}</dd>
-        </div>
-        <div>
-          <dt>{t('expenses.payee')}</dt>
-          <dd>{expense.payee}</dd>
-        </div>
-        <div>
-          <dt>{t('expenses.amount')}</dt>
-          <dd>
-            <strong>{birr(expense.amount)}</strong>
-          </dd>
-        </div>
-        <div>
-          <dt>{t('expenses.vat')}</dt>
-          <dd>{birr(expense.vatAmount)}</dd>
-        </div>
-        <div>
-          <dt>{t('expenses.method')}</dt>
-          <dd>
-            {t(`expenses.methods.${expense.method}`)}
-            {expense.shift && ` · ${t('expenses.fromShift', { number: expense.shift.number })}`}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('expenses.reference')}</dt>
-          <dd>{expense.reference ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('expenses.description')}</dt>
-          <dd>{expense.description ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('expenses.recordedBy')}</dt>
-          <dd>
-            {expense.createdBy.name} · <DateText value={expense.createdAt} dateTime />
-          </dd>
-        </div>
-        {expense.voidReason && (
-          <div>
-            <dt>{t('expenses.voidReason')}</dt>
-            <dd>
-              {expense.voidReason}
-              {expense.voidedBy && ` · ${expense.voidedBy.name}`}
-            </dd>
-          </div>
-        )}
-      </dl>
-      <AttachmentList
-        attachments={expense.attachments}
-        fileUrl={(attachmentId) => expensesApi.fileUrl(expense.id, attachmentId)}
-        canAttach={finance || expense.createdBy.id === user.id}
-        upload={attach}
-        texts={{
-          title: t('expenses.receiptsTitle'),
-          none: t('expenses.noReceipts'),
-          attach: t('expenses.attach'),
-          hint: t('prescriptions.attachHint'),
-          uploading: t('prescriptions.uploading'),
-          tooLarge: t('prescriptions.fileTooLarge'),
-          photoOf: (name) => t('expenses.receiptOf', { name }),
-        }}
-      />
-    </section>
+        />
+      </section>
+    </PageContainer>
   );
 }

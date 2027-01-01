@@ -61,8 +61,8 @@ describe('Tax settings', () => {
     const changes = screen.getByRole('region', { name: 'Changes' });
     expect(within(changes).getByText('Abebe Kebede, approved by Hana Tesfaye')).toBeInTheDocument();
     expect(within(changes).getAllByRole('button', { name: 'Withdraw' })).toHaveLength(1);
-    const head = screen.getByRole('heading', { level: 1, name: 'Tax settings' }).parentElement as HTMLElement;
-    expect(within(head).getByRole('link', { name: 'Tax summary' })).toHaveAttribute('href', '/tax-summary');
+    const page = screen.getByRole('region', { name: 'Tax settings' });
+    expect(within(page).getByRole('link', { name: 'Tax summary' })).toHaveAttribute('href', '/tax-summary');
 
     const form = screen.getByRole('form', { name: 'Change the tax regime' });
     await user.click(within(form).getByRole('button', { name: 'Schedule the regime' }));

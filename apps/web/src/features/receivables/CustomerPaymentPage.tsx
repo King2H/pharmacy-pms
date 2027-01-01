@@ -1,9 +1,30 @@
 import { Money, type CustomerPayment } from '@pms/shared';
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Button,
+  DetailList,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldHint,
+  fieldLabel,
+  fieldStack,
+  formAlert,
+  formPanel,
+  sectionHeading,
+  textLink,
+} from '../../components/ui/styles.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBirr } from '../shifts/index.js';
@@ -39,179 +60,177 @@ function PaymentView({ payment }: { payment: CustomerPayment }) {
   const posted = payment.status === 'posted';
   const none = t('common.none');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={readsList ? '/customer-payments' : '/counter'}>
-          {readsList ? t('receivables.backToPayments') : t('receivables.backToCounter')}
-        </Link>
-        {' · '}
-        <Link to={`/customer-payments/${payment.id}/receipt`}>{t('receivables.receipt')}</Link>
-        {readsList && (
-          <>
-            {' · '}
-            <Link to={`/customers/${payment.customer.id}/statement`}>{t('receivables.statement')}</Link>
-          </>
-        )}
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">{t('receivables.paymentTitle', { number: payment.number })}</h1>
-        {finance && posted && action === null && (
-          <span>
-            {Money.of(payment.unallocated).isPositive() && (
-              <button type="button" onClick={() => setAction('allocate')}>
-                {t('receivables.allocate')}
-              </button>
-            )}{' '}
-            <button type="button" onClick={() => setAction('void')}>
-              {t('receivables.void')}
-            </button>
-          </span>
-        )}
-      </div>
-      {voidPayment.error && (
-        <p role="alert" className="form-error">
-          {errorMessage(t, voidPayment.error)}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        {/* The way back, and this payment's other documents, in one line above the title. */}
+        <p className="mt-0 mb-2 flex flex-wrap items-center gap-x-1 text-body">
+          <Link
+            to={readsList ? '/customer-payments' : '/counter'}
+            className={`inline-flex min-h-control items-center gap-1 ${textLink}`}
+          >
+            <ArrowLeft aria-hidden="true" size={18} />
+            <span>{readsList ? t('receivables.backToPayments') : t('receivables.backToCounter')}</span>
+          </Link>
+          {' · '}
+          <Link to={`/customer-payments/${payment.id}/receipt`} className={textLink}>
+            {t('receivables.receipt')}
+          </Link>
+          {readsList && (
+            <>
+              {' · '}
+              <Link to={`/customers/${payment.customer.id}/statement`} className={textLink}>
+                {t('receivables.statement')}
+              </Link>
+            </>
+          )}
         </p>
-      )}
-      {action === 'void' && (
-        <form
-          className="panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (reason.trim()) voidPayment.mutate({ reason: reason.trim() }, { onSuccess: () => setAction(null) });
-          }}
-        >
-          <div className="field">
-            <label htmlFor="void-reason">{t('receivables.voidReason')}</label>
-            <input
-              id="void-reason"
-              maxLength={500}
-              value={reason}
-              autoFocus
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <p className="field-hint">
-              {payment.shift && payment.method.kind === 'cash'
-                ? t('receivables.voidDrawerHint')
-                : t('receivables.voidHint')}
-            </p>
-          </div>
-          <button type="submit" className="primary" disabled={!reason.trim() || voidPayment.isPending}>
-            {t('receivables.confirmVoid')}
-          </button>{' '}
-          <button type="button" onClick={() => setAction(null)}>
-            {t('receivables.keep')}
-          </button>
-        </form>
-      )}
-      {action === 'allocate' && <AllocatePanel payment={payment} onDone={() => setAction(null)} />}
-      <dl className="details">
-        <div>
-          <dt>{t('receivables.status')}</dt>
-          <dd>{t(`receivables.statuses.${payment.status}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.date')}</dt>
-          <dd>
-            <DateText value={payment.paymentDate} />
-          </dd>
-        </div>
-        <div>
-          <dt>{t('receivables.customer')}</dt>
-          <dd>
-            {payment.customer.name} <span className="muted">{payment.customer.code}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>{t('receivables.amount')}</dt>
-          <dd>
-            <strong>{birr(payment.amount)}</strong>
-          </dd>
-        </div>
-        <div>
-          <dt>{t('receivables.method')}</dt>
-          <dd>
-            {methodName(payment.method, i18n.language)}
-            {payment.shift && ` · ${t('receivables.intoShift', { number: payment.shift.number })}`}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('receivables.reference')}</dt>
-          <dd>{payment.reference ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.payer')}</dt>
-          <dd>{payment.payer ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.onAccount')}</dt>
-          <dd>{birr(payment.unallocated)}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.customerBalance')}</dt>
-          <dd>{birr(payment.customerBalance)}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.notes')}</dt>
-          <dd>{payment.notes ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('receivables.recordedBy')}</dt>
-          <dd>
-            {payment.createdBy.name} · <DateText value={payment.createdAt} dateTime />
-          </dd>
-        </div>
-        {payment.voidReason && (
-          <div>
-            <dt>{t('receivables.voidReason')}</dt>
-            <dd>
-              {payment.voidReason}
-              {payment.voidedBy && ` · ${payment.voidedBy.name}`}
-              {payment.voidDate && (
-                <>
-                  {' · '}
-                  <DateText value={payment.voidDate} />
-                </>
-              )}
-            </dd>
-          </div>
+        <PageHeader
+          title={<span id="page-title">{t('receivables.paymentTitle', { number: payment.number })}</span>}
+          actions={
+            finance &&
+            posted &&
+            action === null && (
+              <>
+                {Money.of(payment.unallocated).isPositive() && (
+                  <Button onClick={() => setAction('allocate')}>{t('receivables.allocate')}</Button>
+                )}
+                <Button onClick={() => setAction('void')}>{t('receivables.void')}</Button>
+              </>
+            )
+          }
+        />
+        {voidPayment.error && (
+          <p role="alert" className={formAlert}>
+            {errorMessage(t, voidPayment.error)}
+          </p>
         )}
-      </dl>
-      <h2>{t('receivables.allocatedTo')}</h2>
-      {payment.allocations.length === 0 ? (
-        <p className="muted">{t('receivables.noAllocations')}</p>
-      ) : (
-        <table aria-label={t('receivables.allocatedTo')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('receivables.sale')}</th>
-              <th scope="col">{t('receivables.saleDate')}</th>
-              <th scope="col" className="number">
-                {t('receivables.amount')}
-              </th>
-              <th scope="col">{t('receivables.allocatedOn')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {payment.allocations.map((line) => (
-              <tr key={`${line.saleId}-${line.createdAt}`}>
-                <td>
-                  <code>{line.saleNumber}</code>
-                  {!line.counts && posted && ` · ${t('receivables.saleVoided')}`}
-                </td>
-                <td>
-                  <DateText value={line.saleDate} />
-                </td>
-                <td className="number">{line.counts ? birr(line.amount) : <s>{birr(line.amount)}</s>}</td>
-                <td>
-                  <DateText value={line.createdAt} dateTime />
-                </td>
+        {action === 'void' && (
+          <form
+            className={formPanel}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (reason.trim()) voidPayment.mutate({ reason: reason.trim() }, { onSuccess: () => setAction(null) });
+            }}
+          >
+            <div className={`${fieldStack} mb-4 max-w-xl`}>
+              <label htmlFor="void-reason" className={fieldLabel}>
+                {t('receivables.voidReason')}
+              </label>
+              <Input
+                id="void-reason"
+                maxLength={500}
+                value={reason}
+                autoFocus
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <p className={fieldHint}>
+                {payment.shift && payment.method.kind === 'cash'
+                  ? t('receivables.voidDrawerHint')
+                  : t('receivables.voidHint')}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="danger" disabled={!reason.trim() || voidPayment.isPending}>
+                {t('receivables.confirmVoid')}
+              </Button>
+              <Button onClick={() => setAction(null)}>{t('receivables.keep')}</Button>
+            </div>
+          </form>
+        )}
+        {action === 'allocate' && <AllocatePanel payment={payment} onDone={() => setAction(null)} />}
+        <DetailList
+          items={[
+            { label: t('receivables.status'), value: t(`receivables.statuses.${payment.status}`) },
+            { label: t('receivables.date'), value: <DateText value={payment.paymentDate} /> },
+            {
+              label: t('receivables.customer'),
+              value: (
+                <>
+                  {payment.customer.name} <span className="text-text-muted">{payment.customer.code}</span>
+                </>
+              ),
+            },
+            {
+              label: t('receivables.amount'),
+              value: <strong className="font-semibold">{birr(payment.amount)}</strong>,
+            },
+            {
+              label: t('receivables.method'),
+              value: (
+                <>
+                  {methodName(payment.method, i18n.language)}
+                  {payment.shift && ` · ${t('receivables.intoShift', { number: payment.shift.number })}`}
+                </>
+              ),
+            },
+            { label: t('receivables.reference'), value: payment.reference ?? none },
+            { label: t('receivables.payer'), value: payment.payer ?? none },
+            { label: t('receivables.onAccount'), value: birr(payment.unallocated) },
+            { label: t('receivables.customerBalance'), value: birr(payment.customerBalance) },
+            { label: t('receivables.notes'), value: payment.notes ?? none },
+            {
+              label: t('receivables.recordedBy'),
+              value: (
+                <>
+                  {payment.createdBy.name} · <DateText value={payment.createdAt} dateTime />
+                </>
+              ),
+            },
+            payment.voidReason
+              ? {
+                  label: t('receivables.voidReason'),
+                  value: (
+                    <>
+                      {payment.voidReason}
+                      {payment.voidedBy && ` · ${payment.voidedBy.name}`}
+                      {payment.voidDate && (
+                        <>
+                          {' · '}
+                          <DateText value={payment.voidDate} />
+                        </>
+                      )}
+                    </>
+                  ),
+                }
+              : null,
+          ]}
+        />
+        {payment.allocations.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('receivables.allocatedTo')}</h2>
+            <EmptyState message={t('receivables.noAllocations')} />
+          </>
+        ) : (
+          <Table caption={t('receivables.allocatedTo')}>
+            <thead>
+              <tr>
+                <Th>{t('receivables.sale')}</Th>
+                <Th>{t('receivables.saleDate')}</Th>
+                <Th numeric>{t('receivables.amount')}</Th>
+                <Th>{t('receivables.allocatedOn')}</Th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+            </thead>
+            <tbody>
+              {payment.allocations.map((line) => (
+                <tr key={`${line.saleId}-${line.createdAt}`}>
+                  <Td>
+                    <code>{line.saleNumber}</code>
+                    {!line.counts && posted && ` · ${t('receivables.saleVoided')}`}
+                  </Td>
+                  <Td>
+                    <DateText value={line.saleDate} />
+                  </Td>
+                  <Td numeric>{line.counts ? birr(line.amount) : <s>{birr(line.amount)}</s>}</Td>
+                  <Td>
+                    <DateText value={line.createdAt} dateTime />
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -229,7 +248,7 @@ function AllocatePanel({ payment, onDone }: { payment: CustomerPayment; onDone: 
         const problem = allocationProblem(t, choice, account.sales, available);
         return (
           <form
-            className="panel"
+            className={formPanel}
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
@@ -239,7 +258,7 @@ function AllocatePanel({ payment, onDone }: { payment: CustomerPayment; onDone: 
             }}
           >
             {allocate.error && (
-              <p role="alert" className="form-error">
+              <p role="alert" className={formAlert}>
                 {errorMessage(t, allocate.error)}
               </p>
             )}
@@ -251,16 +270,16 @@ function AllocatePanel({ payment, onDone }: { payment: CustomerPayment; onDone: 
               canChoose
             />
             {tried && problem && (
-              <p role="alert" className="form-error">
+              <p role="alert" className={formAlert}>
                 {problem}
               </p>
             )}
-            <button type="submit" className="primary" disabled={allocate.isPending || account.sales.length === 0}>
-              {t('receivables.confirmAllocate')}
-            </button>{' '}
-            <button type="button" onClick={onDone}>
-              {t('receivables.cancel')}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="primary" disabled={allocate.isPending || account.sales.length === 0}>
+                {t('receivables.confirmAllocate')}
+              </Button>
+              <Button onClick={onDone}>{t('receivables.cancel')}</Button>
+            </div>
           </form>
         );
       }}

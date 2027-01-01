@@ -153,6 +153,17 @@ receivables and the three registers use the same pieces. Two additions:
 - the registers are printed documents: only what never prints changed (the page width, the back link and the pager).
   Their headings, tables and print rules stay as they were, so their print matches `main`.
 
+**Since the finance documents (T4.4):** supplier invoices and payments, expenses and their categories, customer
+payments, customers and their statement, payment methods and tax settings use the same pieces. Additions:
+- `DetailList` shows a document's facts (supplier, dates, amounts) as terms and values, one row each, in place of
+  the legacy `details` list. Rows given as `null` or `false` are left out;
+- `Radio` is the `Checkbox` twin for a choice of a few, inside a fieldset with its legend;
+- `styles.ts` names what forms repeat: `formPanel`, `formGrid`, `formActions`, `formAlert` (a refusal from the
+  server, still `role="alert"`), `fieldset` and `legend`, and `sectionHeading` for a heading with no table under it.
+
+The customer payment receipt keeps the receipt layout it shares with the sales receipt; it moves with that receipt
+in T4.11.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 
