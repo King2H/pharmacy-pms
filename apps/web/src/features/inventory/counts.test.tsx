@@ -98,7 +98,7 @@ describe('stock counts', () => {
     await user.selectOptions(await screen.findByLabelText('Location'), store.id);
     await user.click(screen.getByLabelText('Chosen products'));
     await user.click(screen.getByRole('button', { name: 'Start the count' }));
-    expect(screen.getByText('Search for the products to count.')).toHaveClass('form-error');
+    expect(screen.getByText('Search for the products to count.')).toHaveClass('text-danger');
     await user.type(screen.getByLabelText('Add a product (name, code or barcode)'), 'amox{Enter}');
     expect(await screen.findByRole('list', { name: 'Products to count' })).toHaveTextContent('Amoxil (P000001)');
     await user.type(screen.getByLabelText('Note'), 'Shelf A');

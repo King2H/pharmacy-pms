@@ -1,8 +1,9 @@
 import { formatExpiry, Money, type StockAdjustment } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { DetailList, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
 import { localName, unitName } from '../catalogue/index.js';
 import { useStockAdjustment } from './queries.js';
 
@@ -19,77 +20,60 @@ function AdjustmentView({ adjustment }: { adjustment: StockAdjustment }) {
   const money = (value: string | null) => (value === null ? '—' : Money.of(value).format(language));
   const none = t('common.none');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/stock-adjustments">{t('adjustments.backToList')}</Link>
-      </p>
-      <h1 id="page-title">{t('adjustments.adjustmentTitle', { number: adjustment.number })}</h1>
-      <dl className="details">
-        <div>
-          <dt>{t('adjustments.reason')}</dt>
-          <dd>{t(`adjustments.reasons.${adjustment.reason}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('adjustments.note')}</dt>
-          <dd>{adjustment.note}</dd>
-        </div>
-        <div>
-          <dt>{t('adjustments.date')}</dt>
-          <dd>
-            <DateText value={adjustment.businessDate} />
-          </dd>
-        </div>
-        <div>
-          <dt>{t('adjustments.createdBy')}</dt>
-          <dd>{adjustment.createdBy ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('adjustments.approvedBy')}</dt>
-          <dd>
-            {adjustment.approvedBy
-              ? t('adjustments.approvedWith', { name: adjustment.approvedBy, reason: adjustment.approvalReason })
-              : t('adjustments.withinLimit')}
-          </dd>
-        </div>
-        {adjustment.value !== null && (
-          <div>
-            <dt>{t('adjustments.value')}</dt>
-            <dd>{money(adjustment.value)}</dd>
-          </div>
-        )}
-      </dl>
-      <h2 id="lines-title">{t('adjustments.linesTitle')}</h2>
-      <table aria-labelledby="lines-title">
-        <thead>
-          <tr>
-            <th scope="col">{t('adjustments.product')}</th>
-            <th scope="col">{t('adjustments.lot')}</th>
-            <th scope="col">{t('adjustments.location')}</th>
-            <th scope="col">{t('adjustments.quantity')}</th>
-            <th scope="col">{t('adjustments.baseUnits')}</th>
-            {adjustment.value !== null && <th scope="col">{t('adjustments.value')}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {adjustment.lines.map((line) => (
-            <tr key={line.lineNo}>
-              <td>
-                {line.product.brandName} ({line.product.internalCode})
-              </td>
-              <td>
-                {line.lot.batchNo} · {formatExpiry({ date: line.lot.expiryDate, precision: line.lot.expiryPrecision })}
-                {line.lot.source === 'found' && ` · ${t('adjustments.newLot')}`}
-              </td>
-              <td>{localName(line.location, language)}</td>
-              <td>
-                {line.quantity > 0 ? `+${line.quantity}` : line.quantity} {unitName(line.unit, language)}
-              </td>
-              <td>{line.baseQuantity > 0 ? `+${line.baseQuantity}` : line.baseQuantity}</td>
-              {adjustment.value !== null && <td>{money(line.value)}</td>}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/stock-adjustments', label: t('adjustments.backToList') }}
+          title={<span id="page-title">{t('adjustments.adjustmentTitle', { number: adjustment.number })}</span>}
+        />
+        <DetailList
+          items={[
+            { label: t('adjustments.reason'), value: t(`adjustments.reasons.${adjustment.reason}`) },
+            { label: t('adjustments.note'), value: adjustment.note },
+            { label: t('adjustments.date'), value: <DateText value={adjustment.businessDate} /> },
+            { label: t('adjustments.createdBy'), value: adjustment.createdBy ?? none },
+            {
+              label: t('adjustments.approvedBy'),
+              value: adjustment.approvedBy
+                ? t('adjustments.approvedWith', { name: adjustment.approvedBy, reason: adjustment.approvalReason })
+                : t('adjustments.withinLimit'),
+            },
+            adjustment.value !== null && { label: t('adjustments.value'), value: money(adjustment.value) },
+          ]}
+        />
+        <Table caption={t('adjustments.linesTitle')}>
+          <thead>
+            <tr>
+              <Th>{t('adjustments.product')}</Th>
+              <Th>{t('adjustments.lot')}</Th>
+              <Th>{t('adjustments.location')}</Th>
+              <Th numeric>{t('adjustments.quantity')}</Th>
+              <Th numeric>{t('adjustments.baseUnits')}</Th>
+              {adjustment.value !== null && <Th numeric>{t('adjustments.value')}</Th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+          </thead>
+          <tbody>
+            {adjustment.lines.map((line) => (
+              <tr key={line.lineNo}>
+                <Td>
+                  {line.product.brandName} ({line.product.internalCode})
+                </Td>
+                <Td>
+                  {line.lot.batchNo} ·{' '}
+                  {formatExpiry({ date: line.lot.expiryDate, precision: line.lot.expiryPrecision })}
+                  {line.lot.source === 'found' && ` · ${t('adjustments.newLot')}`}
+                </Td>
+                <Td>{localName(line.location, language)}</Td>
+                <Td numeric>
+                  {line.quantity > 0 ? `+${line.quantity}` : line.quantity} {unitName(line.unit, language)}
+                </Td>
+                <Td numeric>{line.baseQuantity > 0 ? `+${line.baseQuantity}` : line.baseQuantity}</Td>
+                {adjustment.value !== null && <Td numeric>{money(line.value)}</Td>}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </section>
+    </PageContainer>
   );
 }

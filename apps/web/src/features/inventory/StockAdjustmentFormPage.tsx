@@ -9,10 +9,35 @@ import {
 import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  Button,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldHint,
+  fieldLabel,
+  fieldset,
+  fieldStack,
+  formActions,
+  formAlert,
+  formGrid,
+  formPanel,
+  legend,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { localName, ProductPicker, unitName, useUnits } from '../catalogue/index.js';
@@ -122,127 +147,139 @@ function AdjustmentEditor({ locations }: { locations: BranchLocationEntry[] }) {
   const approvalField = (field: string) => (approving ? fieldIssue(failure, field)?.message : undefined);
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/stock-adjustments">{t('adjustments.back')}</Link>
-      </p>
-      <h1 id="page-title">{t('adjustments.addTitle')}</h1>
-      <p className="muted">{t('adjustments.postedAtOnce')}</p>
-      <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
-        {failure && (
-          <p role="alert" className="form-error">
-            {refusal ? t(`adjustments.refused.${refusal}`) : errorMessage(t, failure)}
-          </p>
-        )}
-        <SelectField
-          label={t('adjustments.reason')}
-          error={formState.errors.reason ? t('errors.required') : fieldIssue(failure, 'reason')?.message}
-          {...register('reason', { required: true })}
-        >
-          <option value="">…</option>
-          {ADJUSTMENT_REASONS.map((r) => (
-            <option key={r} value={r}>
-              {t(`adjustments.reasons.${r}`)}
-            </option>
-          ))}
-        </SelectField>
-        {reason && <p className="field-hint">{t(`adjustments.reasonHints.${reason}`)}</p>}
-        <div className="field">
-          <label htmlFor="adjustment-note">{t('adjustments.note')}</label>
-          <textarea
-            id="adjustment-note"
-            rows={2}
-            maxLength={500}
-            aria-invalid={formState.errors.note ? true : undefined}
-            {...register('note', { validate: (v) => v.trim().length >= 3 })}
-          />
-          {formState.errors.note && <p className="form-error">{t('adjustments.noteRequired')}</p>}
-        </div>
-
-        <h2 id="lines-title">{t('adjustments.linesTitle')}</h2>
-        <ProductPicker
-          onPick={(product, unitId) =>
-            lines.append({
-              productId: product.id,
-              brandName: product.brandName,
-              internalCode: product.internalCode,
-              source: '',
-              batchNo: '',
-              expiry: '',
-              locationId: defaultLocation,
-              productUnitId: unitId ?? '',
-              direction: 'out',
-              quantity: '1',
-            })
-          }
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/stock-adjustments', label: t('adjustments.back') }}
+          title={<span id="page-title">{t('adjustments.addTitle')}</span>}
+          description={t('adjustments.postedAtOnce')}
         />
-        {lines.fields.length === 0 ? (
-          <p className="muted">{t('adjustments.noLines')}</p>
-        ) : (
-          <table aria-labelledby="lines-title">
-            <thead>
-              <tr>
-                <th scope="col">{t('adjustments.product')}</th>
-                <th scope="col">{t('adjustments.lot')}</th>
-                <th scope="col">{t('adjustments.unit')}</th>
-                <th scope="col">{t('adjustments.quantity')}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t('adjustments.remove')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.fields.map((field, index) => (
-                <LineRow
-                  key={field.id}
-                  form={form}
-                  index={index}
-                  locations={usable}
-                  error={failure}
-                  onRemove={() => lines.remove(index)}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
-        {formState.isSubmitted && lines.fields.length === 0 && <p className="form-error">{t('adjustments.addLine')}</p>}
+        <form noValidate onSubmit={(event) => void submit(event).catch(() => undefined)}>
+          {failure && (
+            <p role="alert" className={formAlert}>
+              {refusal ? t(`adjustments.refused.${refusal}`) : errorMessage(t, failure)}
+            </p>
+          )}
+          <div className={`${formPanel} flex max-w-3xl flex-col gap-4`}>
+            <div className={fieldStack}>
+              <SelectField
+                label={t('adjustments.reason')}
+                error={formState.errors.reason ? t('errors.required') : fieldIssue(failure, 'reason')?.message}
+                {...register('reason', { required: true })}
+              >
+                <option value="">…</option>
+                {ADJUSTMENT_REASONS.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`adjustments.reasons.${r}`)}
+                  </option>
+                ))}
+              </SelectField>
+              {reason && <p className={fieldHint}>{t(`adjustments.reasonHints.${reason}`)}</p>}
+            </div>
+            <div className={fieldStack}>
+              <label htmlFor="adjustment-note" className={fieldLabel}>
+                {t('adjustments.note')}
+              </label>
+              <Textarea
+                id="adjustment-note"
+                rows={2}
+                maxLength={500}
+                aria-invalid={formState.errors.note ? true : undefined}
+                {...register('note', { validate: (v) => v.trim().length >= 3 })}
+              />
+              {formState.errors.note && <p className={fieldError}>{t('adjustments.noteRequired')}</p>}
+            </div>
+          </div>
 
-        {approving && (
-          <fieldset>
-            <legend>{t('adjustments.approvalTitle')}</legend>
-            <p className="muted">{t('adjustments.approvalExplain')}</p>
-            <FormField
-              label={t('adjustments.approver')}
-              autoComplete="off"
-              error={formState.errors.approver ? t('errors.required') : approvalField('username')}
-              {...register('approver', { required: approving })}
-            />
-            <SelectField label={t('adjustments.secretKind')} {...register('secretKind')}>
-              <option value="pin">{t('adjustments.pin')}</option>
-              <option value="password">{t('adjustments.password')}</option>
-            </SelectField>
-            <FormField
-              type="password"
-              autoComplete="off"
-              inputMode={secretKind === 'pin' ? 'numeric' : undefined}
-              label={t(secretKind === 'pin' ? 'adjustments.approverPin' : 'adjustments.approverPassword')}
-              error={formState.errors.secret ? t('errors.required') : approvalField(secretKind)}
-              {...register('secret', { required: approving })}
-            />
-            <FormField
-              label={t('adjustments.approvalReason')}
-              error={formState.errors.approvalReason ? t('adjustments.noteRequired') : approvalField('reason')}
-              {...register('approvalReason', { validate: (v) => !approving || v.trim().length >= 3 })}
-            />
-          </fieldset>
-        )}
-        <p>
-          <button type="submit" className="primary" disabled={create.isPending}>
-            {t(approving ? 'adjustments.postApproved' : 'adjustments.post')}
-          </button>
-        </p>
-      </form>
-    </section>
+          <h2 className={sectionHeading}>{t('adjustments.linesTitle')}</h2>
+          <ProductPicker
+            onPick={(product, unitId) =>
+              lines.append({
+                productId: product.id,
+                brandName: product.brandName,
+                internalCode: product.internalCode,
+                source: '',
+                batchNo: '',
+                expiry: '',
+                locationId: defaultLocation,
+                productUnitId: unitId ?? '',
+                direction: 'out',
+                quantity: '1',
+              })
+            }
+          />
+          {lines.fields.length === 0 ? (
+            <EmptyState message={t('adjustments.noLines')} />
+          ) : (
+            <Table label={t('adjustments.linesTitle')}>
+              <thead>
+                <tr>
+                  <Th>{t('adjustments.product')}</Th>
+                  <Th>{t('adjustments.lot')}</Th>
+                  <Th>{t('adjustments.unit')}</Th>
+                  <Th>{t('adjustments.quantity')}</Th>
+                  <Th>
+                    <span className="visually-hidden">{t('adjustments.remove')}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.fields.map((field, index) => (
+                  <LineRow
+                    key={field.id}
+                    form={form}
+                    index={index}
+                    locations={usable}
+                    error={failure}
+                    onRemove={() => lines.remove(index)}
+                  />
+                ))}
+              </tbody>
+            </Table>
+          )}
+          {formState.isSubmitted && lines.fields.length === 0 && (
+            <p className={`${fieldError} mb-4`}>{t('adjustments.addLine')}</p>
+          )}
+
+          {approving && (
+            <fieldset className={`${fieldset} max-w-3xl`}>
+              <legend className={legend}>{t('adjustments.approvalTitle')}</legend>
+              <p className={fieldHint}>{t('adjustments.approvalExplain')}</p>
+              <div className={formGrid}>
+                <FormField
+                  label={t('adjustments.approver')}
+                  autoComplete="off"
+                  error={formState.errors.approver ? t('errors.required') : approvalField('username')}
+                  {...register('approver', { required: approving })}
+                />
+                <SelectField label={t('adjustments.secretKind')} {...register('secretKind')}>
+                  <option value="pin">{t('adjustments.pin')}</option>
+                  <option value="password">{t('adjustments.password')}</option>
+                </SelectField>
+                <FormField
+                  type="password"
+                  autoComplete="off"
+                  inputMode={secretKind === 'pin' ? 'numeric' : undefined}
+                  label={t(secretKind === 'pin' ? 'adjustments.approverPin' : 'adjustments.approverPassword')}
+                  error={formState.errors.secret ? t('errors.required') : approvalField(secretKind)}
+                  {...register('secret', { required: approving })}
+                />
+                <FormField
+                  label={t('adjustments.approvalReason')}
+                  error={formState.errors.approvalReason ? t('adjustments.noteRequired') : approvalField('reason')}
+                  {...register('approvalReason', { validate: (v) => !approving || v.trim().length >= 3 })}
+                />
+              </div>
+            </fieldset>
+          )}
+          <div className={formActions}>
+            <Button type="submit" variant="primary" disabled={create.isPending}>
+              {t(approving ? 'adjustments.postApproved' : 'adjustments.post')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -280,96 +317,102 @@ function LineRow({
   const lotProblem = server('lotId') ?? server('batchNo') ?? server('locationId') ?? server('mfgDate');
   return (
     <tr>
-      <td>{name}</td>
-      <td>
-        {stock.data ? (
-          <select
-            aria-label={t('adjustments.lotOf', { product: name })}
-            {...register(`lines.${index}.source`, { required: true })}
-          >
-            <option value="">…</option>
-            {stock.data.lots.map((lot) => (
-              <option key={`${lot.lotId}|${lot.location.id}`} value={`${lot.lotId}|${lot.location.id}`}>
-                {lot.batchNo} · {formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })} ·{' '}
-                {localName(lot.location, i18n.language)} · {t('adjustments.lotHolds', { count: lot.quantity })}
-                {lot.batchStatus !== 'ok' ? ` · ${t(`stock.states.${lot.batchStatus}`)}` : ''}
-              </option>
-            ))}
-            {mayAddBatch && <option value="new">{t('adjustments.newBatch')}</option>}
-          </select>
-        ) : (
-          '…'
-        )}
-        {line.source === 'new' && (
-          <div className="inline-form">
-            <input
-              aria-label={t('adjustments.batchNoOf', { product: name })}
-              placeholder={t('adjustments.batchNo')}
-              {...register(`lines.${index}.batchNo`, { required: line.source === 'new' })}
-            />
-            <input
-              aria-label={t('adjustments.expiryOf', { product: name })}
-              placeholder={t('adjustments.expiryPlaceholder')}
-              {...register(`lines.${index}.expiry`, { required: line.source === 'new' })}
-            />
-            <select
-              aria-label={t('adjustments.locationOf', { product: name })}
-              {...register(`lines.${index}.locationId`)}
+      <Td>{name}</Td>
+      <Td>
+        <div className="flex min-w-56 flex-col gap-2">
+          {stock.data ? (
+            <Select
+              aria-label={t('adjustments.lotOf', { product: name })}
+              {...register(`lines.${index}.source`, { required: true })}
             >
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {localName(location, i18n.language)}
+              <option value="">…</option>
+              {stock.data.lots.map((lot) => (
+                <option key={`${lot.lotId}|${lot.location.id}`} value={`${lot.lotId}|${lot.location.id}`}>
+                  {lot.batchNo} · {formatExpiry({ date: lot.expiryDate, precision: lot.expiryPrecision })} ·{' '}
+                  {localName(lot.location, i18n.language)} · {t('adjustments.lotHolds', { count: lot.quantity })}
+                  {lot.batchStatus !== 'ok' ? ` · ${t(`stock.states.${lot.batchStatus}`)}` : ''}
                 </option>
               ))}
-            </select>
-          </div>
-        )}
-        {(errors?.source || errors?.batchNo || errors?.expiry || lotProblem || server('expiry')) && (
-          <p className="form-error">{lotProblem ?? server('expiry') ?? t('adjustments.chooseLot')}</p>
-        )}
-      </td>
-      <td>
-        {units.data ? (
-          <select
-            aria-label={t('adjustments.unitOf', { product: name })}
-            {...register(`lines.${index}.productUnitId`, { required: true })}
-          >
-            {active.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unitName(unit, i18n.language)} ({unit.factor})
-              </option>
-            ))}
-          </select>
-        ) : (
-          '…'
-        )}
-        {server('productUnitId') && <p className="form-error">{server('productUnitId')}</p>}
-      </td>
-      <td>
-        {reason === 'correction' && (
-          <select
-            aria-label={t('adjustments.directionOf', { product: name })}
-            {...register(`lines.${index}.direction`)}
-          >
-            <option value="out">{t('adjustments.directions.out')}</option>
-            <option value="in">{t('adjustments.directions.in')}</option>
-          </select>
-        )}
-        <input
-          inputMode="numeric"
-          aria-label={t('adjustments.quantityOf', { product: name })}
-          aria-invalid={errors?.quantity || server('quantity') ? true : undefined}
-          {...register(`lines.${index}.quantity`, { validate: (v) => WHOLE.test(v.trim()) && Number(v) > 0 })}
-        />
-        {(errors?.quantity || server('quantity')) && (
-          <p className="form-error">{server('quantity') ?? t('adjustments.wholeNumber')}</p>
-        )}
-      </td>
-      <td>
-        <button type="button" onClick={onRemove} aria-label={t('adjustments.removeLine', { product: name })}>
+              {mayAddBatch && <option value="new">{t('adjustments.newBatch')}</option>}
+            </Select>
+          ) : (
+            '…'
+          )}
+          {line.source === 'new' && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <Input
+                aria-label={t('adjustments.batchNoOf', { product: name })}
+                placeholder={t('adjustments.batchNo')}
+                {...register(`lines.${index}.batchNo`, { required: line.source === 'new' })}
+              />
+              <Input
+                aria-label={t('adjustments.expiryOf', { product: name })}
+                placeholder={t('adjustments.expiryPlaceholder')}
+                {...register(`lines.${index}.expiry`, { required: line.source === 'new' })}
+              />
+              <Select
+                aria-label={t('adjustments.locationOf', { product: name })}
+                {...register(`lines.${index}.locationId`)}
+              >
+                {locations.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {localName(location, i18n.language)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+          {(errors?.source || errors?.batchNo || errors?.expiry || lotProblem || server('expiry')) && (
+            <p className={fieldError}>{lotProblem ?? server('expiry') ?? t('adjustments.chooseLot')}</p>
+          )}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex min-w-32 flex-col gap-1">
+          {units.data ? (
+            <Select
+              aria-label={t('adjustments.unitOf', { product: name })}
+              {...register(`lines.${index}.productUnitId`, { required: true })}
+            >
+              {active.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unitName(unit, i18n.language)} ({unit.factor})
+                </option>
+              ))}
+            </Select>
+          ) : (
+            '…'
+          )}
+          {server('productUnitId') && <p className={fieldError}>{server('productUnitId')}</p>}
+        </div>
+      </Td>
+      <Td>
+        <div className="flex w-32 flex-col gap-2">
+          {reason === 'correction' && (
+            <Select
+              aria-label={t('adjustments.directionOf', { product: name })}
+              {...register(`lines.${index}.direction`)}
+            >
+              <option value="out">{t('adjustments.directions.out')}</option>
+              <option value="in">{t('adjustments.directions.in')}</option>
+            </Select>
+          )}
+          <Input
+            inputMode="numeric"
+            aria-label={t('adjustments.quantityOf', { product: name })}
+            aria-invalid={errors?.quantity || server('quantity') ? true : undefined}
+            {...register(`lines.${index}.quantity`, { validate: (v) => WHOLE.test(v.trim()) && Number(v) > 0 })}
+          />
+          {(errors?.quantity || server('quantity')) && (
+            <p className={fieldError}>{server('quantity') ?? t('adjustments.wholeNumber')}</p>
+          )}
+        </div>
+      </Td>
+      <Td>
+        <Button variant="quiet" onClick={onRemove} aria-label={t('adjustments.removeLine', { product: name })}>
           {t('adjustments.remove')}
-        </button>
-      </td>
+        </Button>
+      </Td>
     </tr>
   );
 }
