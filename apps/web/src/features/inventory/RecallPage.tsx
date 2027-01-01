@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { DetailList, EmptyState, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { sectionHeading, textLink } from '../../components/ui/styles.js';
 import { localName } from '../catalogue/index.js';
 import { useRecall } from './queries.js';
 
@@ -16,67 +18,74 @@ export function RecallPage() {
 function RecallView({ recall }: { recall: Recall }) {
   const { t, i18n } = useTranslation();
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/recalls">{t('recalls.backToList')}</Link>
-      </p>
-      <h1 id="page-title">{t('recalls.recallTitle', { number: recall.number })}</h1>
-      <dl className="details">
-        <div>
-          <dt>{t('recalls.product')}</dt>
-          <dd>
-            {recall.product.brandName} ({recall.product.internalCode})
-          </dd>
-        </div>
-        <div>
-          <dt>{t('recalls.reference')}</dt>
-          <dd>{recall.reference}</dd>
-        </div>
-        <div>
-          <dt>{t('recalls.reason')}</dt>
-          <dd>{recall.reason}</dd>
-        </div>
-        <div>
-          <dt>{t('recalls.date')}</dt>
-          <dd>
-            <DateText value={recall.createdAt.slice(0, 10)} /> · {recall.createdBy ?? t('common.none')}
-          </dd>
-        </div>
-      </dl>
-      <h2 id="batches-title">{t('recalls.batchesTitle')}</h2>
-      <ul aria-labelledby="batches-title">
-        {recall.batches.map((batch) => (
-          <li key={batch.id}>
-            <Link to={`/batches/${batch.id}`}>{batch.batchNo}</Link> ·{' '}
-            {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
-          </li>
-        ))}
-      </ul>
-      <h2 id="moved-title">{t('recalls.movedTitle')}</h2>
-      {recall.moved.length === 0 ? (
-        <p className="muted">{t('recalls.nothingMoved')}</p>
-      ) : (
-        <table aria-labelledby="moved-title">
-          <thead>
-            <tr>
-              <th scope="col">{t('batches.batchNo')}</th>
-              <th scope="col">{t('transfers.from')}</th>
-              <th scope="col">{t('transfers.to')}</th>
-              <th scope="col">{t('batches.quantity')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recall.moved.map((line, index) => (
-              <tr key={index}>
-                <td>{line.batchNo}</td>
-                <td>{localName(line.from, i18n.language)}</td>
-                <td>{localName(line.to, i18n.language)}</td>
-                <td>{line.quantity}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/recalls', label: t('recalls.backToList') }}
+          title={<span id="page-title">{t('recalls.recallTitle', { number: recall.number })}</span>}
+        />
+        <DetailList
+          items={[
+            {
+              label: t('recalls.product'),
+              value: `${recall.product.brandName} (${recall.product.internalCode})`,
+            },
+            { label: t('recalls.reference'), value: recall.reference },
+            { label: t('recalls.reason'), value: recall.reason },
+            {
+              label: t('recalls.date'),
+              value: (
+                <>
+                  <DateText value={recall.createdAt.slice(0, 10)} /> · {recall.createdBy ?? t('common.none')}
+                </>
+              ),
+            },
+          ]}
+        />
+        <h2 id="batches-title" className={sectionHeading}>
+          {t('recalls.batchesTitle')}
+        </h2>
+        <ul
+          aria-labelledby="batches-title"
+          className="mt-0 mb-6 flex list-none flex-col rounded-lg border border-border bg-surface px-4 shadow-card"
+        >
+          {recall.batches.map((batch) => (
+            <li key={batch.id} className="border-0 border-b border-solid border-border py-2 text-body last:border-b-0">
+              <Link to={`/batches/${batch.id}`} className={textLink}>
+                {batch.batchNo}
+              </Link>{' '}
+              · {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
+            </li>
+          ))}
+        </ul>
+        {recall.moved.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('recalls.movedTitle')}</h2>
+            <EmptyState message={t('recalls.nothingMoved')} />
+          </>
+        ) : (
+          <Table caption={t('recalls.movedTitle')}>
+            <thead>
+              <tr>
+                <Th>{t('batches.batchNo')}</Th>
+                <Th>{t('transfers.from')}</Th>
+                <Th>{t('transfers.to')}</Th>
+                <Th numeric>{t('batches.quantity')}</Th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+            </thead>
+            <tbody>
+              {recall.moved.map((line, index) => (
+                <tr key={index}>
+                  <Td>{line.batchNo}</Td>
+                  <Td>{localName(line.from, i18n.language)}</Td>
+                  <Td>{localName(line.to, i18n.language)}</Td>
+                  <Td numeric>{line.quantity}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </section>
+    </PageContainer>
   );
 }

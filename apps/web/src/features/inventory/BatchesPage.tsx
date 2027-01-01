@@ -4,6 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import {
+  ButtonLink,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { useBatches } from './queries.js';
 
@@ -17,76 +29,84 @@ export function BatchesPage() {
   const [query, setQuery] = useState<Partial<BatchQuery>>({ status: 'all', page: 1, pageSize: PAGE_SIZE });
   const batches = useBatches(query);
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('batches.title')}</h1>
-        {permissions.includes('batches.block') && (
-          <Link className="button" to="/recalls/new">
-            {t('recalls.add')}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('batches.filters')}>
-        <div className="field">
-          <label htmlFor="batch-search">{t('batches.search')}</label>
-          <input
-            id="batch-search"
-            type="search"
-            value={query.search ?? ''}
-            onChange={(event) => setQuery((current) => ({ ...current, search: event.target.value, page: 1 }))}
-          />
-        </div>
-        <SelectField
-          label={t('batches.status')}
-          value={query.status}
-          onChange={(event) =>
-            setQuery((current) => ({ ...current, status: event.target.value as BatchQuery['status'], page: 1 }))
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('batches.title')}</span>}
+          actions={
+            permissions.includes('batches.block') && <ButtonLink to="/recalls/new">{t('recalls.add')}</ButtonLink>
           }
-        >
-          {FILTERS.map((status) => (
-            <option key={status} value={status}>
-              {t(`batches.statuses.${status}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={batches}>
-        {({ batches: list, total }) =>
-          list.length === 0 ? (
-            <p className="muted">{t('batches.none')}</p>
-          ) : (
-            <>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('batches.batchNo')}</th>
-                    <th scope="col">{t('batches.product')}</th>
-                    <th scope="col">{t('batches.expiry')}</th>
-                    <th scope="col">{t('batches.onHand')}</th>
-                    <th scope="col">{t('batches.status')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((batch) => (
-                    <tr key={batch.id}>
-                      <td>
-                        <Link to={`/batches/${batch.id}`}>{batch.batchNo}</Link>
-                      </td>
-                      <td>
-                        {batch.product.brandName} ({batch.product.internalCode})
-                      </td>
-                      <td>{formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}</td>
-                      <td>{batch.onHand}</td>
-                      <td>{t(`batches.statuses.${batch.status}`)}</td>
+        />
+        <FilterBar role="search" label={t('batches.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="batch-search" className={fieldLabel}>
+              {t('batches.search')}
+            </label>
+            <Input
+              id="batch-search"
+              type="search"
+              value={query.search ?? ''}
+              onChange={(event) => setQuery((current) => ({ ...current, search: event.target.value, page: 1 }))}
+            />
+          </div>
+          <SelectField
+            label={t('batches.status')}
+            value={query.status}
+            onChange={(event) =>
+              setQuery((current) => ({ ...current, status: event.target.value as BatchQuery['status'], page: 1 }))
+            }
+          >
+            {FILTERS.map((status) => (
+              <option key={status} value={status}>
+                {t(`batches.statuses.${status}`)}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={batches}>
+          {({ batches: list, total }) =>
+            list.length === 0 ? (
+              <EmptyState message={t('batches.none')} />
+            ) : (
+              <>
+                <Table label={t('batches.title')}>
+                  <thead>
+                    <tr>
+                      <Th>{t('batches.batchNo')}</Th>
+                      <Th>{t('batches.product')}</Th>
+                      <Th>{t('batches.expiry')}</Th>
+                      <Th numeric>{t('batches.onHand')}</Th>
+                      <Th>{t('batches.status')}</Th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {total > list.length && <p className="muted">{t('transfers.showing', { shown: list.length, total })}</p>}
-            </>
-          )
-        }
-      </QueryState>
-    </section>
+                  </thead>
+                  <tbody>
+                    {list.map((batch) => (
+                      <tr key={batch.id}>
+                        <Td>
+                          <Link to={`/batches/${batch.id}`} className={textLink}>
+                            {batch.batchNo}
+                          </Link>
+                        </Td>
+                        <Td>
+                          {batch.product.brandName} ({batch.product.internalCode})
+                        </Td>
+                        <Td>{formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}</Td>
+                        <Td numeric>{batch.onHand}</Td>
+                        <Td>{t(`batches.statuses.${batch.status}`)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                {total > list.length && (
+                  <p className="mt-0 mb-4 text-body text-text-muted">
+                    {t('transfers.showing', { shown: list.length, total })}
+                  </p>
+                )}
+              </>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

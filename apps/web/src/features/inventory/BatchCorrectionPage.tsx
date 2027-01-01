@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { DetailList, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { DocumentLink } from './DocumentLink.js';
 import { useBatchCorrection } from './queries.js';
 
@@ -17,53 +19,45 @@ function BatchCorrectionView({ correction }: { correction: BatchCorrection }) {
   const { t } = useTranslation();
   const batch = ({ batch }: BatchCorrection['from']) => (
     <>
-      <Link to={`/batches/${batch.id}`}>{batch.batchNo}</Link> · {t('batches.expiry')}{' '}
-      {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
+      <Link to={`/batches/${batch.id}`} className={textLink}>
+        {batch.batchNo}
+      </Link>{' '}
+      · {t('batches.expiry')} {formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}
     </>
   );
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={`/batches/${correction.to.batch.id}`}>{t('batchCorrection.toBatch')}</Link>
-      </p>
-      <h1 id="page-title">{t('batchCorrection.title', { number: correction.number })}</h1>
-      <p className="muted">{t('batchCorrection.pageExplain')}</p>
-      <dl className="details">
-        <div>
-          <dt>{t('batches.product')}</dt>
-          <dd>
-            {correction.product.brandName} ({correction.product.internalCode})
-          </dd>
-        </div>
-        <div>
-          <dt>{t('batchCorrection.from')}</dt>
-          <dd>{batch(correction.from)}</dd>
-        </div>
-        <div>
-          <dt>{t('batchCorrection.to')}</dt>
-          <dd>{batch(correction.to)}</dd>
-        </div>
-        <div>
-          <dt>{t('batchCorrection.document')}</dt>
-          <dd>
-            <DocumentLink document={{ ...correction.document, party: null }} />
-          </dd>
-        </div>
-        <div>
-          <dt>{t('batchCorrection.moved')}</dt>
-          <dd>{correction.baseQuantity}</dd>
-        </div>
-        <div>
-          <dt>{t('batchCorrection.reason')}</dt>
-          <dd>{correction.reason}</dd>
-        </div>
-        <div>
-          <dt>{t('batchCorrection.by')}</dt>
-          <dd>
-            <DateText value={correction.businessDate} /> · {correction.createdBy?.name ?? t('common.none')}
-          </dd>
-        </div>
-      </dl>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: `/batches/${correction.to.batch.id}`, label: t('batchCorrection.toBatch') }}
+          title={<span id="page-title">{t('batchCorrection.title', { number: correction.number })}</span>}
+          description={t('batchCorrection.pageExplain')}
+        />
+        <DetailList
+          items={[
+            {
+              label: t('batches.product'),
+              value: `${correction.product.brandName} (${correction.product.internalCode})`,
+            },
+            { label: t('batchCorrection.from'), value: batch(correction.from) },
+            { label: t('batchCorrection.to'), value: batch(correction.to) },
+            {
+              label: t('batchCorrection.document'),
+              value: <DocumentLink document={{ ...correction.document, party: null }} />,
+            },
+            { label: t('batchCorrection.moved'), value: correction.baseQuantity },
+            { label: t('batchCorrection.reason'), value: correction.reason },
+            {
+              label: t('batchCorrection.by'),
+              value: (
+                <>
+                  <DateText value={correction.businessDate} /> · {correction.createdBy?.name ?? t('common.none')}
+                </>
+              ),
+            },
+          ]}
+        />
+      </section>
+    </PageContainer>
   );
 }

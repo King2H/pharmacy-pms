@@ -1,9 +1,31 @@
 import { formatExpiry, type Batch } from '@pms/shared';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Button,
+  DetailList,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import {
+  fieldHint,
+  fieldLabel,
+  fieldStack,
+  formAlert,
+  formGrid,
+  formPanel,
+  sectionHeading,
+  textLink,
+} from '../../components/ui/styles.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName } from '../catalogue/index.js';
@@ -39,225 +61,241 @@ function BatchView({ batch }: { batch: Batch }) {
   const canCorrect = permissions.includes('batches.correct');
   const none = t('common.none');
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/batches">{t('batches.backToList')}</Link>
-        {' · '}
-        <Link to={`/batches/${batch.id}/sales`}>{t('batchTrace.salesLink')}</Link>
-      </p>
-      <div className="page-head">
-        <h1 id="page-title">{t('batches.batchTitle', { batchNo: batch.batchNo, product: batch.product.brandName })}</h1>
-        {permissions.includes('batches.block') && action && !open && (
-          <button type="button" onClick={() => setOpen(true)}>
-            {t(`batches.${action}`)}
-          </button>
-        )}
-      </div>
-      {change.error && (
-        <p role="alert" className="form-error">
-          {errorMessage(t, change.error)}
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <p className="mt-0 mb-2 flex flex-wrap items-center gap-x-1 text-body">
+          <Link to="/batches" className={`inline-flex min-h-control items-center gap-1 ${textLink}`}>
+            <ArrowLeft aria-hidden="true" size={18} />
+            <span>{t('batches.backToList')}</span>
+          </Link>
+          {' · '}
+          <Link to={`/batches/${batch.id}/sales`} className={textLink}>
+            {t('batchTrace.salesLink')}
+          </Link>
         </p>
-      )}
-      {correcting && <CorrectionForm batch={batch} lot={correcting} onClose={() => setCorrecting(null)} />}
-      {open && action && (
-        <form
-          className="panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!reason.trim()) return;
-            change.mutate(
-              { action, body: { reason: reason.trim(), reference: reference.trim() } },
-              {
-                onSuccess: () => {
-                  setOpen(false);
-                  setReason('');
-                  setReference('');
+        <PageHeader
+          title={
+            <span id="page-title">
+              {t('batches.batchTitle', { batchNo: batch.batchNo, product: batch.product.brandName })}
+            </span>
+          }
+          actions={
+            permissions.includes('batches.block') &&
+            action &&
+            !open && <Button onClick={() => setOpen(true)}>{t(`batches.${action}`)}</Button>
+          }
+        />
+        {change.error && (
+          <p role="alert" className={formAlert}>
+            {errorMessage(t, change.error)}
+          </p>
+        )}
+        {correcting && <CorrectionForm batch={batch} lot={correcting} onClose={() => setCorrecting(null)} />}
+        {open && action && (
+          <form
+            className={formPanel}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!reason.trim()) return;
+              change.mutate(
+                { action, body: { reason: reason.trim(), reference: reference.trim() } },
+                {
+                  onSuccess: () => {
+                    setOpen(false);
+                    setReason('');
+                    setReference('');
+                  },
                 },
-              },
-            );
-          }}
-        >
-          <p className="muted">{t(`batches.${action}Explain`)}</p>
-          <div className="field">
-            <label htmlFor="batch-reason">{t('batches.reason')}</label>
-            <input
-              id="batch-reason"
-              maxLength={500}
-              autoFocus
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="batch-reference">{t('batches.reference')}</label>
-            <input
-              id="batch-reference"
-              maxLength={100}
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-            />
-          </div>
-          <button type="submit" className="primary" disabled={!reason.trim() || change.isPending}>
-            {t(`batches.confirm.${action}`)}
-          </button>{' '}
-          <button type="button" onClick={() => setOpen(false)}>
-            {t('transfers.keep')}
-          </button>
-        </form>
-      )}
-      <dl className="details">
-        <div>
-          <dt>{t('batches.status')}</dt>
-          <dd>{t(`batches.statuses.${batch.status}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('batches.product')}</dt>
-          <dd>
-            {batch.product.brandName} ({batch.product.internalCode})
-          </dd>
-        </div>
-        <div>
-          <dt>{t('batches.expiry')}</dt>
-          <dd>{formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision })}</dd>
-        </div>
-        <div>
-          <dt>{t('batches.mfgDate')}</dt>
-          <dd>{batch.mfgDate ? <DateText value={batch.mfgDate} /> : none}</dd>
-        </div>
-        <div>
-          <dt>{t('batches.onHand')}</dt>
-          <dd>{batch.onHand}</dd>
-        </div>
-      </dl>
+              );
+            }}
+          >
+            <p className="mt-0 mb-4 text-body text-text-muted">{t(`batches.${action}Explain`)}</p>
+            <div className={`${formGrid} mb-4`}>
+              <div className={fieldStack}>
+                <label htmlFor="batch-reason" className={fieldLabel}>
+                  {t('batches.reason')}
+                </label>
+                <Input
+                  id="batch-reason"
+                  maxLength={500}
+                  autoFocus
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </div>
+              <div className={fieldStack}>
+                <label htmlFor="batch-reference" className={fieldLabel}>
+                  {t('batches.reference')}
+                </label>
+                <Input
+                  id="batch-reference"
+                  maxLength={100}
+                  value={reference}
+                  onChange={(event) => setReference(event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                variant={action === 'block' ? 'danger' : 'primary'}
+                disabled={!reason.trim() || change.isPending}
+              >
+                {t(`batches.confirm.${action}`)}
+              </Button>
+              <Button onClick={() => setOpen(false)}>{t('transfers.keep')}</Button>
+            </div>
+          </form>
+        )}
+        <DetailList
+          items={[
+            { label: t('batches.status'), value: t(`batches.statuses.${batch.status}`) },
+            { label: t('batches.product'), value: `${batch.product.brandName} (${batch.product.internalCode})` },
+            {
+              label: t('batches.expiry'),
+              value: formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision }),
+            },
+            { label: t('batches.mfgDate'), value: batch.mfgDate ? <DateText value={batch.mfgDate} /> : none },
+            { label: t('batches.onHand'), value: batch.onHand },
+          ]}
+        />
 
-      <h2 id="history-title">{t('batches.history')}</h2>
-      {batch.history.length === 0 ? (
-        <p className="muted">{t('batches.noHistory')}</p>
-      ) : (
-        <table aria-labelledby="history-title">
-          <thead>
-            <tr>
-              <th scope="col">{t('batches.when')}</th>
-              <th scope="col">{t('batches.action')}</th>
-              <th scope="col">{t('batches.reason')}</th>
-              <th scope="col">{t('batches.reference')}</th>
-              <th scope="col">{t('batches.by')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {batch.history.map((event, index) => (
-              <tr key={index}>
-                <td>
-                  <DateText value={event.at.slice(0, 10)} />
-                </td>
-                <td>
-                  {t(`batches.actions.${event.action}`)}
-                  {event.recall && (
-                    <>
-                      {' '}
-                      <Link to={`/recalls/${event.recall.id}`}>{event.recall.number}</Link>
-                    </>
-                  )}
-                </td>
-                <td>{event.reason}</td>
-                <td>{event.reference ?? none}</td>
-                <td>{event.by ?? none}</td>
+        {batch.history.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('batches.history')}</h2>
+            <EmptyState message={t('batches.noHistory')} />
+          </>
+        ) : (
+          <Table caption={t('batches.history')}>
+            <thead>
+              <tr>
+                <Th>{t('batches.when')}</Th>
+                <Th>{t('batches.action')}</Th>
+                <Th>{t('batches.reason')}</Th>
+                <Th>{t('batches.reference')}</Th>
+                <Th>{t('batches.by')}</Th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      <h2 id="stock-title">{t('batches.whereNow')}</h2>
-      {batch.stock.length === 0 ? (
-        <p className="muted">{t('batches.noStock')}</p>
-      ) : (
-        <table aria-labelledby="stock-title">
-          <thead>
-            <tr>
-              <th scope="col">{t('batches.location')}</th>
-              <th scope="col">{t('batches.quantity')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {batch.stock.map((line) => (
-              <tr key={`${line.lotId}-${line.location.id}`}>
-                <td>{localName(line.location, language)}</td>
-                <td>{line.quantity}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      <h2 id="lots-title">{t('batches.cameFrom')}</h2>
-      {batch.lots.length === 0 ? (
-        <p className="muted">{t('batches.noLots')}</p>
-      ) : (
-        <table aria-labelledby="lots-title">
-          <thead>
-            <tr>
-              <th scope="col">{t('batches.received')}</th>
-              <th scope="col">{t('batches.source')}</th>
-              <th scope="col">{t('batches.document')}</th>
-              <th scope="col">{t('batches.onHand')}</th>
-              {canCorrect && <th scope="col" aria-label={t('batchCorrection.correct')} />}
-            </tr>
-          </thead>
-          <tbody>
-            {batch.lots.map((lot) => (
-              <tr key={lot.lotId}>
-                <td>
-                  <DateText value={lot.receivedAt.slice(0, 10)} />
-                </td>
-                <td>{t(`batches.sources.${lot.source}`)}</td>
-                <td>
-                  <DocumentLink document={lot.document} />
-                </td>
-                <td>{lot.onHand}</td>
-                {canCorrect && (
-                  <td>
-                    {correctable(batch, lot) && correcting?.lotId !== lot.lotId && (
-                      <button type="button" onClick={() => setCorrecting(lot)}>
-                        {t('batchCorrection.correct')}
-                      </button>
+            </thead>
+            <tbody>
+              {batch.history.map((event, index) => (
+                <tr key={index}>
+                  <Td>
+                    <DateText value={event.at.slice(0, 10)} />
+                  </Td>
+                  <Td>
+                    {t(`batches.actions.${event.action}`)}
+                    {event.recall && (
+                      <>
+                        {' '}
+                        <Link to={`/recalls/${event.recall.id}`} className={textLink}>
+                          {event.recall.number}
+                        </Link>
+                      </>
                     )}
-                  </td>
-                )}
+                  </Td>
+                  <Td>{event.reason}</Td>
+                  <Td>{event.reference ?? none}</Td>
+                  <Td>{event.by ?? none}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+
+        {batch.stock.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('batches.whereNow')}</h2>
+            <EmptyState message={t('batches.noStock')} />
+          </>
+        ) : (
+          <Table caption={t('batches.whereNow')}>
+            <thead>
+              <tr>
+                <Th>{t('batches.location')}</Th>
+                <Th numeric>{t('batches.quantity')}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {batch.stock.map((line) => (
+                <tr key={`${line.lotId}-${line.location.id}`}>
+                  <Td>{localName(line.location, language)}</Td>
+                  <Td numeric>{line.quantity}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+
+        {batch.lots.length === 0 ? (
+          <>
+            <h2 className={sectionHeading}>{t('batches.cameFrom')}</h2>
+            <EmptyState message={t('batches.noLots')} />
+          </>
+        ) : (
+          <Table caption={t('batches.cameFrom')}>
+            <thead>
+              <tr>
+                <Th>{t('batches.received')}</Th>
+                <Th>{t('batches.source')}</Th>
+                <Th>{t('batches.document')}</Th>
+                <Th numeric>{t('batches.onHand')}</Th>
+                {canCorrect && <Th aria-label={t('batchCorrection.correct')} />}
+              </tr>
+            </thead>
+            <tbody>
+              {batch.lots.map((lot) => (
+                <tr key={lot.lotId}>
+                  <Td>
+                    <DateText value={lot.receivedAt.slice(0, 10)} />
+                  </Td>
+                  <Td>{t(`batches.sources.${lot.source}`)}</Td>
+                  <Td>
+                    <DocumentLink document={lot.document} />
+                  </Td>
+                  <Td numeric>{lot.onHand}</Td>
+                  {canCorrect && (
+                    <Td>
+                      {correctable(batch, lot) && correcting?.lotId !== lot.lotId && (
+                        <Button variant="quiet" onClick={() => setCorrecting(lot)}>
+                          {t('batchCorrection.correct')}
+                        </Button>
+                      )}
+                    </Td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+
+        <Table caption={t('batches.wentTo')}>
+          <thead>
+            <tr>
+              <Th>{t('batches.date')}</Th>
+              <Th>{t('batches.movement')}</Th>
+              <Th>{t('batches.location')}</Th>
+              <Th numeric>{t('batches.quantity')}</Th>
+              <Th>{t('batches.document')}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {batch.movements.map((movement, index) => (
+              <tr key={index}>
+                <Td>
+                  <DateText value={movement.businessDate} />
+                </Td>
+                <Td>{t(`batches.movements.${movement.movementType}`, { defaultValue: movement.movementType })}</Td>
+                <Td>{localName(movement.location, language)}</Td>
+                <Td numeric>{movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}</Td>
+                <Td>
+                  <DocumentLink document={movement.document} />
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
-      )}
-
-      <h2 id="movements-title">{t('batches.wentTo')}</h2>
-      <table aria-labelledby="movements-title">
-        <thead>
-          <tr>
-            <th scope="col">{t('batches.date')}</th>
-            <th scope="col">{t('batches.movement')}</th>
-            <th scope="col">{t('batches.location')}</th>
-            <th scope="col">{t('batches.quantity')}</th>
-            <th scope="col">{t('batches.document')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {batch.movements.map((movement, index) => (
-            <tr key={index}>
-              <td>
-                <DateText value={movement.businessDate} />
-              </td>
-              <td>{t(`batches.movements.${movement.movementType}`, { defaultValue: movement.movementType })}</td>
-              <td>{localName(movement.location, language)}</td>
-              <td>{movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}</td>
-              <td>
-                <DocumentLink document={movement.document} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+        </Table>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -272,7 +310,7 @@ function CorrectionForm({ batch, lot, onClose }: { batch: Batch; lot: BatchLot; 
   const ready = batchNo.trim() !== '' && expiry.trim() !== '' && reason.trim().length >= 3;
   return (
     <form
-      className="panel"
+      className={formPanel}
       aria-labelledby="correction-title"
       onSubmit={(event) => {
         event.preventDefault();
@@ -283,53 +321,61 @@ function CorrectionForm({ batch, lot, onClose }: { batch: Batch; lot: BatchLot; 
         );
       }}
     >
-      <h2 id="correction-title">
+      <h2 id="correction-title" className={sectionHeading}>
         {t('batchCorrection.formTitle', { document: lot.document.number ?? t(`batches.sources.${lot.source}`) })}
       </h2>
-      <p className="muted">{t('batchCorrection.explain', { count: lot.onHand })}</p>
+      <p className="mt-0 mb-4 text-body text-text-muted">{t('batchCorrection.explain', { count: lot.onHand })}</p>
       {correct.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={formAlert}>
           {errorMessage(t, correct.error)}
         </p>
       )}
-      <div className="field">
-        <label htmlFor="correction-batch">{t('batchCorrection.batchNo')}</label>
-        <input
-          id="correction-batch"
-          maxLength={40}
-          autoFocus
-          value={batchNo}
-          onChange={(event) => setBatchNo(event.target.value)}
-        />
+      <div className={`${formGrid} mb-4`}>
+        <div className={fieldStack}>
+          <label htmlFor="correction-batch" className={fieldLabel}>
+            {t('batchCorrection.batchNo')}
+          </label>
+          <Input
+            id="correction-batch"
+            maxLength={40}
+            autoFocus
+            value={batchNo}
+            onChange={(event) => setBatchNo(event.target.value)}
+          />
+        </div>
+        <div className={fieldStack}>
+          <label htmlFor="correction-expiry" className={fieldLabel}>
+            {t('batchCorrection.expiry')}
+          </label>
+          <Input
+            id="correction-expiry"
+            maxLength={10}
+            aria-describedby="correction-expiry-hint"
+            value={expiry}
+            onChange={(event) => setExpiry(event.target.value)}
+          />
+          <small id="correction-expiry-hint" className={fieldHint}>
+            {t('batchCorrection.expiryHint')}
+          </small>
+        </div>
+        <div className={`${fieldStack} sm:col-span-2`}>
+          <label htmlFor="correction-reason" className={fieldLabel}>
+            {t('batchCorrection.reason')}
+          </label>
+          <Input
+            id="correction-reason"
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </div>
       </div>
-      <div className="field">
-        <label htmlFor="correction-expiry">{t('batchCorrection.expiry')}</label>
-        <input
-          id="correction-expiry"
-          maxLength={10}
-          aria-describedby="correction-expiry-hint"
-          value={expiry}
-          onChange={(event) => setExpiry(event.target.value)}
-        />
-        <small id="correction-expiry-hint" className="muted">
-          {t('batchCorrection.expiryHint')}
-        </small>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={!ready || correct.isPending}>
+          {t('batchCorrection.submit')}
+        </Button>
+        <Button onClick={onClose}>{t('transfers.keep')}</Button>
       </div>
-      <div className="field">
-        <label htmlFor="correction-reason">{t('batchCorrection.reason')}</label>
-        <input
-          id="correction-reason"
-          maxLength={500}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
-      </div>
-      <button type="submit" className="primary" disabled={!ready || correct.isPending}>
-        {t('batchCorrection.submit')}
-      </button>{' '}
-      <button type="button" onClick={onClose}>
-        {t('transfers.keep')}
-      </button>
     </form>
   );
 }
