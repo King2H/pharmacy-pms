@@ -169,6 +169,12 @@ additions. Their line tables hold inputs in cells (lot, unit, quantity); a cell'
 minimum width, so the table scrolls sideways on a narrow screen rather than squeezing it. Loading opening stock is
 the shared import wizard, which moves with the catalogue import in T4.8.
 
+**Since the batch pages (T4.6):** batches, the batch page and its correction, recalls and the expiry calendar use
+the same pieces, with no additions. A batch page's sections with nothing to show keep their heading, as a
+`sectionHeading` over the `EmptyState`. The calendar's bars are utilities in the table cell, drawn to a fixed width
+so a month reads against the busiest one. The disposal form, the printed disposal record and the quarantine picker
+they share with supplier returns are not in T4.6.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

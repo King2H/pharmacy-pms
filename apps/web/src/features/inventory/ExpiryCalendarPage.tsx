@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { ButtonLink, FilterBar, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { monthName } from './expiryText.js';
 import { useExpiryCalendar } from './queries.js';
 
@@ -20,80 +22,80 @@ export function ExpiryCalendarPage() {
   const calendar = useExpiryCalendar(months);
   const money = (value: string | null) => (value === null ? '—' : Money.of(value).format(language));
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('expiry.calendarTitle')}</h1>
-        <Link className="button" to="/expiry">
-          {t('expiry.title')}
-        </Link>
-      </div>
-      <p className="muted">{t('expiry.calendarExplain')}</p>
-      <div className="filters">
-        <SelectField
-          label={t('expiry.span')}
-          value={months}
-          onChange={(event) => setMonths(Number(event.target.value))}
-        >
-          {SPANS.map((span) => (
-            <option key={span} value={span}>
-              {t('expiry.months', { count: span })}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={calendar}>
-        {(data) => {
-          const withCost = data.later.value !== null;
-          const most = Math.max(1, ...data.months.map((month) => month.quantity));
-          return (
-            <table className="expiry-calendar">
-              <thead>
-                <tr>
-                  <th scope="col">{t('expiry.month')}</th>
-                  <th scope="col" className="number">
-                    {t('expiry.lotsHeader')}
-                  </th>
-                  <th scope="col" className="number">
-                    {t('expiry.quantity')}
-                  </th>
-                  {withCost && (
-                    <th scope="col" className="number">
-                      {t('expiry.worth')}
-                    </th>
-                  )}
-                  <th scope="col" aria-hidden="true" />
-                </tr>
-              </thead>
-              <tbody>
-                {data.months.map((month) => (
-                  <tr key={month.month}>
-                    <th scope="row">
-                      {month.lots > 0 ? (
-                        <Link to={`/expiry?month=${month.month}`}>{monthName(month.month, language)}</Link>
-                      ) : (
-                        monthName(month.month, language)
-                      )}
-                    </th>
-                    <td className="number">{month.lots}</td>
-                    <td className="number">{month.quantity}</td>
-                    {withCost && <td className="number">{money(month.value)}</td>}
-                    <td className="bar-cell" aria-hidden="true">
-                      <span className="bar" style={{ width: `${(month.quantity / most) * 100}%` }} />
-                    </td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('expiry.calendarTitle')}</span>}
+          description={t('expiry.calendarExplain')}
+          actions={<ButtonLink to="/expiry">{t('expiry.title')}</ButtonLink>}
+        />
+        <FilterBar>
+          <SelectField
+            label={t('expiry.span')}
+            value={months}
+            onChange={(event) => setMonths(Number(event.target.value))}
+          >
+            {SPANS.map((span) => (
+              <option key={span} value={span}>
+                {t('expiry.months', { count: span })}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={calendar}>
+          {(data) => {
+            const withCost = data.later.value !== null;
+            const most = Math.max(1, ...data.months.map((month) => month.quantity));
+            return (
+              <Table label={t('expiry.calendarTitle')}>
+                <thead>
+                  <tr>
+                    <Th>{t('expiry.month')}</Th>
+                    <Th numeric>{t('expiry.lotsHeader')}</Th>
+                    <Th numeric>{t('expiry.quantity')}</Th>
+                    {withCost && <Th numeric>{t('expiry.worth')}</Th>}
+                    <Th aria-hidden="true" />
                   </tr>
-                ))}
-                <tr>
-                  <th scope="row">{t('expiry.later')}</th>
-                  <td className="number">{data.later.lots}</td>
-                  <td className="number">{data.later.quantity}</td>
-                  {withCost && <td className="number">{money(data.later.value)}</td>}
-                  <td aria-hidden="true" />
-                </tr>
-              </tbody>
-            </table>
-          );
-        }}
-      </QueryState>
-    </section>
+                </thead>
+                <tbody>
+                  {data.months.map((month) => (
+                    <tr key={month.month}>
+                      <Th scope="row">
+                        {month.lots > 0 ? (
+                          <Link to={`/expiry?month=${month.month}`} className={textLink}>
+                            {monthName(month.month, language)}
+                          </Link>
+                        ) : (
+                          monthName(month.month, language)
+                        )}
+                      </Th>
+                      <Td numeric>{month.lots}</Td>
+                      <Td numeric>{month.quantity}</Td>
+                      {withCost && <Td numeric>{money(month.value)}</Td>}
+                      <Td aria-hidden="true">
+                        {/* The bar is the month's share of the busiest month: a glance, not a figure to read. */}
+                        <div className="w-48 max-w-full">
+                          <span
+                            className="block h-2.5 rounded-sm bg-primary"
+                            style={{ width: `${(month.quantity / most) * 100}%` }}
+                          />
+                        </div>
+                      </Td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <Th scope="row">{t('expiry.later')}</Th>
+                    <Td numeric>{data.later.lots}</Td>
+                    <Td numeric>{data.later.quantity}</Td>
+                    {withCost && <Td numeric>{money(data.later.value)}</Td>}
+                    <Td aria-hidden="true" />
+                  </tr>
+                </tbody>
+              </Table>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

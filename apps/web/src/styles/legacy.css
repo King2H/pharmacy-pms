@@ -691,17 +691,6 @@ td.number {
   color: var(--focus);
 }
 
-.expiry-calendar .bar-cell {
-  width: 30%;
-}
-
-.expiry-calendar .bar {
-  display: block;
-  height: 0.6rem;
-  border-radius: 3px;
-  background: var(--primary);
-}
-
 .alerts-panel ul {
   margin: 0;
   padding: 0;

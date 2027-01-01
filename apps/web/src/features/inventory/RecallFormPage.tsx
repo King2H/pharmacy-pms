@@ -1,7 +1,17 @@
 import { formatExpiry } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { Button, Checkbox, Input, PageContainer, PageHeader, Textarea } from '../../components/ui/index.js';
+import {
+  fieldHint,
+  fieldLabel,
+  fieldset,
+  fieldStack,
+  formActions,
+  formAlert,
+  legend,
+} from '../../components/ui/styles.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { ProductPicker, type PickedProduct } from '../catalogue/index.js';
 import { useBatches, useCreateRecall } from './queries.js';
@@ -36,103 +46,111 @@ export function RecallFormPage() {
   };
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/recalls">{t('recalls.backToList')}</Link>
-      </p>
-      <h1 id="page-title">{t('recalls.addTitle')}</h1>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit().catch(() => undefined);
-        }}
-      >
-        {create.error && (
-          <p role="alert" className="form-error">
-            {fieldIssue(create.error, 'batchNos')?.message ?? errorMessage(t, create.error)}
-          </p>
-        )}
-        {product ? (
-          <p>
-            {t('recalls.product')}: <strong>{`${product.brandName} (${product.internalCode})`}</strong>{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setProduct(null);
-                setChosen([]);
-              }}
-            >
-              {t('recalls.otherProduct')}
-            </button>
-          </p>
-        ) : (
-          <ProductPicker onPick={(picked) => setProduct(picked)} />
-        )}
-        {product && (
-          <fieldset>
-            <legend>{t('recalls.chooseBatches')}</legend>
-            {batches.isPending ? (
-              '…'
-            ) : numbers.length === 0 ? (
-              <p className="muted">{t('recalls.noBatches')}</p>
-            ) : (
-              numbers.map((batchNo) => {
-                const expiries = own
-                  .filter((batch) => batch.batchNo === batchNo)
-                  .map((batch) => formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision }));
-                const onHand = own.filter((b) => b.batchNo === batchNo).reduce((sum, b) => sum + b.onHand, 0);
-                return (
-                  <div className="field" key={batchNo}>
-                    <label>
-                      <input
-                        type="checkbox"
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/recalls', label: t('recalls.backToList') }}
+          title={<span id="page-title">{t('recalls.addTitle')}</span>}
+        />
+        <form
+          noValidate
+          className="flex max-w-3xl flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit().catch(() => undefined);
+          }}
+        >
+          {create.error && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {fieldIssue(create.error, 'batchNos')?.message ?? errorMessage(t, create.error)}
+            </p>
+          )}
+          {product ? (
+            <p className="m-0 flex flex-wrap items-center gap-2 text-body">
+              <span>
+                {t('recalls.product')}: <strong>{`${product.brandName} (${product.internalCode})`}</strong>
+              </span>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setProduct(null);
+                  setChosen([]);
+                }}
+              >
+                {t('recalls.otherProduct')}
+              </Button>
+            </p>
+          ) : (
+            <ProductPicker onPick={(picked) => setProduct(picked)} />
+          )}
+          {product && (
+            <fieldset className={fieldset}>
+              <legend className={legend}>{t('recalls.chooseBatches')}</legend>
+              {batches.isPending ? (
+                '…'
+              ) : numbers.length === 0 ? (
+                <p className={fieldHint}>{t('recalls.noBatches')}</p>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {numbers.map((batchNo) => {
+                    const expiries = own
+                      .filter((batch) => batch.batchNo === batchNo)
+                      .map((batch) => formatExpiry({ date: batch.expiryDate, precision: batch.expiryPrecision }));
+                    const onHand = own.filter((b) => b.batchNo === batchNo).reduce((sum, b) => sum + b.onHand, 0);
+                    return (
+                      <Checkbox
+                        key={batchNo}
                         checked={chosen.includes(batchNo)}
                         onChange={(event) =>
                           setChosen((current) =>
                             event.target.checked ? [...current, batchNo] : current.filter((n) => n !== batchNo),
                           )
                         }
-                      />{' '}
-                      {batchNo} · {expiries.join(', ')} · {t('recalls.onHand', { count: onHand })}
-                    </label>
-                  </div>
-                );
-              })
-            )}
-          </fieldset>
-        )}
-        <div className="field">
-          <label htmlFor="recall-reference">{t('recalls.reference')}</label>
-          <input
-            id="recall-reference"
-            maxLength={100}
-            value={reference}
-            onChange={(event) => setReference(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="recall-reason">{t('recalls.reason')}</label>
-          <textarea
-            id="recall-reason"
-            rows={2}
-            maxLength={500}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label>
-            <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />{' '}
-            {t('recalls.confirm')}
-          </label>
-        </div>
-        <p>
-          <button type="submit" className="primary" disabled={!ready || create.isPending}>
-            {t('recalls.submit')}
-          </button>
-        </p>
-      </form>
-    </section>
+                        label={`${batchNo} · ${expiries.join(', ')} · ${t('recalls.onHand', { count: onHand })}`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </fieldset>
+          )}
+          <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6">
+            <div className={fieldStack}>
+              <label htmlFor="recall-reference" className={fieldLabel}>
+                {t('recalls.reference')}
+              </label>
+              <Input
+                id="recall-reference"
+                maxLength={100}
+                value={reference}
+                onChange={(event) => setReference(event.target.value)}
+              />
+            </div>
+            <div className={fieldStack}>
+              <label htmlFor="recall-reason" className={fieldLabel}>
+                {t('recalls.reason')}
+              </label>
+              <Textarea
+                id="recall-reason"
+                rows={2}
+                maxLength={500}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </div>
+            <Checkbox
+              checked={confirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}
+              label={t('recalls.confirm')}
+            />
+          </div>
+          <div className={`${formActions} mt-0`}>
+            <Button type="submit" variant="primary" disabled={!ready || create.isPending}>
+              {t('recalls.submit')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
