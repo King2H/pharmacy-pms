@@ -11,6 +11,8 @@ import { useSignedIn } from '../auth/index.js';
 import { unitName } from '../catalogue/index.js';
 import { useBirr } from '../shifts/index.js';
 import { useCloseDay, useDayReport } from './queries.js';
+import { Button, PageContainer, Textarea } from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, formAlert, formPanel, sectionHeading } from '../../components/ui/styles.js';
 
 /**
  * `/day-close`: a business day's report and, for a manager, its close (#94, FR-FIN-2). The report is read from the
@@ -34,12 +36,14 @@ export function DayClosePage() {
       { replace: true },
     );
   return (
-    <article className="printed-document" aria-labelledby="page-title">
-      <div className="filters no-print" role="search" aria-label={t('dayClose.pickDay')}>
-        <DateField label={t('dayClose.day')} value={date} onChange={pick} />
-      </div>
-      <QueryState query={report}>{(day) => <DayView day={day} />}</QueryState>
-    </article>
+    <PageContainer>
+      <article className="printed-document" aria-labelledby="page-title">
+        <div className="mb-4 max-w-xs print:hidden" role="search" aria-label={t('dayClose.pickDay')}>
+          <DateField label={t('dayClose.day')} value={date} onChange={pick} />
+        </div>
+        <QueryState query={report}>{(day) => <DayView day={day} />}</QueryState>
+      </article>
+    </PageContainer>
   );
 }
 
@@ -54,9 +58,9 @@ function DayView({ day }: { day: DayReport }) {
         <h1 id="page-title">
           {t('dayClose.title')} <DateText value={day.businessDate} />
         </h1>
-        <button type="button" className="no-print" onClick={() => window.print()}>
-          {t('dayClose.print')}
-        </button>
+        <span className="print:hidden">
+          <Button onClick={() => window.print()}>{t('dayClose.print')}</Button>
+        </span>
       </div>
       <p role="status">
         {day.status === 'open'
@@ -221,15 +225,17 @@ function CloseDayForm({ day }: { day: DayReport }) {
         })
       : null;
   return (
-    <section className="no-print" aria-labelledby="close-title">
-      <h2 id="close-title">{t('dayClose.closeTitle')}</h2>
+    <section className="mt-6 print:hidden" aria-labelledby="close-title">
+      <h2 id="close-title" className={sectionHeading}>
+        {t('dayClose.closeTitle')}
+      </h2>
       {open.length > 0 ? (
-        <p role="alert">
+        <p role="alert" className={formAlert}>
           {t('dayClose.refused.open_shifts', { shifts: open.map((shift) => shift.number).join(', ') })}
         </p>
       ) : (
         <form
-          className="product-form"
+          className={`${formPanel} flex max-w-2xl flex-col gap-4`}
           onSubmit={(event) => {
             event.preventDefault();
             if (!confirming) {
@@ -239,24 +245,33 @@ function CloseDayForm({ day }: { day: DayReport }) {
             close.mutate({ businessDate: day.businessDate, note: note.trim() || null });
           }}
         >
-          <label>
-            {t('dayClose.note')}
-            <textarea value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
-          </label>
-          {confirming && <p role="alert">{t('dayClose.confirm')}</p>}
+          <div className={fieldStack}>
+            <label htmlFor="day-close-note" className={fieldLabel}>
+              {t('dayClose.note')}
+            </label>
+            <Textarea
+              id="day-close-note"
+              value={note}
+              maxLength={500}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </div>
+          {confirming && (
+            <p role="alert" className="m-0 text-body font-semibold text-warning">
+              {t('dayClose.confirm')}
+            </p>
+          )}
           {close.error && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={`${formAlert} mb-0`}>
               {refusal ?? errorMessage(t, close.error)}
             </p>
           )}
-          <button type="submit" className="primary" disabled={close.isPending}>
-            {t(confirming ? 'dayClose.closeConfirmed' : 'dayClose.close')}
-          </button>
-          {confirming && (
-            <button type="button" onClick={() => setConfirming(false)}>
-              {t('dayClose.cancel')}
-            </button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="primary" disabled={close.isPending}>
+              {t(confirming ? 'dayClose.closeConfirmed' : 'dayClose.close')}
+            </Button>
+            {confirming && <Button onClick={() => setConfirming(false)}>{t('dayClose.cancel')}</Button>}
+          </div>
         </form>
       )}
     </section>

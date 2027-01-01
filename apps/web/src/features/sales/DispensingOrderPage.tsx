@@ -13,6 +13,20 @@ import { DispensingPanel } from './DispensingPanel.js';
 import { OrderStatusBadge } from './DispensingOrdersPage.js';
 import { canPrintLabels } from './DispensingLabelsPage.js';
 import { useCancelOrder, useDispensingOrder, useVerifyOrder } from './queries.js';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  DetailList,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Textarea,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, formAlert, formPanel, textLink } from '../../components/ui/styles.js';
 
 /**
  * `/dispensing-orders/:id`: one dispensing order (#113). The pharmacist checks it against the prescription (the
@@ -23,9 +37,11 @@ export function DispensingOrderPage() {
   const { id } = useParams();
   const order = useDispensingOrder(id);
   return (
-    <section aria-labelledby="page-title">
-      <QueryState query={order}>{(loaded) => <OrderDetail order={loaded} />}</QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <QueryState query={order}>{(loaded) => <OrderDetail order={loaded} />}</QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -63,70 +79,75 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
 
   return (
     <>
-      <div className="page-head">
-        <h1 id="page-title">
-          {t('orders.orderTitle', { number: order.number })} <OrderStatusBadge status={order.status} />
-        </h1>
-        <Link to="/dispensing-orders">{t('orders.back')}</Link>
-      </div>
-      <dl className="details">
-        <dt>{t('orders.preparedBy')}</dt>
-        <dd>
-          {order.preparedBy.name}, <DateText value={order.preparedAt} dateTime />
-        </dd>
-        {order.note && (
-          <>
-            <dt>{t('orders.note')}</dt>
-            <dd>{order.note}</dd>
-          </>
-        )}
-        <dt>{t('orders.prescription')}</dt>
-        <dd>
-          {order.prescription ? (
-            <>
-              {order.prescription.number}
-              {order.prescription.serialNumber ? ` — ${order.prescription.serialNumber}` : ''}
-            </>
-          ) : (
-            t('orders.noPrescription')
-          )}
-        </dd>
-        {order.verifiedBy && (
-          <>
-            <dt>{t('orders.verifiedBy')}</dt>
-            <dd>
-              {order.verifiedBy.name}
-              {order.verifiedAt && (
-                <>
-                  , <DateText value={order.verifiedAt} dateTime />
-                </>
-              )}
-            </dd>
-          </>
-        )}
-        {order.counsellingNote && (
-          <>
-            <dt>{t('orders.counselling')}</dt>
-            <dd>{order.counsellingNote}</dd>
-          </>
-        )}
-        {order.sale && (
-          <>
-            <dt>{t('orders.sale')}</dt>
-            <dd>
-              <Link to={`/sales/${order.sale.id}/receipt`}>{order.sale.number}</Link>
-            </dd>
-          </>
-        )}
-        {order.cancelled && (
-          <>
-            <dt>{t('orders.cancelledBy')}</dt>
-            <dd>
-              {order.cancelled.by.name}, <DateText value={order.cancelled.at} dateTime />: {order.cancelled.reason}
-            </dd>
-          </>
-        )}
-      </dl>
+      <PageHeader
+        title={
+          <span id="page-title">
+            {t('orders.orderTitle', { number: order.number })} <OrderStatusBadge status={order.status} />
+          </span>
+        }
+        back={{ to: '/dispensing-orders', label: t('orders.back') }}
+      />
+      <DetailList
+        items={[
+          {
+            label: t('orders.preparedBy'),
+            value: (
+              <>
+                {order.preparedBy.name}, <DateText value={order.preparedAt} dateTime />
+              </>
+            ),
+          },
+          order.note ? { label: t('orders.note'), value: order.note } : null,
+          {
+            label: t('orders.prescription'),
+            value: order.prescription ? (
+              <>
+                {order.prescription.number}
+                {order.prescription.serialNumber ? ` — ${order.prescription.serialNumber}` : ''}
+              </>
+            ) : (
+              t('orders.noPrescription')
+            ),
+          },
+          order.verifiedBy
+            ? {
+                label: t('orders.verifiedBy'),
+                value: (
+                  <>
+                    {order.verifiedBy.name}
+                    {order.verifiedAt && (
+                      <>
+                        , <DateText value={order.verifiedAt} dateTime />
+                      </>
+                    )}
+                  </>
+                ),
+              }
+            : null,
+          order.counsellingNote ? { label: t('orders.counselling'), value: order.counsellingNote } : null,
+          order.sale
+            ? {
+                label: t('orders.sale'),
+                value: (
+                  <Link to={`/sales/${order.sale.id}/receipt`} className={textLink}>
+                    {order.sale.number}
+                  </Link>
+                ),
+              }
+            : null,
+          order.cancelled
+            ? {
+                label: t('orders.cancelledBy'),
+                value: (
+                  <>
+                    {order.cancelled.by.name}, <DateText value={order.cancelled.at} dateTime />:{' '}
+                    {order.cancelled.reason}
+                  </>
+                ),
+              }
+            : null,
+        ]}
+      />
 
       {order.prescription && sees && (
         <QueryState query={prescription}>
@@ -134,37 +155,37 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
         </QueryState>
       )}
 
-      <table aria-label={t('orders.lines')}>
+      <Table label={t('orders.lines')}>
         <thead>
           <tr>
-            <th scope="col">#</th>
-            <th scope="col">{t('counter.product')}</th>
-            <th scope="col">{t('counter.unit')}</th>
-            <th scope="col">{t('counter.quantity')}</th>
-            <th scope="col">{t('orders.item')}</th>
+            <Th>#</Th>
+            <Th>{t('counter.product')}</Th>
+            <Th>{t('counter.unit')}</Th>
+            <Th>{t('counter.quantity')}</Th>
+            <Th>{t('orders.item')}</Th>
           </tr>
         </thead>
         <tbody>
           {order.lines.map((line) => (
             <tr key={line.lineNo}>
-              <td>{line.lineNo}</td>
-              <th scope="row">
+              <Td>{line.lineNo}</Td>
+              <Th scope="row">
                 {line.product.brandName}{' '}
                 {line.product.productClass !== 'otc' && (
-                  <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
+                  <Badge tone="danger">{t(`counter.classes.${line.product.productClass}`)}</Badge>
                 )}
-              </th>
-              <td>{unitName(line.unit, i18n.language)}</td>
-              <td>{line.quantity}</td>
-              <td>{line.prescriptionItem ? line.prescriptionItem.lineNo : '—'}</td>
+              </Th>
+              <Td>{unitName(line.unit, i18n.language)}</Td>
+              <Td>{line.quantity}</Td>
+              <Td>{line.prescriptionItem ? line.prescriptionItem.lineNo : '—'}</Td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
       {canVerify && (
         <form
-          className="product-form"
+          className={`${formPanel} flex max-w-3xl flex-col gap-4`}
           aria-labelledby="verify-title"
           onSubmit={(event) => {
             event.preventDefault();
@@ -177,8 +198,12 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
             );
           }}
         >
-          <h2 id="verify-title">{t('orders.verifyTitle')}</h2>
-          <p className="muted">{t(order.controlled ? 'orders.verifyControlled' : 'orders.verifyExplain')}</p>
+          <h2 id="verify-title" className="m-0 text-section font-semibold text-text">
+            {t('orders.verifyTitle')}
+          </h2>
+          <p className="m-0 text-body text-text-muted">
+            {t(order.controlled ? 'orders.verifyControlled' : 'orders.verifyExplain')}
+          </p>
           {record && prescription.data ? (
             <AllergyCheckFields
               record={record}
@@ -190,53 +215,58 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
             />
           ) : (
             !sees && (
-              <p role="alert" className="form-error">
+              <p role="alert" className={`${formAlert} mb-0`}>
                 {t('allergyCheck.needsPatients')}
               </p>
             )
           )}
-          <label>
-            {t('orders.counselling')}
-            <textarea
+          <div className={fieldStack}>
+            <label htmlFor="order-counselling" className={fieldLabel}>
+              {t('orders.counselling')}
+            </label>
+            <Textarea
+              id="order-counselling"
               maxLength={500}
               rows={2}
               value={counselling}
               placeholder={t('orders.counsellingHint')}
               onChange={(event) => setCounselling(event.target.value)}
             />
-          </label>
+          </div>
           {verify.error && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={`${formAlert} mb-0`}>
               {errorMessage(t, verify.error)}
             </p>
           )}
-          <button type="submit" className="primary" disabled={verify.isPending}>
-            {t('orders.verify')}
-          </button>
+          <div>
+            <Button type="submit" variant="primary" disabled={verify.isPending}>
+              {t('orders.verify')}
+            </Button>
+          </div>
         </form>
       )}
       {order.status === 'open' && order.prescription !== null && !canVerify && (
-        <p role="note" className="muted">
+        <p role="note" className="mt-0 mb-4 text-body text-text-muted">
           {t('orders.awaitingVerification')}
         </p>
       )}
 
-      <div className="actions">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         {canPay && (
-          <Link className="button primary" to={`/counter?order=${order.id}`}>
+          <ButtonLink variant="primary" to={`/counter?order=${order.id}`}>
             {t('orders.takePayment')}
+          </ButtonLink>
+        )}
+        {labels && (
+          <Link to={`/dispensing-orders/${order.id}/labels`} className={textLink}>
+            {t('orders.labels')}
           </Link>
         )}
-        {labels && <Link to={`/dispensing-orders/${order.id}/labels`}>{t('orders.labels')}</Link>}
-        {canCancel && !cancelling && (
-          <button type="button" onClick={() => setCancelling(true)}>
-            {t('orders.cancel')}
-          </button>
-        )}
+        {canCancel && !cancelling && <Button onClick={() => setCancelling(true)}>{t('orders.cancel')}</Button>}
       </div>
       {canCancel && cancelling && (
         <form
-          className="product-form"
+          className={`${formPanel} flex max-w-2xl flex-col gap-4`}
           aria-labelledby="cancel-title"
           onSubmit={(event) => {
             event.preventDefault();
@@ -244,28 +274,33 @@ function OrderDetail({ order }: { order: DispensingOrder }) {
             cancel.mutate({ id: order.id, reason: reason.trim() }, { onSuccess: () => setCancelling(false) });
           }}
         >
-          <h2 id="cancel-title">{t('orders.cancelTitle')}</h2>
-          <label>
-            {t('orders.reason')}
-            <input
+          <h2 id="cancel-title" className="m-0 text-section font-semibold text-text">
+            {t('orders.cancelTitle')}
+          </h2>
+          <div className={fieldStack}>
+            <label htmlFor="order-cancel-reason" className={fieldLabel}>
+              {t('orders.reason')}
+            </label>
+            <Input
+              id="order-cancel-reason"
               autoFocus
               maxLength={200}
               value={reason}
               aria-invalid={reason.trim().length > 0 && reason.trim().length < 3}
               onChange={(event) => setReason(event.target.value)}
             />
-          </label>
+          </div>
           {cancel.error && (
-            <p role="alert" className="form-error">
+            <p role="alert" className={`${formAlert} mb-0`}>
               {errorMessage(t, cancel.error)}
             </p>
           )}
-          <button type="submit" disabled={cancel.isPending || reason.trim().length < 3}>
-            {t('orders.confirmCancel')}
-          </button>
-          <button type="button" onClick={() => setCancelling(false)}>
-            {t('orders.keep')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="danger" disabled={cancel.isPending || reason.trim().length < 3}>
+              {t('orders.confirmCancel')}
+            </Button>
+            <Button onClick={() => setCancelling(false)}>{t('orders.keep')}</Button>
+          </div>
         </form>
       )}
     </>

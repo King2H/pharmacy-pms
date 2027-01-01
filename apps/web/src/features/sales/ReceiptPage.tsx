@@ -12,6 +12,8 @@ import { useSignedIn } from '../auth/index.js';
 import { unitName } from '../catalogue/index.js';
 import { canPrintLabels } from './DispensingLabelsPage.js';
 import { usePrintReceipt, useReceipt } from './queries.js';
+import { Button, PageHeader, Radio } from '../../components/ui/index.js';
+import { formAlert, textLink } from '../../components/ui/styles.js';
 
 /** Who may follow a sale back to its batches and suppliers (#140); the rule of `/sales/:id/trace`. */
 const TRACE_READERS = ['batches.block', 'inventory.adjust', 'reports.stock', 'reports.all'];
@@ -63,49 +65,65 @@ function ReceiptView({ receipt }: { receipt: Receipt }) {
 
   return (
     <article aria-labelledby="page-title" className="receipt-page">
-      <div className="no-print">
-        <h1 id="page-title">{t('receipts.title', { number: receipt.sale.number })}</h1>
-        <p>
-          <Link to="/counter">{t('receipts.backToCounter')}</Link>
+      <div className="mx-auto w-full max-w-content print:hidden">
+        <PageHeader title={<span id="page-title">{t('receipts.title', { number: receipt.sale.number })}</span>} />
+        <p className="mt-0 mb-4 text-body text-text">
+          <Link to="/counter" className={textLink}>
+            {t('receipts.backToCounter')}
+          </Link>
           {receipt.sale.dispensing && !receipt.sale.voided && canPrintLabels(permissions) && (
             <>
               {' · '}
-              <Link to={`/sales/${receipt.sale.id}/labels`}>{t('receipts.labels')}</Link>
+              <Link to={`/sales/${receipt.sale.id}/labels`} className={textLink}>
+                {t('receipts.labels')}
+              </Link>
             </>
           )}
           {canTrace(permissions) && (
             <>
               {' · '}
-              <Link to={`/sales/${receipt.sale.id}/trace`}>{t('receipts.trace')}</Link>
+              <Link to={`/sales/${receipt.sale.id}/trace`} className={textLink}>
+                {t('receipts.trace')}
+              </Link>
             </>
           )}
         </p>
-        <fieldset className="inline-options">
-          <legend>{t('receipts.width')}</legend>
-          {(['58', '80'] as const).map((option) => (
-            <label key={option}>
-              <input type="radio" checked={width === option} onChange={() => setWidth(option)} />
-              {t('receipts.mm', { width: option })}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="inline-options">
-          <legend>{t('receipts.language')}</legend>
-          {(['am', 'en'] as const).map((option) => (
-            <label key={option}>
-              <input type="radio" checked={language === option} onChange={() => setLanguage(option)} />
-              {t(`receipts.languages.${option}`)}
-            </label>
-          ))}
-        </fieldset>
-        <p className="muted">
+        <div className="mb-4 flex flex-wrap gap-x-8 gap-y-4">
+          <fieldset className="m-0 border-0 p-0">
+            <legend className="mb-2 p-0 text-body font-semibold text-text">{t('receipts.width')}</legend>
+            <div className="flex flex-wrap gap-4">
+              {(['58', '80'] as const).map((option) => (
+                <Radio
+                  key={option}
+                  checked={width === option}
+                  onChange={() => setWidth(option)}
+                  label={t('receipts.mm', { width: option })}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="m-0 border-0 p-0">
+            <legend className="mb-2 p-0 text-body font-semibold text-text">{t('receipts.language')}</legend>
+            <div className="flex flex-wrap gap-4">
+              {(['am', 'en'] as const).map((option) => (
+                <Radio
+                  key={option}
+                  checked={language === option}
+                  onChange={() => setLanguage(option)}
+                  label={t(`receipts.languages.${option}`)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <p className="mt-0 mb-4 text-body text-text-muted">
           {receipt.prints === 0 ? t('receipts.notPrinted') : t('receipts.printed', { count: receipt.prints })}
         </p>
-        <button type="button" className="primary" onClick={print} disabled={record.isPending}>
+        <Button variant="primary" onClick={print} disabled={record.isPending}>
           {t(receipt.prints === 0 ? 'receipts.print' : 'receipts.printCopy')}
-        </button>
+        </Button>
         {record.error && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mt-4`}>
             {errorMessage(t, record.error)}
           </p>
         )}

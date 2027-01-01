@@ -1,7 +1,8 @@
 import { Money, type Shift } from '@pms/shared';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
+import { DetailList, Table, Td, Th } from '../../components/ui/index.js';
+import { sectionHeading } from '../../components/ui/styles.js';
 
 /** Birr in the reader's language. */
 export function useBirr() {
@@ -17,118 +18,114 @@ export function useBirr() {
 export function ShiftDetails({ shift }: { shift: Shift }) {
   const { t } = useTranslation();
   const birr = useBirr();
-  const row = (label: string, value: ReactNode) => (
-    <>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </>
-  );
   return (
     <>
-      <dl className="details">
-        {row(t('shifts.cashier'), shift.user.name)}
-        {row(t('shifts.drawer'), shift.drawer.name)}
-        {row(t('shifts.businessDate'), <DateText value={shift.businessDate} />)}
-        {row(t('shifts.openedAt'), <DateText value={shift.openedAt} dateTime />)}
-        {shift.closedAt && row(t('shifts.closedAt'), <DateText value={shift.closedAt} dateTime />)}
-        {shift.closedBy && shift.closedBy.id !== shift.user.id && row(t('shifts.closedBy'), shift.closedBy.name)}
-      </dl>
-      <h2>{t('shifts.cash')}</h2>
-      <table>
+      <DetailList
+        items={[
+          { label: t('shifts.cashier'), value: shift.user.name },
+          { label: t('shifts.drawer'), value: shift.drawer.name },
+          { label: t('shifts.businessDate'), value: <DateText value={shift.businessDate} /> },
+          { label: t('shifts.openedAt'), value: <DateText value={shift.openedAt} dateTime /> },
+          shift.closedAt ? { label: t('shifts.closedAt'), value: <DateText value={shift.closedAt} dateTime /> } : null,
+          shift.closedBy && shift.closedBy.id !== shift.user.id
+            ? { label: t('shifts.closedBy'), value: shift.closedBy.name }
+            : null,
+        ]}
+      />
+      <h2 className={sectionHeading}>{t('shifts.cash')}</h2>
+      <Table label={t('shifts.cash')}>
         <tbody>
           <tr>
-            <th scope="row">{t('shifts.openingFloat')}</th>
-            <td className="number">{birr(shift.openingFloat)}</td>
+            <Th scope="row">{t('shifts.openingFloat')}</Th>
+            <Td numeric>{birr(shift.openingFloat)}</Td>
           </tr>
           {shift.cashSales !== null && (
             <tr>
-              <th scope="row">{t('shifts.cashSales')}</th>
-              <td className="number">{birr(shift.cashSales)}</td>
+              <Th scope="row">{t('shifts.cashSales')}</Th>
+              <Td numeric>{birr(shift.cashSales)}</Td>
             </tr>
           )}
           {shift.cashRefunds !== null && (
             <tr>
-              <th scope="row">{t('shifts.cashRefunds')}</th>
-              <td className="number">{birr(shift.cashRefunds)}</td>
+              <Th scope="row">{t('shifts.cashRefunds')}</Th>
+              <Td numeric>{birr(shift.cashRefunds)}</Td>
             </tr>
           )}
           <tr>
-            <th scope="row">{t('shifts.payIns')}</th>
-            <td className="number">{birr(shift.payIns)}</td>
+            <Th scope="row">{t('shifts.payIns')}</Th>
+            <Td numeric>{birr(shift.payIns)}</Td>
           </tr>
           <tr>
-            <th scope="row">{t('shifts.payOuts')}</th>
-            <td className="number">{birr(shift.payOuts)}</td>
+            <Th scope="row">{t('shifts.payOuts')}</Th>
+            <Td numeric>{birr(shift.payOuts)}</Td>
           </tr>
           {shift.cashExpenses !== null && (
             <tr>
-              <th scope="row">{t('shifts.cashExpenses')}</th>
-              <td className="number">{birr(shift.cashExpenses)}</td>
+              <Th scope="row">{t('shifts.cashExpenses')}</Th>
+              <Td numeric>{birr(shift.cashExpenses)}</Td>
             </tr>
           )}
           {shift.cashReceived !== null && (
             <tr>
-              <th scope="row">{t('shifts.cashReceived')}</th>
-              <td className="number">{birr(shift.cashReceived)}</td>
+              <Th scope="row">{t('shifts.cashReceived')}</Th>
+              <Td numeric>{birr(shift.cashReceived)}</Td>
             </tr>
           )}
           {shift.expectedCash !== null && (
             <tr>
-              <th scope="row">{t('shifts.expectedCash')}</th>
-              <td className="number">{birr(shift.expectedCash)}</td>
+              <Th scope="row">{t('shifts.expectedCash')}</Th>
+              <Td numeric>{birr(shift.expectedCash)}</Td>
             </tr>
           )}
           {shift.countedCash !== null && (
             <tr>
-              <th scope="row">{t('shifts.countedCash')}</th>
-              <td className="number">{birr(shift.countedCash)}</td>
+              <Th scope="row">{t('shifts.countedCash')}</Th>
+              <Td numeric>{birr(shift.countedCash)}</Td>
             </tr>
           )}
           {shift.variance !== null && (
             <tr>
-              <th scope="row">{t('shifts.variance')}</th>
-              <td className="number">
+              <Th scope="row">{t('shifts.variance')}</Th>
+              <Td numeric>
                 <strong>{birr(shift.variance)}</strong>
-              </td>
+              </Td>
             </tr>
           )}
         </tbody>
-      </table>
+      </Table>
       {shift.varianceNote && (
-        <p>
+        <p className="mt-0 mb-6 text-body text-text">
           {t('shifts.varianceNote')}: {shift.varianceNote}
         </p>
       )}
-      <h2>{t('shifts.movements')}</h2>
+      <h2 className={sectionHeading}>{t('shifts.movements')}</h2>
       {shift.movements.length === 0 ? (
-        <p>{t('shifts.noMovements')}</p>
+        <p className="mt-0 mb-6 text-body text-text-muted">{t('shifts.noMovements')}</p>
       ) : (
-        <table>
+        <Table label={t('shifts.movements')}>
           <thead>
             <tr>
-              <th scope="col">{t('shifts.time')}</th>
-              <th scope="col">{t('shifts.kind')}</th>
-              <th scope="col" className="number">
-                {t('shifts.amount')}
-              </th>
-              <th scope="col">{t('shifts.reason')}</th>
-              <th scope="col">{t('shifts.by')}</th>
+              <Th>{t('shifts.time')}</Th>
+              <Th>{t('shifts.kind')}</Th>
+              <Th numeric>{t('shifts.amount')}</Th>
+              <Th>{t('shifts.reason')}</Th>
+              <Th>{t('shifts.by')}</Th>
             </tr>
           </thead>
           <tbody>
             {shift.movements.map((movement) => (
               <tr key={movement.id}>
-                <td>
+                <Td>
                   <DateText value={movement.createdAt} dateTime />
-                </td>
-                <td>{t(`shifts.kinds.${movement.kind}`)}</td>
-                <td className="number">{birr(movement.amount)}</td>
-                <td>{movement.reason}</td>
-                <td>{movement.createdBy.name}</td>
+                </Td>
+                <Td>{t(`shifts.kinds.${movement.kind}`)}</Td>
+                <Td numeric>{birr(movement.amount)}</Td>
+                <Td>{movement.reason}</Td>
+                <Td>{movement.createdBy.name}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </>
   );

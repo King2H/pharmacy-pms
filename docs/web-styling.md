@@ -200,6 +200,12 @@ same pieces. The signed-out screens share `authScreen`, `authCard` and `authTitl
 `secretCode`; a stock alert or a system problem is an `alertItem` with the `alertEdge` of its level (all in
 `components/ui/styles.ts`). The printed recovery-code sheet (`RecoveryCodesList`) keeps its layout.
 
+**Since shifts and sales documents (T4.11):** shifts, my shift, cash drawers, returns and voids, dispensing orders and
+preparing an order use the same pieces. The day close report, the receipts, the dispensing labels and the paper slips
+are printed documents: only what does not print changed (the controls above them, now hidden with `print:hidden`), and
+their print screenshots match main. The counter's own pieces (`DispensingPanel`, `HeldSales`, the pickers) wait for
+T4.12.
+
 **Since disposals (T4.7b):** the disposal form and the Quarantine picker it shares with returns to the supplier use
 the same pieces; a table named by a heading already on the page takes `labelledBy`. The printed disposal record keeps
 its layout: only its back link and print button changed.

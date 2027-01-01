@@ -7,6 +7,19 @@ import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
 import { useSignedIn } from '../auth/index.js';
 import { useDispensingOrders } from './queries.js';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 
 const PAGE_SIZE = 50;
 /** Results follow the typing after this pause. */
@@ -15,8 +28,8 @@ const TYPING_PAUSE_MS = 250;
 /** An order's status, as a badge. */
 export function OrderStatusBadge({ status }: { status: DispensingOrderStatus }) {
   const { t } = useTranslation();
-  const tone = status === 'open' || status === 'verified' ? ' urgent' : '';
-  return <span className={`badge${tone}`}>{t(`orders.statuses.${status}`)}</span>;
+  const tone = status === 'open' || status === 'verified' ? 'danger' : 'neutral';
+  return <Badge tone={tone}>{t(`orders.statuses.${status}`)}</Badge>;
 }
 
 /**
@@ -50,112 +63,127 @@ export function DispensingOrdersPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('orders.title')}</h1>
-        {canPrepare && (
-          <Link className="button primary" to="/dispensing-orders/new">
-            {t('orders.prepare')}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t('orders.filters')}>
-        <div className="field">
-          <label htmlFor="orders-search">{t('patients.search')}</label>
-          <input
-            id="orders-search"
-            type="search"
-            autoFocus
-            autoComplete="off"
-            value={searchText}
-            aria-describedby="orders-search-hint"
-            onChange={(event) => setSearchText(event.target.value)}
-          />
-          <p id="orders-search-hint" className="field-hint">
-            {t('orders.searchHint')}
-          </p>
-        </div>
-        <SelectField
-          label={t('orders.status')}
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as DispensingOrderStatus | '');
-            setPage(1);
-          }}
-        >
-          <option value="">{t('orders.statuses.all')}</option>
-          {DISPENSING_ORDER_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {t(`orders.statuses.${value}`)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <QueryState query={orders}>
-        {({ orders: rows, total }) => {
-          const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-          const last = Math.min(page * PAGE_SIZE, total);
-          return (
-            <>
-              <p role="status">{t('patients.showing', { first, last, total })}</p>
-              {total > 0 && (
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('orders.number')}</th>
-                      <th scope="col">{t('orders.preparedAt')}</th>
-                      <th scope="col">{t('orders.prescription')}</th>
-                      <th scope="col">{t('orders.patient')}</th>
-                      <th scope="col">{t('orders.lines')}</th>
-                      <th scope="col">{t('orders.preparedBy')}</th>
-                      <th scope="col">{t('orders.status')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((order) => (
-                      <tr key={order.id}>
-                        <td>
-                          <Link to={`/dispensing-orders/${order.id}`}>{order.number}</Link>
-                          {order.note && <span className="muted"> {order.note}</span>}
-                        </td>
-                        <td>
-                          <DateText value={order.preparedAt} dateTime />
-                        </td>
-                        <td>
-                          {order.prescription?.number ?? '—'}
-                          {order.controlled && <span className="badge urgent"> {t('counter.classes.controlled')}</span>}
-                        </td>
-                        <td>
-                          {order.patient ? (
-                            <>
-                              {order.patient.fullName} <span className="muted">{order.patient.code}</span>
-                            </>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td>{order.lineCount}</td>
-                        <td>{order.preparedBy.name}</td>
-                        <td>
-                          <OrderStatusBadge status={order.status} />
-                        </td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('orders.title')}</span>}
+          actions={
+            canPrepare && (
+              <ButtonLink variant="primary" to="/dispensing-orders/new">
+                {t('orders.prepare')}
+              </ButtonLink>
+            )
+          }
+        />
+        <FilterBar role="search" label={t('orders.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="orders-search" className={fieldLabel}>
+              {t('patients.search')}
+            </label>
+            <Input
+              id="orders-search"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              value={searchText}
+              aria-describedby="orders-search-hint"
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+            <p id="orders-search-hint" className={`${fieldHint} m-0`}>
+              {t('orders.searchHint')}
+            </p>
+          </div>
+          <SelectField
+            label={t('orders.status')}
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as DispensingOrderStatus | '');
+              setPage(1);
+            }}
+          >
+            <option value="">{t('orders.statuses.all')}</option>
+            {DISPENSING_ORDER_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {t(`orders.statuses.${value}`)}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+        <QueryState query={orders}>
+          {({ orders: rows, total }) => {
+            const first = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+            const last = Math.min(page * PAGE_SIZE, total);
+            return (
+              <>
+                <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                  {t('patients.showing', { first, last, total })}
+                </p>
+                {total > 0 && (
+                  <Table label={t('orders.title')}>
+                    <thead>
+                      <tr>
+                        <Th>{t('orders.number')}</Th>
+                        <Th>{t('orders.preparedAt')}</Th>
+                        <Th>{t('orders.prescription')}</Th>
+                        <Th>{t('orders.patient')}</Th>
+                        <Th>{t('orders.lines')}</Th>
+                        <Th>{t('orders.preparedBy')}</Th>
+                        <Th>{t('orders.status')}</Th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <nav className="pager" aria-label={t('products.pages')}>
-                <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                  {t('products.previous')}
-                </button>
-                <button type="button" disabled={last >= total} onClick={() => setPage(page + 1)}>
-                  {t('products.next')}
-                </button>
-              </nav>
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+                    </thead>
+                    <tbody>
+                      {rows.map((order) => (
+                        <tr key={order.id}>
+                          <Td>
+                            <Link to={`/dispensing-orders/${order.id}`} className={textLink}>
+                              {order.number}
+                            </Link>
+                            {order.note && <span className="text-text-muted"> {order.note}</span>}
+                          </Td>
+                          <Td>
+                            <DateText value={order.preparedAt} dateTime />
+                          </Td>
+                          <Td>
+                            {order.prescription?.number ?? '—'}
+                            {order.controlled && (
+                              <>
+                                {' '}
+                                <Badge tone="danger">{t('counter.classes.controlled')}</Badge>
+                              </>
+                            )}
+                          </Td>
+                          <Td>
+                            {order.patient ? (
+                              <>
+                                {order.patient.fullName} <span className="text-text-muted">{order.patient.code}</span>
+                              </>
+                            ) : (
+                              '—'
+                            )}
+                          </Td>
+                          <Td>{order.lineCount}</Td>
+                          <Td>{order.preparedBy.name}</Td>
+                          <Td>
+                            <OrderStatusBadge status={order.status} />
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+                <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+                  <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                    {t('products.previous')}
+                  </Button>
+                  <Button disabled={last >= total} onClick={() => setPage(page + 1)}>
+                    {t('products.next')}
+                  </Button>
+                </nav>
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

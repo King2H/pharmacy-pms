@@ -5,6 +5,8 @@ import { ApiError } from '../../lib/api.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useCloseShift } from './queries.js';
 import { useBirr } from './ShiftDetails.js';
+import { Button, Input, Table, Td, Th, TotalRow } from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, formAlert, formPanel } from '../../components/ui/styles.js';
 
 const WHOLE = /^\d{0,6}$/;
 
@@ -30,6 +32,7 @@ export function CloseShiftForm({ shift, onClosed }: { shift: Shift; onClosed: (c
 
   return (
     <form
+      className={`${formPanel} flex max-w-2xl flex-col gap-4`}
       aria-labelledby="close-title"
       noValidate
       onSubmit={(event) => {
@@ -40,51 +43,55 @@ export function CloseShiftForm({ shift, onClosed }: { shift: Shift; onClosed: (c
         );
       }}
     >
-      <h2 id="close-title">{t('shifts.closeTitle', { number: shift.number })}</h2>
-      <p>{t('shifts.blindHint')}</p>
-      <table>
+      <h2 id="close-title" className="m-0 text-section font-semibold text-text">
+        {t('shifts.closeTitle', { number: shift.number })}
+      </h2>
+      <p className="m-0 text-body text-text">{t('shifts.blindHint')}</p>
+      <Table label={t('shifts.closeTitle', { number: shift.number })}>
         <thead>
           <tr>
-            <th scope="col">{t('shifts.denomination')}</th>
-            <th scope="col">{t('shifts.count')}</th>
-            <th scope="col" className="number">
-              {t('shifts.amount')}
-            </th>
+            <Th>{t('shifts.denomination')}</Th>
+            <Th>{t('shifts.count')}</Th>
+            <Th numeric>{t('shifts.amount')}</Th>
           </tr>
         </thead>
         <tbody>
           {DENOMINATIONS.map((value) => (
             <tr key={value}>
-              <th scope="row">{birr(value)}</th>
-              <td>
-                <input
-                  aria-label={t('shifts.countOf', { value: birr(value) })}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={counts[value] ?? ''}
-                  onChange={(event) => {
-                    if (WHOLE.test(event.target.value)) setCounts((now) => ({ ...now, [value]: event.target.value }));
-                  }}
-                />
-              </td>
-              <td className="number">{birr(countedCash({ [value]: numbers[value] ?? 0 }).toFixed())}</td>
+              <Th scope="row">{birr(value)}</Th>
+              <Td>
+                <div className="w-28">
+                  <Input
+                    aria-label={t('shifts.countOf', { value: birr(value) })}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={counts[value] ?? ''}
+                    onChange={(event) => {
+                      if (WHOLE.test(event.target.value)) setCounts((now) => ({ ...now, [value]: event.target.value }));
+                    }}
+                  />
+                </div>
+              </Td>
+              <Td numeric>{birr(countedCash({ [value]: numbers[value] ?? 0 }).toFixed())}</Td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr>
-            <th scope="row" colSpan={2}>
+          <TotalRow>
+            <Th scope="row" colSpan={2}>
               {t('shifts.countedCash')}
-            </th>
-            <td className="number" role="status">
+            </Th>
+            <Td numeric role="status">
               <strong>{birr(total)}</strong>
-            </td>
-          </tr>
+            </Td>
+          </TotalRow>
         </tfoot>
-      </table>
-      <div className="field">
-        <label htmlFor="variance-note">{t('shifts.varianceNote')}</label>
-        <input
+      </Table>
+      <div className={fieldStack}>
+        <label htmlFor="variance-note" className={fieldLabel}>
+          {t('shifts.varianceNote')}
+        </label>
+        <Input
           id="variance-note"
           autoComplete="off"
           maxLength={500}
@@ -93,18 +100,20 @@ export function CloseShiftForm({ shift, onClosed }: { shift: Shift; onClosed: (c
           aria-describedby="variance-note-hint"
           onChange={(event) => setNote(event.target.value)}
         />
-        <p id="variance-note-hint" className="field-hint">
+        <p id="variance-note-hint" className={`${fieldHint} m-0`}>
           {t('shifts.varianceNoteHint')}
         </p>
       </div>
       {close.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {needsNote ? t('shifts.noteNeeded') : errorMessage(t, close.error)}
         </p>
       )}
-      <button type="submit" className="primary" disabled={close.isPending}>
-        {t('shifts.close')}
-      </button>
+      <div>
+        <Button type="submit" variant="primary" disabled={close.isPending}>
+          {t('shifts.close')}
+        </Button>
+      </div>
     </form>
   );
 }

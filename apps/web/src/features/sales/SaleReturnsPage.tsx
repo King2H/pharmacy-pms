@@ -18,6 +18,16 @@ import { usePaymentMethods } from '../finance/index.js';
 import { useBirr } from '../shifts/index.js';
 import { ApprovalFields, approvalInput, approvalIssues, noApproval } from '../../components/ApprovalFields.js';
 import { useReturnSale, useSaleByNumber, useVoidSale } from './queries.js';
+import { Button, Input, PageContainer, PageHeader, Select, Table, Td, Th } from '../../components/ui/index.js';
+import {
+  fieldLabel,
+  fieldStack,
+  focusRing,
+  formAlert,
+  formPanel,
+  sectionHeading,
+  textLink,
+} from '../../components/ui/styles.js';
 
 /**
  * `/sale-returns`: correct a sale after it was made (#92, Phase 1 §5.8, G16). The sale is found by its number, typed
@@ -40,29 +50,36 @@ export function SaleReturnsPage() {
   const notFound = sale.error instanceof ApiError && sale.error.code === 'NOT_FOUND';
 
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('saleReturns.title')}</h1>
-      <form role="search" className="filters" onSubmit={find}>
-        <label>
-          {t('saleReturns.number')}
-          <input
-            autoFocus
-            autoComplete="off"
-            value={typed}
-            placeholder={t('saleReturns.numberHint')}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        </label>
-        <button type="submit">{t('saleReturns.find')}</button>
-      </form>
-      {number === '' ? (
-        <p className="muted">{t('saleReturns.start')}</p>
-      ) : notFound ? (
-        <p role="alert">{t('saleReturns.notFound', { number })}</p>
-      ) : (
-        <QueryState query={sale}>{(found) => <SaleCorrections key={found.id} sale={found} />}</QueryState>
-      )}
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('saleReturns.title')}</span>} />
+        <form role="search" className="mb-6 flex flex-wrap items-end gap-3" onSubmit={find}>
+          <div className={`${fieldStack} min-w-0 grow basis-60 sm:max-w-sm`}>
+            <label htmlFor="return-sale-number" className={fieldLabel}>
+              {t('saleReturns.number')}
+            </label>
+            <Input
+              id="return-sale-number"
+              autoFocus
+              autoComplete="off"
+              value={typed}
+              placeholder={t('saleReturns.numberHint')}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          </div>
+          <Button type="submit">{t('saleReturns.find')}</Button>
+        </form>
+        {number === '' ? (
+          <p className="m-0 text-body text-text-muted">{t('saleReturns.start')}</p>
+        ) : notFound ? (
+          <p role="alert" className={formAlert}>
+            {t('saleReturns.notFound', { number })}
+          </p>
+        ) : (
+          <QueryState query={sale}>{(found) => <SaleCorrections key={found.id} sale={found} />}</QueryState>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -75,47 +92,50 @@ function SaleCorrections({ sale }: { sale: Sale }) {
   const returnable = !sale.voided && sale.lines.some((line) => left(line) > 0);
   return (
     <>
-      <section aria-labelledby="sale-title" className="sale-summary">
-        <h2 id="sale-title">{t('saleReturns.sale', { number: sale.number })}</h2>
-        <p>
+      <section aria-labelledby="sale-title" className="mb-6">
+        <h2 id="sale-title" className={sectionHeading}>
+          {t('saleReturns.sale', { number: sale.number })}
+        </h2>
+        <p className="mt-0 mb-4 text-body text-text">
           <DateText value={sale.createdAt} dateTime /> · {sale.soldBy.name} · {birr(sale.total)} ·{' '}
-          <Link to={`/sales/${sale.id}/receipt`}>{t('saleReturns.receipt')}</Link>
+          <Link to={`/sales/${sale.id}/receipt`} className={textLink}>
+            {t('saleReturns.receipt')}
+          </Link>
         </p>
         {sale.voided && (
-          <p role="status" className="voided">
+          <p role="status" className="mt-0 mb-4 text-body font-semibold text-danger">
             {t('saleReturns.voided', { number: sale.voided.number, name: sale.voided.voidedBy.name })}{' '}
             {sale.voided.reason}
           </p>
         )}
-        <table>
-          <caption className="sr-only">{t('saleReturns.lines')}</caption>
+        <Table label={t('saleReturns.lines')}>
           <thead>
             <tr>
-              <th scope="col">#</th>
-              <th scope="col">{t('saleReturns.product')}</th>
-              <th scope="col">{t('saleReturns.sold')}</th>
-              <th scope="col">{t('saleReturns.returned')}</th>
-              <th scope="col">{t('saleReturns.lineTotal')}</th>
+              <Th>#</Th>
+              <Th>{t('saleReturns.product')}</Th>
+              <Th>{t('saleReturns.sold')}</Th>
+              <Th>{t('saleReturns.returned')}</Th>
+              <Th>{t('saleReturns.lineTotal')}</Th>
             </tr>
           </thead>
           <tbody>
             {sale.lines.map((line) => (
               <tr key={line.lineNo}>
-                <td>{line.lineNo}</td>
-                <td>{line.product.brandName}</td>
-                <td>
+                <Td>{line.lineNo}</Td>
+                <Td>{line.product.brandName}</Td>
+                <Td>
                   {line.quantity} {unitName(line.unit, i18n.language)}
-                </td>
-                <td>{line.returned}</td>
-                <td>{birr(line.lineTotal)}</td>
+                </Td>
+                <Td>{line.returned}</Td>
+                <Td>{birr(line.lineTotal)}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
         {sale.returns.length > 0 && (
           <>
-            <h3>{t('saleReturns.earlier')}</h3>
-            <ul>
+            <h3 className="mt-0 mb-2 text-body font-semibold text-text">{t('saleReturns.earlier')}</h3>
+            <ul className="m-0 pl-5 text-body text-text">
               {sale.returns.map((r) => (
                 <li key={r.id}>
                   {r.number} · <DateText value={r.createdAt} dateTime /> · {birr(r.total)}
@@ -163,18 +183,28 @@ function VoidForm({ sale }: { sale: Sale }) {
   })();
 
   return (
-    <form aria-labelledby="void-title" className="sale-void" onSubmit={submit} noValidate>
-      <h2 id="void-title">{t('saleReturns.voidTitle')}</h2>
-      <p className="muted">{t('saleReturns.voidExplain')}</p>
-      <label>
-        {t('saleReturns.voidReason')}
-        <input
+    <form
+      aria-labelledby="void-title"
+      className={`${formPanel} flex max-w-2xl flex-col gap-4`}
+      onSubmit={submit}
+      noValidate
+    >
+      <h2 id="void-title" className="m-0 text-section font-semibold text-text">
+        {t('saleReturns.voidTitle')}
+      </h2>
+      <p className="m-0 text-body text-text-muted">{t('saleReturns.voidExplain')}</p>
+      <div className={fieldStack}>
+        <label htmlFor="void-reason" className={fieldLabel}>
+          {t('saleReturns.voidReason')}
+        </label>
+        <Input
+          id="void-reason"
           value={reason}
           maxLength={200}
           aria-invalid={checked && reasonShort}
           onChange={(event) => setReason(event.target.value)}
         />
-      </label>
+      </div>
       {approving && (
         <ApprovalFields
           title={t('saleReturns.voidApprovalTitle')}
@@ -188,13 +218,15 @@ function VoidForm({ sale }: { sale: Sale }) {
         />
       )}
       {refusal && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {refusal}
         </p>
       )}
-      <button type="submit" className="danger" disabled={voiding.isPending}>
-        {t('saleReturns.void', { number: sale.number })}
-      </button>
+      <div>
+        <Button type="submit" variant="danger" disabled={voiding.isPending}>
+          {t('saleReturns.void', { number: sale.number })}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -304,10 +336,17 @@ function ReturnLines({
           : null;
 
   return (
-    <form aria-labelledby="return-title" className="sale-return" onSubmit={submit} noValidate>
-      <h2 id="return-title">{title}</h2>
+    <form
+      aria-labelledby="return-title"
+      className={`${formPanel} flex max-w-3xl flex-col gap-4`}
+      onSubmit={submit}
+      noValidate
+    >
+      <h2 id="return-title" className="m-0 text-section font-semibold text-text">
+        {title}
+      </h2>
       {done && (
-        <p role="status">
+        <p role="status" className="m-0 text-body font-medium text-success">
           {t('saleReturns.done', {
             number: done.number,
             total: birr(done.total),
@@ -315,14 +354,13 @@ function ReturnLines({
           })}
         </p>
       )}
-      <table>
-        <caption className="sr-only">{t('saleReturns.returnLines')}</caption>
+      <Table label={t('saleReturns.returnLines')}>
         <thead>
           <tr>
-            <th scope="col">{t('saleReturns.product')}</th>
-            <th scope="col">{t('saleReturns.left')}</th>
-            <th scope="col">{t('saleReturns.quantity')}</th>
-            {canRestock && <th scope="col">{t('saleReturns.restock')}</th>}
+            <Th>{t('saleReturns.product')}</Th>
+            <Th>{t('saleReturns.left')}</Th>
+            <Th>{t('saleReturns.quantity')}</Th>
+            {canRestock && <Th>{t('saleReturns.restock')}</Th>}
           </tr>
         </thead>
         <tbody>
@@ -333,81 +371,106 @@ function ReturnLines({
             const invalid = checked && (!Number.isInteger(count) || count < 0 || count > left(line));
             return (
               <tr key={line.lineNo}>
-                <td>{name}</td>
-                <td>{left(line)}</td>
-                <td>
-                  <input
-                    type="number"
-                    min={0}
-                    max={left(line)}
-                    disabled={left(line) === 0}
-                    aria-label={t('saleReturns.quantityOf', { name })}
-                    aria-invalid={invalid}
-                    value={typed}
-                    onChange={(event) => setQuantities({ ...quantities, [line.lineNo]: event.target.value })}
-                  />
-                </td>
+                <Td>{name}</Td>
+                <Td>{left(line)}</Td>
+                <Td>
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={left(line)}
+                      disabled={left(line) === 0}
+                      aria-label={t('saleReturns.quantityOf', { name })}
+                      aria-invalid={invalid}
+                      value={typed}
+                      onChange={(event) => setQuantities({ ...quantities, [line.lineNo]: event.target.value })}
+                    />
+                  </div>
+                </Td>
                 {canRestock && (
-                  <td>
+                  <Td>
                     <input
                       type="checkbox"
+                      className={`m-0 size-5 shrink-0 cursor-pointer p-0 accent-primary disabled:cursor-not-allowed ${focusRing}`}
                       disabled={left(line) === 0}
                       aria-label={t('saleReturns.restockOf', { name })}
                       checked={Boolean(restock[line.lineNo])}
                       onChange={(event) => setRestock({ ...restock, [line.lineNo]: event.target.checked })}
                     />
-                  </td>
+                  </Td>
                 )}
               </tr>
             );
           })}
         </tbody>
-      </table>
-      <p className="muted">{t(canRestock ? 'saleReturns.restockExplain' : 'saleReturns.quarantineExplain')}</p>
-      {checked && issues.none && <p role="alert">{t('saleReturns.chooseLines')}</p>}
-      {checked && issues.quantities && <p role="alert">{t('saleReturns.tooMany')}</p>}
-      <label>
-        {t('saleReturns.reason')}
-        <input
+      </Table>
+      <p className="m-0 text-body text-text-muted">
+        {t(canRestock ? 'saleReturns.restockExplain' : 'saleReturns.quarantineExplain')}
+      </p>
+      {checked && issues.none && (
+        <p role="alert" className="m-0 text-body font-medium text-danger">
+          {t('saleReturns.chooseLines')}
+        </p>
+      )}
+      {checked && issues.quantities && (
+        <p role="alert" className="m-0 text-body font-medium text-danger">
+          {t('saleReturns.tooMany')}
+        </p>
+      )}
+      <div className={fieldStack}>
+        <label htmlFor="return-reason" className={fieldLabel}>
+          {t('saleReturns.reason')}
+        </label>
+        <Input
+          id="return-reason"
           value={reason}
           maxLength={200}
           aria-invalid={checked && issues.reason}
           onChange={(event) => setReason(event.target.value)}
         />
-      </label>
-      <label>
-        {t('saleReturns.refundMethod')}
-        <select value={methodId} onChange={(event) => setMethodId(event.target.value)}>
+      </div>
+      <div className={fieldStack}>
+        <label htmlFor="return-method" className={fieldLabel}>
+          {t('saleReturns.refundMethod')}
+        </label>
+        <Select id="return-method" value={methodId} onChange={(event) => setMethodId(event.target.value)}>
           {methods.map((m) => (
             <option key={m.id} value={m.id}>
               {methodName(m, i18n.language)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </div>
       {method?.requiresReference && (
-        <label>
-          {t('saleReturns.reference')}
-          <input
+        <div className={fieldStack}>
+          <label htmlFor="return-reference" className={fieldLabel}>
+            {t('saleReturns.reference')}
+          </label>
+          <Input
+            id="return-reference"
             value={reference}
             maxLength={80}
             aria-invalid={checked && issues.reference}
             onChange={(event) => setReference(event.target.value)}
           />
-        </label>
+        </div>
       )}
       <ReferenceReuseFields reuse={reuse} checked={checked} />
       {estimate && chosen.length > 0 && (
-        <p className="muted">{t('saleReturns.estimate', { total: birr(estimate.toFixed()) })}</p>
+        <p className="m-0 text-body text-text-muted">
+          {t('saleReturns.estimate', { total: birr(estimate.toFixed()) })}
+        </p>
       )}
       {refusal && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {refusal}
         </p>
       )}
-      <button type="submit" disabled={returning.isPending}>
-        {t('saleReturns.return')}
-      </button>
+      <div>
+        <Button type="submit" disabled={returning.isPending}>
+          {t('saleReturns.return')}
+        </Button>
+      </div>
     </form>
   );
 }
