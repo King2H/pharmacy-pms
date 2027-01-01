@@ -5,6 +5,8 @@ import { DateText } from '../../components/DateText.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
 import { useAcknowledgeAlert, useAlerts } from './queries.js';
+import { Button } from '../../components/ui/index.js';
+import { alertEdge, alertItem, formAlert, sectionHeading, textLink } from '../../components/ui/styles.js';
 
 function AlertText({ alert, canOrder }: { alert: Alert; canOrder: boolean }) {
   const { t } = useTranslation();
@@ -13,7 +15,9 @@ function AlertText({ alert, canOrder }: { alert: Alert; canOrder: boolean }) {
     return (
       <>
         {t('alerts.expiredQuarantined', { count: data.lots, quantity: data.quantity, number: data.number })}{' '}
-        <Link to="/expiry#expired">{t('alerts.reviewExpired')}</Link>
+        <Link to="/expiry#expired" className={textLink}>
+          {t('alerts.reviewExpired')}
+        </Link>
       </>
     );
   }
@@ -21,14 +25,20 @@ function AlertText({ alert, canOrder }: { alert: Alert; canOrder: boolean }) {
     return (
       <>
         {t('alerts.lowStock', { count: data.newlyLow, total: data.products })}{' '}
-        {canOrder && <Link to="/purchase-orders/new">{t('alerts.reorder')}</Link>}
+        {canOrder && (
+          <Link to="/purchase-orders/new" className={textLink}>
+            {t('alerts.reorder')}
+          </Link>
+        )}
       </>
     );
   }
   return (
     <>
       {t('alerts.nearExpiry', { count: data.lots, quantity: data.quantity, days: data.days })}{' '}
-      <Link to="/expiry">{t('alerts.reviewNear')}</Link>
+      <Link to="/expiry" className={textLink}>
+        {t('alerts.reviewNear')}
+      </Link>
     </>
   );
 }
@@ -44,22 +54,28 @@ export function AlertsPanel() {
   );
   if (!alerts.data || alerts.data.alerts.length === 0) return null;
   return (
-    <section aria-labelledby="alerts-title" className="alerts-panel">
-      <h2 id="alerts-title">{t('alerts.title', { count: alerts.data.open })}</h2>
-      {acknowledge.error && <p role="alert">{errorMessage(t, acknowledge.error)}</p>}
-      <ul>
+    <section aria-labelledby="alerts-title" className="mb-6">
+      <h2 id="alerts-title" className={sectionHeading}>
+        {t('alerts.title', { count: alerts.data.open })}
+      </h2>
+      {acknowledge.error && (
+        <p role="alert" className={formAlert}>
+          {errorMessage(t, acknowledge.error)}
+        </p>
+      )}
+      <ul className="m-0 list-none p-0">
         {alerts.data.alerts.map((alert) => (
-          <li key={alert.id} className={`alert-item ${alert.severity}`}>
-            <span className="muted nowrap">
+          <li key={alert.id} className={`${alertItem} ${alertEdge[alert.severity]}`}>
+            <span className="whitespace-nowrap text-text-muted">
               <DateText value={alert.businessDate} />
             </span>
-            <span className="alert-text">
+            <span className="flex-1">
               <AlertText alert={alert} canOrder={permissions.includes('purchasing.manage')} />
             </span>
             {canAct && (
-              <button type="button" disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(alert.id)}>
+              <Button disabled={acknowledge.isPending} onClick={() => acknowledge.mutate(alert.id)}>
                 {t('alerts.acknowledge')}
-              </button>
+              </Button>
             )}
           </li>
         ))}

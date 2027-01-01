@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../../lib/errors.js';
 import { FormField } from '../../components/FormField.js';
 import { useSwitchUser } from './queries.js';
+import { Button } from '../../components/ui/index.js';
+import { formAlert } from '../../components/ui/styles.js';
 
 /** Username and PIN: unlocks the terminal, or hands it to another user of the branch (`POST /auth/switch`). */
 export function PinSwitchForm({
@@ -25,9 +27,9 @@ export function PinSwitchForm({
     ),
   );
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form className="m-0 flex flex-col gap-3" onSubmit={onSubmit} noValidate>
       {switchUser.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, switchUser.error)}
         </p>
       )}
@@ -47,9 +49,9 @@ export function PinSwitchForm({
         error={formState.errors.pin && t('errors.pinFormat')}
         {...register('pin', { required: true, pattern: PIN_PATTERN })}
       />
-      <button type="submit" className="primary" disabled={switchUser.isPending}>
+      <Button type="submit" variant="primary" disabled={switchUser.isPending}>
         {submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

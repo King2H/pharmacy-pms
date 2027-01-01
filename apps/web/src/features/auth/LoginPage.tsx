@@ -6,6 +6,8 @@ import { errorMessage } from '../../lib/errors.js';
 import { FormField } from '../../components/FormField.js';
 import { LanguageSwitch } from '../../components/LanguageSwitch.js';
 import { useLogin } from './queries.js';
+import { Button } from '../../components/ui/index.js';
+import { authCard, authScreen, authTitle, formAlert } from '../../components/ui/styles.js';
 
 interface LoginForm {
   username: string;
@@ -41,12 +43,14 @@ export function LoginPage() {
   const needsBranch = login.error instanceof ApiError && login.error.details.reason === 'choose_branch';
 
   return (
-    <main id="content" className="auth-screen">
-      <form className="auth-card" onSubmit={onSubmit} noValidate aria-labelledby="login-title">
+    <main id="content" className={authScreen}>
+      <form className={authCard} onSubmit={onSubmit} noValidate aria-labelledby="login-title">
         <LanguageSwitch />
-        <h1 id="login-title">{t('auth.signInTitle')}</h1>
+        <h1 id="login-title" className={authTitle}>
+          {t('auth.signInTitle')}
+        </h1>
         {login.error && !needsBranch && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mb-0`}>
             {errorMessage(t, login.error)}
           </p>
         )}
@@ -67,7 +71,9 @@ export function LoginPage() {
         />
         {askBranch && (
           <>
-            <p role="status">{t('auth.chooseBranch')}</p>
+            <p role="status" className="m-0 text-body text-text">
+              {t('auth.chooseBranch')}
+            </p>
             <FormField
               label={t('auth.branchCode')}
               autoFocus
@@ -76,9 +82,9 @@ export function LoginPage() {
             />
           </>
         )}
-        <button type="submit" className="primary" disabled={login.isPending}>
+        <Button type="submit" variant="primary" disabled={login.isPending}>
           {t('auth.signIn')}
-        </button>
+        </Button>
       </form>
     </main>
   );

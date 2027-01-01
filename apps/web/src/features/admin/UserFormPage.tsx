@@ -12,6 +12,8 @@ import { Link, useParams } from 'react-router';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, Checkbox, Notice, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { fieldHint, fieldset, formAlert, formPanel, legend, secretCode, textLink } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
@@ -68,10 +70,14 @@ export function UserFormPage() {
 function NoSuchUser() {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('users.notFound')}</h1>
-      <Link to="/users">{t('users.backToList')}</Link>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('users.notFound')}</span>}
+          back={{ to: '/users', label: t('users.backToList') }}
+        />
+      </section>
+    </PageContainer>
   );
 }
 
@@ -117,106 +123,108 @@ function UserEditor({ user, roles }: { user?: User; roles: Role[] }) {
 
   if (created) {
     return (
-      <section aria-labelledby="page-title">
-        <h1 id="page-title">{t('users.createdTitle', { name: created.user.fullName })}</h1>
-        <OneTimePassword response={created} />
-        <p className="actions">
-          <Link to={`/users/${created.user.id}`}>{t('users.openUser')}</Link>
-          <Link to="/users">{t('users.backToList')}</Link>
-        </p>
-      </section>
+      <PageContainer>
+        <section aria-labelledby="page-title">
+          <PageHeader title={<span id="page-title">{t('users.createdTitle', { name: created.user.fullName })}</span>} />
+          <OneTimePassword response={created} />
+          <p className="m-0 flex flex-wrap gap-4">
+            <Link to={`/users/${created.user.id}`} className={textLink}>
+              {t('users.openUser')}
+            </Link>
+            <Link to="/users" className={textLink}>
+              {t('users.backToList')}
+            </Link>
+          </p>
+        </section>
+      </PageContainer>
     );
   }
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/users">{t('users.backToList')}</Link>
-      </p>
-      <h1 id="page-title">{user ? t('users.editTitle', { name: user.fullName }) : t('users.addTitle')}</h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {mutation.error && !anyFieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, mutation.error)}
-          </p>
-        )}
-        {saved && (
-          <p role="status" className="notice">
-            {t('users.saved')}
-          </p>
-        )}
-        <fieldset>
-          <legend>{t('users.identity')}</legend>
-          {user ? (
-            <p>
-              {t('auth.username')}: <code>{user.username}</code>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={
+            <span id="page-title">{user ? t('users.editTitle', { name: user.fullName }) : t('users.addTitle')}</span>
+          }
+          back={{ to: '/users', label: t('users.backToList') }}
+        />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {mutation.error && !anyFieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, mutation.error)}
             </p>
-          ) : (
+          )}
+          {saved && <Notice tone="success">{t('users.saved')}</Notice>}
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('users.identity')}</legend>
+            {user ? (
+              <p className="m-0 text-body text-text">
+                {t('auth.username')}: <code>{user.username}</code>
+              </p>
+            ) : (
+              <FormField
+                label={t('auth.username')}
+                hint={t('users.usernameHint')}
+                autoComplete="off"
+                autoFocus
+                error={error('username', t('users.usernameHint'))}
+                {...register('username', { validate: (value) => USERNAME_PATTERN.test(value.trim().toLowerCase()) })}
+              />
+            )}
             <FormField
-              label={t('auth.username')}
-              hint={t('users.usernameHint')}
+              label={t('admin.fullName')}
               autoComplete="off"
-              autoFocus
-              error={error('username', t('users.usernameHint'))}
-              {...register('username', { validate: (value) => USERNAME_PATTERN.test(value.trim().toLowerCase()) })}
+              error={error('fullName')}
+              {...register('fullName', { validate: (value) => value.trim() !== '' })}
             />
-          )}
-          <FormField
-            label={t('admin.fullName')}
-            autoComplete="off"
-            error={error('fullName')}
-            {...register('fullName', { validate: (value) => value.trim() !== '' })}
-          />
-          <SelectField label={t('users.language')} {...register('language')}>
-            <option value="am">አማርኛ</option>
-            <option value="en">English</option>
-          </SelectField>
-          <SelectField
-            label={t('users.qualification')}
-            hint={t('users.qualificationHint')}
-            {...register('qualification')}
-          >
-            {QUALIFICATIONS.map((q) => (
-              <option key={q} value={q}>
-                {t(`users.qualifications.${q}`)}
-              </option>
-            ))}
-          </SelectField>
-          {qualified && (
-            <FormField
-              label={t('users.licence')}
-              autoComplete="off"
-              error={error('professionalLicenceNo')}
-              {...register('professionalLicenceNo', { validate: (value) => value.trim() !== '' })}
-            />
-          )}
-        </fieldset>
-        <fieldset>
-          <legend>{t('admin.roles')}</legend>
-          <p className="field-hint">{t('users.rolesHint')}</p>
-          {offered.map((role) => (
-            <div className="field" key={role.id}>
-              <label>
-                <input type="checkbox" value={role.id} {...register('roleIds')} /> {roleName(role)}
-              </label>
+            <SelectField label={t('users.language')} {...register('language')}>
+              <option value="am">አማርኛ</option>
+              <option value="en">English</option>
+            </SelectField>
+            <SelectField
+              label={t('users.qualification')}
+              hint={t('users.qualificationHint')}
+              {...register('qualification')}
+            >
+              {QUALIFICATIONS.map((q) => (
+                <option key={q} value={q}>
+                  {t(`users.qualifications.${q}`)}
+                </option>
+              ))}
+            </SelectField>
+            {qualified && (
+              <FormField
+                label={t('users.licence')}
+                autoComplete="off"
+                error={error('professionalLicenceNo')}
+                {...register('professionalLicenceNo', { validate: (value) => value.trim() !== '' })}
+              />
+            )}
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('admin.roles')}</legend>
+            <p className={`${fieldHint} m-0`}>{t('users.rolesHint')}</p>
+            <div className="flex flex-col gap-2">
+              {offered.map((role) => (
+                <Checkbox key={role.id} label={roleName(role)} value={role.id} {...register('roleIds')} />
+              ))}
             </div>
-          ))}
-          <p>{t('users.branch', { branch: i18n.language === 'am' ? branch.nameAm : branch.nameEn })}</p>
-          {user && (
-            <div className="field">
-              <label>
-                <input type="checkbox" {...register('isActive')} /> {t('users.activeHelp')}
-              </label>
-            </div>
-          )}
-        </fieldset>
-        <button type="submit" className="primary" disabled={mutation.isPending}>
-          {user ? t('common.save') : t('users.add')}
-        </button>
-      </form>
-      {user && <ResetPassword user={user} />}
-      {user && user.id !== session.user.id && <ResetTwoStep user={user} />}
-    </section>
+            <p className="m-0 text-body text-text">
+              {t('users.branch', { branch: i18n.language === 'am' ? branch.nameAm : branch.nameEn })}
+            </p>
+            {user && <Checkbox label={t('users.activeHelp')} {...register('isActive')} />}
+          </fieldset>
+          <div>
+            <Button type="submit" variant="primary" disabled={mutation.isPending}>
+              {user ? t('common.save') : t('users.add')}
+            </Button>
+          </div>
+        </form>
+        {user && <ResetPassword user={user} />}
+        {user && user.id !== session.user.id && <ResetTwoStep user={user} />}
+      </section>
+    </PageContainer>
   );
 }
 
@@ -229,31 +237,29 @@ function ResetTwoStep({ user }: { user: User }) {
   const reset = useResetTwoStep(user.id);
   const [asking, setAsking] = useState(false);
   return (
-    <section aria-labelledby="reset-two-step-title" className="product-form">
-      <h2 id="reset-two-step-title">{t('twoStep.resetTitle')}</h2>
+    <section aria-labelledby="reset-two-step-title" className={`${formPanel} flex max-w-2xl flex-col gap-4`}>
+      <h2 id="reset-two-step-title" className="m-0 text-section font-semibold text-text">
+        {t('twoStep.resetTitle')}
+      </h2>
       {reset.isSuccess ? (
-        <p role="status" className="notice">
-          {t('twoStep.resetDone', { name: user.fullName })}
-        </p>
+        <Notice tone="success">{t('twoStep.resetDone', { name: user.fullName })}</Notice>
       ) : asking ? (
         <>
-          <p>{t('twoStep.resetConfirm', { name: user.fullName })}</p>
-          <p className="actions">
-            <button type="button" className="primary" disabled={reset.isPending} onClick={() => reset.mutate()}>
+          <p className="m-0 text-body text-text">{t('twoStep.resetConfirm', { name: user.fullName })}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" disabled={reset.isPending} onClick={() => reset.mutate()}>
               {t('twoStep.resetYes')}
-            </button>
-            <button type="button" onClick={() => setAsking(false)}>
-              {t('common.cancel')}
-            </button>
-          </p>
+            </Button>
+            <Button onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
+          </div>
         </>
       ) : (
-        <button type="button" onClick={() => setAsking(true)}>
-          {t('twoStep.reset')}
-        </button>
+        <div>
+          <Button onClick={() => setAsking(true)}>{t('twoStep.reset')}</Button>
+        </div>
       )}
       {reset.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, reset.error)}
         </p>
       )}
@@ -267,29 +273,29 @@ function ResetPassword({ user }: { user: User }) {
   const reset = useResetPassword(user.id);
   const [asking, setAsking] = useState(false);
   return (
-    <section aria-labelledby="reset-title" className="product-form">
-      <h2 id="reset-title">{t('users.resetTitle')}</h2>
+    <section aria-labelledby="reset-title" className={`${formPanel} mt-6 flex max-w-2xl flex-col gap-4`}>
+      <h2 id="reset-title" className="m-0 text-section font-semibold text-text">
+        {t('users.resetTitle')}
+      </h2>
       {reset.data ? (
         <OneTimePassword response={reset.data} />
       ) : asking ? (
         <>
-          <p>{t('users.resetConfirm', { name: user.fullName })}</p>
-          <p className="actions">
-            <button type="button" className="primary" disabled={reset.isPending} onClick={() => reset.mutate()}>
+          <p className="m-0 text-body text-text">{t('users.resetConfirm', { name: user.fullName })}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" disabled={reset.isPending} onClick={() => reset.mutate()}>
               {t('users.resetYes')}
-            </button>
-            <button type="button" onClick={() => setAsking(false)}>
-              {t('common.cancel')}
-            </button>
-          </p>
+            </Button>
+            <Button onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
+          </div>
         </>
       ) : (
-        <button type="button" onClick={() => setAsking(true)}>
-          {t('users.reset')}
-        </button>
+        <div>
+          <Button onClick={() => setAsking(true)}>{t('users.reset')}</Button>
+        </div>
       )}
       {reset.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, reset.error)}
         </p>
       )}
@@ -300,14 +306,14 @@ function ResetPassword({ user }: { user: User }) {
 function OneTimePassword({ response }: { response: TemporaryPasswordResponse }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="notice">
-      <p>{t('users.oneTimeIntro', { username: response.user.username })}</p>
-      <p>
-        <code className="one-time-password" aria-label={t('users.oneTimePassword')}>
+    <Notice tone="success">
+      <p className="mt-0 mb-2">{t('users.oneTimeIntro', { username: response.user.username })}</p>
+      <p className="mt-0 mb-2">
+        <code className={secretCode} aria-label={t('users.oneTimePassword')}>
           {response.temporaryPassword}
         </code>
       </p>
-      <p>{t('users.oneTimeHint')}</p>
-    </div>
+      <p className="m-0">{t('users.oneTimeHint')}</p>
+    </Notice>
   );
 }

@@ -194,6 +194,12 @@ field-label `legend` and `Radio`s. A prescription's states use `Badge` with the 
 allergy summary and the patient, prescriber, facility and prescription pickers wait for the counter (T4.12), where
 they are shown too.
 
+**Since administration and account (T4.10):** users, roles, settings, the audit log, system status, the home page
+with its tiles and stock alerts, the account page and the signed-out screens (sign-in, two-step, password, lock) use the
+same pieces. The signed-out screens share `authScreen`, `authCard` and `authTitle`; a one-time password or key uses
+`secretCode`; a stock alert or a system problem is an `alertItem` with the `alertEdge` of its level (all in
+`components/ui/styles.ts`). The printed recovery-code sheet (`RecoveryCodesList`) keeps its layout.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

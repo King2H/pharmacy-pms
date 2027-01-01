@@ -7,6 +7,8 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SearchPicker } from '../../components/SearchPicker.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, FilterBar, Input, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, linkButton, textLink } from '../../components/ui/styles.js';
 import { adminApi, type AuditFilter } from './api.js';
 import { adminKeys, useAuditEvents } from './queries.js';
 
@@ -88,48 +90,50 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
   const set = (next: AuditFilter) => setFilter((current) => ({ ...current, ...next }));
   const filtered = Object.values(filter).some((value) => value !== undefined);
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('audit.title')}</h1>
-      <p className="muted">{t('audit.explain')}</p>
-      <div className="filters audit-filters" role="search" aria-label={t('audit.filters')}>
-        <SelectField
-          label={t('audit.action')}
-          value={filter.action ?? ''}
-          onChange={(event) => set({ action: event.target.value || undefined })}
-        >
-          <option value="">{t('audit.allActions')}</option>
-          {AREA_ORDER.map((area) => {
-            const actions = AUDIT_ACTION_CODES.filter((action) => areaOf(action) === area);
-            return actions.length === 0 ? null : (
-              <optgroup key={area} label={t(`audit.areas.${area}`)}>
-                {actions.map((action) => (
-                  <option key={action} value={action}>
-                    {t(`audit.actions.${action}`)}
-                  </option>
-                ))}
-              </optgroup>
-            );
-          })}
-        </SelectField>
-        {canListUsers && (
-          <SearchPicker
-            label={t('audit.user')}
-            value={user}
-            onChange={(picked) => {
-              setUser(picked);
-              set({ userId: picked?.id });
-            }}
-            queryKey={[...adminKeys.all, 'users', 'pick']}
-            search={(search, limit, signal) => adminApi.users(search, signal, limit)}
-            itemKey={(u) => u.id}
-            itemLabel={(u) => `${u.fullName} (${u.username})`}
-            clearable
-          />
-        )}
-        <div>
-          <label>
-            {t('audit.patient')}
-            <input
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('audit.title')}</span>} description={t('audit.explain')} />
+        <FilterBar role="search" label={t('audit.filters')}>
+          <SelectField
+            label={t('audit.action')}
+            value={filter.action ?? ''}
+            onChange={(event) => set({ action: event.target.value || undefined })}
+          >
+            <option value="">{t('audit.allActions')}</option>
+            {AREA_ORDER.map((area) => {
+              const actions = AUDIT_ACTION_CODES.filter((action) => areaOf(action) === area);
+              return actions.length === 0 ? null : (
+                <optgroup key={area} label={t(`audit.areas.${area}`)}>
+                  {actions.map((action) => (
+                    <option key={action} value={action}>
+                      {t(`audit.actions.${action}`)}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
+          </SelectField>
+          {canListUsers && (
+            <SearchPicker
+              label={t('audit.user')}
+              value={user}
+              onChange={(picked) => {
+                setUser(picked);
+                set({ userId: picked?.id });
+              }}
+              queryKey={[...adminKeys.all, 'users', 'pick']}
+              search={(search, limit, signal) => adminApi.users(search, signal, limit)}
+              itemKey={(u) => u.id}
+              itemLabel={(u) => `${u.fullName} (${u.username})`}
+              clearable
+            />
+          )}
+          <div className={fieldStack}>
+            <label htmlFor="audit-patient" className={fieldLabel}>
+              {t('audit.patient')}
+            </label>
+            <Input
+              id="audit-patient"
               value={patient}
               placeholder="P000001"
               aria-describedby="audit-patient-hint"
@@ -141,76 +145,79 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
                 else if (PATIENT_NUMBER.test(code)) set({ patient: code });
               }}
             />
-          </label>
-          <small id="audit-patient-hint" className="muted">
-            {t('audit.patientHint')}
-          </small>
-        </div>
-        <div className="date-range">
-          <DateField
-            label={t('audit.from')}
-            value={days.from}
-            onChange={(day) => {
-              setDays((current) => ({ ...current, from: day }));
-              set({ from: day ? new Date(`${day}T00:00:00`).toISOString() : undefined });
-            }}
-          />
-          <DateField
-            label={t('audit.to')}
-            value={days.to}
-            onChange={(day) => {
-              setDays((current) => ({ ...current, to: day }));
-              set({ to: day ? new Date(`${day}T23:59:59.999`).toISOString() : undefined });
-            }}
-          />
-        </div>
-        {filtered && (
-          <button
-            type="button"
-            onClick={() => {
-              setFilter({});
-              setUser(null);
-              setPatient('');
-              setDays({ from: null, to: null });
-            }}
-          >
-            {t('audit.clear')}
-          </button>
-        )}
-      </div>
-      <QueryState query={events}>
-        {(data) => {
-          const rows = data.pages.flatMap((page) => page.events);
-          return rows.length === 0 ? (
-            <p className="muted">{t('audit.none')}</p>
-          ) : (
-            <>
-              <table className="audit-log">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('audit.when')}</th>
-                    <th scope="col">{t('audit.who')}</th>
-                    <th scope="col">{t('audit.what')}</th>
-                    <th scope="col">{t('audit.record')}</th>
-                    <th scope="col">{t('audit.details')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((event) => (
-                    <AuditRow key={event.seq} event={event} recordLink={recordLink} />
-                  ))}
-                </tbody>
-              </table>
-              {events.hasNextPage && (
-                <button type="button" onClick={() => void events.fetchNextPage()} disabled={events.isFetchingNextPage}>
-                  {t('audit.older')}
-                </button>
-              )}
-            </>
-          );
-        }}
-      </QueryState>
-    </section>
+            <small id="audit-patient-hint" className={fieldHint}>
+              {t('audit.patientHint')}
+            </small>
+          </div>
+          <div className="col-span-full flex flex-wrap items-end gap-x-6 gap-y-4">
+            <DateField
+              label={t('audit.from')}
+              value={days.from}
+              onChange={(day) => {
+                setDays((current) => ({ ...current, from: day }));
+                set({ from: day ? new Date(`${day}T00:00:00`).toISOString() : undefined });
+              }}
+            />
+            <DateField
+              label={t('audit.to')}
+              value={days.to}
+              onChange={(day) => {
+                setDays((current) => ({ ...current, to: day }));
+                set({ to: day ? new Date(`${day}T23:59:59.999`).toISOString() : undefined });
+              }}
+            />
+            {filtered && (
+              <div>
+                <Button
+                  onClick={() => {
+                    setFilter({});
+                    setUser(null);
+                    setPatient('');
+                    setDays({ from: null, to: null });
+                  }}
+                >
+                  {t('audit.clear')}
+                </Button>
+              </div>
+            )}
+          </div>
+        </FilterBar>
+        <QueryState query={events}>
+          {(data) => {
+            const rows = data.pages.flatMap((page) => page.events);
+            return rows.length === 0 ? (
+              <p className="mt-0 mb-4 text-body text-text-muted">{t('audit.none')}</p>
+            ) : (
+              <>
+                <Table label={t('audit.title')}>
+                  <thead>
+                    <tr>
+                      <Th>{t('audit.when')}</Th>
+                      <Th>{t('audit.who')}</Th>
+                      <Th>{t('audit.what')}</Th>
+                      <Th>{t('audit.record')}</Th>
+                      <Th>{t('audit.details')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((event) => (
+                      <AuditRow key={event.seq} event={event} recordLink={recordLink} />
+                    ))}
+                  </tbody>
+                </Table>
+                {events.hasNextPage && (
+                  <div>
+                    <Button onClick={() => void events.fetchNextPage()} disabled={events.isFetchingNextPage}>
+                      {t('audit.older')}
+                    </Button>
+                  </div>
+                )}
+              </>
+            );
+          }}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -229,39 +236,45 @@ function AuditRow({ event, recordLink }: { event: AuditEvent; recordLink: Record
   const label = number ?? entity;
   return (
     <tr>
-      <td className="nowrap">
-        <DateText value={event.occurredAt} dateTime />
-      </td>
-      <td className="nowrap">
-        {event.userId === null ? t('audit.system') : (event.userName ?? t('audit.unknownUser'))}
-      </td>
-      <td>{t(`audit.actions.${event.action}`, { defaultValue: event.action })}</td>
-      <td>
+      <Td>
+        <span className="whitespace-nowrap">
+          <DateText value={event.occurredAt} dateTime />
+        </span>
+      </Td>
+      <Td>
+        <span className="whitespace-nowrap">
+          {event.userId === null ? t('audit.system') : (event.userName ?? t('audit.unknownUser'))}
+        </span>
+      </Td>
+      <Td>{t(`audit.actions.${event.action}`, { defaultValue: event.action })}</Td>
+      <Td>
         {aboutThemselves || !label ? null : link ? (
-          <Link to={link}>{number ? `${entity} ${number}` : label}</Link>
+          <Link to={link} className={textLink}>
+            {number ? `${entity} ${number}` : label}
+          </Link>
         ) : number ? (
           `${entity} ${number}`
         ) : (
           label
         )}
-      </td>
-      <td className="wrap">
+      </Td>
+      <Td>
         {shown.length > 0 && (
-          <dl className="audit-details">
+          <dl className="m-0 flex flex-wrap gap-x-4 gap-y-0.5">
             {shown.map(([key, value]) => (
-              <div key={key}>
-                <dt>{words(key)}</dt>
-                <dd>{valueText(value)}</dd>
+              <div key={key} className="flex gap-1.5">
+                <dt className="text-text-muted">{words(key)}</dt>
+                <dd className="m-0 wrap-anywhere">{valueText(value)}</dd>
               </div>
             ))}
           </dl>
         )}
         {!expanded && details.length > SHOWN_DETAILS && (
-          <button type="button" className="link" onClick={() => setExpanded(true)}>
+          <button type="button" className={linkButton} onClick={() => setExpanded(true)}>
             {t('audit.moreDetails', { count: details.length - SHOWN_DETAILS })}
           </button>
         )}
-      </td>
+      </Td>
     </tr>
   );
 }

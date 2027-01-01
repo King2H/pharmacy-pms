@@ -12,6 +12,8 @@ import {
 import { rememberLanguage } from '../i18n/index.js';
 import { errorMessage } from '../lib/errors.js';
 import { AppLayout } from './AppLayout.js';
+import { Button } from '../components/ui/index.js';
+import { authCard, authScreen } from '../components/ui/styles.js';
 
 /**
  * Everything but the sign-in page goes through here: no session → sign in (and come back); the second step of
@@ -39,18 +41,16 @@ export function SessionGate() {
 
   if (session.isPending)
     return (
-      <p role="status" className="splash">
+      <p role="status" className="m-0 p-8 text-center text-body text-text-muted">
         {t('common.loading')}
       </p>
     );
   if (session.error && !session.data)
     return (
-      <main id="content" className="auth-screen">
-        <div role="alert" className="auth-card">
-          <p>{errorMessage(t, session.error)}</p>
-          <button type="button" onClick={() => void session.refetch()}>
-            {t('common.retry')}
-          </button>
+      <main id="content" className={authScreen}>
+        <div role="alert" className={authCard}>
+          <p className="m-0 text-body text-text">{errorMessage(t, session.error)}</p>
+          <Button onClick={() => void session.refetch()}>{t('common.retry')}</Button>
         </div>
       </main>
     );

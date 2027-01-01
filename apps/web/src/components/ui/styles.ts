@@ -69,3 +69,21 @@ export const sectionHeading = 'mt-0 mb-3 text-section font-semibold text-text';
 export const fieldset =
   'm-0 flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6';
 export const legend = 'px-1 text-section font-semibold text-text';
+
+/** A one-time password or key, read aloud or copied by hand: large, spaced and selected whole with one click. */
+export const secretCode = 'font-mono text-title tracking-[0.08em] select-all';
+
+/** The signed-out screens (sign-in, lock, password, two-step): one card in the middle of the window. */
+export const authScreen = 'grid min-h-screen place-items-center p-4';
+export const authCard =
+  'm-0 flex w-full max-w-[420px] flex-col gap-3 rounded-lg border border-border bg-surface p-6 shadow-card';
+export const authTitle = 'm-0 text-title font-semibold text-text';
+
+/** One alert in a list of them (stock alerts, system problems): its edge says how serious it is. */
+export const alertItem =
+  'mb-2 flex items-center gap-3 rounded border border-l-4 border-solid border-border bg-surface px-3 py-2.5 text-body';
+export const alertEdge = {
+  critical: 'border-l-danger',
+  warning: 'border-l-danger',
+  info: 'border-l-focus',
+} as const;
