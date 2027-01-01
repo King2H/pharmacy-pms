@@ -9,6 +9,8 @@ import { errorMessage } from '../../lib/errors.js';
 import { AddAuthenticator } from './AddAuthenticator.js';
 import { RecoveryCodesList } from './RecoveryCodesList.js';
 import { storeSession, useLogout, useSetUpTwoStep, useSignedIn, useVerifyTwoStep } from './queries.js';
+import { Button } from '../../components/ui/index.js';
+import { authCard, authScreen, authTitle, formAlert, linkButton } from '../../components/ui/styles.js';
 
 /**
  * The second step of a sign-in (#170): the code from the authenticator app (or a recovery code), or, for a user
@@ -20,11 +22,11 @@ export function TwoStepPage() {
   const session = useSignedIn();
   const logout = useLogout();
   return (
-    <main id="content" className="auth-screen">
-      <div className="auth-card">
+    <main id="content" className={authScreen}>
+      <div className={authCard}>
         <LanguageSwitch />
         {session.secondFactor === 'setup' ? <SetUpAtSignIn /> : <EnterCode />}
-        <button type="button" className="link" onClick={() => logout.mutate(undefined)}>
+        <button type="button" className={linkButton} onClick={() => logout.mutate(undefined)}>
           {t('nav.logout')}
         </button>
       </div>
@@ -46,11 +48,13 @@ function EnterCode() {
     verify.reset();
   };
   return (
-    <form onSubmit={onSubmit} noValidate aria-labelledby="two-step-title">
-      <h1 id="two-step-title">{t('twoStep.title')}</h1>
-      <p>{recovery ? t('twoStep.recoveryHelp') : t('twoStep.codeHelp')}</p>
+    <form className="m-0 flex flex-col gap-3" onSubmit={onSubmit} noValidate aria-labelledby="two-step-title">
+      <h1 id="two-step-title" className={authTitle}>
+        {t('twoStep.title')}
+      </h1>
+      <p className="m-0 text-body text-text">{recovery ? t('twoStep.recoveryHelp') : t('twoStep.codeHelp')}</p>
       {verify.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, verify.error)}
         </p>
       )}
@@ -76,10 +80,10 @@ function EnterCode() {
           {...register('code', { required: true, pattern: /^\s*\d{6}\s*$/ })}
         />
       )}
-      <button type="submit" className="primary" disabled={verify.isPending}>
+      <Button type="submit" variant="primary" disabled={verify.isPending}>
         {t('twoStep.continue')}
-      </button>
-      <button type="button" className="link" onClick={toggle}>
+      </Button>
+      <button type="button" className={linkButton} onClick={toggle}>
         {recovery ? t('twoStep.useApp') : t('twoStep.useRecoveryCode')}
       </button>
     </form>
@@ -103,24 +107,30 @@ function SetUpAtSignIn() {
   if (done) {
     return (
       <>
-        <h1>{t('twoStep.setUpTitle')}</h1>
+        <h1 className={authTitle}>{t('twoStep.setUpTitle')}</h1>
         <RecoveryCodesList codes={done.recoveryCodes} username={session.user.username} />
-        <button type="button" className="primary no-print" onClick={() => storeSession(client, done.session)}>
-          {t('twoStep.codesKept')}
-        </button>
+        <div className="flex flex-col print:hidden">
+          <Button variant="primary" onClick={() => storeSession(client, done.session)}>
+            {t('twoStep.codesKept')}
+          </Button>
+        </div>
       </>
     );
   }
   return (
     <>
-      <h1>{t('twoStep.setUpTitle')}</h1>
-      <p>{t('twoStep.setUpRequired')}</p>
+      <h1 className={authTitle}>{t('twoStep.setUpTitle')}</h1>
+      <p className="m-0 text-body text-text">{t('twoStep.setUpRequired')}</p>
       {setUp.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, setUp.error)}
         </p>
       )}
-      {setUp.isPending && <p role="status">{t('common.loading')}</p>}
+      {setUp.isPending && (
+        <p role="status" className="m-0 text-body text-text-muted">
+          {t('common.loading')}
+        </p>
+      )}
       {setUp.data && <AddAuthenticator setup={setUp.data} onConfirmed={setDone} />}
     </>
   );

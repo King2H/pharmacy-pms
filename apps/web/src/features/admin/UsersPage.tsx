@@ -2,6 +2,18 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Badge,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useRoles, useUsers } from './queries.js';
 
 /** Results follow the typing after this pause. */
@@ -33,59 +45,69 @@ export function UsersPage() {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <div className="page-head">
-        <h1 id="page-title">{t('admin.usersTitle')}</h1>
-        <Link className="button primary" to="/users/new">
-          {t('users.add')}
-        </Link>
-      </div>
-      <div className="filters" role="search" aria-label={t('users.filters')}>
-        <div className="field">
-          <label htmlFor="user-search">{t('users.search')}</label>
-          <input
-            id="user-search"
-            type="search"
-            autoFocus
-            autoComplete="off"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-          />
-        </div>
-      </div>
-      <QueryState query={users}>
-        {(list) =>
-          list.length === 0 ? (
-            <p role="status">{t('users.none')}</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('auth.username')}</th>
-                  <th scope="col">{t('admin.fullName')}</th>
-                  <th scope="col">{t('admin.roles')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((user) => (
-                  <tr key={user.id}>
-                    <td>
-                      <Link to={`/users/${user.id}`}>{user.username}</Link>
-                    </td>
-                    <td>{user.fullName}</td>
-                    <td>{user.roleIds.map(roleName).filter(Boolean).join(', ') || t('common.none')}</td>
-                    <td>
-                      {user.isActive ? t('common.yes') : t('common.no')}{' '}
-                      {user.lockedUntil && <span className="badge urgent">{t('users.locked')}</span>}
-                    </td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          title={<span id="page-title">{t('admin.usersTitle')}</span>}
+          actions={
+            <ButtonLink variant="primary" to="/users/new">
+              {t('users.add')}
+            </ButtonLink>
+          }
+        />
+        <FilterBar role="search" label={t('users.filters')}>
+          <div className={fieldStack}>
+            <label htmlFor="user-search" className={fieldLabel}>
+              {t('users.search')}
+            </label>
+            <Input
+              id="user-search"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+            />
+          </div>
+        </FilterBar>
+        <QueryState query={users}>
+          {(list) =>
+            list.length === 0 ? (
+              <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+                {t('users.none')}
+              </p>
+            ) : (
+              <Table label={t('admin.usersTitle')}>
+                <thead>
+                  <tr>
+                    <Th>{t('auth.username')}</Th>
+                    <Th>{t('admin.fullName')}</Th>
+                    <Th>{t('admin.roles')}</Th>
+                    <Th>{t('admin.active')}</Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )
-        }
-      </QueryState>
-    </section>
+                </thead>
+                <tbody>
+                  {list.map((user) => (
+                    <tr key={user.id}>
+                      <Td>
+                        <Link to={`/users/${user.id}`} className={textLink}>
+                          {user.username}
+                        </Link>
+                      </Td>
+                      <Td>{user.fullName}</Td>
+                      <Td>{user.roleIds.map(roleName).filter(Boolean).join(', ') || t('common.none')}</Td>
+                      <Td>
+                        {user.isActive ? t('common.yes') : t('common.no')}{' '}
+                        {user.lockedUntil && <Badge tone="danger">{t('users.locked')}</Badge>}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

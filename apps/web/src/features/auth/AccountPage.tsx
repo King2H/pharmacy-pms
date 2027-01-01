@@ -8,6 +8,8 @@ import { errorMessage } from '../../lib/errors.js';
 import { AddAuthenticator } from './AddAuthenticator.js';
 import { RecoveryCodesList } from './RecoveryCodesList.js';
 import { storeSession, useRenewRecoveryCodes, useSetUpTwoStep, useSignedIn, useTurnOffTwoStep } from './queries.js';
+import { Button, Notice, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { formAlert, formPanel } from '../../components/ui/styles.js';
 
 type Action = 'setUp' | 'renew' | 'turnOff' | null;
 
@@ -25,53 +27,53 @@ export function AccountPage() {
   };
 
   return (
-    <section aria-labelledby="account-title">
-      <h1 id="account-title">{t('account.title')}</h1>
-      <p>{t('auth.signedInAs', { name: session.user.fullName })}</p>
-      <section aria-labelledby="two-step-section" className="product-form">
-        <h2 id="two-step-section">{t('twoStep.sectionTitle')}</h2>
-        <p role="status">
-          {twoStep.enabled ? t('twoStep.statusOn', { count: twoStep.recoveryCodesLeft }) : t('twoStep.statusOff')}
-        </p>
-        {twoStep.required && <p>{t('twoStep.requiredForRoles')}</p>}
-        {session.signIn === 'pin' ? (
-          <p className="notice">{t('twoStep.needsPasswordSignIn')}</p>
-        ) : codes ? (
-          <>
-            <RecoveryCodesList codes={codes} username={session.user.username} />
-            <button type="button" className="primary no-print" onClick={() => setCodes(null)}>
-              {t('twoStep.codesKept')}
-            </button>
-          </>
-        ) : action === 'setUp' ? (
-          <SetUp replacing={twoStep.enabled} onDone={showCodes} onCancel={close} />
-        ) : action === 'renew' ? (
-          <Renew onDone={showCodes} onCancel={close} />
-        ) : action === 'turnOff' ? (
-          <TurnOff onCancel={close} />
-        ) : (
-          <p className="actions">
-            <button
-              type="button"
-              className={twoStep.enabled ? undefined : 'primary'}
-              onClick={() => setAction('setUp')}
-            >
-              {twoStep.enabled ? t('twoStep.replaceApp') : t('twoStep.setUp')}
-            </button>
-            {twoStep.enabled && (
-              <button type="button" onClick={() => setAction('renew')}>
-                {t('twoStep.renewCodes')}
-              </button>
-            )}
-            {twoStep.enabled && !twoStep.required && (
-              <button type="button" onClick={() => setAction('turnOff')}>
-                {t('twoStep.turnOff')}
-              </button>
-            )}
+    <PageContainer>
+      <section aria-labelledby="account-title">
+        <PageHeader
+          title={<span id="account-title">{t('account.title')}</span>}
+          description={t('auth.signedInAs', { name: session.user.fullName })}
+        />
+        <section aria-labelledby="two-step-section" className={`${formPanel} flex max-w-2xl flex-col gap-4`}>
+          <h2 id="two-step-section" className="m-0 text-section font-semibold text-text">
+            {t('twoStep.sectionTitle')}
+          </h2>
+          <p role="status" className="m-0 text-body text-text">
+            {twoStep.enabled ? t('twoStep.statusOn', { count: twoStep.recoveryCodesLeft }) : t('twoStep.statusOff')}
           </p>
-        )}
+          {twoStep.required && <p className="m-0 text-body text-text">{t('twoStep.requiredForRoles')}</p>}
+          {session.signIn === 'pin' ? (
+            <Notice tone="warning" standing>
+              {t('twoStep.needsPasswordSignIn')}
+            </Notice>
+          ) : codes ? (
+            <>
+              <RecoveryCodesList codes={codes} username={session.user.username} />
+              <div className="print:hidden">
+                <Button variant="primary" onClick={() => setCodes(null)}>
+                  {t('twoStep.codesKept')}
+                </Button>
+              </div>
+            </>
+          ) : action === 'setUp' ? (
+            <SetUp replacing={twoStep.enabled} onDone={showCodes} onCancel={close} />
+          ) : action === 'renew' ? (
+            <Renew onDone={showCodes} onCancel={close} />
+          ) : action === 'turnOff' ? (
+            <TurnOff onCancel={close} />
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant={twoStep.enabled ? 'secondary' : 'primary'} onClick={() => setAction('setUp')}>
+                {twoStep.enabled ? t('twoStep.replaceApp') : t('twoStep.setUp')}
+              </Button>
+              {twoStep.enabled && <Button onClick={() => setAction('renew')}>{t('twoStep.renewCodes')}</Button>}
+              {twoStep.enabled && !twoStep.required && (
+                <Button onClick={() => setAction('turnOff')}>{t('twoStep.turnOff')}</Button>
+              )}
+            </div>
+          )}
+        </section>
       </section>
-    </section>
+    </PageContainer>
   );
 }
 
@@ -97,11 +99,11 @@ function PasswordForm({
   const { t } = useTranslation();
   const { register, handleSubmit, formState } = useForm({ defaultValues: { password: '', code: '' } });
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate aria-label={title}>
-      <h3>{title}</h3>
-      <p>{help}</p>
+    <form className="m-0 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate aria-label={title}>
+      <h3 className="m-0 text-body font-semibold text-text">{title}</h3>
+      <p className="m-0 text-body text-text">{help}</p>
       {error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, error)}
         </p>
       )}
@@ -123,14 +125,12 @@ function PasswordForm({
           {...register('code', { required: true, pattern: /^\s*\d{6}\s*$/ })}
         />
       )}
-      <p className="actions">
-        <button type="submit" className="primary" disabled={pending}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" variant="primary" disabled={pending}>
           {submit}
-        </button>
-        <button type="button" onClick={onCancel}>
-          {t('common.cancel')}
-        </button>
-      </p>
+        </Button>
+        <Button onClick={onCancel}>{t('common.cancel')}</Button>
+      </div>
     </form>
   );
 }
@@ -155,9 +155,9 @@ function SetUp({
     return (
       <>
         <AddAuthenticator setup={setUp.data} onConfirmed={confirmed} />
-        <button type="button" onClick={onCancel}>
-          {t('common.cancel')}
-        </button>
+        <div>
+          <Button onClick={onCancel}>{t('common.cancel')}</Button>
+        </div>
       </>
     );
   }

@@ -1,6 +1,8 @@
 import type { SystemStatusResponse } from '@pms/shared';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../../components/QueryState.js';
+import { DetailList, PageContainer, PageHeader, Table, Td, Th } from '../../components/ui/index.js';
+import { alertEdge, alertItem, sectionHeading } from '../../components/ui/styles.js';
 import { useCalendar } from '../../components/useCalendar.js';
 import type { Language } from '../../i18n/index.js';
 import { formatDateTime } from '../../lib/dates.js';
@@ -17,10 +19,12 @@ export function SystemStatusPage() {
   const { t } = useTranslation();
   const status = useSystemStatus();
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('system.title')}</h1>
-      <QueryState query={status}>{(data) => <StatusDetails status={data} />}</QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('system.title')}</span>} />
+        <QueryState query={status}>{(data) => <StatusDetails status={data} />}</QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -38,145 +42,144 @@ function StatusDetails({ status }: { status: SystemStatusResponse }) {
         })
       : t('system.unknown');
   const archiving = status.archiving;
+  const size = (bytes: number | null) => (bytes === null ? '' : `${(bytes / 1024 ** 2).toFixed(0)} MB`);
+  const runError = (error: string | null) => error && <div className="text-small text-text-muted">{error}</div>;
   return (
     <>
-      <p>
+      <p className="mt-0 mb-4 text-body text-text">
         {t(`system.level.${status.level}`)} · {t('system.checkedAt', { at: at(status.checkedAt) })}
       </p>
       {status.problems.length > 0 && (
-        <ul className="alerts-panel" aria-label={t('system.problemsTitle')}>
+        <ul className="mt-0 mb-6 list-none p-0" aria-label={t('system.problemsTitle')}>
           {status.problems.map((problem) => (
-            <li key={`${problem.code}-${problem.subject ?? ''}`} className={`alert-item ${problem.level}`}>
-              <span className="alert-text">{problemText(t, problem, (iso) => at(iso))}</span>
+            <li key={`${problem.code}-${problem.subject ?? ''}`} className={`${alertItem} ${alertEdge[problem.level]}`}>
+              <span className="flex-1">{problemText(t, problem, (iso) => at(iso))}</span>
             </li>
           ))}
         </ul>
       )}
 
-      <h2>{t('system.backupsTitle')}</h2>
-      <dl className="details">
-        <dt>{t('system.lastBackup')}</dt>
-        <dd>{at(status.backups.lastSucceededAt)}</dd>
-        <dt>{t('system.lastRestoreTest')}</dt>
-        <dd>{at(status.backups.lastRestoreTestAt)}</dd>
-        <dt>{t('system.offsite')}</dt>
-        <dd>{t('system.offsiteNotSetUp')}</dd>
-      </dl>
-      <table>
-        <caption>{t('system.recentBackups')}</caption>
+      <h2 className={sectionHeading}>{t('system.backupsTitle')}</h2>
+      <DetailList
+        label={t('system.backupsTitle')}
+        items={[
+          { label: t('system.lastBackup'), value: at(status.backups.lastSucceededAt) },
+          { label: t('system.lastRestoreTest'), value: at(status.backups.lastRestoreTestAt) },
+          { label: t('system.offsite'), value: t('system.offsiteNotSetUp') },
+        ]}
+      />
+      <Table caption={t('system.recentBackups')}>
         <thead>
           <tr>
-            <th scope="col">{t('system.started')}</th>
-            <th scope="col">{t('system.kind')}</th>
-            <th scope="col">{t('system.result')}</th>
-            <th scope="col">{t('system.size')}</th>
+            <Th>{t('system.started')}</Th>
+            <Th>{t('system.kind')}</Th>
+            <Th>{t('system.result')}</Th>
+            <Th numeric>{t('system.size')}</Th>
           </tr>
         </thead>
         <tbody>
           {status.backups.recent.map((run) => (
             <tr key={run.startedAt}>
-              <td>{at(run.startedAt)}</td>
-              <td>{t(`system.kinds.${run.kind}`)}</td>
-              <td>
+              <Td>{at(run.startedAt)}</Td>
+              <Td>{t(`system.kinds.${run.kind}`)}</Td>
+              <Td>
                 {t(`system.runStatus.${run.status}`)}
                 {run.verification && ` (${t(`system.verification.${run.verification}`)})`}
-                {run.error && <div className="muted">{run.error}</div>}
-              </td>
-              <td className="number">{run.sizeBytes === null ? '' : `${(run.sizeBytes / 1024 ** 2).toFixed(0)} MB`}</td>
+                {runError(run.error)}
+              </Td>
+              <Td numeric>{size(run.sizeBytes)}</Td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
-      <h2>{t('system.archivingTitle')}</h2>
-      <dl className="details">
-        <dt>{t('system.archiving')}</dt>
-        <dd>{t(`system.archivingState.${!archiving.enabled ? 'off' : archiving.failing ? 'failing' : 'on'}`)}</dd>
-        <dt>{t('system.lastArchived')}</dt>
-        <dd>
-          {archiving.lastArchivedWal && archiving.lastArchivedAt
-            ? t('system.lastArchivedValue', {
-                wal: archiving.lastArchivedWal,
-                at: at(archiving.lastArchivedAt),
-                minutes: Math.max(
-                  0,
-                  Math.floor((Date.parse(status.checkedAt) - Date.parse(archiving.lastArchivedAt)) / 60_000),
-                ),
-              })
-            : t('system.never')}
-        </dd>
-        {archiving.lastFailedAt && (
-          <>
-            <dt>{t('system.lastArchiveFailure')}</dt>
-            <dd>
-              {archiving.lastFailedWal} · {at(archiving.lastFailedAt)}
-            </dd>
-          </>
-        )}
-        <dt>{t('system.timeline')}</dt>
-        <dd>{status.baseBackups.timeline}</dd>
-        <dt>{t('system.lastBaseBackup')}</dt>
-        <dd>{at(status.baseBackups.lastSucceededAt)}</dd>
-      </dl>
+      <h2 className={sectionHeading}>{t('system.archivingTitle')}</h2>
+      <DetailList
+        label={t('system.archivingTitle')}
+        items={[
+          {
+            label: t('system.archiving'),
+            value: t(`system.archivingState.${!archiving.enabled ? 'off' : archiving.failing ? 'failing' : 'on'}`),
+          },
+          {
+            label: t('system.lastArchived'),
+            value:
+              archiving.lastArchivedWal && archiving.lastArchivedAt
+                ? t('system.lastArchivedValue', {
+                    wal: archiving.lastArchivedWal,
+                    at: at(archiving.lastArchivedAt),
+                    minutes: Math.max(
+                      0,
+                      Math.floor((Date.parse(status.checkedAt) - Date.parse(archiving.lastArchivedAt)) / 60_000),
+                    ),
+                  })
+                : t('system.never'),
+          },
+          archiving.lastFailedAt
+            ? {
+                label: t('system.lastArchiveFailure'),
+                value: `${archiving.lastFailedWal ?? ''} · ${at(archiving.lastFailedAt)}`,
+              }
+            : null,
+          { label: t('system.timeline'), value: status.baseBackups.timeline },
+          { label: t('system.lastBaseBackup'), value: at(status.baseBackups.lastSucceededAt) },
+        ]}
+      />
       {status.baseBackups.recent.length > 0 && (
-        <table>
-          <caption>{t('system.recentBaseBackups')}</caption>
+        <Table caption={t('system.recentBaseBackups')}>
           <thead>
             <tr>
-              <th scope="col">{t('system.started')}</th>
-              <th scope="col">{t('system.result')}</th>
-              <th scope="col">{t('system.size')}</th>
+              <Th>{t('system.started')}</Th>
+              <Th>{t('system.result')}</Th>
+              <Th numeric>{t('system.size')}</Th>
             </tr>
           </thead>
           <tbody>
             {status.baseBackups.recent.map((run) => (
               <tr key={run.startedAt}>
-                <td>{at(run.startedAt)}</td>
-                <td>
+                <Td>{at(run.startedAt)}</Td>
+                <Td>
                   {t(`system.runStatus.${run.status}`)}
-                  {run.error && <div className="muted">{run.error}</div>}
-                </td>
-                <td className="number">
-                  {run.sizeBytes === null ? '' : `${(run.sizeBytes / 1024 ** 2).toFixed(0)} MB`}
-                </td>
+                  {runError(run.error)}
+                </Td>
+                <Td numeric>{size(run.sizeBytes)}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
 
-      <h2>{t('system.serviceTitle')}</h2>
-      <dl className="details">
-        <dt>{t('system.serviceReported')}</dt>
-        <dd>{at(status.service.checkedAt)}</dd>
-        <dt>{t('system.backupDisk')}</dt>
-        <dd>{disk(status.service.backupDisk)}</dd>
-        <dt>{t('system.databaseDisk')}</dt>
-        <dd>{disk(status.service.databaseDisk)}</dd>
-      </dl>
+      <h2 className={sectionHeading}>{t('system.serviceTitle')}</h2>
+      <DetailList
+        label={t('system.serviceTitle')}
+        items={[
+          { label: t('system.serviceReported'), value: at(status.service.checkedAt) },
+          { label: t('system.backupDisk'), value: disk(status.service.backupDisk) },
+          { label: t('system.databaseDisk'), value: disk(status.service.databaseDisk) },
+        ]}
+      />
 
-      <h2>{t('system.jobsTitle')}</h2>
-      <table>
+      <Table caption={t('system.jobsTitle')}>
         <thead>
           <tr>
-            <th scope="col">{t('system.job')}</th>
-            <th scope="col">{t('system.lastSucceeded')}</th>
-            <th scope="col">{t('system.lastFailed')}</th>
+            <Th>{t('system.job')}</Th>
+            <Th>{t('system.lastSucceeded')}</Th>
+            <Th>{t('system.lastFailed')}</Th>
           </tr>
         </thead>
         <tbody>
           {status.jobs.map((job) => (
             <tr key={job.name}>
-              <td>{t(`system.jobs.${job.name}`, { defaultValue: job.name })}</td>
-              <td>{at(job.lastSucceededAt)}</td>
-              <td>
+              <Td>{t(`system.jobs.${job.name}`, { defaultValue: job.name })}</Td>
+              <Td>{at(job.lastSucceededAt)}</Td>
+              <Td>
                 {job.lastFailedAt ? at(job.lastFailedAt) : ''}
-                {job.lastError && <div className="muted">{job.lastError}</div>}
-              </td>
+                {runError(job.lastError)}
+              </Td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </>
   );
 }

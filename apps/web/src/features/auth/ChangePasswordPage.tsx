@@ -6,6 +6,8 @@ import { errorMessage } from '../../lib/errors.js';
 import { FormField } from '../../components/FormField.js';
 import { LanguageSwitch } from '../../components/LanguageSwitch.js';
 import { useChangePassword, useLogout, useSetPreferences } from './queries.js';
+import { Button } from '../../components/ui/index.js';
+import { authCard, authScreen, authTitle, formAlert, linkButton } from '../../components/ui/styles.js';
 
 /** Shown until a user who was given a one-time password chooses their own; nothing else can be opened. */
 export function ChangePasswordPage() {
@@ -26,13 +28,15 @@ export function ChangePasswordPage() {
     : newIssue && (newIssue.code === 'custom' ? t('errors.samePassword') : t('errors.passwordTooShort'));
   const onSubmit = handleSubmit((form) => change.mutate(form));
   return (
-    <main id="content" className="auth-screen">
-      <form className="auth-card" onSubmit={onSubmit} noValidate aria-labelledby="password-title">
+    <main id="content" className={authScreen}>
+      <form className={authCard} onSubmit={onSubmit} noValidate aria-labelledby="password-title">
         <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
-        <h1 id="password-title">{t('auth.changePasswordTitle')}</h1>
-        <p>{t('auth.changePasswordHelp')}</p>
+        <h1 id="password-title" className={authTitle}>
+          {t('auth.changePasswordTitle')}
+        </h1>
+        <p className="m-0 text-body text-text">{t('auth.changePasswordHelp')}</p>
         {change.error && !wrongCurrent && !newIssue && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mb-0`}>
             {errorMessage(t, change.error)}
           </p>
         )}
@@ -57,10 +61,10 @@ export function ChangePasswordPage() {
             validate: (value, form) => value !== form.currentPassword,
           })}
         />
-        <button type="submit" className="primary" disabled={change.isPending}>
+        <Button type="submit" variant="primary" disabled={change.isPending}>
           {t('auth.changePassword')}
-        </button>
-        <button type="button" className="link" onClick={() => logout.mutate(undefined)}>
+        </Button>
+        <button type="button" className={linkButton} onClick={() => logout.mutate(undefined)}>
           {t('nav.logout')}
         </button>
       </form>

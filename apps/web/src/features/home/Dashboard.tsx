@@ -6,28 +6,39 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { useBirr } from '../shifts/index.js';
 import { useDashboard } from './queries.js';
+import { textLink } from '../../components/ui/styles.js';
 
 type Data<K extends DashboardTile> = NonNullable<DashboardData[K]>;
 
 /** A tile's title is the link to the page its figures come from. */
 function Tile({ tile, title, children }: { tile: DashboardTile; title: string; children: ReactNode }) {
   return (
-    <li className="tile" aria-labelledby={`tile-${tile}`}>
-      <h2 id={`tile-${tile}`}>
-        <Link to={DASHBOARD_TILE_PAGES[tile].path}>{title}</Link>
+    <li className="rounded-lg border border-border bg-surface px-4 py-3 shadow-card" aria-labelledby={`tile-${tile}`}>
+      <h2 id={`tile-${tile}`} className="mt-0 mb-2 text-body font-semibold">
+        <Link to={DASHBOARD_TILE_PAGES[tile].path} className={textLink}>
+          {title}
+        </Link>
       </h2>
       {children}
     </li>
   );
 }
 
-function Figure({ value, label }: { value: ReactNode; label: string }) {
+/** A tile's main figure; a warning one (overdue, expired) is drawn in the danger colour. */
+function Figure({ value, label, warning = false }: { value: ReactNode; label: ReactNode; warning?: boolean }) {
   return (
-    <p className="tile-figure">
-      <strong>{value}</strong> <span className="muted">{label}</span>
+    <p className="my-1 text-body text-text">
+      <strong className={warning ? 'text-title font-semibold text-danger' : 'text-title font-semibold text-text'}>
+        {value}
+      </strong>{' '}
+      <span className="text-text-muted">{label}</span>
     </p>
   );
 }
+
+const tileText = 'my-1 text-body text-text';
+const tileNote = 'my-1 text-body text-text-muted';
+const tileList = 'mt-2 mb-0 list-none p-0 text-small';
 
 function SalesTile({ data }: { data: Data<'sales'> }) {
   const { t } = useTranslation();
@@ -36,11 +47,11 @@ function SalesTile({ data }: { data: Data<'sales'> }) {
   return (
     <Tile tile="sales" title={t(data.ownSalesOnly ? 'dashboard.sales.own' : 'dashboard.sales.title')}>
       <Figure value={birr(today.netSales)} label={t('dashboard.sales.net')} />
-      <p>
+      <p className={tileText}>
         {t('dashboard.sales.count', { count: today.saleCount })}
         {today.average !== null && ` · ${t('dashboard.sales.average', { amount: birr(today.average) })}`}
       </p>
-      <p className="muted">
+      <p className={tileNote}>
         {t('dashboard.sales.lastWeek')} (<DateText value={lastWeek.date} />
         ): {birr(lastWeek.netSales)} · {t('dashboard.sales.count', { count: lastWeek.saleCount })}
         {lastWeek.average !== null && ` · ${t('dashboard.sales.average', { amount: birr(lastWeek.average) })}`}
@@ -58,13 +69,13 @@ function TakingsTile({ data }: { data: Data<'takings'> }) {
     <Tile tile="takings" title={t('dashboard.takings.title')}>
       <Figure value={birr(data.total)} label={t('dashboard.takings.total')} />
       {data.methods.length === 0 ? (
-        <p className="muted">{t('dashboard.takings.none')}</p>
+        <p className={tileNote}>{t('dashboard.takings.none')}</p>
       ) : (
-        <dl className="tile-list">
+        <dl className={tileList}>
           {data.methods.map((row) => (
-            <div key={row.method.id}>
+            <div key={row.method.id} className="flex justify-between gap-2">
               <dt>{name(row.method)}</dt>
-              <dd className="number">{birr(row.net)}</dd>
+              <dd className="m-0 text-right tabular-nums whitespace-nowrap">{birr(row.net)}</dd>
             </div>
           ))}
         </dl>
@@ -79,11 +90,14 @@ function OpenShiftsTile({ data }: { data: Data<'openShifts'> }) {
     <Tile tile="openShifts" title={t('dashboard.openShifts.title')}>
       <Figure value={data.count} label={t('dashboard.openShifts.open', { count: data.count })} />
       {data.shifts.length > 0 && (
-        <ul className="tile-list">
+        <ul className={tileList}>
           {data.shifts.map((shift) => (
             <li key={shift.id}>
-              <Link to={`/shifts/${shift.id}`}>{shift.number}</Link> · {shift.user.name} · {shift.drawer.name} ·{' '}
-              <span className="muted">
+              <Link to={`/shifts/${shift.id}`} className={textLink}>
+                {shift.number}
+              </Link>{' '}
+              · {shift.user.name} · {shift.drawer.name} ·{' '}
+              <span className="text-text-muted">
                 <DateText value={shift.openedAt} dateTime />
               </span>
             </li>
@@ -119,20 +133,25 @@ function ExpiryTile({ data }: { data: Data<'expiry'> }) {
   const value = (amount: string | null) => (amount === null ? '' : ` · ${birr(amount)}`);
   return (
     <Tile tile="expiry" title={t('dashboard.expiry.title')}>
-      <p className="tile-figure">
-        <strong>{data.near.lots}</strong>{' '}
-        <span className="muted">
-          {t('dashboard.expiry.near', { count: data.near.lots, days: data.days })}
-          {value(data.near.value)}
-        </span>
-      </p>
-      <p className={data.expired.lots > 0 ? 'tile-figure warning-text' : 'tile-figure'}>
-        <strong>{data.expired.lots}</strong>{' '}
-        <span className="muted">
-          {t('dashboard.expiry.expired', { count: data.expired.lots })}
-          {value(data.expired.value)}
-        </span>
-      </p>
+      <Figure
+        value={data.near.lots}
+        label={
+          <>
+            {t('dashboard.expiry.near', { count: data.near.lots, days: data.days })}
+            {value(data.near.value)}
+          </>
+        }
+      />
+      <Figure
+        value={data.expired.lots}
+        warning={data.expired.lots > 0}
+        label={
+          <>
+            {t('dashboard.expiry.expired', { count: data.expired.lots })}
+            {value(data.expired.value)}
+          </>
+        }
+      />
     </Tile>
   );
 }
@@ -151,16 +170,20 @@ function PayablesDueTile({ data }: { data: Data<'payablesDue'> }) {
   const birr = useBirr();
   return (
     <Tile tile="payablesDue" title={t('dashboard.payablesDue.title')}>
-      <p className={data.overdue.count > 0 ? 'tile-figure warning-text' : 'tile-figure'}>
-        <strong>{birr(data.overdue.amount)}</strong>{' '}
-        <span className="muted">{t('dashboard.payablesDue.overdue', { count: data.overdue.count })}</span>
-      </p>
-      <p className="tile-figure">
-        <strong>{birr(data.dueThisWeek.amount)}</strong>{' '}
-        <span className="muted">
-          {t('dashboard.payablesDue.dueThisWeek', { count: data.dueThisWeek.count })} <DateText value={data.through} />
-        </span>
-      </p>
+      <Figure
+        value={birr(data.overdue.amount)}
+        warning={data.overdue.count > 0}
+        label={t('dashboard.payablesDue.overdue', { count: data.overdue.count })}
+      />
+      <Figure
+        value={birr(data.dueThisWeek.amount)}
+        label={
+          <>
+            {t('dashboard.payablesDue.dueThisWeek', { count: data.dueThisWeek.count })}{' '}
+            <DateText value={data.through} />
+          </>
+        }
+      />
     </Tile>
   );
 }
@@ -199,8 +222,8 @@ export function Dashboard() {
     <QueryState query={dashboard}>
       {(data) =>
         data.tiles.length === 0 ? null : (
-          <section aria-label={t('dashboard.title')} className="dashboard">
-            <ul className="tiles">
+          <section aria-label={t('dashboard.title')}>
+            <ul className="mt-0 mb-6 grid list-none grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4 p-0">
               {data.tiles.map((tile) => (
                 <TileFor key={tile} tile={tile} data={data} />
               ))}
