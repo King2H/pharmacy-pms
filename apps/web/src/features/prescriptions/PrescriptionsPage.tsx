@@ -70,7 +70,7 @@ export function PrescriptionsPage() {
             )
           }
         />
-        <FilterBar role="search" label={t('prescriptions.filters')}>
+        <FilterBar align="labels" role="search" label={t('prescriptions.filters')}>
           <div className={fieldStack}>
             <label htmlFor="prescriptions-search" className={fieldLabel}>
               {t('patients.search')}

@@ -75,7 +75,7 @@ export function DispensingOrdersPage() {
             )
           }
         />
-        <FilterBar role="search" label={t('orders.filters')}>
+        <FilterBar align="labels" role="search" label={t('orders.filters')}>
           <div className={fieldStack}>
             <label htmlFor="orders-search" className={fieldLabel}>
               {t('patients.search')}

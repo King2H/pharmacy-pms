@@ -219,7 +219,7 @@ function AdjustmentEditor({ locations }: { locations: BranchLocationEntry[] }) {
                   <Th>{t('adjustments.unit')}</Th>
                   <Th>{t('adjustments.quantity')}</Th>
                   <Th>
-                    <span className="visually-hidden">{t('adjustments.remove')}</span>
+                    <span className="sr-only">{t('adjustments.remove')}</span>
                   </Th>
                 </tr>
               </thead>

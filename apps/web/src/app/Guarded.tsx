@@ -9,7 +9,7 @@ export function Guarded({ path, children }: { path: string; children: ReactNode 
   const { permissions } = useSignedIn();
   if (!canOpen(pageAt(path), permissions))
     return (
-      <p role="alert" className="form-error">
+      <p role="alert" className="m-0 text-body font-medium text-danger">
         {t('common.notAllowed')}
       </p>
     );

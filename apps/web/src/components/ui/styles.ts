@@ -32,6 +32,8 @@ export const fileControl = [
 export const fieldStack = 'm-0 flex min-w-0 flex-col gap-1';
 export const fieldLabel = 'text-body font-semibold text-text';
 export const fieldHint = 'm-0 text-small text-text-muted';
+/** A button, checkbox or text beside labelled fields: dropped by a label's height, centred on the controls. */
+export const besideFields = 'box-content flex min-h-control items-center gap-2 pt-7';
 export const fieldError = 'm-0 text-small font-medium text-danger';
 
 /** Search results offered as buttons under a search box (the product and customer pickers): one full-width row each. */

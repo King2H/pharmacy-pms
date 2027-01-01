@@ -124,14 +124,23 @@ export function Card({
  * A page's filters: labels above, in a grid that narrows to one column, with an optional line on what is shown.
  * Filters are for the screen: they are not printed.
  */
+const filterAlign = { controls: 'items-end', labels: 'items-start' } as const;
+
 export function FilterBar({
   label,
   role = 'group',
   summary,
+  align = 'controls',
   children,
 }: {
   /** Names the group; a page whose filters are plainly its own may leave it out. */
   label?: string;
+  /**
+   * "controls" lines the fields up by their boxes' bottom edge, which suits date fields (their day, month and year
+   * labels make them taller). "labels" lines them up by their labels, so a hint below one field does not lift it
+   * above the others; a button or checkbox then needs `besideFields`.
+   */
+  align?: 'controls' | 'labels';
   /** "search" when the filters choose what a report or list finds. */
   role?: 'group' | 'search';
   summary?: ReactNode;
@@ -143,7 +152,7 @@ export function FilterBar({
       aria-label={label}
       className="mb-6 rounded-lg border border-border bg-surface p-4 shadow-card print:hidden"
     >
-      <div className="grid items-end gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{children}</div>
+      <div className={`grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 ${filterAlign[align]}`}>{children}</div>
       {summary && <p className="mt-3 mb-0 text-small text-text-muted">{summary}</p>}
     </div>
   );

@@ -326,7 +326,7 @@ function ReceiptEditor({
                   <Th>{t('goodsReceipts.unitCost')}</Th>
                   <Th>{t('goodsReceipts.location')}</Th>
                   <Th>
-                    <span className="visually-hidden">{t('purchaseOrders.remove')}</span>
+                    <span className="sr-only">{t('purchaseOrders.remove')}</span>
                   </Th>
                 </tr>
               </thead>

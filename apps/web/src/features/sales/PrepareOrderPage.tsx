@@ -188,7 +188,7 @@ function PrepareOrder() {
                 <Th>{t('counter.unit')}</Th>
                 <Th>{t('counter.quantity')}</Th>
                 <Th>
-                  <span className="visually-hidden">{t('counter.remove')}</span>
+                  <span className="sr-only">{t('counter.remove')}</span>
                 </Th>
               </tr>
             </thead>

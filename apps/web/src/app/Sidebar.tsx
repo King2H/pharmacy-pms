@@ -70,11 +70,7 @@ function Entry({ icon: Icon, label, rail }: { icon: LucideIcon; label: string; r
   return (
     <>
       <Icon className="shrink-0" size={18} aria-hidden="true" />
-      {rail ? (
-        <span className="visually-hidden">{label}</span>
-      ) : (
-        <span className="min-w-0 flex-1 text-start">{label}</span>
-      )}
+      {rail ? <span className="sr-only">{label}</span> : <span className="min-w-0 flex-1 text-start">{label}</span>}
     </>
   );
 }

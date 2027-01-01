@@ -93,7 +93,7 @@ export function HeldSales({
                       <Th>{t('held.heldBy')}</Th>
                       <Th>{t('held.heldAt')}</Th>
                       <Th>
-                        <span className="visually-hidden">{t('held.actions')}</span>
+                        <span className="sr-only">{t('held.actions')}</span>
                       </Th>
                     </tr>
                   </thead>

@@ -159,7 +159,7 @@ function InvoiceView({ invoice }: { invoice: SupplierInvoice }) {
                 <Th>{t('payables.status')}</Th>
                 {canManage && (
                   <Th>
-                    <span className="visually-hidden">{t('payables.voidCreditNote')}</span>
+                    <span className="sr-only">{t('payables.voidCreditNote')}</span>
                   </Th>
                 )}
               </tr>

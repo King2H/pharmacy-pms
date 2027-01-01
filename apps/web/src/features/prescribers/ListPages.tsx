@@ -101,7 +101,7 @@ function ListHead({ name, list }: { name: 'facilities' | 'prescribers'; list: Re
           )
         }
       />
-      <FilterBar role="search" label={t(`${name}.filters`)}>
+      <FilterBar align="labels" role="search" label={t(`${name}.filters`)}>
         <div className={fieldStack}>
           <label htmlFor={`${name}-search`} className={fieldLabel}>
             {t('patients.search')}

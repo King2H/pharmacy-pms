@@ -41,7 +41,7 @@ export function ShiftsPage() {
     <PageContainer>
       <section aria-labelledby="page-title">
         <PageHeader title={<span id="page-title">{t('shifts.listTitle')}</span>} />
-        <FilterBar role="search" label={t('shifts.filters')}>
+        <FilterBar align="labels" role="search" label={t('shifts.filters')}>
           <div className={fieldStack}>
             <label htmlFor="shift-search" className={fieldLabel}>
               {t('shifts.search')}

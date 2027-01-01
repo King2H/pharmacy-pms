@@ -82,7 +82,7 @@ export function PaymentMethodsPage() {
             onDone={() => setEditing(null)}
           />
         )}
-        <FilterBar role="search" label={t('paymentMethods.filters')}>
+        <FilterBar align="labels" role="search" label={t('paymentMethods.filters')}>
           <div className={fieldStack}>
             <label htmlFor="payment-method-search" className={fieldLabel}>
               {t('paymentMethods.search')}
@@ -127,7 +127,7 @@ export function PaymentMethodsPage() {
                     <Th>{t('admin.active')}</Th>
                     {canManage && (
                       <Th>
-                        <span className="visually-hidden">{t('paymentMethods.edit')}</span>
+                        <span className="sr-only">{t('paymentMethods.edit')}</span>
                       </Th>
                     )}
                   </tr>

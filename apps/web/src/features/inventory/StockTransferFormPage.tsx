@@ -216,7 +216,7 @@ function TransferEditor({ transfer, locations }: { transfer?: StockTransfer; loc
                   <Th>{t('transfers.unit')}</Th>
                   <Th>{t('transfers.quantity')}</Th>
                   <Th>
-                    <span className="visually-hidden">{t('transfers.remove')}</span>
+                    <span className="sr-only">{t('transfers.remove')}</span>
                   </Th>
                 </tr>
               </thead>

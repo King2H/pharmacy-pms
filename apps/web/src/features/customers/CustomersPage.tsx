@@ -63,7 +63,7 @@ export function CustomersPage() {
             )
           }
         />
-        <FilterBar role="search" label={t('customers.filters')}>
+        <FilterBar align="labels" role="search" label={t('customers.filters')}>
           <div className={fieldStack}>
             <label htmlFor="customer-search" className={fieldLabel}>
               {t('customers.search')}

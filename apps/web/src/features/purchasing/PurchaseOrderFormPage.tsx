@@ -226,7 +226,7 @@ function OrderEditor({ order }: { order?: PurchaseOrder }) {
                   <Th>{t('purchaseOrders.quantity')}</Th>
                   <Th>{t('purchaseOrders.estUnitCost')}</Th>
                   <Th>
-                    <span className="visually-hidden">{t('purchaseOrders.remove')}</span>
+                    <span className="sr-only">{t('purchaseOrders.remove')}</span>
                   </Th>
                 </tr>
               </thead>

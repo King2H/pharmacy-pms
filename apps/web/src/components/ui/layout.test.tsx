@@ -66,6 +66,22 @@ describe('page layout', () => {
     expect(screen.getByText('Tahsas 1 – 30, 2019 E.C.')).toBeInTheDocument();
   });
 
+  it('lines the fields up by their boxes, or by their labels when asked', () => {
+    const { rerender } = render(
+      <FilterBar label="Filters">
+        <span>Status</span>
+      </FilterBar>,
+    );
+    const grid = () => screen.getByText('Status').parentElement;
+    expect(grid()).toHaveClass('items-end');
+    rerender(
+      <FilterBar label="Filters" align="labels">
+        <span>Status</span>
+      </FilterBar>,
+    );
+    expect(grid()).toHaveClass('items-start');
+  });
+
   it('can be the search landmark of a report, and is never printed', () => {
     render(
       <FilterBar label="Report filters" role="search">

@@ -104,7 +104,7 @@ export function ExpenseCategoriesPage() {
                     <Th>{t('expenseCategories.name')}</Th>
                     <Th>{t('admin.active')}</Th>
                     <Th>
-                      <span className="visually-hidden">{t('expenseCategories.edit')}</span>
+                      <span className="sr-only">{t('expenseCategories.edit')}</span>
                     </Th>
                   </tr>
                 </thead>
