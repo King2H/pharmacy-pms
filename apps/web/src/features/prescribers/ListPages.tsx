@@ -4,6 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { SelectField } from '../../components/SelectField.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  Button,
+  ButtonLink,
+  FilterBar,
+  Input,
+  PageContainer,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { useFacilities, usePrescribers } from './queries.js';
 
@@ -57,15 +69,17 @@ function ListFrame({
   const last = Math.min(page * PAGE_SIZE, total);
   return (
     <>
-      <p role="status">{t('patients.showing', { first, last, total })}</p>
+      <p role="status" className="mt-0 mb-4 text-body text-text-muted">
+        {t('patients.showing', { first, last, total })}
+      </p>
       {total > 0 && children}
-      <nav className="pager" aria-label={t('products.pages')}>
-        <button type="button" disabled={page <= 1} onClick={() => list.setPage(page - 1)}>
+      <nav className="flex flex-wrap items-center gap-2" aria-label={t('products.pages')}>
+        <Button disabled={page <= 1} onClick={() => list.setPage(page - 1)}>
           {t('products.previous')}
-        </button>
-        <button type="button" disabled={last >= total} onClick={() => list.setPage(page + 1)}>
+        </Button>
+        <Button disabled={last >= total} onClick={() => list.setPage(page + 1)}>
           {t('products.next')}
-        </button>
+        </Button>
       </nav>
     </>
   );
@@ -77,18 +91,22 @@ function ListHead({ name, list }: { name: 'facilities' | 'prescribers'; list: Re
   const { permissions } = useSignedIn();
   return (
     <>
-      <div className="page-head">
-        <h1 id="page-title">{t(`${name}.title`)}</h1>
-        {permissions.includes('patients.manage') && (
-          <Link className="button primary" to={`/${name}/new`}>
-            {t(`${name}.add`)}
-          </Link>
-        )}
-      </div>
-      <div className="filters" role="search" aria-label={t(`${name}.filters`)}>
-        <div className="field">
-          <label htmlFor={`${name}-search`}>{t('patients.search')}</label>
-          <input
+      <PageHeader
+        title={<span id="page-title">{t(`${name}.title`)}</span>}
+        actions={
+          permissions.includes('patients.manage') && (
+            <ButtonLink variant="primary" to={`/${name}/new`}>
+              {t(`${name}.add`)}
+            </ButtonLink>
+          )
+        }
+      />
+      <FilterBar role="search" label={t(`${name}.filters`)}>
+        <div className={fieldStack}>
+          <label htmlFor={`${name}-search`} className={fieldLabel}>
+            {t('patients.search')}
+          </label>
+          <Input
             id={`${name}-search`}
             type="search"
             autoFocus
@@ -97,7 +115,7 @@ function ListHead({ name, list }: { name: 'facilities' | 'prescribers'; list: Re
             aria-describedby={`${name}-search-hint`}
             onChange={(event) => list.setSearchText(event.target.value)}
           />
-          <p id={`${name}-search-hint`} className="field-hint">
+          <p id={`${name}-search-hint`} className={fieldHint}>
             {t(`${name}.searchHint`)}
           </p>
         </div>
@@ -110,7 +128,7 @@ function ListHead({ name, list }: { name: 'facilities' | 'prescribers'; list: Re
           <option value="inactive">{t('products.statuses.inactive')}</option>
           <option value="all">{t('products.statuses.all')}</option>
         </SelectField>
-      </div>
+      </FilterBar>
     </>
   );
 }
@@ -122,39 +140,47 @@ export function FacilitiesPage() {
   const list = useListSearch();
   const facilities = useFacilities(list.query);
   return (
-    <section aria-labelledby="page-title">
-      <ListHead name="facilities" list={list} />
-      <QueryState query={facilities}>
-        {({ facilities: rows, total }) => (
-          <ListFrame list={list} total={total}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('facilities.name')}</th>
-                  <th scope="col">{t('facilities.kind')}</th>
-                  <th scope="col">{t('facilities.town')}</th>
-                  <th scope="col">{t('facilities.phone')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((facility) => (
-                  <tr key={facility.id}>
-                    <td>
-                      {canManage ? <Link to={`/facilities/${facility.id}/edit`}>{facility.name}</Link> : facility.name}
-                    </td>
-                    <td>{t(`facilities.kinds.${facility.kind}`)}</td>
-                    <td>{facility.town ?? t('common.none')}</td>
-                    <td>{facility.phone ?? t('common.none')}</td>
-                    <td>{facility.isActive ? t('common.yes') : t('common.no')}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <ListHead name="facilities" list={list} />
+        <QueryState query={facilities}>
+          {({ facilities: rows, total }) => (
+            <ListFrame list={list} total={total}>
+              <Table label={t('facilities.title')}>
+                <thead>
+                  <tr>
+                    <Th>{t('facilities.name')}</Th>
+                    <Th>{t('facilities.kind')}</Th>
+                    <Th>{t('facilities.town')}</Th>
+                    <Th>{t('facilities.phone')}</Th>
+                    <Th>{t('admin.active')}</Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ListFrame>
-        )}
-      </QueryState>
-    </section>
+                </thead>
+                <tbody>
+                  {rows.map((facility) => (
+                    <tr key={facility.id}>
+                      <Td>
+                        {canManage ? (
+                          <Link to={`/facilities/${facility.id}/edit`} className={textLink}>
+                            {facility.name}
+                          </Link>
+                        ) : (
+                          facility.name
+                        )}
+                      </Td>
+                      <Td>{t(`facilities.kinds.${facility.kind}`)}</Td>
+                      <Td>{facility.town ?? t('common.none')}</Td>
+                      <Td>{facility.phone ?? t('common.none')}</Td>
+                      <Td>{facility.isActive ? t('common.yes') : t('common.no')}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </ListFrame>
+          )}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -165,42 +191,46 @@ export function PrescribersPage() {
   const list = useListSearch();
   const prescribers = usePrescribers(list.query);
   return (
-    <section aria-labelledby="page-title">
-      <ListHead name="prescribers" list={list} />
-      <QueryState query={prescribers}>
-        {({ prescribers: rows, total }) => (
-          <ListFrame list={list} total={total}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('prescribers.fullName')}</th>
-                  <th scope="col">{t('prescribers.profession')}</th>
-                  <th scope="col">{t('prescribers.licenceNumber')}</th>
-                  <th scope="col">{t('prescribers.facility')}</th>
-                  <th scope="col">{t('admin.active')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((prescriber) => (
-                  <tr key={prescriber.id}>
-                    <td>
-                      {canManage ? (
-                        <Link to={`/prescribers/${prescriber.id}/edit`}>{prescriber.fullName}</Link>
-                      ) : (
-                        prescriber.fullName
-                      )}
-                    </td>
-                    <td>{t(`prescribers.professions.${prescriber.profession}`)}</td>
-                    <td>{prescriber.licenceNumber ?? t('common.none')}</td>
-                    <td>{prescriber.facility?.name ?? t('common.none')}</td>
-                    <td>{prescriber.isActive ? t('common.yes') : t('common.no')}</td>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <ListHead name="prescribers" list={list} />
+        <QueryState query={prescribers}>
+          {({ prescribers: rows, total }) => (
+            <ListFrame list={list} total={total}>
+              <Table label={t('prescribers.title')}>
+                <thead>
+                  <tr>
+                    <Th>{t('prescribers.fullName')}</Th>
+                    <Th>{t('prescribers.profession')}</Th>
+                    <Th>{t('prescribers.licenceNumber')}</Th>
+                    <Th>{t('prescribers.facility')}</Th>
+                    <Th>{t('admin.active')}</Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ListFrame>
-        )}
-      </QueryState>
-    </section>
+                </thead>
+                <tbody>
+                  {rows.map((prescriber) => (
+                    <tr key={prescriber.id}>
+                      <Td>
+                        {canManage ? (
+                          <Link to={`/prescribers/${prescriber.id}/edit`} className={textLink}>
+                            {prescriber.fullName}
+                          </Link>
+                        ) : (
+                          prescriber.fullName
+                        )}
+                      </Td>
+                      <Td>{t(`prescribers.professions.${prescriber.profession}`)}</Td>
+                      <Td>{prescriber.licenceNumber ?? t('common.none')}</Td>
+                      <Td>{prescriber.facility?.name ?? t('common.none')}</Td>
+                      <Td>{prescriber.isActive ? t('common.yes') : t('common.no')}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </ListFrame>
+          )}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }

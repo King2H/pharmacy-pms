@@ -13,6 +13,16 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../../components/FormField.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, Notice, Radio, Textarea } from '../../components/ui/index.js';
+import {
+  fieldHint,
+  fieldLabel,
+  fieldStack,
+  formAlert,
+  formPanel,
+  linkButton,
+  sectionHeading,
+} from '../../components/ui/styles.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { GenericPicker, type PickedGeneric } from '../catalogue/index.js';
 import { AllergySubstance, AllergySummary } from './AllergySummary.js';
@@ -29,13 +39,15 @@ export function AllergySection({ patient }: { patient: Patient }) {
   const [adding, setAdding] = useState(false);
   const record = patient.allergyRecord;
   return (
-    <section aria-labelledby="allergies-title" id="allergies">
-      <h2 id="allergies-title">{t('allergies.title')}</h2>
+    <section aria-labelledby="allergies-title" id="allergies" className="mt-8">
+      <h2 id="allergies-title" className={sectionHeading}>
+        {t('allergies.title')}
+      </h2>
       <AllergySummary
         record={record}
         earlierNotes={null}
         actions={(entry) => (
-          <button type="button" className="link" onClick={() => setRemoving(entry)}>
+          <button type="button" className={linkButton} onClick={() => setRemoving(entry)}>
             {t('allergies.remove')}
           </button>
         )}
@@ -44,12 +56,12 @@ export function AllergySection({ patient }: { patient: Patient }) {
       {adding ? (
         <AddForm patientId={patient.id} onDone={() => setAdding(false)} />
       ) : (
-        <p>
-          <button type="button" className="primary" onClick={() => setAdding(true)}>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={() => setAdding(true)}>
             {t('allergies.add')}
-          </button>{' '}
+          </Button>
           {record.status !== 'recorded' && <ConfirmNoKnown patientId={patient.id} />}
-        </p>
+        </div>
       )}
       {patient.earlierAllergyNotes && <EarlierNotes patient={patient} />}
     </section>
@@ -61,13 +73,12 @@ function ConfirmNoKnown({ patientId }: { patientId: string }) {
   const confirm = useConfirmNoKnownAllergies(patientId);
   return (
     <>
-      <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
+      <Button disabled={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
         {t('allergies.confirmNoKnown')}
-      </button>{' '}
-      <span className="muted">{t('allergies.confirmNoKnownHelp')}</span>
+      </Button>
+      <span className="text-body text-text-muted">{t('allergies.confirmNoKnownHelp')}</span>
       {confirm.error != null && (
-        <span role="alert" className="form-error">
-          {' '}
+        <span role="alert" className="text-body font-medium text-danger">
           {errorMessage(t, confirm.error)}
         </span>
       )}
@@ -79,17 +90,19 @@ function EarlierNotes({ patient }: { patient: Patient }) {
   const { t } = useTranslation();
   const update = useUpdatePatient(patient.id);
   return (
-    <div className="notice" role="note">
-      <p>
-        <strong>{t('allergies.earlierNotes')}:</strong> {patient.earlierAllergyNotes}
-      </p>
-      <p className="muted">{t('allergies.earlierNotesHelp')}</p>
-      <p>
-        <button type="button" disabled={update.isPending} onClick={() => update.mutate({ earlierAllergyNotes: null })}>
+    <Notice
+      standing
+      action={
+        <Button disabled={update.isPending} onClick={() => update.mutate({ earlierAllergyNotes: null })}>
           {t('allergies.clearEarlierNotes')}
-        </button>
+        </Button>
+      }
+    >
+      <p className="m-0">
+        <strong className="font-semibold">{t('allergies.earlierNotes')}:</strong> {patient.earlierAllergyNotes}
       </p>
-    </div>
+      <p className="mt-1 mb-0 text-text-muted">{t('allergies.earlierNotesHelp')}</p>
+    </Notice>
   );
 }
 
@@ -105,18 +118,25 @@ function RemoveForm({ patientId, entry, onDone }: { patientId: string; entry: Pa
   };
   const substance = entry.generic?.innName ?? entry.substance ?? '';
   return (
-    <form onSubmit={submit} aria-label={t('allergies.removeTitle', { substance })} noValidate>
-      <h3>
+    <form
+      onSubmit={submit}
+      aria-label={t('allergies.removeTitle', { substance })}
+      noValidate
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+    >
+      <h3 className="m-0 text-body font-semibold text-text">
         {t('allergies.remove')}: <AllergySubstance entry={entry} />
       </h3>
       {remove.error != null && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, remove.error)}
         </p>
       )}
-      <div className="field">
-        <label htmlFor={reasonId}>{t('allergies.removeReason')}</label>
-        <textarea
+      <div className={fieldStack}>
+        <label htmlFor={reasonId} className={fieldLabel}>
+          {t('allergies.removeReason')}
+        </label>
+        <Textarea
           id={reasonId}
           rows={2}
           maxLength={500}
@@ -125,18 +145,16 @@ function RemoveForm({ patientId, entry, onDone }: { patientId: string; entry: Pa
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        <p className="hint" id={`${reasonId}-hint`}>
+        <p className={fieldHint} id={`${reasonId}-hint`}>
           {t('allergies.removeHint')}
         </p>
       </div>
-      <p>
-        <button type="submit" className="danger" disabled={remove.isPending || reason.trim() === ''}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="danger" disabled={remove.isPending || reason.trim() === ''}>
           {t('allergies.remove')}
-        </button>{' '}
-        <button type="button" onClick={onDone}>
-          {t('allergies.keep')}
-        </button>
-      </p>
+        </Button>
+        <Button onClick={onDone}>{t('allergies.keep')}</Button>
+      </div>
     </form>
   );
 }
@@ -185,21 +203,24 @@ function AddForm({ patientId, onDone }: { patientId: string; onDone: () => void 
   });
 
   return (
-    <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="allergy-add-title">
-      <h3 id="allergy-add-title">{t('allergies.addTitle')}</h3>
+    <form
+      className={`${formPanel} flex max-w-xl flex-col gap-4`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="allergy-add-title"
+    >
+      <h3 id="allergy-add-title" className="m-0 text-body font-semibold text-text">
+        {t('allergies.addTitle')}
+      </h3>
       {add.error != null && !fieldIssue(add.error, 'genericId') && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, add.error)}
         </p>
       )}
-      <fieldset className="choice">
-        <legend>{t('allergies.substance')}</legend>
-        <label>
-          <input type="radio" value="yes" {...register('coded')} /> {t('allergies.coded')}
-        </label>
-        <label>
-          <input type="radio" value="no" {...register('coded')} /> {t('allergies.notCoded')}
-        </label>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+        <legend className={`${fieldLabel} mb-1 p-0`}>{t('allergies.substance')}</legend>
+        <Radio value="yes" label={t('allergies.coded')} {...register('coded')} />
+        <Radio value="no" label={t('allergies.notCoded')} {...register('coded')} />
       </fieldset>
       {coded ? (
         <Controller
@@ -260,14 +281,12 @@ function AddForm({ patientId, onDone }: { patientId: string; onDone: () => void 
         ))}
       </SelectField>
       <FormField label={t('allergies.reaction')} maxLength={500} error={issue('reaction')} {...register('reaction')} />
-      <p>
-        <button type="submit" className="primary" disabled={add.isPending}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={add.isPending}>
           {t('allergies.save')}
-        </button>{' '}
-        <button type="button" onClick={onDone}>
-          {t('common.cancel')}
-        </button>
-      </p>
+        </Button>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
+      </div>
     </form>
   );
 }

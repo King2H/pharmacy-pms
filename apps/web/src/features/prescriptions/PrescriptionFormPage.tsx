@@ -10,10 +10,20 @@ import {
 } from '@pms/shared';
 import { Controller, useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
+import { Button, PageContainer, PageHeader, Radio, Textarea } from '../../components/ui/index.js';
+import {
+  fieldError,
+  fieldLabel,
+  fieldset,
+  fieldStack,
+  formAlert,
+  formGrid,
+  legend,
+} from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { today } from '../../lib/dates.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
@@ -182,143 +192,147 @@ function PrescriptionEditor({
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to={rx ? `/prescriptions/${rx.id}` : '/prescriptions'}>{t('common.cancel')}</Link>
-      </p>
-      <h1 id="page-title">
-        {rx ? t('prescriptions.correctTitle', { number: rx.number }) : t('prescriptions.addTitle')}
-      </h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {save.error != null && !anyFieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, save.error)}
-          </p>
-        )}
-        <fieldset>
-          <legend>{t('prescriptions.who')}</legend>
-          <Controller
-            control={control}
-            name="patient"
-            rules={{ required: true }}
-            render={({ field }) => (
-              <PatientPicker
-                label={t('prescriptions.patient')}
-                value={field.value}
-                onChange={field.onChange}
-                inputRef={field.ref}
-                onBlur={field.onBlur}
-                error={errors.patient ? t('prescriptions.choosePatient') : serverIssue('patientId')}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="prescriber"
-            rules={{ required: true }}
-            render={({ field }) => (
-              <PrescriberPicker
-                label={t('prescriptions.prescriber')}
-                value={field.value}
-                onChange={(chosen) => {
-                  field.onChange(chosen);
-                  // Most prescribers write from one facility: it is filled in, and can be changed.
-                  if (chosen?.facility && !getValues('facility')) setValue('facility', chosen.facility);
-                }}
-                inputRef={field.ref}
-                onBlur={field.onBlur}
-                error={errors.prescriber ? t('prescriptions.choosePrescriber') : serverIssue('prescriberId')}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="facility"
-            render={({ field }) => (
-              <FacilityPicker
-                label={t('prescriptions.facility')}
-                value={field.value}
-                onChange={field.onChange}
-                clearable
-                error={serverIssue('facilityId')}
-              />
-            )}
-          />
-        </fieldset>
-
-        <fieldset>
-          <legend>{t('prescriptions.paper')}</legend>
-          <div className="field">
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: rx ? `/prescriptions/${rx.id}` : '/prescriptions', label: t('common.cancel') }}
+          title={
+            <span id="page-title">
+              {rx ? t('prescriptions.correctTitle', { number: rx.number }) : t('prescriptions.addTitle')}
+            </span>
+          }
+        />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {save.error != null && !anyFieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, save.error)}
+            </p>
+          )}
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('prescriptions.who')}</legend>
             <Controller
               control={control}
-              name="issueDate"
-              rules={{ validate: (value) => value !== null && value <= today() }}
+              name="patient"
+              rules={{ required: true }}
               render={({ field }) => (
-                <DateField label={t('prescriptions.issueDate')} value={field.value} onChange={field.onChange} />
+                <PatientPicker
+                  label={t('prescriptions.patient')}
+                  value={field.value}
+                  onChange={field.onChange}
+                  inputRef={field.ref}
+                  onBlur={field.onBlur}
+                  error={errors.patient ? t('prescriptions.choosePatient') : serverIssue('patientId')}
+                />
               )}
             />
-            {(errors.issueDate || serverIssue('issueDate')) && (
-              <p className="field-error">
-                {errors.issueDate ? t('prescriptions.issueDateHint') : serverIssue('issueDate')}
-              </p>
-            )}
-          </div>
-          <fieldset className="choice">
-            <legend>{t('prescriptions.kind')}</legend>
-            {(['normal', 'controlled'] as const).map((value) => (
-              <label key={value}>
-                <input type="radio" value={value} {...register('kind')} /> {t(`prescriptions.kinds.${value}`)}
-              </label>
-            ))}
-          </fieldset>
-          {kind === 'controlled' && (
-            <FormField
-              label={t('prescriptions.serialNumber')}
-              hint={t('prescriptions.serialHint')}
-              autoComplete="off"
-              error={
-                errors.serialNumber
-                  ? t('prescriptions.serialNeeded')
-                  : taken
-                    ? t('prescriptions.serialTaken', { number: String((save.error as ApiError).details.number) })
-                    : serverIssue('serialNumber')
-              }
-              {...register('serialNumber', {
-                validate: (value, values) => values.kind !== 'controlled' || value.trim() !== '',
-              })}
+            <Controller
+              control={control}
+              name="prescriber"
+              rules={{ required: true }}
+              render={({ field }) => (
+                <PrescriberPicker
+                  label={t('prescriptions.prescriber')}
+                  value={field.value}
+                  onChange={(chosen) => {
+                    field.onChange(chosen);
+                    // Most prescribers write from one facility: it is filled in, and can be changed.
+                    if (chosen?.facility && !getValues('facility')) setValue('facility', chosen.facility);
+                  }}
+                  inputRef={field.ref}
+                  onBlur={field.onBlur}
+                  error={errors.prescriber ? t('prescriptions.choosePrescriber') : serverIssue('prescriberId')}
+                />
+              )}
             />
-          )}
-          <div className="field">
-            <label htmlFor="rx-notes">{t('prescriptions.notes')}</label>
-            <textarea id="rx-notes" rows={2} maxLength={1000} {...register('notes')} />
-          </div>
-        </fieldset>
+            <Controller
+              control={control}
+              name="facility"
+              render={({ field }) => (
+                <FacilityPicker
+                  label={t('prescriptions.facility')}
+                  value={field.value}
+                  onChange={field.onChange}
+                  clearable
+                  error={serverIssue('facilityId')}
+                />
+              )}
+            />
+          </fieldset>
 
-        <h2 id="items-title">{t('prescriptions.itemsTitle')}</h2>
-        {items.fields.map((field, index) => (
-          <ItemFields
-            key={field.id}
-            form={form}
-            index={index}
-            controlled={kind === 'controlled'}
-            serverIssue={(name) => itemIssue(save.error, index, name)}
-            onRemove={items.fields.length > 1 ? () => items.remove(index) : undefined}
-          />
-        ))}
-        {items.fields.length < MAX_PRESCRIPTION_ITEMS && (
-          <p>
-            <button type="button" onClick={() => items.append(blankItem())}>
-              {t('prescriptions.addItem')}
-            </button>
-          </p>
-        )}
-        <p>
-          <button type="submit" className="primary" disabled={save.isPending}>
-            {rx ? t('common.save') : t('prescriptions.enter')}
-          </button>
-        </p>
-      </form>
-    </section>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('prescriptions.paper')}</legend>
+            <div className={fieldStack}>
+              <Controller
+                control={control}
+                name="issueDate"
+                rules={{ validate: (value) => value !== null && value <= today() }}
+                render={({ field }) => (
+                  <DateField label={t('prescriptions.issueDate')} value={field.value} onChange={field.onChange} />
+                )}
+              />
+              {(errors.issueDate || serverIssue('issueDate')) && (
+                <p className={fieldError}>
+                  {errors.issueDate ? t('prescriptions.issueDateHint') : serverIssue('issueDate')}
+                </p>
+              )}
+            </div>
+            <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+              <legend className={`${fieldLabel} mb-1 p-0`}>{t('prescriptions.kind')}</legend>
+              {(['normal', 'controlled'] as const).map((value) => (
+                <Radio key={value} value={value} label={t(`prescriptions.kinds.${value}`)} {...register('kind')} />
+              ))}
+            </fieldset>
+            {kind === 'controlled' && (
+              <FormField
+                label={t('prescriptions.serialNumber')}
+                hint={t('prescriptions.serialHint')}
+                autoComplete="off"
+                error={
+                  errors.serialNumber
+                    ? t('prescriptions.serialNeeded')
+                    : taken
+                      ? t('prescriptions.serialTaken', { number: String((save.error as ApiError).details.number) })
+                      : serverIssue('serialNumber')
+                }
+                {...register('serialNumber', {
+                  validate: (value, values) => values.kind !== 'controlled' || value.trim() !== '',
+                })}
+              />
+            )}
+            <div className={fieldStack}>
+              <label htmlFor="rx-notes" className={fieldLabel}>
+                {t('prescriptions.notes')}
+              </label>
+              <Textarea id="rx-notes" rows={2} maxLength={1000} {...register('notes')} />
+            </div>
+          </fieldset>
+
+          <h2 id="items-title" className="m-0 text-section font-semibold text-text">
+            {t('prescriptions.itemsTitle')}
+          </h2>
+          {items.fields.map((field, index) => (
+            <ItemFields
+              key={field.id}
+              form={form}
+              index={index}
+              controlled={kind === 'controlled'}
+              serverIssue={(name) => itemIssue(save.error, index, name)}
+              onRemove={items.fields.length > 1 ? () => items.remove(index) : undefined}
+            />
+          ))}
+          {items.fields.length < MAX_PRESCRIPTION_ITEMS && (
+            <div>
+              <Button onClick={() => items.append(blankItem())}>{t('prescriptions.addItem')}</Button>
+            </div>
+          )}
+          <div>
+            <Button type="submit" variant="primary" disabled={save.isPending}>
+              {rx ? t('common.save') : t('prescriptions.enter')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -347,15 +361,17 @@ function ItemFields({
   const errors = formState.errors.items?.[index];
   const label = t('prescriptions.itemN', { n: index + 1 });
   return (
-    <fieldset className="rx-item">
-      <legend>{label}</legend>
-      <fieldset className="choice">
-        <legend>{t('prescriptions.prescribedAs')}</legend>
+    <fieldset className={fieldset}>
+      <legend className={legend}>{label}</legend>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+        <legend className={`${fieldLabel} mb-1 p-0`}>{t('prescriptions.prescribedAs')}</legend>
         {(['generic', 'product'] as const).map((value) => (
-          <label key={value}>
-            <input type="radio" value={value} {...register(`items.${index}.medicine`)} />{' '}
-            {t(`prescriptions.prescribedAsOptions.${value}`)}
-          </label>
+          <Radio
+            key={value}
+            value={value}
+            label={t(`prescriptions.prescribedAsOptions.${value}`)}
+            {...register(`items.${index}.medicine`)}
+          />
         ))}
       </fieldset>
       {medicine === 'generic' ? (
@@ -391,57 +407,57 @@ function ItemFields({
           )}
         />
       )}
-      <FormField
-        label={t('prescriptions.quantity')}
-        hint={t('prescriptions.quantityHint')}
-        inputMode="numeric"
-        autoComplete="off"
-        error={errors?.quantity ? t('prescriptions.quantityHint') : serverIssue('quantity')}
-        {...register(`items.${index}.quantity`, {
-          validate: (value) =>
-            WHOLE.test(value.trim()) && Number(value) >= 1 && Number(value) <= MAX_PRESCRIBED_QUANTITY,
-        })}
-      />
-      {!controlled && (
+      <div className={formGrid}>
         <FormField
-          label={t('prescriptions.refills')}
-          hint={t('prescriptions.refillsHint')}
+          label={t('prescriptions.quantity')}
+          hint={t('prescriptions.quantityHint')}
           inputMode="numeric"
           autoComplete="off"
-          error={errors?.refills ? t('prescriptions.refillsHint') : serverIssue('refills')}
-          {...register(`items.${index}.refills`, {
-            validate: (value, values) =>
-              values.kind === 'controlled' || (WHOLE.test(value.trim()) && Number(value) <= MAX_PRESCRIPTION_REFILLS),
+          error={errors?.quantity ? t('prescriptions.quantityHint') : serverIssue('quantity')}
+          {...register(`items.${index}.quantity`, {
+            validate: (value) =>
+              WHOLE.test(value.trim()) && Number(value) >= 1 && Number(value) <= MAX_PRESCRIBED_QUANTITY,
           })}
         />
-      )}
-      <FormField label={t('prescriptions.dose')} autoComplete="off" {...register(`items.${index}.dose`)} />
-      <FormField label={t('prescriptions.frequency')} autoComplete="off" {...register(`items.${index}.frequency`)} />
-      <FormField label={t('prescriptions.duration')} autoComplete="off" {...register(`items.${index}.duration`)} />
-      <Controller
-        control={control}
-        name={`items.${index}.route`}
-        render={({ field }) => (
-          <ReferencePicker
-            kind="routes"
-            label={t('prescriptions.route')}
-            value={field.value}
-            onChange={field.onChange}
-            error={serverIssue('routeId')}
+        {!controlled && (
+          <FormField
+            label={t('prescriptions.refills')}
+            hint={t('prescriptions.refillsHint')}
+            inputMode="numeric"
+            autoComplete="off"
+            error={errors?.refills ? t('prescriptions.refillsHint') : serverIssue('refills')}
+            {...register(`items.${index}.refills`, {
+              validate: (value, values) =>
+                values.kind === 'controlled' || (WHOLE.test(value.trim()) && Number(value) <= MAX_PRESCRIPTION_REFILLS),
+            })}
           />
         )}
-      />
-      <FormField
-        label={t('prescriptions.instructions')}
-        autoComplete="off"
-        {...register(`items.${index}.instructions`)}
-      />
+        <FormField label={t('prescriptions.dose')} autoComplete="off" {...register(`items.${index}.dose`)} />
+        <FormField label={t('prescriptions.frequency')} autoComplete="off" {...register(`items.${index}.frequency`)} />
+        <FormField label={t('prescriptions.duration')} autoComplete="off" {...register(`items.${index}.duration`)} />
+        <Controller
+          control={control}
+          name={`items.${index}.route`}
+          render={({ field }) => (
+            <ReferencePicker
+              kind="routes"
+              label={t('prescriptions.route')}
+              value={field.value}
+              onChange={field.onChange}
+              error={serverIssue('routeId')}
+            />
+          )}
+        />
+        <FormField
+          label={t('prescriptions.instructions')}
+          autoComplete="off"
+          {...register(`items.${index}.instructions`)}
+        />
+      </div>
       {onRemove && (
-        <p className="rx-item-actions">
-          <button type="button" onClick={onRemove}>
-            {t('prescriptions.removeItem', { item: label })}
-          </button>
-        </p>
+        <div>
+          <Button onClick={onRemove}>{t('prescriptions.removeItem', { item: label })}</Button>
+        </div>
       )}
     </fieldset>
   );

@@ -188,6 +188,12 @@ purchases, stock, stock level). The reference lists' tabs are `NavLink`s styled 
 already named by its heading takes no label of its own. The printed labels keep their layout: only the controls above
 them, inside the existing `no-print` wrappers, changed.
 
+**Since patients and prescriptions (T4.9):** the patient, prescriber, facility and prescription lists and forms, the
+allergy section and the prescription page use the same pieces. Radio groups are a borderless `fieldset` with the
+field-label `legend` and `Radio`s. A prescription's states use `Badge` with the tones the expiry page uses. The
+allergy summary and the patient, prescriber, facility and prescription pickers wait for the counter (T4.12), where
+they are shown too.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

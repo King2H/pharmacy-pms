@@ -10,11 +10,13 @@ import {
 } from '@pms/shared';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { DateField } from '../../components/DateField.js';
 import { FormField } from '../../components/FormField.js';
 import { QueryState } from '../../components/QueryState.js';
 import { SelectField } from '../../components/SelectField.js';
+import { Button, Checkbox, PageContainer, PageHeader, Radio } from '../../components/ui/index.js';
+import { fieldError, fieldLabel, fieldset, fieldStack, formAlert, legend } from '../../components/ui/styles.js';
 import { ApiError } from '../../lib/api.js';
 import { today } from '../../lib/dates.js';
 import { errorMessage, fieldIssue } from '../../lib/errors.js';
@@ -119,123 +121,131 @@ function PatientEditor({ patient }: { patient?: Patient }) {
   });
 
   return (
-    <section aria-labelledby="page-title">
-      <p>
-        <Link to="/patients">{t('common.cancel')}</Link>
-      </p>
-      <h1 id="page-title">{patient ? t('patients.editTitle', { name: patient.fullName }) : t('patients.addTitle')}</h1>
-      <form className="product-form" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
-        {mutation.error && !anyFieldError && (
-          <p role="alert" className="form-error">
-            {errorMessage(t, mutation.error)}
-          </p>
-        )}
-        <fieldset>
-          <legend>{t('patients.identity')}</legend>
-          {patient && (
-            <p>
-              {t('patients.code')}: <code>{patient.code}</code>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader
+          back={{ to: '/patients', label: t('common.cancel') }}
+          title={
+            <span id="page-title">
+              {patient ? t('patients.editTitle', { name: patient.fullName }) : t('patients.addTitle')}
+            </span>
+          }
+        />
+        <form className="flex max-w-2xl flex-col gap-6" onSubmit={onSubmit} noValidate aria-labelledby="page-title">
+          {mutation.error && !anyFieldError && (
+            <p role="alert" className={`${formAlert} mb-0`}>
+              {errorMessage(t, mutation.error)}
             </p>
           )}
-          <FormField
-            label={t('patients.fullName')}
-            autoFocus
-            autoComplete="off"
-            error={error('fullName')}
-            {...register('fullName', { validate: (value) => value.trim() !== '' })}
-          />
-          <fieldset className="choice" aria-invalid={formState.errors.sex ? true : undefined}>
-            <legend>{t('patients.sex')}</legend>
-            {(['female', 'male'] as const).map((sex) => (
-              <label key={sex}>
-                <input type="radio" value={sex} {...register('sex', { required: true })} /> {t(`patients.sexes.${sex}`)}
-              </label>
-            ))}
-            {error('sex') && <p className="field-error">{error('sex', t('patients.chooseSex'))}</p>}
-          </fieldset>
-          <fieldset className="choice">
-            <legend>{t('patients.birth')}</legend>
-            <label>
-              <input type="radio" value="date" {...register('birthKnown')} /> {t('patients.birthKnown')}
-            </label>
-            <label>
-              <input type="radio" value="age" {...register('birthKnown')} /> {t('patients.ageOnly')}
-            </label>
-          </fieldset>
-          {birthKnown === 'date' ? (
-            <div className="field">
-              <Controller
-                control={control}
-                name="birthDate"
-                rules={{ validate: (value) => birthKnown !== 'date' || (value !== null && value <= today()) }}
-                render={({ field }) => (
-                  <DateField label={t('patients.birthDate')} value={field.value} onChange={field.onChange} />
-                )}
-              />
-              {(formState.errors.birthDate || fieldIssue(mutation.error, 'birthDate')) && (
-                <p className="field-error">{error('birthDate', t('patients.birthDateHint'))}</p>
-              )}
-            </div>
-          ) : (
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('patients.identity')}</legend>
+            {patient && (
+              <p className="m-0 text-body text-text">
+                {t('patients.code')}: <code>{patient.code}</code>
+              </p>
+            )}
             <FormField
-              label={t('patients.age')}
-              hint={t('patients.ageHint')}
-              inputMode="numeric"
+              label={t('patients.fullName')}
+              autoFocus
               autoComplete="off"
-              error={error('ageYears', t('patients.ageHint'))}
-              {...register('ageYears', { validate: (value) => birthKnown !== 'age' || isAge(value) })}
+              error={error('fullName')}
+              {...register('fullName', { validate: (value) => value.trim() !== '' })}
             />
-          )}
-        </fieldset>
-        <fieldset>
-          <legend>{t('patients.contact')}</legend>
-          <FormField
-            label={t('patients.phone')}
-            type="tel"
-            error={error('phone', t('suppliers.phoneHint'))}
-            {...register('phone', { validate: isPhone })}
-          />
-          <FormField label={t('patients.address')} error={error('address')} {...register('address')} />
-          <SelectField
-            label={t('patients.idType')}
-            hint={t('patients.idHint')}
-            error={error('idType', t('patients.idTypeNeeded'))}
-            {...register('idType', {
-              validate: (value, form) => value !== '' || form.idNumber.trim() === '',
-            })}
-          >
-            <option value="">{t('patients.noId')}</option>
-            {PATIENT_ID_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {t(`patients.idTypes.${type}`)}
-              </option>
-            ))}
-          </SelectField>
-          <FormField
-            label={t('patients.idNumber')}
-            autoComplete="off"
-            error={error('idNumber', t('patients.idNumberNeeded'))}
-            {...register('idNumber', {
-              validate: (value, form) => value.trim() !== '' || form.idType === '',
-            })}
-          />
-        </fieldset>
-        <fieldset>
-          <legend>{t('patients.clinical')}</legend>
-          <FormField label={t('patients.notes')} error={error('notes')} {...register('notes')} />
-          {patient && (
-            <div className="field">
-              <label>
-                <input type="checkbox" {...register('isActive')} /> {t('patients.activeHelp')}
-              </label>
-            </div>
-          )}
-        </fieldset>
-        <button type="submit" className="primary" disabled={mutation.isPending}>
-          {patient ? t('common.save') : t('patients.add')}
-        </button>
-      </form>
-      {patient ? <AllergySection patient={patient} /> : <p className="muted">{t('patients.allergiesNext')}</p>}
-    </section>
+            <fieldset
+              className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0"
+              aria-invalid={formState.errors.sex ? true : undefined}
+            >
+              <legend className={`${fieldLabel} mb-1 p-0`}>{t('patients.sex')}</legend>
+              {(['female', 'male'] as const).map((sex) => (
+                <Radio
+                  key={sex}
+                  value={sex}
+                  label={t(`patients.sexes.${sex}`)}
+                  {...register('sex', { required: true })}
+                />
+              ))}
+              {error('sex') && <p className={fieldError}>{error('sex', t('patients.chooseSex'))}</p>}
+            </fieldset>
+            <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+              <legend className={`${fieldLabel} mb-1 p-0`}>{t('patients.birth')}</legend>
+              <Radio value="date" label={t('patients.birthKnown')} {...register('birthKnown')} />
+              <Radio value="age" label={t('patients.ageOnly')} {...register('birthKnown')} />
+            </fieldset>
+            {birthKnown === 'date' ? (
+              <div className={fieldStack}>
+                <Controller
+                  control={control}
+                  name="birthDate"
+                  rules={{ validate: (value) => birthKnown !== 'date' || (value !== null && value <= today()) }}
+                  render={({ field }) => (
+                    <DateField label={t('patients.birthDate')} value={field.value} onChange={field.onChange} />
+                  )}
+                />
+                {(formState.errors.birthDate || fieldIssue(mutation.error, 'birthDate')) && (
+                  <p className={fieldError}>{error('birthDate', t('patients.birthDateHint'))}</p>
+                )}
+              </div>
+            ) : (
+              <FormField
+                label={t('patients.age')}
+                hint={t('patients.ageHint')}
+                inputMode="numeric"
+                autoComplete="off"
+                error={error('ageYears', t('patients.ageHint'))}
+                {...register('ageYears', { validate: (value) => birthKnown !== 'age' || isAge(value) })}
+              />
+            )}
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('patients.contact')}</legend>
+            <FormField
+              label={t('patients.phone')}
+              type="tel"
+              error={error('phone', t('suppliers.phoneHint'))}
+              {...register('phone', { validate: isPhone })}
+            />
+            <FormField label={t('patients.address')} error={error('address')} {...register('address')} />
+            <SelectField
+              label={t('patients.idType')}
+              hint={t('patients.idHint')}
+              error={error('idType', t('patients.idTypeNeeded'))}
+              {...register('idType', {
+                validate: (value, form) => value !== '' || form.idNumber.trim() === '',
+              })}
+            >
+              <option value="">{t('patients.noId')}</option>
+              {PATIENT_ID_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(`patients.idTypes.${type}`)}
+                </option>
+              ))}
+            </SelectField>
+            <FormField
+              label={t('patients.idNumber')}
+              autoComplete="off"
+              error={error('idNumber', t('patients.idNumberNeeded'))}
+              {...register('idNumber', {
+                validate: (value, form) => value.trim() !== '' || form.idType === '',
+              })}
+            />
+          </fieldset>
+          <fieldset className={fieldset}>
+            <legend className={legend}>{t('patients.clinical')}</legend>
+            <FormField label={t('patients.notes')} error={error('notes')} {...register('notes')} />
+            {patient && <Checkbox label={t('patients.activeHelp')} {...register('isActive')} />}
+          </fieldset>
+          <div>
+            <Button type="submit" variant="primary" disabled={mutation.isPending}>
+              {patient ? t('common.save') : t('patients.add')}
+            </Button>
+          </div>
+        </form>
+        {patient ? (
+          <AllergySection patient={patient} />
+        ) : (
+          <p className="mt-6 mb-0 text-body text-text-muted">{t('patients.allergiesNext')}</p>
+        )}
+      </section>
+    </PageContainer>
   );
 }
