@@ -200,6 +200,12 @@ same pieces. The signed-out screens share `authScreen`, `authCard` and `authTitl
 `secretCode`; a stock alert or a system problem is an `alertItem` with the `alertEdge` of its level (all in
 `components/ui/styles.ts`). The printed recovery-code sheet (`RecoveryCodesList`) keeps its layout.
 
+**Since shifts and sales documents (T4.11):** shifts, my shift, cash drawers, returns and voids, dispensing orders and
+preparing an order use the same pieces. The day close report, the receipts, the dispensing labels and the paper slips
+are printed documents: only what does not print changed (the controls above them, now hidden with `print:hidden`), and
+their print screenshots match main. The counter's own pieces (`DispensingPanel`, `HeldSales`, the pickers) wait for
+T4.12.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

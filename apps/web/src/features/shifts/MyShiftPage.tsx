@@ -9,6 +9,8 @@ import { errorMessage, fieldIssue } from '../../lib/errors.js';
 import { CloseShiftForm } from './CloseShiftForm.js';
 import { useCurrentShift, useDrawers, useMoveCash, useOpenShift } from './queries.js';
 import { ShiftDetails } from './ShiftDetails.js';
+import { Button, PageContainer, PageHeader } from '../../components/ui/index.js';
+import { formAlert, formPanel } from '../../components/ui/styles.js';
 
 const isAmount = (value: string) => AMOUNT_PATTERN.test(value.trim()) && !value.trim().startsWith('-');
 
@@ -20,12 +22,14 @@ export function MyShiftPage() {
   const { t } = useTranslation();
   const current = useCurrentShift();
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{t('shifts.myShift')}</h1>
-      <QueryState query={current}>
-        {({ shift }) => (shift ? <OpenShiftView key={shift.id} shift={shift} /> : <OpenShiftForm />)}
-      </QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('shifts.myShift')}</span>} />
+        <QueryState query={current}>
+          {({ shift }) => (shift ? <OpenShiftView key={shift.id} shift={shift} /> : <OpenShiftForm />)}
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -41,11 +45,11 @@ function OpenShiftForm() {
     <QueryState query={drawers}>
       {({ drawers: list }) => {
         const active = list.filter((drawer) => drawer.isActive);
-        if (active.length === 0) return <p>{t('shifts.noDrawers')}</p>;
+        if (active.length === 0) return <p className="m-0 text-body text-text">{t('shifts.noDrawers')}</p>;
         const chosen = drawerId || (active.length === 1 ? (active[0]?.id ?? '') : '');
         return (
           <form
-            className="product-form"
+            className={`${formPanel} flex max-w-2xl flex-col gap-4`}
             noValidate
             aria-labelledby="open-title"
             onSubmit={(event) => {
@@ -54,10 +58,12 @@ function OpenShiftForm() {
               if (chosen && floatOk) open.mutate({ drawerId: chosen, openingFloat: float.trim() });
             }}
           >
-            <h2 id="open-title">{t('shifts.openTitle')}</h2>
-            <p>{t('shifts.noShift')}</p>
+            <h2 id="open-title" className="m-0 text-section font-semibold text-text">
+              {t('shifts.openTitle')}
+            </h2>
+            <p className="m-0 text-body text-text">{t('shifts.noShift')}</p>
             {open.error && !fieldIssue(open.error, 'drawerId') && (
-              <p role="alert" className="form-error">
+              <p role="alert" className={`${formAlert} mb-0`}>
                 {errorMessage(t, open.error)}
               </p>
             )}
@@ -85,9 +91,11 @@ function OpenShiftForm() {
               error={checked && !floatOk ? t('shifts.floatHint') : undefined}
               onChange={(event) => setFloat(event.target.value)}
             />
-            <button type="submit" className="primary" disabled={open.isPending}>
-              {t('shifts.open')}
-            </button>
+            <div>
+              <Button type="submit" variant="primary" disabled={open.isPending}>
+                {t('shifts.open')}
+              </Button>
+            </div>
           </form>
         );
       }}
@@ -101,23 +109,23 @@ function OpenShiftView({ shift }: { shift: Shift }) {
   const [closing, setClosing] = useState(false);
   return (
     <>
-      <p>
-        <strong>{shift.number}</strong>
-      </p>
+      <p className="mt-0 mb-4 text-section font-semibold text-text">{shift.number}</p>
       <ShiftDetails shift={shift} />
       {closing ? (
         <>
           <CloseShiftForm shift={shift} onClosed={(closed) => void navigate(`/shifts/${closed.id}`)} />
-          <button type="button" onClick={() => setClosing(false)}>
-            {t('common.cancel')}
-          </button>
+          <div>
+            <Button onClick={() => setClosing(false)}>{t('common.cancel')}</Button>
+          </div>
         </>
       ) : (
         <>
           <CashMovementForm shift={shift} />
-          <button type="button" className="primary" onClick={() => setClosing(true)}>
-            {t('shifts.startClose')}
-          </button>
+          <div>
+            <Button variant="primary" onClick={() => setClosing(true)}>
+              {t('shifts.startClose')}
+            </Button>
+          </div>
         </>
       )}
     </>
@@ -134,7 +142,7 @@ function CashMovementForm({ shift }: { shift: Shift }) {
   const amountOk = isAmount(amount) && Number(amount) > 0;
   return (
     <form
-      className="product-form"
+      className={`${formPanel} flex max-w-2xl flex-col gap-4`}
       noValidate
       aria-labelledby="move-title"
       onSubmit={(event) => {
@@ -153,9 +161,11 @@ function CashMovementForm({ shift }: { shift: Shift }) {
         );
       }}
     >
-      <h2 id="move-title">{t('shifts.moveTitle')}</h2>
+      <h2 id="move-title" className="m-0 text-section font-semibold text-text">
+        {t('shifts.moveTitle')}
+      </h2>
       {move.error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mb-0`}>
           {errorMessage(t, move.error)}
         </p>
       )}
@@ -183,9 +193,11 @@ function CashMovementForm({ shift }: { shift: Shift }) {
         error={checked && !reason.trim() ? t('errors.required') : undefined}
         onChange={(event) => setReason(event.target.value)}
       />
-      <button type="submit" disabled={move.isPending}>
-        {t('shifts.record')}
-      </button>
+      <div>
+        <Button type="submit" disabled={move.isPending}>
+          {t('shifts.record')}
+        </Button>
+      </div>
     </form>
   );
 }
