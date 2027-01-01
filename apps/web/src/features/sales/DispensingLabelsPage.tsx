@@ -7,6 +7,8 @@ import { QueryState } from '../../components/QueryState.js';
 import { errorMessage } from '../../lib/errors.js';
 import type { LabelDocument } from './api.js';
 import { useLabels, usePrintLabels } from './queries.js';
+import { Button, Checkbox, PageHeader } from '../../components/ui/index.js';
+import { formAlert, textLink } from '../../components/ui/styles.js';
 
 /**
  * `/sales/:id/labels` and `/dispensing-orders/:id/labels` (#115, FR-RX-6): a dispensing label for each prescription
@@ -48,32 +50,36 @@ function LabelsView({ sheet }: { sheet: DispensingLabelSheet }) {
   };
   return (
     <article aria-labelledby="page-title" className="labels-page">
-      <div className="no-print">
-        <h1 id="page-title">{t('dispensingLabels.title', { number })}</h1>
-        <p>
-          <Link to={back}>
+      <div className="mx-auto w-full max-w-content print:hidden">
+        <PageHeader title={<span id="page-title">{t('dispensingLabels.title', { number })}</span>} />
+        <p className="mt-0 mb-4 text-body text-text">
+          <Link to={back} className={textLink}>
             {t(type === 'sale' ? 'dispensingLabels.backToReceipt' : 'dispensingLabels.backToOrder')}
           </Link>
         </p>
-        <p className="muted">
+        <p className="mt-0 mb-4 text-body text-text-muted">
           {sheet.prints === 0
             ? t('dispensingLabels.notPrinted')
             : t('dispensingLabels.printed', { count: sheet.prints })}
         </p>
-        <fieldset className="inline-options">
-          <legend>{t('dispensingLabels.choose')}</legend>
-          {sheet.labels.map((label) => (
-            <label key={label.lineNo}>
-              <input type="checkbox" checked={chosen.has(label.lineNo)} onChange={() => toggle(label.lineNo)} />
-              {label.product.brandName}
-            </label>
-          ))}
+        <fieldset className="m-0 mb-4 border-0 p-0">
+          <legend className="mb-2 p-0 text-body font-semibold text-text">{t('dispensingLabels.choose')}</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {sheet.labels.map((label) => (
+              <Checkbox
+                key={label.lineNo}
+                checked={chosen.has(label.lineNo)}
+                onChange={() => toggle(label.lineNo)}
+                label={label.product.brandName}
+              />
+            ))}
+          </div>
         </fieldset>
-        <button type="button" className="primary" onClick={print} disabled={record.isPending || chosen.size === 0}>
+        <Button variant="primary" onClick={print} disabled={record.isPending || chosen.size === 0}>
           {t(sheet.prints === 0 ? 'dispensingLabels.print' : 'dispensingLabels.reprint', { count: chosen.size })}
-        </button>
+        </Button>
         {record.error && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mt-4`}>
             {errorMessage(t, record.error)}
           </p>
         )}

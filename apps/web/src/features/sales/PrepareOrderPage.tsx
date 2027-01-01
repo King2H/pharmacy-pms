@@ -11,6 +11,19 @@ import { PrescriptionPicker, usePrescription } from '../prescriptions/index.js';
 import { addProduct, baseQuantity, dispensing, type CartLine } from './cart.js';
 import { DispensingPanel } from './DispensingPanel.js';
 import { counterProductQuery, useCounterSettings, usePrepareOrder } from './queries.js';
+import {
+  Badge,
+  Button,
+  Input,
+  Notice,
+  PageContainer,
+  PageHeader,
+  Select,
+  Table,
+  Td,
+  Th,
+} from '../../components/ui/index.js';
+import { fieldLabel, fieldStack, formAlert, formPanel, textLink } from '../../components/ui/styles.js';
 
 /**
  * `/dispensing-orders/new`: prepare a dispensing order where the counter works in two steps (#113). Whoever may sell
@@ -22,20 +35,25 @@ export function PrepareOrderPage() {
   const { t } = useTranslation();
   const settings = useCounterSettings();
   return (
-    <section aria-labelledby="page-title" className="counter">
-      <h1 id="page-title">{t('orders.prepareTitle')}</h1>
-      <QueryState query={settings}>
-        {({ counterMode }) =>
-          counterMode === 'two_step' ? (
-            <PrepareOrder />
-          ) : (
-            <p role="note" className="notice">
-              {t('orders.oneStep')} <Link to="/counter">{t('nav.counter')}</Link>
-            </p>
-          )
-        }
-      </QueryState>
-    </section>
+    <PageContainer>
+      <section aria-labelledby="page-title">
+        <PageHeader title={<span id="page-title">{t('orders.prepareTitle')}</span>} />
+        <QueryState query={settings}>
+          {({ counterMode }) =>
+            counterMode === 'two_step' ? (
+              <PrepareOrder />
+            ) : (
+              <Notice standing>
+                {t('orders.oneStep')}{' '}
+                <Link to="/counter" className={textLink}>
+                  {t('nav.counter')}
+                </Link>
+              </Notice>
+            )
+          }
+        </QueryState>
+      </section>
+    </PageContainer>
   );
 }
 
@@ -116,15 +134,17 @@ function PrepareOrder() {
 
   return (
     <div onKeyDown={onKeys}>
-      <p className="muted">{t('orders.prepareExplain')}</p>
+      <p className="mt-0 mb-4 text-body text-text-muted">{t('orders.prepareExplain')}</p>
       {sent && (
-        <p role="status" className="notice">
+        <Notice tone="success">
           {t(sent.prescription ? 'orders.sentToVerify' : 'orders.sentToPay', { number: sent.number })}{' '}
-          <Link to={`/dispensing-orders/${sent.id}`}>{t('orders.open')}</Link>
-        </p>
+          <Link to={`/dispensing-orders/${sent.id}`} className={textLink}>
+            {t('orders.open')}
+          </Link>
+        </Notice>
       )}
       {canDispense && (
-        <section className="dispensing" aria-label={t('counter.rx.title')}>
+        <section className="mb-4 flex flex-col gap-3" aria-label={t('counter.rx.title')}>
           <PrescriptionPicker
             label={t('counter.rx.find')}
             value={picked}
@@ -153,89 +173,95 @@ function PrepareOrder() {
       )}
       <ProductPicker onPick={(product, unitId) => void pick(product, unitId)} inputRef={searchRef} autoFocus />
       {notice && (
-        <p role="alert" className="form-error">
+        <p role="alert" className={`${formAlert} mt-4`}>
           {notice}
         </p>
       )}
       {lines.length === 0 ? (
-        <p className="muted">{t('counter.empty')}</p>
+        <p className="my-4 text-body text-text-muted">{t('counter.empty')}</p>
       ) : (
-        <table aria-label={t('counter.lines')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('counter.product')}</th>
-              <th scope="col">{t('counter.unit')}</th>
-              <th scope="col">{t('counter.quantity')}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t('counter.remove')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => {
-              const product = line.product.brandName;
-              const link = links[index];
-              return (
-                <tr key={`${line.product.id}-${line.unitId}`}>
-                  <th scope="row">
-                    {product}{' '}
-                    {line.product.productClass !== 'otc' && (
-                      <span className="badge urgent">{t(`counter.classes.${line.product.productClass}`)}</span>
-                    )}
-                    {dispenses && link?.item && link.issue === null && (
-                      <span className="muted"> {t('counter.rx.fromItem', { line: link.item.lineNo })}</span>
-                    )}
-                    {link?.issue && (
-                      <span className="form-error" role="alert">
-                        {' '}
-                        {t(`counter.rx.issues.${link.issue}`)}
-                      </span>
-                    )}
-                  </th>
-                  <td>
-                    <select
-                      aria-label={t('counter.unitOf', { product })}
-                      value={line.unitId}
-                      onChange={(event) => updateLine(index, { unitId: event.target.value })}
-                    >
-                      {line.product.units.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {unitName(option, i18n.language)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      aria-label={t('counter.quantityOf', { product })}
-                      type="number"
-                      min={1}
-                      step={1}
-                      inputMode="numeric"
-                      value={line.quantity}
-                      onChange={(event) => {
-                        const quantity = Number(event.target.value);
-                        if (Number.isInteger(quantity) && quantity >= 1) updateLine(index, { quantity });
-                      }}
-                    />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-                      aria-label={t('counter.removeLine', { product })}
-                    >
-                      ×
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="mt-4">
+          <Table label={t('counter.lines')}>
+            <thead>
+              <tr>
+                <Th>{t('counter.product')}</Th>
+                <Th>{t('counter.unit')}</Th>
+                <Th>{t('counter.quantity')}</Th>
+                <Th>
+                  <span className="visually-hidden">{t('counter.remove')}</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line, index) => {
+                const product = line.product.brandName;
+                const link = links[index];
+                return (
+                  <tr key={`${line.product.id}-${line.unitId}`}>
+                    <Th scope="row">
+                      {product}{' '}
+                      {line.product.productClass !== 'otc' && (
+                        <Badge tone="danger">{t(`counter.classes.${line.product.productClass}`)}</Badge>
+                      )}
+                      {dispenses && link?.item && link.issue === null && (
+                        <span className="font-normal text-text-muted">
+                          {' '}
+                          {t('counter.rx.fromItem', { line: link.item.lineNo })}
+                        </span>
+                      )}
+                      {link?.issue && (
+                        <span className="font-medium text-danger" role="alert">
+                          {' '}
+                          {t(`counter.rx.issues.${link.issue}`)}
+                        </span>
+                      )}
+                    </Th>
+                    <Td>
+                      <Select
+                        aria-label={t('counter.unitOf', { product })}
+                        value={line.unitId}
+                        onChange={(event) => updateLine(index, { unitId: event.target.value })}
+                      >
+                        {line.product.units.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {unitName(option, i18n.language)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Td>
+                    <Td>
+                      <div className="w-24">
+                        <Input
+                          aria-label={t('counter.quantityOf', { product })}
+                          type="number"
+                          min={1}
+                          step={1}
+                          inputMode="numeric"
+                          value={line.quantity}
+                          onChange={(event) => {
+                            const quantity = Number(event.target.value);
+                            if (Number.isInteger(quantity) && quantity >= 1) updateLine(index, { quantity });
+                          }}
+                        />
+                      </div>
+                    </Td>
+                    <Td>
+                      <Button
+                        onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                        aria-label={t('counter.removeLine', { product })}
+                      >
+                        ×
+                      </Button>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </div>
       )}
       <form
-        className="product-form"
+        className={`${formPanel} flex max-w-2xl flex-col gap-4`}
         noValidate
         aria-label={t('orders.prepareTitle')}
         onSubmit={(event) => {
@@ -243,28 +269,33 @@ function PrepareOrder() {
           submit();
         }}
       >
-        <label>
-          {t('orders.note')}
-          <input
+        <div className={fieldStack}>
+          <label htmlFor="order-note" className={fieldLabel}>
+            {t('orders.note')}
+          </label>
+          <Input
+            id="order-note"
             maxLength={200}
             value={note}
             placeholder={t('orders.noteHint')}
             onChange={(event) => setNote(event.target.value)}
           />
-        </label>
+        </div>
         {checked && picked && !dispenses && lines.length > 0 && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mb-0`}>
             {t('orders.nothingFromPrescription')}
           </p>
         )}
         {prepare.error && (
-          <p role="alert" className="form-error">
+          <p role="alert" className={`${formAlert} mb-0`}>
             {errorMessage(t, prepare.error)}
           </p>
         )}
-        <button type="submit" className="primary" disabled={prepare.isPending || lines.length === 0}>
-          {t(dispenses ? 'orders.sendToVerify' : 'orders.sendToPay')}
-        </button>
+        <div>
+          <Button type="submit" variant="primary" disabled={prepare.isPending || lines.length === 0}>
+            {t(dispenses ? 'orders.sendToVerify' : 'orders.sendToPay')}
+          </Button>
+        </div>
       </form>
     </div>
   );

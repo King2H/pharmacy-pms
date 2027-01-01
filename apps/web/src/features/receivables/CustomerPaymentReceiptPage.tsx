@@ -8,6 +8,8 @@ import { useCalendar } from '../../components/useCalendar.js';
 import { formatDate } from '../../lib/dates.js';
 import { methodName } from './labels.js';
 import { useCustomerPaymentReceipt } from './queries.js';
+import { Button, PageHeader, Radio } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 
 type Width = CustomerPaymentReceipt['width'];
 type Language = CustomerPaymentReceipt['language'];
@@ -29,32 +31,46 @@ function ReceiptView({ receipt }: { receipt: CustomerPaymentReceipt }) {
   const [language, setLanguage] = useState<Language>(receipt.language);
   return (
     <article aria-labelledby="page-title" className="receipt-page">
-      <div className="no-print">
-        <h1 id="page-title">{t('receivables.receiptTitle', { number: receipt.payment.number })}</h1>
-        <p>
-          <Link to={`/customer-payments/${receipt.payment.id}`}>{t('receivables.backToPayment')}</Link>
+      <div className="mx-auto w-full max-w-content print:hidden">
+        <PageHeader
+          title={<span id="page-title">{t('receivables.receiptTitle', { number: receipt.payment.number })}</span>}
+        />
+        <p className="mt-0 mb-4 text-body text-text">
+          <Link to={`/customer-payments/${receipt.payment.id}`} className={textLink}>
+            {t('receivables.backToPayment')}
+          </Link>
         </p>
-        <fieldset className="inline-options">
-          <legend>{t('receipts.width')}</legend>
-          {(['58', '80'] as const).map((option) => (
-            <label key={option}>
-              <input type="radio" checked={width === option} onChange={() => setWidth(option)} />
-              {t('receipts.mm', { width: option })}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="inline-options">
-          <legend>{t('receipts.language')}</legend>
-          {(['am', 'en'] as const).map((option) => (
-            <label key={option}>
-              <input type="radio" checked={language === option} onChange={() => setLanguage(option)} />
-              {t(`receipts.languages.${option}`)}
-            </label>
-          ))}
-        </fieldset>
-        <button type="button" className="primary" onClick={() => window.print()}>
+        <div className="mb-4 flex flex-wrap gap-x-8 gap-y-4">
+          <fieldset className="m-0 border-0 p-0">
+            <legend className="mb-2 p-0 text-body font-semibold text-text">{t('receipts.width')}</legend>
+            <div className="flex flex-wrap gap-4">
+              {(['58', '80'] as const).map((option) => (
+                <Radio
+                  key={option}
+                  checked={width === option}
+                  onChange={() => setWidth(option)}
+                  label={t('receipts.mm', { width: option })}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="m-0 border-0 p-0">
+            <legend className="mb-2 p-0 text-body font-semibold text-text">{t('receipts.language')}</legend>
+            <div className="flex flex-wrap gap-4">
+              {(['am', 'en'] as const).map((option) => (
+                <Radio
+                  key={option}
+                  checked={language === option}
+                  onChange={() => setLanguage(option)}
+                  label={t(`receipts.languages.${option}`)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <Button variant="primary" onClick={() => window.print()}>
           {t('receipts.print')}
-        </button>
+        </Button>
       </div>
       <PrintedPaymentReceipt receipt={receipt} width={width} language={language} />
     </article>

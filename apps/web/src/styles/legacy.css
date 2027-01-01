@@ -231,12 +231,6 @@ a.button.primary {
   margin-top: 1.6rem;
 }
 
-.pager {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
 .details div {
   display: grid;
   grid-template-columns: 14rem 1fr;
@@ -612,14 +606,6 @@ td.number {
 .receipt-barcode .barcode {
   width: 100%;
   height: auto;
-}
-
-.inline-options {
-  display: inline-flex;
-  gap: 1rem;
-  border: none;
-  padding: 0;
-  margin-inline-end: 2rem;
 }
 
 @media print {

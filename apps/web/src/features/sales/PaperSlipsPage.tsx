@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useSignedIn } from '../auth/index.js';
+import { Button, Input, PageHeader } from '../../components/ui/index.js';
+import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 
 const MAX_SLIPS = 20;
 const LINES = 8;
@@ -32,35 +34,40 @@ export function PaperSlipsPage() {
 
   return (
     <section aria-labelledby="page-title" className="paper-slips-page">
-      <div className="no-print">
-        <h1 id="page-title">{t('paperSlip.title')}</h1>
-        <p className="muted">{t('paperSlip.explain')}</p>
-        <div className="filters">
-          <label>
-            {t('paperSlip.count')}
-            <input
+      <div className="mx-auto w-full max-w-content print:hidden">
+        <PageHeader title={<span id="page-title">{t('paperSlip.title')}</span>} description={t('paperSlip.explain')} />
+        <div className="mb-6 flex flex-wrap items-end gap-4">
+          <div className={`${fieldStack} w-40`}>
+            <label htmlFor="slip-count" className={fieldLabel}>
+              {t('paperSlip.count')}
+            </label>
+            <Input
+              id="slip-count"
               inputMode="numeric"
               value={count}
               onChange={(event) => setCount(event.target.value)}
               aria-describedby="slip-count-hint"
             />
-          </label>
-          <span id="slip-count-hint" className="muted">
-            {t('paperSlip.countHint', { max: MAX_SLIPS })}
-          </span>
-          <label>
-            {t('paperSlip.first')}
-            <input
+            <span id="slip-count-hint" className={fieldHint}>
+              {t('paperSlip.countHint', { max: MAX_SLIPS })}
+            </span>
+          </div>
+          <div className={`${fieldStack} w-48`}>
+            <label htmlFor="slip-first" className={fieldLabel}>
+              {t('paperSlip.first')}
+            </label>
+            <Input
+              id="slip-first"
               value={first}
               maxLength={30}
               placeholder="P-0001"
               onChange={(event) => setFirst(event.target.value)}
             />
-          </label>
-          <button type="button" onClick={() => window.print()}>
-            {t('paperSlip.print')}
-          </button>
-          <Link to="/late-entries">{t('paperSlip.toLateEntry')}</Link>
+          </div>
+          <Button onClick={() => window.print()}>{t('paperSlip.print')}</Button>
+          <Link to="/late-entries" className={`${textLink} self-center`}>
+            {t('paperSlip.toLateEntry')}
+          </Link>
         </div>
       </div>
       <div className="paper-slips">
