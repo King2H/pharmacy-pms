@@ -8,14 +8,15 @@ import { focusRing } from './ui/styles.js';
  * restores one property of that layout, so the paper copy does not change when the screen does.
  */
 
+/** The document's title: 1.4rem and bold on paper. Standing alone, it takes `mt-0 mb-4` on screen. */
+export const documentTitle =
+  'min-w-0 text-title font-semibold text-text print:mt-0 print:mb-[0.67em] print:text-[1.4rem] print:leading-[1.5] print:[font-weight:bold]';
+
 /** The title row: the document's name and its actions (Print), which never print. */
 export function DocumentHeader({ id, title, actions }: { id: string; title: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-4 print:mb-0 print:flex-nowrap print:items-center">
-      <h1
-        id={id}
-        className="m-0 min-w-0 text-title font-semibold text-text print:mb-[0.67em] print:text-[1.4rem] print:leading-[1.5] print:[font-weight:bold]"
-      >
+      <h1 id={id} className={`m-0 ${documentTitle}`}>
         {title}
       </h1>
       {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
@@ -98,13 +99,21 @@ export function DocumentTh({
   return <th scope={scope} className={`${cell} ${look} ${alignment(numeric)}`} {...th} />;
 }
 
-export function DocumentTd({ numeric = false, ...td }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
-  return <td className={`${cell} ${alignment(numeric)}`} {...td} />;
+/** A cell. `signature` leaves room for a witness to sign by hand, on screen and on paper. */
+export function DocumentTd({
+  numeric = false,
+  signature = false,
+  ...td
+}: Omit<TdHTMLAttributes<HTMLTableCellElement>, 'className'> & { numeric?: boolean; signature?: boolean }) {
+  return <td className={`${cell} ${alignment(numeric)} ${signature ? 'h-10' : ''}`} {...td} />;
 }
 
 /** A total row at the foot of a table: a heavier rule above it on screen. */
 export const documentTotalRow =
   'border-0 border-t-2 border-solid border-border-strong font-semibold print:border-t-0 print:font-normal';
+
+/** Lines for signing by hand at the foot of a document, spread across the page. */
+export const documentSignatures = 'mt-12 flex justify-between';
 
 /** A list in a table cell (the medicines of a dispensing): no bullets. */
 export const plainList = 'm-0 list-none p-0';
