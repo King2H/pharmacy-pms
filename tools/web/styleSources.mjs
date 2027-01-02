@@ -18,8 +18,6 @@ export const legacyCss = path.join(webSrc, 'styles', 'legacy.css');
  * removed when their pages migrate (each listed with the prefix it builds).
  */
 export const BUILT_FROM_PIECES = [
-  { file: 'features/sales/ReceiptPage.tsx', prefix: 'receipt-' },
-  { file: 'features/receivables/CustomerPaymentReceiptPage.tsx', prefix: 'receipt-' },
   { file: 'features/sales/DispensingOrdersPage.tsx', prefix: 'badge' },
   { file: 'features/patients/AllergySummary.tsx', prefix: 'allergy-' },
 ];

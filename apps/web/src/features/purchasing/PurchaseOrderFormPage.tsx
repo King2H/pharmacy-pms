@@ -183,7 +183,7 @@ function OrderEditor({ order }: { order?: PurchaseOrder }) {
           <h2 id="lines-title" className={sectionHeading}>
             {t('purchaseOrders.linesTitle')}
           </h2>
-          <div className="no-print">
+          <div className="print:hidden">
             <ProductPicker
               onPick={(product, unitId) => {
                 if (getValues('lines').some((line) => line.productId === product.id)) return;

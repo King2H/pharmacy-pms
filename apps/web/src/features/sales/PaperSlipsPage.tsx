@@ -8,6 +8,10 @@ import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui
 const MAX_SLIPS = 20;
 const LINES = 8;
 
+/** A line to write on. */
+const blank = 'inline-block min-h-[1.2rem] min-w-40 border-0 border-b border-solid border-current';
+const shortBlank = 'inline-block min-h-[1.2rem] min-w-20 border-0 border-b border-solid border-current';
+
 /** The slip numbers to print: from the first one typed (its digits counted up, its prefix kept), or blank. */
 export function slipNumbers(first: string, count: number): (string | null)[] {
   const match = /^(.*?)(\d+)$/.exec(first.trim());
@@ -70,21 +74,24 @@ export function PaperSlipsPage() {
           </Link>
         </div>
       </div>
-      <div className="paper-slips">
+      <div className="grid gap-4">
         {numbers.map((number, index) => (
-          <article key={index} className="paper-slip-sheet" aria-label={t('paperSlip.sheet', { n: index + 1 })}>
+          <article
+            key={index}
+            className="max-w-[40rem] border border-solid border-border px-4 py-3 print:break-inside-avoid print:border-[#000]"
+            aria-label={t('paperSlip.sheet', { n: index + 1 })}
+          >
             <header>
               <strong>{branch}</strong>
-              <h2>{t('paperSlip.heading')}</h2>
+              <h2 className="my-1 text-[1.1rem]">{t('paperSlip.heading')}</h2>
               <p>
-                {t('paperSlip.number')}: <span className="slip-blank">{number ?? ''}</span>
+                {t('paperSlip.number')}: <span className={blank}>{number ?? ''}</span>
               </p>
             </header>
             <p>
-              {t('paperSlip.date')}: <span className="slip-blank" /> {t('paperSlip.time')}:{' '}
-              <span className="slip-blank short" />
+              {t('paperSlip.date')}: <span className={blank} /> {t('paperSlip.time')}: <span className={shortBlank} />
             </p>
-            <table>
+            <table className="w-full">
               <thead>
                 <tr>
                   <th scope="col">{t('paperSlip.product')}</th>
@@ -97,33 +104,33 @@ export function PaperSlipsPage() {
               <tbody>
                 {Array.from({ length: LINES }, (_, line) => (
                   <tr key={line}>
-                    <td />
-                    <td />
-                    <td />
-                    <td />
-                    <td />
+                    <td className="h-[1.6rem]" />
+                    <td className="h-[1.6rem]" />
+                    <td className="h-[1.6rem]" />
+                    <td className="h-[1.6rem]" />
+                    <td className="h-[1.6rem]" />
                   </tr>
                 ))}
               </tbody>
             </table>
-            <dl>
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-[0.4rem] [&_dd]:m-0">
               <dt>{t('paperSlip.discount')}</dt>
-              <dd className="slip-blank" />
+              <dd className={blank} />
               <dt>{t('paperSlip.total')}</dt>
-              <dd className="slip-blank" />
+              <dd className={blank} />
               <dt>{t('paperSlip.payment')}</dt>
               <dd>{t('paperSlip.paymentHint')}</dd>
               <dt>{t('paperSlip.reference')}</dt>
-              <dd className="slip-blank" />
+              <dd className={blank} />
               <dt>{t('paperSlip.customer')}</dt>
-              <dd className="slip-blank" />
+              <dd className={blank} />
               <dt>{t('paperSlip.soldBy')}</dt>
-              <dd className="slip-blank" />
+              <dd className={blank} />
             </dl>
             <p className="slip-note">{t('paperSlip.noPrescription')}</p>
             <footer>
-              {t('paperSlip.enteredAs')}: <span className="slip-blank" /> {t('paperSlip.enteredBy')}:{' '}
-              <span className="slip-blank" />
+              {t('paperSlip.enteredAs')}: <span className={blank} /> {t('paperSlip.enteredBy')}:{' '}
+              <span className={blank} />
             </footer>
           </article>
         ))}

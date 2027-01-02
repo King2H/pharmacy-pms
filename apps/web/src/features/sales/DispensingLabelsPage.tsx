@@ -49,7 +49,7 @@ function LabelsView({ sheet }: { sheet: DispensingLabelSheet }) {
     record.mutate(lineNos, { onSuccess: () => window.print() });
   };
   return (
-    <article aria-labelledby="page-title" className="labels-page">
+    <article aria-labelledby="page-title">
       <div className="mx-auto w-full max-w-content print:hidden">
         <PageHeader title={<span id="page-title">{t('dispensingLabels.title', { number })}</span>} />
         <p className="mt-0 mb-4 text-body text-text">
@@ -84,7 +84,7 @@ function LabelsView({ sheet }: { sheet: DispensingLabelSheet }) {
           </p>
         )}
       </div>
-      <div className="dispensing-labels">
+      <div className="flex flex-wrap gap-[4mm] print:gap-0">
         {sheet.labels.map((label) => (
           <PrintedLabel key={label.lineNo} sheet={sheet} label={label} hidden={!chosen.has(label.lineNo)} />
         ))}
@@ -92,6 +92,13 @@ function LabelsView({ sheet }: { sheet: DispensingLabelSheet }) {
     </article>
   );
 }
+
+/**
+ * A dispensing label (#115): 80 × 50 mm, the common pharmacy label, one after the other so a label printer takes one
+ * per label and an A4 sheet several. Captions are small; the patient, the medicine and its directions are not.
+ */
+const labelSheet =
+  'box-border min-h-[50mm] w-[80mm] border border-solid border-[#000] bg-[#fff] px-[3mm] py-[2mm] text-[8pt] leading-[1.25] text-[#000] break-inside-avoid print:break-after-page';
 
 /** One label as it prints: every caption in English and Amharic. */
 function PrintedLabel({
@@ -110,9 +117,9 @@ function PrintedLabel({
     value.nameAm && value.nameAm !== value.nameEn ? `${value.nameEn} · ${value.nameAm}` : value.nameEn;
   const row = (key: string, value: string | null) =>
     value ? (
-      <div>
-        <dt>{both(key)}</dt>
-        <dd>{value}</dd>
+      <div className="flex gap-[1.5mm]">
+        <dt className="text-[6.5pt] whitespace-nowrap after:content-[':']">{both(key)}</dt>
+        <dd className="m-0 font-semibold">{value}</dd>
       </div>
     ) : null;
   const frequency = label.frequency
@@ -122,27 +129,27 @@ function PrintedLabel({
     : null;
   return (
     <section
-      className={hidden ? 'dispensing-label no-print' : 'dispensing-label'}
+      className={hidden ? `${labelSheet} print:hidden` : labelSheet}
       aria-label={t('dispensingLabels.labelOf', { name: label.product.brandName })}
     >
-      <header>
+      <header className="border-0 border-b border-solid border-[#000] pb-[1mm] text-[7pt]">
         <strong>{named({ nameEn: sheet.pharmacy.nameEn, nameAm: sheet.pharmacy.nameAm })}</strong>
         <div>
           {named(sheet.branch)}
           {sheet.branch.phone && ` · ${sheet.branch.phone}`}
         </div>
       </header>
-      <p className="label-patient">
+      <p className="my-[1mm] text-[9pt]">
         <strong>{sheet.patient.fullName}</strong> <span>({sheet.patient.code})</span> <DateText value={sheet.date} />
       </p>
-      <p className="label-medicine">
+      <p className="my-[1mm] text-[9pt]">
         <strong>
           {label.product.brandName}
           {label.product.strength && ` ${label.product.strength}`}
         </strong>
         {label.product.genericName && ` (${label.product.genericName})`} · {`${label.quantity} ${named(label.unit)}`}
       </p>
-      <dl>
+      <dl className="m-0">
         {row('dose', label.dose)}
         {row('frequency', frequency)}
         {row('duration', label.duration)}
@@ -159,7 +166,7 @@ function PrintedLabel({
             .join(', ') || null,
         )}
       </dl>
-      <footer>
+      <footer className="mt-[1mm] border-0 border-t border-solid border-[#000] pt-[1mm] text-[7pt]">
         {both('prescription')}: {sheet.prescription.number} · {both('pharmacist')}: {sheet.pharmacist.name}
         <div>{both('keepAway')}</div>
       </footer>

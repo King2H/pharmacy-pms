@@ -247,6 +247,15 @@ legacy `details`, `number`, `muted`, `notice`, `document-*` and `table.signature
 (`.content h1`) are gone. The `printed-document` print rules stay only for the allergy summary's table in a patient's
 dispensing history; they go with the element rules (T5.5).
 
+**Since the receipts and labels (T5.4):** the sale and customer-payment receipts share `components/receiptStyles.ts`
+(the roll width, its named print page and the receipt's parts). The shelf labels, dispensing labels, paper slips and
+recovery codes are styled with utilities in their own files, and `print:hidden` replaces the legacy `no-print`. On
+screen and on paper they look as before; only the recovery codes' print button is now the app's `Button`. What is
+left in the legacy layer are the element rules (with `button.primary` and `a.button`), `.content`, `.filters`,
+`.actions`, `tr.warning`, the `printed-document` table rules and the print page rules: `@page` for A4 and for the two
+receipt rolls, and the rule that prints recovery codes alone (keyed to the `recovery-codes` class). T5.5 moves the page
+rules into the base layer and removes the rest.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

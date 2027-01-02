@@ -89,7 +89,7 @@ describe('the receipt', () => {
     const calls = serve(() => receipt(), false);
     renderApp(path);
     const printed = await screen.findByRole('region', { name: 'Receipt' });
-    expect(printed).toHaveClass('receipt-80');
+    expect(printed).toHaveClass('w-[72mm]');
     for (const text of [
       'Abebe Pharmacy',
       'TIN 0012345678',
@@ -108,7 +108,7 @@ describe('the receipt', () => {
     await user.click(screen.getByLabelText('58 mm'));
     await user.click(screen.getByLabelText('Amharic'));
     const amharic = screen.getByRole('region', { name: 'ደረሰኝ' });
-    expect(amharic).toHaveClass('receipt-58');
+    expect(amharic).toHaveClass('w-[48mm]');
     expect(within(amharic).getByText('የውስጥ ደረሰኝ፦ የግብር ደረሰኝ አይደለም')).toBeInTheDocument();
     expect(within(amharic).getByText('አበበ ፋርማሲ')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Print' }));
