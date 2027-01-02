@@ -17,6 +17,13 @@ import {
   Th,
   TotalRow,
 } from '../../components/ui/index.js';
+import {
+  DocumentTable,
+  DocumentTd,
+  DocumentTh,
+  documentQuiet,
+  documentTotalRow,
+} from '../../components/PrintedDocument.js';
 import { fieldLabel, fieldStack, formAlert, formPanel } from '../../components/ui/styles.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
@@ -176,43 +183,43 @@ function ScreenOrderLines({ order, language }: { order: PurchaseOrder; language:
 /** The lines, as on screen and on the printed order. */
 export function OrderLines({ order, language }: { order: PurchaseOrder; language: string }) {
   const { t } = useTranslation();
-  if (order.lines.length === 0) return <p className="muted">{t('purchaseOrders.noLines')}</p>;
+  if (order.lines.length === 0) return <p className={documentQuiet}>{t('purchaseOrders.noLines')}</p>;
   return (
-    <table>
+    <DocumentTable>
       <thead>
         <tr>
-          <th scope="col">#</th>
-          <th scope="col">{t('purchaseOrders.code')}</th>
-          <th scope="col">{t('purchaseOrders.product')}</th>
-          <th scope="col">{t('purchaseOrders.unit')}</th>
-          <th scope="col">{t('purchaseOrders.quantity')}</th>
-          <th scope="col">{t('purchaseOrders.estUnitCost')}</th>
-          <th scope="col">{t('purchaseOrders.lineTotal')}</th>
+          <DocumentTh>#</DocumentTh>
+          <DocumentTh>{t('purchaseOrders.code')}</DocumentTh>
+          <DocumentTh>{t('purchaseOrders.product')}</DocumentTh>
+          <DocumentTh>{t('purchaseOrders.unit')}</DocumentTh>
+          <DocumentTh>{t('purchaseOrders.quantity')}</DocumentTh>
+          <DocumentTh>{t('purchaseOrders.estUnitCost')}</DocumentTh>
+          <DocumentTh>{t('purchaseOrders.lineTotal')}</DocumentTh>
         </tr>
       </thead>
       <tbody>
         {order.lines.map((line) => (
           <tr key={line.id}>
-            <td>{line.lineNo}</td>
-            <td>{line.internalCode}</td>
-            <td>{line.brandName}</td>
-            <td>
+            <DocumentTd>{line.lineNo}</DocumentTd>
+            <DocumentTd>{line.internalCode}</DocumentTd>
+            <DocumentTd>{line.brandName}</DocumentTd>
+            <DocumentTd>
               {localUnit(line, language)} ({line.factor})
-            </td>
-            <td>{line.quantity}</td>
-            <td>{line.estUnitCost === null ? '' : birr(line.estUnitCost, language, 4)}</td>
-            <td>{line.estLineTotal === null ? '' : birr(line.estLineTotal, language)}</td>
+            </DocumentTd>
+            <DocumentTd>{line.quantity}</DocumentTd>
+            <DocumentTd>{line.estUnitCost === null ? '' : birr(line.estUnitCost, language, 4)}</DocumentTd>
+            <DocumentTd>{line.estLineTotal === null ? '' : birr(line.estLineTotal, language)}</DocumentTd>
           </tr>
         ))}
       </tbody>
       <tfoot>
-        <tr>
-          <th scope="row" colSpan={6}>
+        <tr className={documentTotalRow}>
+          <DocumentTh scope="row" colSpan={6}>
             {t('purchaseOrders.estTotal')}
-          </th>
-          <td>{birr(order.estTotal, language)}</td>
+          </DocumentTh>
+          <DocumentTd>{birr(order.estTotal, language)}</DocumentTd>
         </tr>
       </tfoot>
-    </table>
+    </DocumentTable>
   );
 }

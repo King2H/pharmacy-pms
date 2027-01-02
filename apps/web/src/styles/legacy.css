@@ -63,10 +63,6 @@ button[aria-pressed='true'] {
   color: var(--primary-text);
 }
 
-.muted {
-  color: var(--muted);
-}
-
 fieldset legend {
   font-weight: 600;
 }
@@ -90,11 +86,6 @@ input[aria-invalid='true'] {
 
 .content {
   min-width: 0;
-}
-
-.content h1 {
-  margin-top: 0;
-  font-size: 1.4rem;
 }
 
 table {
@@ -145,22 +136,6 @@ a.button.primary {
 /* The search box narrows, and its button moves below it, rather than running off a narrow window (#173). */
 .filters form button {
   margin-top: 1.6rem;
-}
-
-.details div {
-  display: grid;
-  grid-template-columns: 14rem 1fr;
-  gap: 1rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.details dt {
-  font-weight: 600;
-}
-
-.details dd {
-  margin: 0;
 }
 
 .barcodes {
@@ -234,45 +209,13 @@ tr.warning td:first-child {
   border-left: 3px solid var(--muted);
 }
 
-/* Printed documents (purchase orders): letterhead, parties, lines and signatures on A4. */
-.printed-document .document-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 2rem;
-  margin-bottom: 1rem;
-}
-
-.document-stamp {
-  display: inline-block;
-  border: 2px solid currentColor;
-  padding: 0.1rem 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.document-signatures {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 3rem;
-}
-
-/* A fact the reader must act on, such as money the supplier still owes. */
-.notice {
-  border-left: 3px solid var(--danger);
-  padding: 0.4rem 0.75rem;
-}
-
-/* Witnesses sign by hand on the printed disposal record: leave room for it. */
-table.signatures td {
-  height: 2.5rem;
-}
-
 @media print {
   @page {
     size: A4;
     margin: 15mm;
   }
 
+  /* The allergy summary's table, printed in a patient's dispensing history (the other tables take their own). */
   .printed-document table {
     border-collapse: collapse;
     width: 100%;
@@ -290,13 +233,6 @@ table.signatures td {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-}
-
-/* Near expiry, the expiry calendar and alerts (#67). */
-th.number,
-td.number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Receipts (#90): drawn at the printable width of a 58 mm or 80 mm roll, printed alone on a page of the roll. */

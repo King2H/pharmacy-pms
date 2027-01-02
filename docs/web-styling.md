@@ -239,6 +239,14 @@ A table whose section is already a region of the same name takes `inRegion`, so 
 `page-head`, `badge`, `ul.plain`, `allergy-record` and `register-page` rules are gone; `details`, `number`, `muted`
 and the `printed-document` print rules stay until the disposal, supplier return and purchase-order prints move (T5.3).
 
+**Since the other prints (T5.3):** the disposal record, the supplier return note and the printed purchase order (with
+its `OrderLines`) use the same pieces, plus `documentTitle` for a title that stands alone, `DocumentTd signature` for
+a row left for a handwritten signature, and `documentSignatures` for the signing lines at the foot. The supplier return
+and purchase order's back link and print button are the app's `textLink` and `Button`, hidden with `print:hidden`. The
+legacy `details`, `number`, `muted`, `notice`, `document-*` and `table.signatures` rules and the page-title rule
+(`.content h1`) are gone. The `printed-document` print rules stay only for the allergy summary's table in a patient's
+dispensing history; they go with the element rules (T5.5).
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

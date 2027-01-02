@@ -3,6 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import {
+  DocumentDetails,
+  DocumentTable,
+  DocumentTd,
+  DocumentTh,
+  documentHeading,
+  documentTitle,
+} from '../../components/PrintedDocument.js';
 import { Button } from '../../components/ui/index.js';
 import { textLink } from '../../components/ui/styles.js';
 import { localName } from '../catalogue/index.js';
@@ -29,92 +37,77 @@ function DisposalView({ disposal }: { disposal: Disposal }) {
         </Link>
         <Button onClick={() => window.print()}>{t('disposals.print')}</Button>
       </p>
-      <h1 id="page-title">{t('disposals.disposalTitle', { number: disposal.number })}</h1>
-      <dl className="details">
-        <div>
-          <dt>{t('disposals.method')}</dt>
-          <dd>
-            {t(`disposals.methods.${disposal.method}`)}
-            {disposal.methodNote && ` · ${disposal.methodNote}`}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('disposals.disposedOn')}</dt>
-          <dd>
-            <DateText value={disposal.disposedOn} />
-          </dd>
-        </div>
-        <div>
-          <dt>{t('disposals.authorityReference')}</dt>
-          <dd>{disposal.authorityReference ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('disposals.note')}</dt>
-          <dd>{disposal.note ?? none}</dd>
-        </div>
-        <div>
-          <dt>{t('disposals.createdBy')}</dt>
-          <dd>{disposal.createdBy ?? none}</dd>
-        </div>
-        {withCost && (
-          <div>
-            <dt>{t('disposals.value')}</dt>
-            <dd>{money(disposal.value)}</dd>
-          </div>
-        )}
-      </dl>
-      <h2 id="lines-title">{t('disposals.linesTitle')}</h2>
-      <table aria-labelledby="lines-title">
+      <h1 id="page-title" className={`mt-0 mb-4 ${documentTitle}`}>
+        {t('disposals.disposalTitle', { number: disposal.number })}
+      </h1>
+      <DocumentDetails
+        items={[
+          {
+            label: t('disposals.method'),
+            value: (
+              <>
+                {t(`disposals.methods.${disposal.method}`)}
+                {disposal.methodNote && ` · ${disposal.methodNote}`}
+              </>
+            ),
+          },
+          { label: t('disposals.disposedOn'), value: <DateText value={disposal.disposedOn} /> },
+          { label: t('disposals.authorityReference'), value: disposal.authorityReference ?? none },
+          { label: t('disposals.note'), value: disposal.note ?? none },
+          { label: t('disposals.createdBy'), value: disposal.createdBy ?? none },
+          withCost && { label: t('disposals.value'), value: money(disposal.value) },
+        ]}
+      />
+      <h2 id="lines-title" className={documentHeading}>
+        {t('disposals.linesTitle')}
+      </h2>
+      <DocumentTable labelledBy="lines-title">
         <thead>
           <tr>
-            <th scope="col">{t('quarantine.product')}</th>
-            <th scope="col">{t('quarantine.batch')}</th>
-            <th scope="col">{t('disposals.location')}</th>
-            <th scope="col" className="number">
-              {t('disposals.baseUnits')}
-            </th>
-            {withCost && (
-              <th scope="col" className="number">
-                {t('disposals.value')}
-              </th>
-            )}
+            <DocumentTh>{t('quarantine.product')}</DocumentTh>
+            <DocumentTh>{t('quarantine.batch')}</DocumentTh>
+            <DocumentTh>{t('disposals.location')}</DocumentTh>
+            <DocumentTh numeric>{t('disposals.baseUnits')}</DocumentTh>
+            {withCost && <DocumentTh numeric>{t('disposals.value')}</DocumentTh>}
           </tr>
         </thead>
         <tbody>
           {disposal.lines.map((line) => (
             <tr key={line.lineNo}>
-              <td>
+              <DocumentTd>
                 {line.product.brandName} ({line.product.internalCode})
-              </td>
-              <td>
+              </DocumentTd>
+              <DocumentTd>
                 {line.lot.batchNo} · {formatExpiry({ date: line.lot.expiryDate, precision: line.lot.expiryPrecision })}
-              </td>
-              <td>{localName(line.location, language)}</td>
-              <td className="number">{line.quantity}</td>
-              {withCost && <td className="number">{money(line.value)}</td>}
+              </DocumentTd>
+              <DocumentTd>{localName(line.location, language)}</DocumentTd>
+              <DocumentTd numeric>{line.quantity}</DocumentTd>
+              {withCost && <DocumentTd numeric>{money(line.value)}</DocumentTd>}
             </tr>
           ))}
         </tbody>
-      </table>
-      <h2 id="witnesses-title">{t('disposals.witnessesTitle')}</h2>
-      <table aria-labelledby="witnesses-title" className="signatures">
+      </DocumentTable>
+      <h2 id="witnesses-title" className={documentHeading}>
+        {t('disposals.witnessesTitle')}
+      </h2>
+      <DocumentTable labelledBy="witnesses-title">
         <thead>
           <tr>
-            <th scope="col">{t('disposals.name')}</th>
-            <th scope="col">{t('disposals.role')}</th>
-            <th scope="col">{t('disposals.signature')}</th>
+            <DocumentTh>{t('disposals.name')}</DocumentTh>
+            <DocumentTh>{t('disposals.role')}</DocumentTh>
+            <DocumentTh>{t('disposals.signature')}</DocumentTh>
           </tr>
         </thead>
         <tbody>
           {disposal.witnesses.map((witness) => (
             <tr key={witness.name}>
-              <td>{witness.name}</td>
-              <td>{witness.role}</td>
-              <td />
+              <DocumentTd signature>{witness.name}</DocumentTd>
+              <DocumentTd signature>{witness.role}</DocumentTd>
+              <DocumentTd signature />
             </tr>
           ))}
         </tbody>
-      </table>
+      </DocumentTable>
     </article>
   );
 }

@@ -3,8 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
+import { documentHeading, documentQuiet, documentSignatures, documentTitle } from '../../components/PrintedDocument.js';
+import { Button } from '../../components/ui/index.js';
+import { textLink } from '../../components/ui/styles.js';
 import { OrderLines } from './PurchaseOrderPage.js';
 import { usePurchaseOrder } from './queries.js';
+
+/** DRAFT or CANCELLED, boxed, so the paper is not mistaken for an order. */
+const stamp =
+  'inline-block border-2 border-solid border-current px-[0.6rem] py-[0.1rem] tracking-[0.1em] [font-weight:700]';
 
 /**
  * The order as the supplier receives it (#52): printed from the browser, or saved as PDF from its print dialog.
@@ -23,13 +30,15 @@ function PrintedOrder({ order }: { order: PurchaseOrder }) {
   const line = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
   return (
     <article className="printed-document" aria-labelledby="page-title">
-      <p className="no-print">
-        <Link to={`/purchase-orders/${order.id}`}>{t('purchaseOrders.backToOrder')}</Link>{' '}
-        <button type="button" className="primary" onClick={() => window.print()}>
+      <p className="mt-0 mb-4 flex flex-wrap items-center gap-4 print:hidden">
+        <Link to={`/purchase-orders/${order.id}`} className={textLink}>
+          {t('purchaseOrders.backToOrder')}
+        </Link>
+        <Button variant="primary" onClick={() => window.print()}>
           {t('purchaseOrders.printNow')}
-        </button>
+        </Button>
       </p>
-      <header className="document-head">
+      <header className="mb-4 flex justify-between gap-8">
         <div>
           <strong>{am ? order.buyer.nameAm : order.buyer.nameEn}</strong>
           <br />
@@ -43,9 +52,11 @@ function PrintedOrder({ order }: { order: PurchaseOrder }) {
           )}
         </div>
         <div>
-          <h1 id="page-title">{t('purchaseOrders.printedTitle')}</h1>
-          {order.status === 'draft' && <p className="document-stamp">{t('purchaseOrders.draftStamp')}</p>}
-          {order.status === 'cancelled' && <p className="document-stamp">{t('purchaseOrders.cancelledStamp')}</p>}
+          <h1 id="page-title" className={`mt-0 ${documentTitle}`}>
+            {t('purchaseOrders.printedTitle')}
+          </h1>
+          {order.status === 'draft' && <p className={stamp}>{t('purchaseOrders.draftStamp')}</p>}
+          {order.status === 'cancelled' && <p className={stamp}>{t('purchaseOrders.cancelledStamp')}</p>}
           <p>
             {t('purchaseOrders.number')}: <strong>{order.number}</strong>
             <br />
@@ -59,8 +70,8 @@ function PrintedOrder({ order }: { order: PurchaseOrder }) {
           </p>
         </div>
       </header>
-      <section aria-label={t('purchaseOrders.supplier')} className="document-party">
-        <h2>{t('purchaseOrders.to')}</h2>
+      <section aria-label={t('purchaseOrders.supplier')}>
+        <h2 className={documentHeading}>{t('purchaseOrders.to')}</h2>
         <p>
           <strong>{order.supplier.name}</strong>
           <br />
@@ -79,8 +90,8 @@ function PrintedOrder({ order }: { order: PurchaseOrder }) {
           <strong>{t('purchaseOrders.notes')}:</strong> {order.notes}
         </p>
       )}
-      <p className="muted">{t('purchaseOrders.costNote')}</p>
-      <footer className="document-signatures">
+      <p className={documentQuiet}>{t('purchaseOrders.costNote')}</p>
+      <footer className={documentSignatures}>
         <p>{t('purchaseOrders.preparedBy')}: ______________________</p>
         <p>{t('purchaseOrders.approvedBy')}: ______________________</p>
       </footer>
