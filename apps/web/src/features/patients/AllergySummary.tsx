@@ -9,10 +9,13 @@ export function AllergySubstance({ entry }: { entry: PatientAllergy }) {
   if (entry.generic) return <>{entry.generic.innName}</>;
   return (
     <>
-      {entry.substance} <span className="muted">({t('allergies.uncoded')})</span>
+      {entry.substance} <span className="text-text-muted">({t('allergies.uncoded')})</span>
     </>
   );
 }
+
+/** Not asked and recorded entries stand out by a red edge; "no known" is quiet but present (#160). */
+const allergyRecord = 'my-4 border-0 border-l-3 border-solid px-3 py-[0.4rem]';
 
 /**
  * A patient's allergy record as everyone who dispenses sees it (#160, CA-04): the status first, then each entry, then
@@ -31,7 +34,7 @@ export function AllergySummary({
   const { t } = useTranslation();
   return (
     <section
-      className={`allergy-record allergy-${record.status.replace('_', '-')}`}
+      className={record.status === 'no_known' ? `${allergyRecord} border-primary` : `${allergyRecord} border-danger`}
       aria-label={t('allergies.title')}
       role="note"
     >
@@ -39,7 +42,7 @@ export function AllergySummary({
         <strong>{t(`allergies.status.${record.status}`)}</strong>
         {record.status === 'not_recorded' && <> — {t('allergies.notRecordedHelp')}</>}
         {record.changedAt && record.changedBy && (
-          <span className="muted">
+          <span className="text-text-muted">
             {' · '}
             {t(record.status === 'no_known' ? 'allergies.noKnownBy' : 'allergies.changedBy', {
               name: record.changedBy.name,
@@ -50,7 +53,7 @@ export function AllergySummary({
       </p>
       {record.entries.length > 0 && (
         <>
-          <table aria-label={t('allergies.title')}>
+          <table className="my-2" aria-label={t('allergies.title')}>
             <thead>
               <tr>
                 <th scope="col">{t('allergies.substance')}</th>
@@ -86,7 +89,7 @@ export function AllergySummary({
               ))}
             </tbody>
           </table>
-          <p className="muted">{t('allergies.checkScope')}</p>
+          <p className="text-text-muted">{t('allergies.checkScope')}</p>
         </>
       )}
       {earlierNotes && (

@@ -228,6 +228,17 @@ their boxes, which suits date fields; `"labels"` lines them up by their labels, 
 lifts it above the others. A button or checkbox in a `"labels"` bar sits in `besideFields`, which drops it by a
 label's height. The product search's button now sits beside the search box, with the other filters below.
 
+**Since the registers (T5.2):** day close, the controlled drug register, the prescription register and a patient's
+dispensing history are built from `components/PrintedDocument.tsx`: `DocumentHeader`, `DocumentDetails`,
+`DocumentTable` with `DocumentTh` and `DocumentTd`, and the `documentHeading`, `documentText` and `documentQuiet`
+classes. On screen they have the page title, cards and table look of the other pages. Each also carries `print:`
+classes that restore what it printed with before (the browser's heading sizes and bold, a 1.4rem title, thin grey cell
+rules, the quiet text's colour), so the print screenshots of these four pages match the previous ones pixel for pixel.
+A table whose section is already a region of the same name takes `inRegion`, so it is not named twice.
+`AllergySummary` draws its coloured edge with utilities and looks as before, on screen and on paper. The legacy
+`page-head`, `badge`, `ul.plain`, `allergy-record` and `register-page` rules are gone; `details`, `number`, `muted`
+and the `printed-document` print rules stay until the disposal, supplier return and purchase-order prints move (T5.3).
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

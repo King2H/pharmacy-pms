@@ -4,6 +4,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
+import {
+  DocumentDetails,
+  DocumentHeader,
+  DocumentTable,
+  DocumentTd,
+  DocumentTh,
+  documentHeading,
+  documentQuiet,
+  documentText,
+} from '../../components/PrintedDocument.js';
 import { PageContainer } from '../../components/ui/index.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportActions } from '../../components/ReportActions.js';
@@ -154,62 +164,49 @@ function RegisterView({ register }: { register: ControlledRegister }) {
   const { t } = useTranslation();
   return (
     <>
-      <div className="page-head">
-        <h1 id="page-title">{t('registers.controlledTitle')}</h1>
-      </div>
+      <DocumentHeader id="page-title" title={t('registers.controlledTitle')} />
       <ReportActions
         file={`controlled-register-${register.from}-${register.to}`}
         sheet={() => controlledSheet(t, register)}
       />
-      <p>
+      <p className={documentText}>
         {t('registers.period')} <DateText value={register.from} /> – <DateText value={register.to} />
       </p>
-      {register.products.length === 0 && <p className="muted">{t('registers.noControlled')}</p>}
-      {register.products.map(({ product, opening, received, issued, closing, entries }) => (
-        <section key={product.id} className="register-page" aria-labelledby={`register-${product.id}`}>
-          <h2 id={`register-${product.id}`}>
+      {register.products.length === 0 && <p className={documentQuiet}>{t('registers.noControlled')}</p>}
+      {register.products.map(({ product, opening, received, issued, closing, entries }, index) => (
+        // Each product prints on pages of its own (#114).
+        <section
+          key={product.id}
+          className={index > 0 ? 'print:break-before-page' : undefined}
+          aria-labelledby={`register-${product.id}`}
+        >
+          <h2 id={`register-${product.id}`} className={documentHeading}>
             {product.brandName}
             {product.strength && ` ${product.strength}`} <code>{product.internalCode}</code>
             {product.controlledSchedule && ` · ${t(`products.schedules.${product.controlledSchedule}`)}`}
           </h2>
-          <dl className="details">
-            <div>
-              <dt>{t('registers.opening')}</dt>
-              <dd>{opening}</dd>
-            </div>
-            <div>
-              <dt>{t('registers.received')}</dt>
-              <dd>{received}</dd>
-            </div>
-            <div>
-              <dt>{t('registers.issued')}</dt>
-              <dd>{issued}</dd>
-            </div>
-            <div>
-              <dt>{t('registers.closing')}</dt>
-              <dd>{closing}</dd>
-            </div>
-          </dl>
+          <DocumentDetails
+            items={[
+              { label: t('registers.opening'), value: opening },
+              { label: t('registers.received'), value: received },
+              { label: t('registers.issued'), value: issued },
+              { label: t('registers.closing'), value: closing },
+            ]}
+          />
           {entries.length === 0 ? (
-            <p className="muted">{t('registers.noMovement')}</p>
+            <p className={documentQuiet}>{t('registers.noMovement')}</p>
           ) : (
-            <table aria-labelledby={`register-${product.id}`}>
+            <DocumentTable labelledBy={`register-${product.id}`} inRegion>
               <thead>
                 <tr>
-                  <th scope="col">{t('registers.date')}</th>
-                  <th scope="col">{t('registers.document')}</th>
-                  <th scope="col">{t('registers.batch')}</th>
-                  <th scope="col" className="number">
-                    {t('registers.in')}
-                  </th>
-                  <th scope="col" className="number">
-                    {t('registers.out')}
-                  </th>
-                  <th scope="col" className="number">
-                    {t('registers.balance')}
-                  </th>
-                  <th scope="col">{t('registers.details')}</th>
-                  <th scope="col">{t('registers.by')}</th>
+                  <DocumentTh>{t('registers.date')}</DocumentTh>
+                  <DocumentTh>{t('registers.document')}</DocumentTh>
+                  <DocumentTh>{t('registers.batch')}</DocumentTh>
+                  <DocumentTh numeric>{t('registers.in')}</DocumentTh>
+                  <DocumentTh numeric>{t('registers.out')}</DocumentTh>
+                  <DocumentTh numeric>{t('registers.balance')}</DocumentTh>
+                  <DocumentTh>{t('registers.details')}</DocumentTh>
+                  <DocumentTh>{t('registers.by')}</DocumentTh>
                 </tr>
               </thead>
               <tbody>
@@ -217,11 +214,11 @@ function RegisterView({ register }: { register: ControlledRegister }) {
                   <EntryRow key={`${entry.document.type}-${entry.document.id}-${entry.batch.id}`} entry={entry} />
                 ))}
               </tbody>
-            </table>
+            </DocumentTable>
           )}
         </section>
       ))}
-      <p className="muted">{t('registers.fromLedger')}</p>
+      <p className={documentQuiet}>{t('registers.fromLedger')}</p>
     </>
   );
 }
@@ -233,21 +230,21 @@ function EntryRow({ entry }: { entry: ControlledRegisterEntry }) {
   const { dispensing } = entry;
   return (
     <tr>
-      <td>
+      <DocumentTd>
         <DateText value={entry.businessDate} />
-      </td>
-      <td>
+      </DocumentTd>
+      <DocumentTd>
         {t(`registers.kinds.${entry.kind}`)}{' '}
         <code>{page ? <Link to={page(entry.document.id)}>{label}</Link> : label}</code>
-      </td>
-      <td>
+      </DocumentTd>
+      <DocumentTd>
         {entry.batch.batchNo} · {formatExpiry({ date: entry.batch.expiryDate, precision: entry.batch.expiryPrecision })}
-        <span className="muted"> ({t('registers.batchBalance', { balance: entry.batchBalance })})</span>
-      </td>
-      <td className="number">{entry.quantityIn || ''}</td>
-      <td className="number">{entry.quantityOut || ''}</td>
-      <td className="number">{entry.balance}</td>
-      <td>
+        <span className="text-text-muted"> ({t('registers.batchBalance', { balance: entry.batchBalance })})</span>
+      </DocumentTd>
+      <DocumentTd numeric>{entry.quantityIn || ''}</DocumentTd>
+      <DocumentTd numeric>{entry.quantityOut || ''}</DocumentTd>
+      <DocumentTd numeric>{entry.balance}</DocumentTd>
+      <DocumentTd>
         {dispensing ? (
           <>
             {dispensing.patient
@@ -281,8 +278,8 @@ function EntryRow({ entry }: { entry: ControlledRegisterEntry }) {
             {entry.reason}
           </>
         )}
-      </td>
-      <td>{entry.by ?? t('common.none')}</td>
+      </DocumentTd>
+      <DocumentTd>{entry.by ?? t('common.none')}</DocumentTd>
     </tr>
   );
 }

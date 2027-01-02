@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
+import { DocumentTable, DocumentTd, DocumentTh, documentText, plainList } from '../../components/PrintedDocument.js';
 import { Button } from '../../components/ui/index.js';
 import type { SheetData } from '../../lib/xlsx.js';
 
@@ -53,6 +54,10 @@ export function dispensingSheet(
   };
 }
 
+/** A voided sale: a danger badge on screen, the pill it has always printed as on paper. */
+const voidedBadge =
+  'ml-2 inline-flex items-center rounded-sm border border-solid border-danger bg-danger-subtle px-2 py-0.5 text-small font-medium whitespace-nowrap text-danger print:ml-0 print:inline-block print:rounded-full print:border-0 print:bg-[#fde7e5] print:px-[0.45rem] print:py-[0.05rem] print:text-[0.8rem] print:leading-[1.5] print:font-normal';
+
 /** Dispensings of prescriptions, newest first: the prescription register, or one patient's history. */
 export function DispensingTable({
   entries,
@@ -65,31 +70,31 @@ export function DispensingTable({
 }) {
   const { t } = useTranslation();
   return (
-    <table aria-labelledby={labelledBy}>
+    <DocumentTable labelledBy={labelledBy}>
       <thead>
         <tr>
-          <th scope="col">{t('registers.date')}</th>
-          <th scope="col">{t('registers.sale')}</th>
-          <th scope="col">{t('registers.prescriptionColumn')}</th>
-          {showPatient && <th scope="col">{t('registers.patientColumn')}</th>}
-          <th scope="col">{t('registers.prescriberColumn')}</th>
-          <th scope="col">{t('registers.medicines')}</th>
-          <th scope="col">{t('registers.verifiedByColumn')}</th>
+          <DocumentTh>{t('registers.date')}</DocumentTh>
+          <DocumentTh>{t('registers.sale')}</DocumentTh>
+          <DocumentTh>{t('registers.prescriptionColumn')}</DocumentTh>
+          {showPatient && <DocumentTh>{t('registers.patientColumn')}</DocumentTh>}
+          <DocumentTh>{t('registers.prescriberColumn')}</DocumentTh>
+          <DocumentTh>{t('registers.medicines')}</DocumentTh>
+          <DocumentTh>{t('registers.verifiedByColumn')}</DocumentTh>
         </tr>
       </thead>
       <tbody>
         {entries.map((entry) => (
           <tr key={entry.sale.id}>
-            <td>
+            <DocumentTd>
               <DateText value={entry.businessDate} />
-            </td>
-            <td>
+            </DocumentTd>
+            <DocumentTd>
               <code>
                 <Link to={`/sales/${entry.sale.id}/receipt`}>{entry.sale.number}</Link>
               </code>
-              {entry.voided && <span className="badge urgent"> {t('registers.voided')}</span>}
-            </td>
-            <td>
+              {entry.voided && <span className={voidedBadge}> {t('registers.voided')}</span>}
+            </DocumentTd>
+            <DocumentTd>
               <Link to={`/prescriptions/${entry.prescription.id}`}>{entry.prescription.number}</Link> ·{' '}
               {t(`prescriptions.kinds.${entry.prescription.kind}`)}
               {entry.prescription.serialNumber && (
@@ -98,9 +103,9 @@ export function DispensingTable({
                   · <code>{entry.prescription.serialNumber}</code>
                 </>
               )}
-            </td>
+            </DocumentTd>
             {showPatient && (
-              <td>
+              <DocumentTd>
                 {entry.patient ? (
                   <>
                     {entry.patient.fullName} <code>{entry.patient.code}</code>
@@ -108,9 +113,9 @@ export function DispensingTable({
                 ) : (
                   t('registers.patientHidden')
                 )}
-              </td>
+              </DocumentTd>
             )}
-            <td>
+            <DocumentTd>
               {entry.prescriber.fullName}
               {entry.prescriber.licenceNumber && (
                 <>
@@ -118,9 +123,9 @@ export function DispensingTable({
                   <code>{entry.prescriber.licenceNumber}</code>
                 </>
               )}
-            </td>
-            <td>
-              <ul className="plain">
+            </DocumentTd>
+            <DocumentTd>
+              <ul className={plainList}>
                 {entry.lines.map((line) => (
                   <li key={`${line.product.id}-${line.itemLineNo}`}>
                     {t('registers.medicine', { name: line.product.brandName, quantity: line.baseQuantity })}
@@ -128,12 +133,12 @@ export function DispensingTable({
                   </li>
                 ))}
               </ul>
-            </td>
-            <td>{entry.verifiedBy.name}</td>
+            </DocumentTd>
+            <DocumentTd>{entry.verifiedBy.name}</DocumentTd>
           </tr>
         ))}
       </tbody>
-    </table>
+    </DocumentTable>
   );
 }
 
@@ -154,7 +159,9 @@ export function Pager({
   const last = Math.min(page * pageSize, total);
   return (
     <>
-      <p role="status">{t('registers.showing', { first, last, total })}</p>
+      <p role="status" className={documentText}>
+        {t('registers.showing', { first, last, total })}
+      </p>
       {total > pageSize && (
         <nav className="mb-4 flex flex-wrap items-center gap-2 print:hidden" aria-label={t('products.pages')}>
           <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>

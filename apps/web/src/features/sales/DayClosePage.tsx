@@ -11,6 +11,17 @@ import { useSignedIn } from '../auth/index.js';
 import { unitName } from '../catalogue/index.js';
 import { useBirr } from '../shifts/index.js';
 import { useCloseDay, useDayReport } from './queries.js';
+import {
+  DocumentDetails,
+  DocumentHeader,
+  DocumentTable,
+  DocumentTd,
+  DocumentTh,
+  documentHeading,
+  documentQuiet,
+  documentText,
+  documentTotalRow,
+} from '../../components/PrintedDocument.js';
 import { Button, PageContainer, Textarea } from '../../components/ui/index.js';
 import { fieldLabel, fieldStack, formAlert, formPanel, sectionHeading } from '../../components/ui/styles.js';
 
@@ -54,15 +65,16 @@ function DayView({ day }: { day: DayReport }) {
   const name = (method: DayReport['methods'][number]['method']) => unitName(method, i18n.language);
   return (
     <>
-      <div className="page-head">
-        <h1 id="page-title">
-          {t('dayClose.title')} <DateText value={day.businessDate} />
-        </h1>
-        <span className="print:hidden">
-          <Button onClick={() => window.print()}>{t('dayClose.print')}</Button>
-        </span>
-      </div>
-      <p role="status">
+      <DocumentHeader
+        id="page-title"
+        title={
+          <>
+            {t('dayClose.title')} <DateText value={day.businessDate} />
+          </>
+        }
+        actions={<Button onClick={() => window.print()}>{t('dayClose.print')}</Button>}
+      />
+      <p role="status" className={documentText}>
         {day.status === 'open'
           ? t('dayClose.open')
           : day.close
@@ -71,140 +83,122 @@ function DayView({ day }: { day: DayReport }) {
         {day.close?.note && ` · ${day.close.note}`}
       </p>
 
-      <dl className="details">
-        {(['sales', 'voids', 'returns'] as const).map((kind) => (
-          <div key={kind}>
-            <dt>{t(`dayClose.${kind}`)}</dt>
-            <dd>{t('dayClose.counted', { count: day[kind].count, total: birr(day[kind].total) })}</dd>
-          </div>
-        ))}
-        {day.lateEntries.count > 0 && (
-          <div>
-            <dt>{t('dayClose.lateEntries')}</dt>
-            <dd>{t('dayClose.counted', { count: day.lateEntries.count, total: birr(day.lateEntries.total) })}</dd>
-          </div>
-        )}
-      </dl>
+      <DocumentDetails
+        items={[
+          ...(['sales', 'voids', 'returns'] as const).map((kind) => ({
+            label: t(`dayClose.${kind}`),
+            value: t('dayClose.counted', { count: day[kind].count, total: birr(day[kind].total) }),
+          })),
+          day.lateEntries.count > 0 && {
+            label: t('dayClose.lateEntries'),
+            value: t('dayClose.counted', { count: day.lateEntries.count, total: birr(day.lateEntries.total) }),
+          },
+        ]}
+      />
 
-      <h2>{t('dayClose.methods')}</h2>
+      <h2 className={documentHeading}>{t('dayClose.methods')}</h2>
       {day.methods.length === 0 ? (
-        <p className="muted">{t('dayClose.nothing')}</p>
+        <p className={documentQuiet}>{t('dayClose.nothing')}</p>
       ) : (
-        <table>
+        <DocumentTable>
           <thead>
             <tr>
-              <th scope="col">{t('dayClose.method')}</th>
-              <th scope="col" className="number">
-                {t('dayClose.taken')}
-              </th>
-              <th scope="col" className="number">
-                {t('dayClose.refunded')}
-              </th>
-              <th scope="col" className="number">
-                {t('dayClose.received')}
-              </th>
-              <th scope="col" className="number">
-                {t('dayClose.net')}
-              </th>
+              <DocumentTh>{t('dayClose.method')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.taken')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.refunded')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.received')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.net')}</DocumentTh>
             </tr>
           </thead>
           <tbody>
             {day.methods.map((row) => (
               <tr key={row.method.id}>
-                <th scope="row">{name(row.method)}</th>
-                <td className="number">{birr(row.taken)}</td>
-                <td className="number">{birr(row.refunded)}</td>
-                <td className="number">{birr(row.received)}</td>
-                <td className="number">{birr(row.net)}</td>
+                <DocumentTh scope="row">{name(row.method)}</DocumentTh>
+                <DocumentTd numeric>{birr(row.taken)}</DocumentTd>
+                <DocumentTd numeric>{birr(row.refunded)}</DocumentTd>
+                <DocumentTd numeric>{birr(row.received)}</DocumentTd>
+                <DocumentTd numeric>{birr(row.net)}</DocumentTd>
               </tr>
             ))}
           </tbody>
-        </table>
+        </DocumentTable>
       )}
 
-      <h2>{t('dayClose.references')}</h2>
+      <h2 className={documentHeading}>{t('dayClose.references')}</h2>
       {day.references.length === 0 ? (
-        <p className="muted">{t('dayClose.noReferences')}</p>
+        <p className={documentQuiet}>{t('dayClose.noReferences')}</p>
       ) : (
-        <table>
+        <DocumentTable>
           <thead>
             <tr>
-              <th scope="col">{t('dayClose.method')}</th>
-              <th scope="col">{t('dayClose.document')}</th>
-              <th scope="col">{t('dayClose.reference')}</th>
-              <th scope="col">{t('dayClose.payer')}</th>
-              <th scope="col" className="number">
-                {t('dayClose.amount')}
-              </th>
+              <DocumentTh>{t('dayClose.method')}</DocumentTh>
+              <DocumentTh>{t('dayClose.document')}</DocumentTh>
+              <DocumentTh>{t('dayClose.reference')}</DocumentTh>
+              <DocumentTh>{t('dayClose.payer')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.amount')}</DocumentTh>
             </tr>
           </thead>
           <tbody>
             {day.references.map((row) => (
               <tr key={`${row.kind}-${row.number}-${row.reference}`}>
-                <td>{name(row.method)}</td>
-                <td>
+                <DocumentTd>{name(row.method)}</DocumentTd>
+                <DocumentTd>
                   {t(`dayClose.kinds.${row.kind}`)} <code>{row.number}</code>
-                </td>
-                <td>
+                </DocumentTd>
+                <DocumentTd>
                   <code>{row.reference}</code>
-                </td>
-                <td>{row.payer ?? '—'}</td>
-                <td className="number">{birr(row.amount)}</td>
+                </DocumentTd>
+                <DocumentTd>{row.payer ?? '—'}</DocumentTd>
+                <DocumentTd numeric>{birr(row.amount)}</DocumentTd>
               </tr>
             ))}
           </tbody>
-        </table>
+        </DocumentTable>
       )}
 
       <CustomerPayments day={day} name={name} />
 
-      <h2>{t('dayClose.shifts')}</h2>
+      <h2 className={documentHeading}>{t('dayClose.shifts')}</h2>
       {day.shifts.length === 0 ? (
-        <p className="muted">{t('dayClose.noShifts')}</p>
+        <p className={documentQuiet}>{t('dayClose.noShifts')}</p>
       ) : (
-        <table>
+        <DocumentTable>
           <thead>
             <tr>
-              <th scope="col">{t('dayClose.shift')}</th>
-              <th scope="col">{t('dayClose.cashier')}</th>
-              <th scope="col">{t('dayClose.drawer')}</th>
-              <th scope="col" className="number">
-                {t('dayClose.expected')}
-              </th>
-              <th scope="col" className="number">
-                {t('dayClose.countedCash')}
-              </th>
-              <th scope="col" className="number">
-                {t('dayClose.variance')}
-              </th>
+              <DocumentTh>{t('dayClose.shift')}</DocumentTh>
+              <DocumentTh>{t('dayClose.cashier')}</DocumentTh>
+              <DocumentTh>{t('dayClose.drawer')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.expected')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.countedCash')}</DocumentTh>
+              <DocumentTh numeric>{t('dayClose.variance')}</DocumentTh>
             </tr>
           </thead>
           <tbody>
             {day.shifts.map((shift) => (
               <tr key={shift.id}>
-                <th scope="row">
+                <DocumentTh scope="row">
                   <code>{shift.number}</code>
                   {shift.status === 'open' && ` · ${t('dayClose.stillOpen')}`}
-                </th>
-                <td>{shift.cashier.name}</td>
-                <td>{shift.drawer}</td>
-                <td className="number">{shift.expectedCash === null ? '—' : birr(shift.expectedCash)}</td>
-                <td className="number">{shift.countedCash === null ? '—' : birr(shift.countedCash)}</td>
-                <td className="number">{shift.variance === null ? '—' : birr(shift.variance)}</td>
+                </DocumentTh>
+                <DocumentTd>{shift.cashier.name}</DocumentTd>
+                <DocumentTd>{shift.drawer}</DocumentTd>
+                <DocumentTd numeric>{shift.expectedCash === null ? '—' : birr(shift.expectedCash)}</DocumentTd>
+                <DocumentTd numeric>{shift.countedCash === null ? '—' : birr(shift.countedCash)}</DocumentTd>
+                <DocumentTd numeric>{shift.variance === null ? '—' : birr(shift.variance)}</DocumentTd>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr>
-              <th scope="row" colSpan={3}>
+            <tr className={documentTotalRow}>
+              <DocumentTh scope="row" colSpan={3}>
                 {t('dayClose.cashTotal')}
-              </th>
-              <td className="number">{birr(day.cash.expected)}</td>
-              <td className="number">{birr(day.cash.counted)}</td>
-              <td className="number">{birr(day.cash.variance)}</td>
+              </DocumentTh>
+              <DocumentTd numeric>{birr(day.cash.expected)}</DocumentTd>
+              <DocumentTd numeric>{birr(day.cash.counted)}</DocumentTd>
+              <DocumentTd numeric>{birr(day.cash.variance)}</DocumentTd>
             </tr>
           </tfoot>
-        </table>
+        </DocumentTable>
       )}
 
       {day.status === 'open' && permissions.includes('day.close') && <CloseDayForm day={day} />}
@@ -291,52 +285,52 @@ function CustomerPayments({
   const { received, voided, payments } = day.customerPayments;
   return (
     <>
-      <h2>{t('dayClose.customerPayments')}</h2>
+      <h2 className={documentHeading}>{t('dayClose.customerPayments')}</h2>
       {payments.length === 0 && voided.count === 0 ? (
-        <p className="muted">{t('dayClose.noCustomerPayments')}</p>
+        <p className={documentQuiet}>{t('dayClose.noCustomerPayments')}</p>
       ) : (
         <>
-          <dl className="details">
-            <div>
-              <dt>{t('dayClose.paymentsReceived')}</dt>
-              <dd>{t('dayClose.counted', { count: received.count, total: birr(received.total) })}</dd>
-            </div>
-            <div>
-              <dt>{t('dayClose.paymentsVoided')}</dt>
-              <dd>{t('dayClose.counted', { count: voided.count, total: birr(voided.total) })}</dd>
-            </div>
-          </dl>
-          <table aria-label={t('dayClose.customerPayments')}>
+          <DocumentDetails
+            items={[
+              {
+                label: t('dayClose.paymentsReceived'),
+                value: t('dayClose.counted', { count: received.count, total: birr(received.total) }),
+              },
+              {
+                label: t('dayClose.paymentsVoided'),
+                value: t('dayClose.counted', { count: voided.count, total: birr(voided.total) }),
+              },
+            ]}
+          />
+          <DocumentTable label={t('dayClose.customerPayments')}>
             <thead>
               <tr>
-                <th scope="col">{t('dayClose.document')}</th>
-                <th scope="col">{t('dayClose.customer')}</th>
-                <th scope="col">{t('dayClose.method')}</th>
-                <th scope="col">{t('dayClose.reference')}</th>
-                <th scope="col">{t('dayClose.payer')}</th>
-                <th scope="col" className="number">
-                  {t('dayClose.amount')}
-                </th>
+                <DocumentTh>{t('dayClose.document')}</DocumentTh>
+                <DocumentTh>{t('dayClose.customer')}</DocumentTh>
+                <DocumentTh>{t('dayClose.method')}</DocumentTh>
+                <DocumentTh>{t('dayClose.reference')}</DocumentTh>
+                <DocumentTh>{t('dayClose.payer')}</DocumentTh>
+                <DocumentTh numeric>{t('dayClose.amount')}</DocumentTh>
               </tr>
             </thead>
             <tbody>
               {payments.map((payment) => (
                 <tr key={payment.id}>
-                  <td>
+                  <DocumentTd>
                     <code>{payment.number}</code>
                     {payment.status === 'voided' && ` · ${t('dayClose.voided')}`}
-                  </td>
-                  <td>
-                    {payment.customer.name} <span className="muted">{payment.customer.code}</span>
-                  </td>
-                  <td>{name(payment.method)}</td>
-                  <td>{payment.reference ? <code>{payment.reference}</code> : '—'}</td>
-                  <td>{payment.payer ?? '—'}</td>
-                  <td className="number">{birr(payment.amount)}</td>
+                  </DocumentTd>
+                  <DocumentTd>
+                    {payment.customer.name} <span className="text-text-muted">{payment.customer.code}</span>
+                  </DocumentTd>
+                  <DocumentTd>{name(payment.method)}</DocumentTd>
+                  <DocumentTd>{payment.reference ? <code>{payment.reference}</code> : '—'}</DocumentTd>
+                  <DocumentTd>{payment.payer ?? '—'}</DocumentTd>
+                  <DocumentTd numeric>{birr(payment.amount)}</DocumentTd>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DocumentTable>
         </>
       )}
     </>

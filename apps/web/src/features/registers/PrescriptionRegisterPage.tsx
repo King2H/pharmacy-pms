@@ -2,6 +2,7 @@ import { PRESCRIPTION_KINDS, type PrescriptionKind } from '@pms/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DateText } from '../../components/DateText.js';
+import { DocumentHeader, documentText } from '../../components/PrintedDocument.js';
 import { PageContainer } from '../../components/ui/index.js';
 import { QueryState } from '../../components/QueryState.js';
 import { allPages, ReportActions } from '../../components/ReportActions.js';
@@ -66,16 +67,14 @@ export function PrescriptionRegisterPage() {
         <QueryState query={register}>
           {(read) => (
             <>
-              <div className="page-head">
-                <h1 id="page-title">{t('registers.prescriptionTitle')}</h1>
-              </div>
+              <DocumentHeader id="page-title" title={t('registers.prescriptionTitle')} />
               <ReportActions
                 file={`prescription-register-${read.from ?? ''}-${read.to ?? ''}`}
                 sheet={sheet}
                 disabled={read.total === 0}
               />
               {read.from && read.to && (
-                <p>
+                <p className={documentText}>
                   {t('registers.period')} <DateText value={read.from} /> – <DateText value={read.to} />
                 </p>
               )}

@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { DocumentHeader, documentQuiet } from '../../components/PrintedDocument.js';
 import { PageContainer } from '../../components/ui/index.js';
 import { textLink } from '../../components/ui/styles.js';
 import { QueryState } from '../../components/QueryState.js';
@@ -42,13 +43,12 @@ export function DispensingHistoryPage() {
             <span>{t('registers.backToPatients')}</span>
           </Link>
         </p>
-        <div className="page-head">
-          <h1 id="page-title">
-            {t('registers.historyTitle', {
-              name: patient.data ? `${patient.data.fullName} (${patient.data.code})` : '',
-            })}
-          </h1>
-        </div>
+        <DocumentHeader
+          id="page-title"
+          title={t('registers.historyTitle', {
+            name: patient.data ? `${patient.data.fullName} (${patient.data.code})` : '',
+          })}
+        />
         <ReportActions
           file={`dispensing-history-${patient.data?.code ?? id}`}
           sheet={sheet}
@@ -60,7 +60,7 @@ export function DispensingHistoryPage() {
         <QueryState query={history}>
           {(read) =>
             read.total === 0 ? (
-              <p className="muted">{t('registers.noHistory')}</p>
+              <p className={documentQuiet}>{t('registers.noHistory')}</p>
             ) : (
               <>
                 <Pager

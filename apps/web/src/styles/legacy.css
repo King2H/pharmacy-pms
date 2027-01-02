@@ -111,14 +111,6 @@ td {
   vertical-align: top;
 }
 
-/* A page title with its main action beside it. */
-.page-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 a.button {
   display: inline-block;
   padding: 0.5rem 0.9rem;
@@ -270,21 +262,6 @@ tr.warning td:first-child {
   padding: 0.4rem 0.75rem;
 }
 
-/* A patient's allergy record (#160): not asked and recorded entries stand out; "no known" is quiet but present. */
-.allergy-record {
-  border-left: 3px solid var(--danger);
-  padding: 0.4rem 0.75rem;
-  margin: 1rem 0;
-}
-
-.allergy-record.allergy-no-known {
-  border-left-color: var(--primary);
-}
-
-.allergy-record table {
-  margin: 0.5rem 0;
-}
-
 /* Witnesses sign by hand on the printed disposal record: leave room for it. */
 table.signatures td {
   height: 2.5rem;
@@ -306,18 +283,6 @@ table.signatures td {
     border: 1px solid #999;
     padding: 0.2rem 0.4rem;
   }
-
-  /* The controlled drug register prints each product on pages of its own (#114). */
-  .register-page + .register-page {
-    break-before: page;
-  }
-}
-
-/* A list inside a table cell: the medicines of a dispensing (#114). */
-ul.plain {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 
 .actions {
@@ -332,29 +297,6 @@ th.number,
 td.number {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.badge.urgent {
-  background: #fde7e5;
-  color: var(--danger);
-}
-
-.badge.soon {
-  background: #fff1d6;
-  color: #7a4a00;
-}
-
-.badge.watch {
-  background: #e3edf9;
-  color: var(--focus);
 }
 
 /* Receipts (#90): drawn at the printable width of a 58 mm or 80 mm roll, printed alone on a page of the roll. */
