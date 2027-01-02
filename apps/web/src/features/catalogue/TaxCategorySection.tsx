@@ -20,7 +20,7 @@ export function TaxCategorySection({ productId, canManage }: { productId: string
   const withdraw = useWithdrawTaxCategory(productId);
   return (
     <section aria-labelledby="tax-category-title">
-      <h2 id="tax-category-title" className="mt-0 mb-1 text-section font-semibold text-text">
+      <h2 id="tax-category-title" className="mt-0 mb-1 scroll-mt-4 text-section font-semibold text-text">
         {t('products.taxCategoryTitle')}
       </h2>
       <p className="mt-0 mb-4 text-body text-text-muted">{t('products.taxCategoryExplain')}</p>

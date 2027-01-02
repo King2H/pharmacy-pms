@@ -1,6 +1,6 @@
 # Web styling: design tokens, components and rules
 
-How the web app is styled while it moves from its hand-written stylesheet to Tailwind CSS ([ADR-0018](adr/0018-tailwind-css-design-system.md), #195).
+How the web app is styled with Tailwind CSS ([ADR-0018](adr/0018-tailwind-css-design-system.md), #195). The hand-written stylesheet it replaced is gone (§4).
 Read this before you change a screen's look or add a module.
 
 ## 1. Where styles live
@@ -9,15 +9,15 @@ Read this before you change a screen's look or add a module.
 |---|---|---|
 | `apps/web/src/styles.css` | The entry: the layer order, then the imports. Nothing else | Rarely |
 | `apps/web/src/styles/theme.css` | **Every design token** (§2), under `@theme` | When the design system changes, with the owner's approval |
-| `apps/web/src/styles/legacy.css` | The old stylesheet, unchanged, in the `legacy` layer | **Only to delete rules** (§4) |
+| `apps/web/src/styles/base.css` | The short base, in the `base` layer: the page's font and colours, the focus ring, the print pages, the recovery codes' print view | Rarely: elements and the page only, never a class (§4) |
 | `apps/web/src/components/ui/` | The design-system components (§3), one concern per file, with tests | When a component is added or changed |
 
-The layers are fixed in this order: `theme, base, legacy, components, utilities`.
-- A later layer always wins, whatever the specificity.
-- So a utility on a migrated element can't be overridden by an old selector.
-- Tailwind's reset (Preflight) is left out while the legacy layer exists. The legacy element rules for `button`,
-  `input`, `select`, `th` and `td` therefore still reach the new components. Each component sets every property
-  those rules set (border, padding, radius, background, colour, minimum height); see `components/ui/styles.ts`.
+The layers are fixed in this order: `theme, base, components, utilities`.
+- A later layer always wins, whatever the specificity, so a utility always wins over the base.
+- Tailwind's reset (Preflight) is left out: `base.css` is our own short base. It resets nothing else, so headings,
+  lists and margins keep the browser's defaults, and native `button`, `input`, `select`, `th` and `td` elements look
+  as the browser draws them. Each component and element therefore sets every property it relies on (border,
+  padding, radius, background, colour, minimum height); see `components/ui/styles.ts`.
 
 ## 2. Design tokens
 
@@ -98,15 +98,17 @@ Import from `components/ui/index.js`. Each has a test beside it.
 - **No new hand-written CSS** for components. CSS goes in `styles/` only for what utilities can't say (`@page` sizes).
 - **No runtime styling helpers** (`clsx`, `tailwind-merge`, `cva`) and no component library.
 
-## 4. Coexistence with the legacy stylesheet
+## 4. The move from the legacy stylesheet (done)
 
-1. **One owner per element.** An element is styled by legacy classes or by utilities, never both.
-2. **The legacy stylesheet only shrinks.** New screens use only `components/ui` and utilities.
-3. **Delete as you migrate.** A legacy rule is deleted in the PR that removes its last use. Run `npm run styles:unused`
-   and paste its list into the PR description.
-4. Four legacy class names are still built from pieces (receipt width, order status badge, allergy record). They
-   are listed in `tools/web/styleSources.mjs` and go when their pages migrate.
-5. When the legacy layer is empty, it is removed and Preflight is reconsidered.
+The old stylesheet (`styles/legacy.css`, 1,393 lines at T1) sat in a `legacy` layer under the utilities while each
+screen moved, under these rules:
+1. **One owner per element.** An element was styled by legacy classes or by utilities, never both.
+2. **The legacy stylesheet only shrank.** New screens used only `components/ui` and utilities.
+3. **Delete as you migrate.** A legacy rule was deleted in the PR that removed its last use.
+4. Class names built from pieces were listed until their pages moved; there are none now.
+5. When the legacy layer was empty, it was removed, and our own short base took the place of Preflight (T5.5).
+
+What each step changed is kept below, as a record.
 
 **Since the pilot (T3):**
 - The legacy colour variables (`--bg`, `--muted`, `--border`, `--primary`, …) point at the theme's tokens, so
@@ -256,8 +258,19 @@ left in the legacy layer are the element rules (with `button.primary` and `a.but
 receipt rolls, and the rule that prints recovery codes alone (keyed to the `recovery-codes` class). T5.5 moves the page
 rules into the base layer and removes the rest.
 
-`apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
-`components/ui` exists in the theme. It runs with `npm run test:web`.
+**Since the base (T5.5):** `legacy.css`, the `legacy` layer and `npm run styles:unused` are gone. `styles/base.css`
+holds what every page shares and no utility can say: the page's font, size, line height and colours, `box-sizing`,
+no body margin, form controls taking the page's font, the focus ring, and the print pages (`@page` for A4 and the two
+receipt rolls). While recovery codes are shown, `RecoveryCodesList` marks the body with `data-print-alone` and
+itself with `data-print-alone-target`, and the page prints only them; this replaces the `body:has(.recovery-codes)`
+rule, so it now works in Firefox 115 too. The page frame (`<main>`) has its padding as utilities; the allergy
+summary, the paper slips and the receipts give their table cells the padding and rule the legacy `th`/`td` rule gave
+them, and the allergy table takes `printed` where it is printed ruled all round (a patient's dispensing history). The
+headings the product page links to keep their 1rem scroll margin (`scroll-mt-4`, in `sectionHeading`).
+
+`apps/web/src/styles/styles.test.ts` checks that no class name is built from pieces, that every class in
+`components/ui` exists in the theme, and that `base.css` styles no class, so no stylesheet of classes grows back. It
+runs with `npm run test:web`.
 
 ## 5. Supported browsers: cross-platform
 
@@ -271,13 +284,11 @@ Any current browser on Windows, Linux or macOS is newer.
 | Guard | What it does |
 |---|---|
 | `build.target` in `apps/web/vite.config.ts` | Vite lowers newer JavaScript and CSS syntax to fit those browsers |
-| `npm run check:css` (after `npm run build`; CI runs it) | fails if the built stylesheet uses CSS they can't apply: `:has()`, native nesting, `@starting-style`, `@scope`, popovers, anchor positioning, new colour functions without a fallback. Rules in the legacy layer are listed but don't fail |
+| `npm run check:css` (after `npm run build`; CI runs it) | fails if the built stylesheet uses CSS they can't apply: `:has()`, native nesting, `@starting-style`, `@scope`, popovers, anchor positioning, new colour functions without a fallback |
 | E2E in Chromium 109 (CI) | the journeys run in Chromium 109 as well as in current Chromium |
 
 **What this means when you write code:**
-- Don't use `:has()`. Firefox 121 was the first to support it, so Firefox 115 ignores the whole rule. The legacy
-  layer still has four such rules, for checkbox labels and the recovery-codes print view: replace them when their
-  pages migrate.
+- Don't use `:has()`. Firefox 121 was the first to support it, so Firefox 115 ignores the whole rule.
 - Don't use the `popover` attribute, container style queries or `@starting-style`.
 - Don't call JavaScript functions newer than Chrome 109, such as `Object.groupBy`, `Array.prototype.toSorted`,
   `Promise.withResolvers` or the new `Set` methods. Vite lowers syntax but adds no polyfills.
@@ -344,10 +355,10 @@ so compare on the computer that took the baseline.
 
 ## 7. Adding or migrating a screen
 
-1. Build it from `components/ui` and utilities; no legacy classes on the elements you touch.
+1. Build it from `components/ui` and utilities; no hand-written classes.
 2. Keep every label, role and keyboard shortcut the tests and users rely on. Nothing may add a click or a key
    at the counter.
 3. Check it in English and in Amharic, at 1366×768 and at 200% zoom, and print it if it prints.
-4. Delete the legacy rules it no longer needs (`npm run styles:unused`).
+4. Add nothing to `styles/base.css` for one screen: it is for what every page shares.
 5. Run `npm run lint`, `npm run test:web`, `npm run build`, `npm run check:css` and the screenshot comparison. List
    the differences in the PR.

@@ -36,7 +36,7 @@ export function DispensingHistoryPage() {
     );
   return (
     <PageContainer>
-      <article className="printed-document" aria-labelledby="page-title">
+      <article aria-labelledby="page-title">
         <p className="mt-0 mb-2 print:hidden">
           <Link to="/patients" className={`inline-flex min-h-control items-center gap-1 text-body ${textLink}`}>
             <ArrowLeft aria-hidden="true" size={18} />
@@ -55,7 +55,7 @@ export function DispensingHistoryPage() {
           disabled={!history.data || history.data.total === 0}
         />
         {patient.data && (
-          <AllergySummary record={patient.data.allergyRecord} earlierNotes={patient.data.earlierAllergyNotes} />
+          <AllergySummary record={patient.data.allergyRecord} earlierNotes={patient.data.earlierAllergyNotes} printed />
         )}
         <QueryState query={history}>
           {(read) =>

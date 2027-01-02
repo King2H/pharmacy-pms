@@ -1,66 +1,39 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import {
-  BUILT_FROM_PIECES,
-  classStrings,
-  legacyClasses,
-  legacyCss,
-  sourceFiles,
-  tailwindGenerates,
-} from '../../../../tools/web/styleSources.mjs';
+import { classStrings, sourceFiles, tailwindGenerates, webSrc } from '../../../../tools/web/styleSources.mjs';
 import { problems } from '../../../../tools/web/check-css-baseline.mjs';
 
 /**
- * Who styles what, while the legacy stylesheet and Tailwind coexist (#195, docs/web-styling.md). The legacy layer
- * only shrinks; an element is styled by legacy classes or by utilities, never both; components/ui uses only
- * utilities that exist in our theme; and no class name is built from pieces, which Tailwind could not see.
+ * Who styles what (#195, docs/web-styling.md): every element is styled by its utilities; components/ui uses only
+ * utilities that exist in our theme; no class name is built from pieces, which Tailwind could not see; and the base
+ * layer (styles/base.css) styles elements and the page, never a class, so no stylesheet of classes grows back.
  */
-
-/**
- * The legacy stylesheet's size after the last migration: 1393 lines at T1, 1181 after the pilot (T3), 1160 after the
- * shared form pieces (T4.0). It may only shrink: lower this in each PR that deletes legacy rules.
- */
-const LEGACY_LINES = 222;
 
 let generates: Awaited<ReturnType<typeof tailwindGenerates>>;
-const legacy = legacyClasses();
 beforeAll(async () => {
   generates = await tailwindGenerates();
 });
 
-function mixed(file: string, text?: string) {
-  return classStrings(file, text).attributes.flatMap((attribute) => {
-    const old = attribute.classes.filter((name) => legacy.has(name));
-    const utilities = [...generates(attribute.classes.filter((name) => !legacy.has(name)))];
-    return old.length && utilities.length
-      ? [`${file}:${attribute.line}: ${old.join(' ')} + ${utilities.join(' ')}`]
-      : [];
-  });
+/** The selectors of a stylesheet that name a class. */
+function classSelectors(css: string) {
+  const selectors = css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/'[^']*'|"[^"]*"/g, '')
+    .matchAll(/([^{};]+)\{/g);
+  return [...selectors].map(([, selector]) => selector.trim()).filter((selector) => /\.-?[_a-zA-Z]/.test(selector));
 }
 
 describe('style ownership', () => {
-  it('lets the legacy stylesheet only shrink', () => {
-    const lines = readFileSync(legacyCss, 'utf8').trimEnd().split('\n').length;
-    expect(lines).toBeLessThanOrEqual(LEGACY_LINES);
+  it('keeps classes out of the base layer: it styles elements and the page only', () => {
+    expect(classSelectors(readFileSync(`${webSrc}/styles/base.css`, 'utf8'))).toEqual([]);
   });
 
-  it('never styles one element with legacy classes and utilities together', () => {
-    expect(sourceFiles().flatMap((file) => mixed(file))).toEqual([]);
+  it('catches a class in a stylesheet, but not a number or a string', () => {
+    const css = "/* .old */ td { padding: 0.45rem; font-family: 'a.b'; } .actions { display: flex; } p > .x { }";
+    expect(classSelectors(css)).toEqual(['.actions', 'p > .x']);
   });
 
-  it('catches an element that mixes the two, through constants too', () => {
-    const page = `
-      const extra = 'mt-4';
-      export const A = () => <div className="actions p-4" />;
-      export const B = () => <div className={\`actions \${extra}\`} />;
-      export const C = () => <div className="actions" />;`;
-    expect(mixed('features/x/Page.tsx', page)).toEqual([
-      'features/x/Page.tsx:3: actions + p-4',
-      'features/x/Page.tsx:4: actions + mt-4',
-    ]);
-  });
-
-  it('builds components/ui from utilities of our theme only, never from legacy classes', () => {
+  it('builds components/ui from utilities of our theme only', () => {
     const files = sourceFiles().filter((file) => file.startsWith('components/ui/'));
     expect(files.length).toBeGreaterThan(5);
     const classes = new Set(
@@ -70,7 +43,6 @@ describe('style ownership', () => {
       }),
     );
     const known = generates(classes);
-    expect([...classes].filter((name) => legacy.has(name))).toEqual([]);
     // A class that generates nothing is a typo, or one our theme removed (bg-red-500, shadow-md, text-xs).
     expect([...classes].filter((name) => !known.has(name))).toEqual([]);
   });
@@ -85,11 +57,13 @@ describe('style ownership', () => {
 });
 
 describe('class names', () => {
-  it('are written in full, except the legacy ones listed to go at their migration', () => {
+  it('are written in full', () => {
     const built = sourceFiles().flatMap((file) =>
-      classStrings(file).attributes.flatMap((attribute) => (attribute.pieces.length ? [file] : [])),
+      classStrings(file).attributes.flatMap((attribute) =>
+        attribute.pieces.length ? [`${file}:${attribute.line}`] : [],
+      ),
     );
-    expect(built.filter((file) => !BUILT_FROM_PIECES.some((entry) => entry.file === file))).toEqual([]);
+    expect(built).toEqual([]);
   });
 
   it('catches a class built from pieces, in a template or by +', () => {
@@ -111,25 +85,18 @@ describe('the oldest supported browsers (Chrome and Edge 109, Firefox 115, Safar
       '@layer utilities{.a:hover{color:red}.b{background-color:#0b6e4f80}' +
       '@supports (color:color-mix(in lab,red,red)){.b{background-color:color-mix(in oklab,red 50%,transparent)}}' +
       '.c:is([open],:popover-open,:open){display:flex}@media (width>=40rem){.d{display:grid}}}';
-    expect(problems(css)).toEqual({ found: [], legacy: [] });
+    expect(problems(css)).toEqual([]);
   });
 
   it('refuse what they would ignore: nesting, :has(), new colours with no fallback, popovers', () => {
     const css =
       '@layer utilities{.a{color:red;&:hover{color:blue}}.b:has(>p){color:red}' +
       '.c{background:color-mix(in oklab,red 50%,transparent)}.d:popover-open{display:flex}}';
-    expect(problems(css).found).toEqual([
+    expect(problems(css)).toEqual([
       'nested rule (native CSS nesting, Chrome 112): &:hover',
       ':has() (Firefox 121): .b:has(>p)',
       'colour function without a fallback (Chrome 111): .c',
       ':popover-open, :open (Chrome 114): .d:popover-open',
     ]);
-  });
-
-  it('report the legacy layer separately, as it is left to the migration', () => {
-    expect(problems('@layer legacy{label:has(>input){display:flex}}')).toEqual({
-      found: [],
-      legacy: [':has() (Firefox 121): label:has(>input)'],
-    });
   });
 });

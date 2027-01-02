@@ -56,7 +56,7 @@ findings, what axe left for review, the remeasured contrast, the focus result an
 Contrast that axe had to remeasure, all passing: the counter's pay panel title, the day close section headings
 and text, the goods receipt form's hint, and the prescription's items heading.
 
-The palette in use (`apps/web/src/styles/legacy.css`; the design tokens of #195 are in `styles/theme.css`), computed contrast ratios (AA needs 4.5 for text, 3 for focus rings and
+The palette in use (the design tokens of #195, in `apps/web/src/styles/theme.css`), computed contrast ratios (AA needs 4.5 for text, 3 for focus rings and
 large text):
 
 | Pair | Ratio |

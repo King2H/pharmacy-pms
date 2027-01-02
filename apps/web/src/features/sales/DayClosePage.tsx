@@ -48,7 +48,7 @@ export function DayClosePage() {
     );
   return (
     <PageContainer>
-      <article className="printed-document" aria-labelledby="page-title">
+      <article aria-labelledby="page-title">
         <div className="mb-4 max-w-xs print:hidden" role="search" aria-label={t('dayClose.pickDay')}>
           <DateField label={t('dayClose.day')} value={date} onChange={pick} />
         </div>

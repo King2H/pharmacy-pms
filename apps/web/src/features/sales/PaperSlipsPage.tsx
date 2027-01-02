@@ -11,6 +11,8 @@ const LINES = 8;
 /** A line to write on. */
 const blank = 'inline-block min-h-[1.2rem] min-w-40 border-0 border-b border-solid border-current';
 const shortBlank = 'inline-block min-h-[1.2rem] min-w-20 border-0 border-b border-solid border-current';
+const slipCell = 'border-0 border-b border-solid border-border px-[0.6rem] py-[0.45rem] text-left align-top';
+const slipLine = `${slipCell} h-[1.6rem]`;
 
 /** The slip numbers to print: from the first one typed (its digits counted up, its prefix kept), or blank. */
 export function slipNumbers(first: string, count: number): (string | null)[] {
@@ -37,7 +39,7 @@ export function PaperSlipsPage() {
   const numbers = slipNumbers(first, howMany);
 
   return (
-    <section aria-labelledby="page-title" className="paper-slips-page">
+    <section aria-labelledby="page-title">
       <div className="mx-auto w-full max-w-content print:hidden">
         <PageHeader title={<span id="page-title">{t('paperSlip.title')}</span>} description={t('paperSlip.explain')} />
         <div className="mb-6 flex flex-wrap items-end gap-4">
@@ -91,24 +93,34 @@ export function PaperSlipsPage() {
             <p>
               {t('paperSlip.date')}: <span className={blank} /> {t('paperSlip.time')}: <span className={shortBlank} />
             </p>
-            <table className="w-full">
+            <table className="w-full border-collapse bg-surface">
               <thead>
                 <tr>
-                  <th scope="col">{t('paperSlip.product')}</th>
-                  <th scope="col">{t('paperSlip.unit')}</th>
-                  <th scope="col">{t('paperSlip.quantity')}</th>
-                  <th scope="col">{t('paperSlip.price')}</th>
-                  <th scope="col">{t('paperSlip.amount')}</th>
+                  <th scope="col" className={slipCell}>
+                    {t('paperSlip.product')}
+                  </th>
+                  <th scope="col" className={slipCell}>
+                    {t('paperSlip.unit')}
+                  </th>
+                  <th scope="col" className={slipCell}>
+                    {t('paperSlip.quantity')}
+                  </th>
+                  <th scope="col" className={slipCell}>
+                    {t('paperSlip.price')}
+                  </th>
+                  <th scope="col" className={slipCell}>
+                    {t('paperSlip.amount')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {Array.from({ length: LINES }, (_, line) => (
                   <tr key={line}>
-                    <td className="h-[1.6rem]" />
-                    <td className="h-[1.6rem]" />
-                    <td className="h-[1.6rem]" />
-                    <td className="h-[1.6rem]" />
-                    <td className="h-[1.6rem]" />
+                    <td className={slipLine} />
+                    <td className={slipLine} />
+                    <td className={slipLine} />
+                    <td className={slipLine} />
+                    <td className={slipLine} />
                   </tr>
                 ))}
               </tbody>

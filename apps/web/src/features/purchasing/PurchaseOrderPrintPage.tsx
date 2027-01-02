@@ -29,7 +29,7 @@ function PrintedOrder({ order }: { order: PurchaseOrder }) {
   const am = language === 'am';
   const line = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
   return (
-    <article className="printed-document" aria-labelledby="page-title">
+    <article aria-labelledby="page-title">
       <p className="mt-0 mb-4 flex flex-wrap items-center gap-4 print:hidden">
         <Link to={`/purchase-orders/${order.id}`} className={textLink}>
           {t('purchaseOrders.backToOrder')}
