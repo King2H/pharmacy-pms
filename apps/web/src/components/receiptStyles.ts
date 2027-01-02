@@ -17,8 +17,8 @@ export const receiptCentred = 'text-center';
 export const receiptStamp =
   'border-2 border-solid border-[#000] text-center text-[1.6em] tracking-[0.3em] [font-weight:700]';
 
-export const receiptLines = 'w-full border-collapse';
-export const receiptCell = 'px-0 py-px align-top';
+export const receiptLines = 'w-full border-collapse bg-surface';
+export const receiptCell = 'border-0 border-b border-solid border-border px-0 py-px text-left align-top';
 export const receiptAmount = `${receiptCell} text-right whitespace-nowrap`;
 export const receiptDetail = 'text-[0.9em]';
 

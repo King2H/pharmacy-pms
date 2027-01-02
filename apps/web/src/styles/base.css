@@ -1,0 +1,68 @@
+/*
+ * The base (#195, T5.5): the little that every page shares and no utility can say. No reset of headings, lists or
+ * margins (Tailwind's Preflight is left out): elements keep the browser's defaults unless their utilities say otherwise.
+ * Designed for 1366×768 counter terminals and keyboard use: large targets, visible focus, no hover-only actions.
+ */
+
+:root {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Form controls take the page's font, not the browser's smaller one for controls. */
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  /* Receipts (#90, #128) print alone on a page of their roll (components/receiptStyles.ts names the page). */
+  @page receipt-58 {
+    size: 58mm 297mm;
+    margin: 0;
+  }
+
+  @page receipt-80 {
+    size: 80mm 297mm;
+    margin: 0;
+  }
+
+  /* While recovery codes are shown (RecoveryCodesList marks the body), the page prints only them. */
+  body[data-print-alone] * {
+    visibility: hidden;
+  }
+
+  body[data-print-alone] [data-print-alone-target],
+  body[data-print-alone] [data-print-alone-target] * {
+    visibility: visible;
+  }
+
+  body[data-print-alone] [data-print-alone-target] {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}

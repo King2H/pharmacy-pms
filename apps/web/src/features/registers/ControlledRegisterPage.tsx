@@ -142,7 +142,7 @@ export function ControlledRegisterPage() {
   const product = picked ?? (values.productId && shown ? { ...shown, productClass: 'controlled' as const } : null);
   return (
     <PageContainer>
-      <article className="printed-document" aria-labelledby="page-title">
+      <article aria-labelledby="page-title">
         <ReportPeriodFields period={period} branchCode="" scopes={false}>
           <ProductChoicePicker
             label={t('registers.product')}

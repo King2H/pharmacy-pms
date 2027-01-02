@@ -2,9 +2,9 @@
  * Class strings shared by the design-system components (#195, docs/web-styling.md). Always whole class names, never
  * built from pieces: Tailwind finds the classes it must generate by reading the source.
  *
- * Tailwind's reset is left out while the legacy stylesheet exists, so the legacy element rules (button, input,
- * select, th, td) still reach these elements. Every component therefore sets each property those rules set: border,
- * padding, radius, background, colour, minimum height. Utilities sit in a later layer and always win.
+ * Tailwind's reset is left out (styles/base.css is our own short base), so native elements keep the browser's
+ * defaults. Every component therefore sets each property it relies on: border, padding, radius, background, colour,
+ * minimum height.
  */
 
 /** Every interactive element: a 3 px focus ring, as on the legacy screens. */
@@ -69,7 +69,7 @@ export const formAlert =
   'mt-0 mb-4 rounded-lg border border-danger bg-danger-subtle px-4 py-3 text-body font-medium text-danger-strong';
 
 /** A section's heading where no table or card carries it, as over an empty state. */
-export const sectionHeading = 'mt-0 mb-3 text-section font-semibold text-text';
+export const sectionHeading = 'mt-0 mb-3 scroll-mt-4 text-section font-semibold text-text';
 
 /** A group of a form's fields under its legend, as a card of its own. */
 export const fieldset =

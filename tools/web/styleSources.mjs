@@ -1,6 +1,6 @@
-// What the web app's source says about its styles (#195, docs/web-styling.md): the legacy class names, the class
-// strings written in the source, and which of them Tailwind turns into utilities. Shared by the style test
-// (apps/web/src/styles/styles.test.ts) and `npm run styles:unused`. Plain Node: it runs the same on Windows and Linux.
+// What the web app's source says about its styles (#195, docs/web-styling.md): the class strings written in the
+// source, and which of them Tailwind turns into utilities. Used by the style test (apps/web/src/styles/styles.test.ts).
+// Plain Node: it runs the same on Windows and Linux.
 import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -11,30 +11,6 @@ import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
 export const webSrc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../apps/web/src');
-export const legacyCss = path.join(webSrc, 'styles', 'legacy.css');
-
-/**
- * Class names built from pieces. Tailwind can't see those, so new code never does it; these are legacy classes,
- * removed when their pages migrate (each listed with the prefix it builds).
- */
-export const BUILT_FROM_PIECES = [
-  { file: 'features/sales/DispensingOrdersPage.tsx', prefix: 'badge' },
-  { file: 'features/patients/AllergySummary.tsx', prefix: 'allergy-' },
-];
-
-/** Every class the legacy stylesheet defines. */
-export function legacyClasses(css = readFileSync(legacyCss, 'utf8')) {
-  const names = new Set();
-  const withoutNoise = css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/url\([^)]*\)/g, '')
-    .replace(/'[^']*'|"[^"]*"/g, '');
-  // Only selectors: the text before each `{`, so numbers such as 0.5rem in declarations are never read as classes.
-  for (const [, selector] of withoutNoise.matchAll(/([^{};]+)\{/g)) {
-    for (const [, name] of selector.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) names.add(name);
-  }
-  return names;
-}
 
 /** The web app's source files (tests excluded), as paths relative to apps/web/src with forward slashes. */
 export function sourceFiles(dir = webSrc) {
@@ -48,8 +24,8 @@ const tokens = (text) => text.split(/\s+/).filter(Boolean);
 
 /**
  * The class strings of a file: for each `className`, the literal text it can take (following same-file
- * constants), and whether part of it is built from pieces (`bg-${tone}`, 'bg-' + tone). Also every string literal
- * in the file, for the unused-class report, and the strings of the file's top-level constants.
+ * constants), and whether part of it is built from pieces (`bg-${tone}`, 'bg-' + tone). Also the strings of the
+ * file's top-level constants.
  */
 export function classStrings(file, text = readFileSync(path.join(webSrc, file), 'utf8')) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -99,16 +75,12 @@ export function classStrings(file, text = readFileSync(path.join(webSrc, file), 
   }
 
   const attributes = [];
-  const literals = [];
   (function walk(node) {
     if (ts.isJsxAttribute(node) && node.name.getText(source) === 'className' && node.initializer) {
       const out = { line: line(node), strings: [], pieces: [] };
       collect(node.initializer, out);
       attributes.push({ line: out.line, classes: out.strings.flatMap(tokens), pieces: out.pieces });
     }
-    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) literals.push(node.text);
-    if (ts.isTemplateExpression(node))
-      literals.push(node.head.text, ...node.templateSpans.map((span) => span.literal.text));
     ts.forEachChild(node, walk);
   })(source);
   const constantClasses = [...constants.values()].flatMap((value) => {
@@ -116,7 +88,7 @@ export function classStrings(file, text = readFileSync(path.join(webSrc, file), 
     collect(value, out);
     return out.strings.flatMap(tokens);
   });
-  return { attributes, literals, constantClasses };
+  return { attributes, constantClasses };
 }
 
 /** A function telling, for class names, which ones Tailwind generates with our theme (styles/theme.css). */

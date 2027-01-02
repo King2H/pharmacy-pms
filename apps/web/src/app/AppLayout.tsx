@@ -63,7 +63,9 @@ export function AppLayout() {
         </div>
       </header>
       <Sidebar permissions={session.permissions} rail={rail} onExpand={expand} />
-      <main id="content" className="content" tabIndex={-1}>
+      {/* Zoomed in (200% and more on a counter PC) or a narrow window: the padding narrows; the frame turns to one
+          column itself, so that nothing but a wide table scrolls sideways (WCAG 1.4.10, #173). */}
+      <main id="content" className="min-w-0 overflow-auto p-4 sm:px-6" tabIndex={-1}>
         <StatusBanner enabled={session.permissions.includes('backups.manage')} />
         <Outlet />
       </main>

@@ -1,13 +1,13 @@
 /*
- * The web app's styles (ADR-0018). The layer order decides which rules win, whatever their specificity:
- * Tailwind's utilities win over the legacy stylesheet, which wins over the base. Tailwind's reset (Preflight) is
- * left out while the legacy stylesheet exists: the legacy pages rely on the browser defaults it would remove.
+ * The web app's styles (ADR-0018). The layer order decides which rules win, whatever their specificity: Tailwind's
+ * utilities win over the base. Tailwind's reset (Preflight) is left out: our own short base (styles/base.css) keeps
+ * the browser's defaults for headings, lists and margins, and every element is styled by its utilities.
  */
-@layer theme, base, legacy, components, utilities;
+@layer theme, base, components, utilities;
 
 @import 'tailwindcss/theme.css' layer(theme);
 @import './styles/theme.css';
-@import './styles/legacy.css' layer(legacy);
+@import './styles/base.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 @source not '../../../e2e';

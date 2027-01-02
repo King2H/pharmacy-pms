@@ -124,6 +124,24 @@ describe('My account: two-step sign-in', () => {
     expect(calls.find((c) => c.path === '/auth/two-step/recovery-codes')?.body).toEqual({ password: 'my password 12' });
   });
 
+  it('prints only the recovery codes while they are shown, in every supported browser (no :has())', async () => {
+    fakeApi(
+      on('GET', '/auth/session', ok(OPEN)),
+      on('POST', '/auth/two-step/recovery-codes', ok({ recoveryCodes: CODES })),
+    );
+    renderApp('/account');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New recovery codes' }));
+    await user.type(screen.getByLabelText('Password'), 'my password 12');
+    expect(document.body).not.toHaveAttribute('data-print-alone');
+    await user.click(screen.getByRole('button', { name: 'New recovery codes' }));
+    const codes = await screen.findByRole('list', { name: 'Recovery codes' });
+    expect(document.body).toHaveAttribute('data-print-alone');
+    expect(codes.closest('[data-print-alone-target]')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'I have kept the codes' }));
+    expect(document.body).not.toHaveAttribute('data-print-alone');
+  });
+
   it('lets someone who chose it turn it off with the password and a code', async () => {
     let current = session({ twoStep: { enabled: true, recoveryCodesLeft: 3 } });
     const calls = fakeApi(

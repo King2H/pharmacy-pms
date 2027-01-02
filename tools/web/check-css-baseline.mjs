@@ -53,17 +53,15 @@ function blocks(css) {
 
 export function problems(css) {
   const found = [];
-  const legacy = [];
-  (function walk(block, { inLegacy, inSupports, inStyleRule }) {
+  (function walk(block, { inSupports, inStyleRule }) {
     for (const child of block.children) {
       const { prelude } = child;
       const atRule = prelude.startsWith('@');
       const here = {
-        inLegacy: inLegacy || /^@layer\s+legacy\b/.test(prelude),
         inSupports: inSupports || prelude.startsWith('@supports'),
         inStyleRule: inStyleRule || !atRule,
       };
-      const report = (what) => (here.inLegacy ? legacy : found).push(`${what}: ${prelude.slice(0, 80)}`);
+      const report = (what) => found.push(`${what}: ${prelude.slice(0, 80)}`);
       if (!atRule && inStyleRule) report('nested rule (native CSS nesting, Chrome 112)');
       for (const rule of TOO_NEW)
         if (rule.pattern.test(prelude) && !(rule.unlessIn && rule.unlessIn.test(prelude)))
@@ -71,8 +69,8 @@ export function problems(css) {
       if (NEW_COLOUR.test(child.body) && !here.inSupports) report('colour function without a fallback (Chrome 111)');
       walk(child, here);
     }
-  })(blocks(css), { inLegacy: false, inSupports: false, inStyleRule: false });
-  return { found, legacy };
+  })(blocks(css), { inSupports: false, inStyleRule: false });
+  return found;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -81,11 +79,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!files.length) throw new Error(`No stylesheet in ${assets}: run npm run build first.`);
   let failed = false;
   for (const name of files) {
-    const { found, legacy } = problems(readFileSync(path.join(assets, name), 'utf8'));
-    if (legacy.length)
-      console.log(
-        `${name}: the legacy layer uses ${legacy.length} rule(s) that Firefox 115 ignores (fixed at migration):\n  ${legacy.join('\n  ')}`,
-      );
+    const found = problems(readFileSync(path.join(assets, name), 'utf8'));
     if (found.length) {
       failed = true;
       console.error(`${name}: CSS too new for the oldest supported browsers:\n  ${found.join('\n  ')}`);

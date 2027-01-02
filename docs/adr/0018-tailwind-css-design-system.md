@@ -54,6 +54,9 @@ developers who join later.
   JavaScript than the build target lowers; the checks above enforce it. Four `:has()` rules in the legacy layer
   predate this and are ignored by Firefox 115 (checkbox labels, the recovery-codes print view); they go when their
   pages migrate.
+- **Outcome (T5.5, #195):** the legacy layer emptied and was removed. As for Preflight, the owner chose our own
+  short base (`styles/base.css`) instead: the page's font and colours, the focus ring and the print pages, with no
+  reset of headings, lists or margins. The four `:has()` rules went with the legacy layer.
 - Tailwind's compiler is a native module installed per platform (Linux in CI and the image, Windows or macOS for
   development); its version is pinned in the lockfile and watched by Dependabot. The style tools and the screenshot
   comparison are plain Node and Playwright, so they run the same on Windows, Linux and macOS.

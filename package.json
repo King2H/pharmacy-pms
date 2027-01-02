@@ -34,7 +34,6 @@
     "test:load": "playwright test -c e2e/load.config.ts",
     "visual:record": "playwright test -c e2e/visual-record.config.ts",
     "visual": "playwright test -c e2e/visual.config.ts",
-    "styles:unused": "node tools/web/unused-legacy-classes.mjs",
     "check:css": "node tools/web/check-css-baseline.mjs",
     "format": "prettier --write \"apps/**/*.{ts,tsx}\" \"packages/**/*.ts\""
   },

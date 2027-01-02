@@ -36,7 +36,7 @@ function ReturnView({ supplierReturn: r }: { supplierReturn: SupplierReturn }) {
   const outstanding =
     r.creditDue !== null && r.credited !== null ? Money.of(r.creditDue).minus(Money.of(r.credited)) : null;
   return (
-    <article className="printed-document" aria-labelledby="page-title">
+    <article aria-labelledby="page-title">
       <p className="mt-0 mb-4 flex flex-wrap items-center gap-4 print:hidden">
         <Link to="/supplier-returns" className={textLink}>
           {t('supplierReturns.backToList')}

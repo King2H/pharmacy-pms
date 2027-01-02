@@ -30,7 +30,7 @@ function DisposalView({ disposal }: { disposal: Disposal }) {
   const none = t('common.none');
   const withCost = disposal.value !== null;
   return (
-    <article className="printed-document" aria-labelledby="page-title">
+    <article aria-labelledby="page-title">
       <p className="mt-0 mb-4 flex flex-wrap items-center gap-4 print:hidden">
         <Link to="/disposals" className={textLink}>
           {t('disposals.backToList')}
