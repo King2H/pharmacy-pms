@@ -10,6 +10,16 @@ import { methodName } from './labels.js';
 import { useCustomerPaymentReceipt } from './queries.js';
 import { Button, PageHeader, Radio } from '../../components/ui/index.js';
 import { textLink } from '../../components/ui/styles.js';
+import {
+  receiptAmount,
+  receiptBarcode,
+  receiptCell,
+  receiptCentred,
+  receiptLines,
+  receiptSheet,
+  receiptStamp,
+  receiptTotals,
+} from '../../components/receiptStyles.js';
 
 type Width = CustomerPaymentReceipt['width'];
 type Language = CustomerPaymentReceipt['language'];
@@ -30,7 +40,7 @@ function ReceiptView({ receipt }: { receipt: CustomerPaymentReceipt }) {
   const [width, setWidth] = useState<Width>(receipt.width);
   const [language, setLanguage] = useState<Language>(receipt.language);
   return (
-    <article aria-labelledby="page-title" className="receipt-page">
+    <article aria-labelledby="page-title">
       <div className="mx-auto w-full max-w-content print:hidden">
         <PageHeader
           title={<span id="page-title">{t('receivables.receiptTitle', { number: receipt.payment.number })}</span>}
@@ -95,8 +105,8 @@ export function PrintedPaymentReceipt({
   const birr = (amount: string) => Money.of(amount).format(language);
   const counted = payment.allocations.filter((line) => line.counts);
   return (
-    <section className={`receipt receipt-${width}`} aria-label={t('receivables.printedLabel')} lang={language}>
-      <header>
+    <section className={receiptSheet(width)} aria-label={t('receivables.printedLabel')} lang={language}>
+      <header className={receiptCentred}>
         <strong>{am ? pharmacy.nameAm : pharmacy.nameEn}</strong>
         <div>{am ? branch.nameAm : branch.nameEn}</div>
         {branch.address && <div>{branch.address}</div>}
@@ -104,8 +114,8 @@ export function PrintedPaymentReceipt({
         {pharmacy.tin && <div>{t('receipts.tin', { tin: pharmacy.tin })}</div>}
         {pharmacy.licenceNo && <div>{t('receipts.licence', { licence: pharmacy.licenceNo })}</div>}
       </header>
-      <p className="receipt-label">{t('receivables.receiptHeading')}</p>
-      {payment.status === 'voided' && <p className="receipt-copy">{t('receivables.receiptVoided')}</p>}
+      <p className={receiptCentred}>{t('receivables.receiptHeading')}</p>
+      {payment.status === 'voided' && <p className={receiptStamp}>{t('receivables.receiptVoided')}</p>}
       <p>
         {t('receipts.number', { number: payment.number })}
         <br />
@@ -122,18 +132,18 @@ export function PrintedPaymentReceipt({
         {t('receipts.servedBy', { name: payment.createdBy.name })}
       </p>
       {counted.length > 0 && (
-        <table>
+        <table className={receiptLines}>
           <tbody>
             {counted.map((line) => (
               <tr key={`${line.saleId}-${line.createdAt}`}>
-                <td>{t('receivables.receiptSale', { number: line.saleNumber })}</td>
-                <td className="amount">{birr(line.amount)}</td>
+                <td className={receiptCell}>{t('receivables.receiptSale', { number: line.saleNumber })}</td>
+                <td className={receiptAmount}>{birr(line.amount)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      <dl className="receipt-totals">
+      <dl className={receiptTotals}>
         <dt>
           <strong>{t('receivables.receiptPaid')}</strong>
         </dt>
@@ -154,10 +164,10 @@ export function PrintedPaymentReceipt({
         <dt>{t('receivables.receiptBalance')}</dt>
         <dd>{birr(payment.customerBalance)}</dd>
       </dl>
-      <div className="receipt-barcode">
+      <div className={receiptBarcode}>
         <BarcodeSvg value={payment.number} height={32} />
       </div>
-      <p className="receipt-thanks">{t('receipts.thanks')}</p>
+      <p className={receiptCentred}>{t('receipts.thanks')}</p>
     </section>
   );
 }

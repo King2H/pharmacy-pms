@@ -9,6 +9,10 @@ import { strengthOf } from './labels.js';
 import { useProduct, useUnits } from './queries.js';
 import { unitName } from './UnitsSection.js';
 
+/** One label, black on white, its barcode across it; the dashed edge shows on screen only. */
+const label =
+  'flex flex-col items-center border border-dashed border-text-muted bg-[#fff] p-[2mm] text-[9pt] text-[#000] break-inside-avoid print:border-transparent [&_svg]:h-auto [&_svg]:w-full';
+
 /**
  * Shelf and pack labels (#39, FR-PRD-4): a barcode of the product with its name, printed from the browser.
  * The selling price is added with prices (#40).
@@ -33,7 +37,7 @@ export function LabelsPage() {
               const count = Math.min(Math.max(1, Math.trunc(copies) || 1), 100);
               return (
                 <>
-                  <div className="no-print">
+                  <div className="print:hidden">
                     <PageHeader
                       back={{ to: `/products/${id}`, label: t('labels.back') }}
                       title={<span id="page-title">{t('labels.title', { name: p.brandName })}</span>}
@@ -43,7 +47,7 @@ export function LabelsPage() {
                     <EmptyState message={t('labels.noBarcode')} />
                   ) : (
                     <>
-                      <div className="no-print">
+                      <div className="print:hidden">
                         <FilterBar>
                           <div className={fieldStack}>
                             <label htmlFor="label-barcode" className={fieldLabel}>
@@ -77,15 +81,15 @@ export function LabelsPage() {
                           </div>
                         </FilterBar>
                       </div>
-                      <div className="label-sheet">
+                      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(50mm,1fr))] gap-[2mm]">
                         {Array.from({ length: count }, (_, i) => (
-                          <div className="label" key={i}>
+                          <div className={label} key={i}>
                             <strong>{p.brandName}</strong>
                             <span>
                               {[strengthOf(p), unitName(selected.unit, i18n.language)].filter(Boolean).join(' · ')}
                             </span>
                             <BarcodeSvg value={selected.barcode} />
-                            <span className="label-code">{p.internalCode}</span>
+                            <span className="font-[monospace]">{p.internalCode}</span>
                           </div>
                         ))}
                       </div>

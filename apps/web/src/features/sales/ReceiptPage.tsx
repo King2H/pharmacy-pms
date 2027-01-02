@@ -6,6 +6,17 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { BarcodeSvg } from '../../components/BarcodeSvg.js';
 import { QueryState } from '../../components/QueryState.js';
 import { useCalendar } from '../../components/useCalendar.js';
+import {
+  receiptAmount,
+  receiptBarcode,
+  receiptCell,
+  receiptCentred,
+  receiptDetail,
+  receiptLines,
+  receiptSheet,
+  receiptStamp,
+  receiptTotals,
+} from '../../components/receiptStyles.js';
 import { formatDateTime } from '../../lib/dates.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useSignedIn } from '../auth/index.js';
@@ -64,7 +75,7 @@ function ReceiptView({ receipt }: { receipt: Receipt }) {
   });
 
   return (
-    <article aria-labelledby="page-title" className="receipt-page">
+    <article aria-labelledby="page-title">
       <div className="mx-auto w-full max-w-content print:hidden">
         <PageHeader title={<span id="page-title">{t('receipts.title', { number: receipt.sale.number })}</span>} />
         <p className="mt-0 mb-4 text-body text-text">
@@ -153,8 +164,8 @@ export function PrintedReceipt({
   const birr = (amount: string) => Money.of(amount).format(language);
   const tax = Money.of(sale.taxTotal);
   return (
-    <section className={`receipt receipt-${width}`} aria-label={t('receipts.printedLabel')} lang={language}>
-      <header>
+    <section className={receiptSheet(width)} aria-label={t('receipts.printedLabel')} lang={language}>
+      <header className={receiptCentred}>
         <strong>{am ? pharmacy.nameAm : pharmacy.nameEn}</strong>
         <div>{am ? branch.nameAm : branch.nameEn}</div>
         {branch.address && <div>{branch.address}</div>}
@@ -162,9 +173,9 @@ export function PrintedReceipt({
         {pharmacy.tin && <div>{t('receipts.tin', { tin: pharmacy.tin })}</div>}
         {pharmacy.licenceNo && <div>{t('receipts.licence', { licence: pharmacy.licenceNo })}</div>}
       </header>
-      {receipt.issuer === 'internal' && <p className="receipt-label">{t('receipts.internal')}</p>}
-      {copy && <p className="receipt-copy">{t('receipts.copy')}</p>}
-      {sale.voided && <p className="receipt-copy">{t('receipts.voided', { number: sale.voided.number })}</p>}
+      {receipt.issuer === 'internal' && <p className={receiptCentred}>{t('receipts.internal')}</p>}
+      {copy && <p className={receiptStamp}>{t('receipts.copy')}</p>}
+      {sale.voided && <p className={receiptStamp}>{t('receipts.voided', { number: sale.voided.number })}</p>}
       <p>
         {t('receipts.number', { number: sale.number })}
         <br />
@@ -178,17 +189,17 @@ export function PrintedReceipt({
           </>
         )}
       </p>
-      <table>
+      <table className={receiptLines}>
         <tbody>
           {sale.lines.map((line) => {
             const gross = Money.of(line.unitPrice).times(line.quantity).round();
             const off = Money.of(line.discount).plus(Money.of(line.saleDiscount));
             return (
               <tr key={line.lineNo}>
-                <td>
+                <td className={receiptCell}>
                   {line.product.brandName}
                   <br />
-                  <span className="receipt-detail">
+                  <span className={receiptDetail}>
                     {line.quantity} {unitName(line.unit, language)} × {birr(line.unitPrice)}
                     {off.isPositive() && (
                       <>
@@ -198,7 +209,7 @@ export function PrintedReceipt({
                     )}
                   </span>
                 </td>
-                <td className="amount">
+                <td className={receiptAmount}>
                   {off.isPositive() && (
                     <>
                       <s>{birr(gross.toFixed())}</s>
@@ -212,7 +223,7 @@ export function PrintedReceipt({
           })}
         </tbody>
       </table>
-      <dl className="receipt-totals">
+      <dl className={receiptTotals}>
         {Money.of(sale.discountTotal).isPositive() && (
           <>
             <dt>{t('receipts.discount')}</dt>
@@ -246,10 +257,10 @@ export function PrintedReceipt({
         <dd>{birr(sale.change)}</dd>
       </dl>
       {receipt.fiscalNumber && <p>{receipt.fiscalNumber}</p>}
-      <div className="receipt-barcode">
+      <div className={receiptBarcode}>
         <BarcodeSvg value={sale.number} height={32} />
       </div>
-      <p className="receipt-thanks">{t('receipts.thanks')}</p>
+      <p className={receiptCentred}>{t('receipts.thanks')}</p>
     </section>
   );
 }

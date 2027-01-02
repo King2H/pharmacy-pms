@@ -108,7 +108,7 @@ describe('dispensing labels (#115)', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('checkbox', { name: 'Brufen' }));
-    expect(brufen).toHaveClass('no-print');
+    expect(brufen).toHaveClass('print:hidden');
     await user.click(screen.getByRole('button', { name: 'Print 1 label' }));
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     expect(prints(calls)).toEqual([{ lineNos: [1] }]);
