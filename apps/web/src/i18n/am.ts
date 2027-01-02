@@ -201,6 +201,13 @@ export const am: Messages = {
     year: 'ዓመት',
     today: 'ዛሬ',
   },
+  paging: {
+    showing: '{{first}}–{{last}} ከ{{total}}',
+    pages: 'ገጾች',
+    previous: 'ቀዳሚ',
+    next: 'ቀጣይ',
+    rowsPerPage: 'በአንድ ገጽ የሚታዩ ረድፎች',
+  },
   home: {
     title: 'መነሻ',
     welcome: 'እንኳን ደህና መጡ፣ {{name}}።',
@@ -1404,7 +1411,6 @@ export const am: Messages = {
     medicine: '{{name}} × {{quantity}}',
     verifiedByColumn: 'ያረጋገጠው',
     voided: 'ተሰርዟል',
-    showing: '{{first}}–{{last}} ከ{{total}}',
     backToPatients: 'ወደ ታካሚዎች ተመለስ',
   },
   allergyCheck: {
@@ -3299,9 +3305,6 @@ export const am: Messages = {
       supplier_credit_note: 'የአቅራቢ ክሬዲት ኖት',
     },
     documentsTotal: '{{number}} ሰነዶች፣ ድምር',
-    previousPage: 'ቀዳሚ',
-    nextPage: 'ቀጣይ',
-    pageOf: 'ገጽ {{page}} ከ{{pages}}',
     close: 'ዝጋ',
   },
   salesReport: {

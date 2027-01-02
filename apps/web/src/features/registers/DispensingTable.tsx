@@ -3,8 +3,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DateText } from '../../components/DateText.js';
-import { DocumentTable, DocumentTd, DocumentTh, documentText, plainList } from '../../components/PrintedDocument.js';
-import { Button } from '../../components/ui/index.js';
+import { DocumentTable, DocumentTd, DocumentTh, plainList } from '../../components/PrintedDocument.js';
 import type { SheetData } from '../../lib/xlsx.js';
 
 /** Dispensings as a sheet (#140): one row a sale, its medicines in one cell. */
@@ -139,39 +138,5 @@ export function DispensingTable({
         ))}
       </tbody>
     </DocumentTable>
-  );
-}
-
-/** Previous and next page of a register read a page at a time. */
-export function Pager({
-  page,
-  pageSize,
-  total,
-  onPage,
-}: {
-  page: number;
-  pageSize: number;
-  total: number;
-  onPage: (page: number) => void;
-}) {
-  const { t } = useTranslation();
-  const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const last = Math.min(page * pageSize, total);
-  return (
-    <>
-      <p role="status" className={documentText}>
-        {t('registers.showing', { first, last, total })}
-      </p>
-      {total > pageSize && (
-        <nav className="mb-4 flex flex-wrap items-center gap-2 print:hidden" aria-label={t('products.pages')}>
-          <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            {t('products.previous')}
-          </Button>
-          <Button disabled={last >= total} onClick={() => onPage(page + 1)}>
-            {t('products.next')}
-          </Button>
-        </nav>
-      )}
-    </>
   );
 }

@@ -211,6 +211,30 @@ describe('the registers (#114)', () => {
     await waitFor(() => expect(query(calls, '/prescription-register').at(-1)).toMatchObject({ kind: 'controlled' }));
   });
 
+  it('keeps the page and its size in the address, and a new size starts at the first page (#222)', async () => {
+    const calls = fakeApi(
+      signedIn(['rx.dispense']),
+      on('GET', '/prescription-register', ok({ ...rxRegister, total: 45 })),
+    );
+    renderApp('/prescription-register?page=2&size=20');
+    await screen.findByRole('row', { name: /B01-SAL-2026-000011/ });
+    expect(query(calls, '/prescription-register')[0]).toMatchObject({ page: '2', pageSize: '20' });
+    expect(screen.getByRole('status')).toHaveTextContent('21–40 of 45');
+    const size = screen.getByRole('combobox', { name: 'Rows per page' });
+    expect(size).toHaveValue('20');
+    await userEvent.setup().selectOptions(size, '50');
+    await waitFor(() =>
+      expect(query(calls, '/prescription-register').at(-1)).toMatchObject({ page: '1', pageSize: '50' }),
+    );
+  });
+
+  it('reads the prescription register 100 at a time unless another size is chosen', async () => {
+    const calls = fakeApi(signedIn(['rx.dispense']), on('GET', '/prescription-register', ok(rxRegister)));
+    renderApp('/prescription-register?size=200');
+    await screen.findByRole('row', { name: /B01-SAL-2026-000011/ });
+    expect(query(calls, '/prescription-register')[0]).toMatchObject({ page: '1', pageSize: '100' });
+  });
+
   it('exports every page of the prescription register for the period (#140)', async () => {
     const calls = fakeApi(signedIn(['rx.dispense']), on('GET', '/prescription-register', ok(rxRegister)));
     const files = captureDownloads();

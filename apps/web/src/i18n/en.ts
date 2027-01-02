@@ -208,6 +208,13 @@ export const en = {
     year: 'Year',
     today: 'Today',
   },
+  paging: {
+    showing: '{{first}}–{{last}} of {{total}}',
+    pages: 'Pages',
+    previous: 'Previous',
+    next: 'Next',
+    rowsPerPage: 'Rows per page',
+  },
   home: {
     title: 'Home',
     welcome: 'Welcome, {{name}}.',
@@ -1432,7 +1439,6 @@ export const en = {
     medicine: '{{name}} × {{quantity}}',
     verifiedByColumn: 'Verified by',
     voided: 'Voided',
-    showing: '{{first}}–{{last}} of {{total}}',
     backToPatients: 'Back to patients',
   },
   allergyCheck: {
@@ -3367,9 +3373,6 @@ export const en = {
       supplier_credit_note: 'Supplier credit note',
     },
     documentsTotal: '{{number}} documents, added up',
-    previousPage: 'Previous',
-    nextPage: 'Next',
-    pageOf: 'Page {{page}} of {{pages}}',
     close: 'Close',
   },
   salesReport: {

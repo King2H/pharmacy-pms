@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SalesReport, SalesReportDocuments } from '@pms/shared';
 import { fakeApi, ok, on, session } from '../../tests/fakeApi.js';
@@ -147,7 +147,7 @@ describe('Sales report', () => {
           amount: '-45.00',
         },
       ],
-      total: 2,
+      total: 60,
       sum: '45.00',
     };
     const calls = fakeApi(
@@ -171,6 +171,13 @@ describe('Sales report', () => {
     expect(calls.find((c) => c.path.startsWith('/reports/sales/documents'))?.path).toMatch(
       new RegExp(`groupBy=category&key=${uuid(5)}&page=1&pageSize=50`),
     );
+    // Its pages (#222): a smaller page starts again at the first, and Next reads the second.
+    const documents = () => calls.filter((c) => c.path.startsWith('/reports/sales/documents')).map((c) => c.path);
+    await user.click(within(section).getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(documents().at(-1)).toMatch(/page=2&pageSize=50/));
+    await user.selectOptions(within(section).getByRole('combobox', { name: 'Rows per page' }), '20');
+    await waitFor(() => expect(documents().at(-1)).toMatch(/page=1&pageSize=20/));
+    expect(within(section).getByRole('status')).toHaveTextContent('1–20 of 60');
   });
 
   it('shows a seller their own sales, with no choice of branches', async () => {

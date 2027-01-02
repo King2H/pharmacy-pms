@@ -1,19 +1,21 @@
 import { pnlPeriodRange, type PnlPeriodChoice } from '@pms/shared';
 import { useSearchParams } from 'react-router';
 import { useReportPeriod, type ReportPeriodState } from '../../components/ReportPeriod.js';
+import { pageSizeOf, type PageSize } from '../../components/ui/index.js';
 import { today } from '../../lib/dates.js';
 
 /**
  * A register's filters, kept in the address so a register can be bookmarked and Back returns to it: each is a
- * search parameter, absent when not chosen (the API then reads its default: this month to today).
+ * search parameter, absent when not chosen (the API then reads its default: this month to today). So are the page and
+ * its size (#222); a new filter or size starts again at the first page.
  */
-export function useRegisterFilters<K extends string>(keys: readonly K[]) {
+export function useRegisterFilters<K extends string>(keys: readonly K[], defaultPageSize: PageSize = 50) {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? undefined])) as Record<
     K,
     string | undefined
   >;
-  const set = (changes: Partial<Record<K | 'page', string | null>>) =>
+  const set = (changes: Partial<Record<K | 'page' | 'size', string | null>>) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -27,7 +29,8 @@ export function useRegisterFilters<K extends string>(keys: readonly K[]) {
       { replace: true },
     );
   const page = Number(params.get('page') ?? '1') || 1;
-  return { values, set, page };
+  const pageSize = pageSizeOf(params.get('size'), defaultPageSize);
+  return { values, set, page, pageSize };
 }
 
 /**
