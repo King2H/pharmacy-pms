@@ -17,7 +17,6 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportButtons } from '../../components/ReportButtons.js';
 import { ReportNote } from '../../components/ReportNote.js';
-import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
 import {
   Button,
@@ -26,6 +25,8 @@ import {
   Notice,
   PageContainer,
   PageHeader,
+  Pager,
+  type PageSize,
   Table,
   Td,
   Th,
@@ -348,6 +349,7 @@ function Documents({ report, opened, onClose }: { report: ProfitAndLoss; opened:
   const { t } = useTranslation();
   const birr = useBirr();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZE);
   const documents = useProfitAndLossDocuments({
     from: report.from,
     to: report.to,
@@ -355,7 +357,7 @@ function Documents({ report, opened, onClose }: { report: ProfitAndLoss; opened:
     line: opened.line,
     ...(opened.categoryId ? { categoryId: opened.categoryId } : {}),
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   });
   return (
     <div className="print:hidden">
@@ -411,7 +413,16 @@ function Documents({ report, opened, onClose }: { report: ProfitAndLoss; opened:
                   </tfoot>
                 </table>
               </div>
-              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
+              <Pager
+                page={page}
+                total={data.total}
+                pageSize={pageSize}
+                onPage={setPage}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
             </>
           )}
         </QueryState>

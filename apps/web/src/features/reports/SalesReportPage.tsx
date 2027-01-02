@@ -14,7 +14,6 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportButtons } from '../../components/ReportButtons.js';
 import { ReportNote } from '../../components/ReportNote.js';
-import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
 import {
   Button,
@@ -24,6 +23,8 @@ import {
   Notice,
   PageContainer,
   PageHeader,
+  Pager,
+  type PageSize,
   Select,
   Table,
   Td,
@@ -282,6 +283,7 @@ function Documents({ report, row, onClose }: { report: SalesReport; row: SalesRe
   const { t, i18n } = useTranslation();
   const birr = useBirr();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZE);
   const documents = useSalesReportDocuments({
     from: report.from,
     to: report.to,
@@ -289,7 +291,7 @@ function Documents({ report, row, onClose }: { report: SalesReport; row: SalesRe
     groupBy: report.groupBy,
     key: row.key,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   });
   const name = report.groupBy === 'day' ? row.key : rowName(t, i18n.language === 'am', report.groupBy, row);
   return (
@@ -345,7 +347,16 @@ function Documents({ report, row, onClose }: { report: SalesReport; row: SalesRe
                   </tfoot>
                 </table>
               </div>
-              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
+              <Pager
+                page={page}
+                total={data.total}
+                pageSize={pageSize}
+                onPage={setPage}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
             </>
           )}
         </QueryState>

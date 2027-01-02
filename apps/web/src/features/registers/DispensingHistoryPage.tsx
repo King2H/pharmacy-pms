@@ -2,17 +2,15 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { DocumentHeader, documentQuiet } from '../../components/PrintedDocument.js';
-import { PageContainer } from '../../components/ui/index.js';
+import { PageContainer, Pager } from '../../components/ui/index.js';
 import { textLink } from '../../components/ui/styles.js';
 import { QueryState } from '../../components/QueryState.js';
 import { allPages, ReportActions } from '../../components/ReportActions.js';
 import { AllergySummary, usePatient } from '../patients/index.js';
 import { registersApi } from './api.js';
-import { dispensingSheet, DispensingTable, Pager } from './DispensingTable.js';
+import { dispensingSheet, DispensingTable } from './DispensingTable.js';
 import { useRegisterFilters } from './period.js';
 import { useDispensingHistory } from './queries.js';
-
-const PAGE_SIZE = 50;
 
 /**
  * `/patients/:id/dispensing` (#114): what one patient was given on prescription at this branch, newest first: the
@@ -22,8 +20,8 @@ export function DispensingHistoryPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const patient = usePatient(id);
-  const { page, set } = useRegisterFilters([] as const);
-  const history = useDispensingHistory(id, { page, pageSize: PAGE_SIZE });
+  const { page, pageSize, set } = useRegisterFilters([] as const);
+  const history = useDispensingHistory(id, { page, pageSize });
   const sheet = async () =>
     dispensingSheet(
       t,
@@ -65,9 +63,10 @@ export function DispensingHistoryPage() {
               <>
                 <Pager
                   page={page}
-                  pageSize={PAGE_SIZE}
+                  pageSize={pageSize}
                   total={read.total}
                   onPage={(next) => set({ page: String(next) })}
+                  onPageSize={(size) => set({ size: String(size) })}
                 />
                 <DispensingTable entries={read.entries} showPatient={false} labelledBy="page-title" />
               </>

@@ -15,7 +15,6 @@ import { DateText } from '../../components/DateText.js';
 import { QueryState } from '../../components/QueryState.js';
 import { ReportButtons } from '../../components/ReportButtons.js';
 import { ReportNote } from '../../components/ReportNote.js';
-import { ReportPager } from '../../components/ReportPager.js';
 import { ReportPeriodFields, useReportPeriod } from '../../components/ReportPeriod.js';
 import {
   Badge,
@@ -24,6 +23,8 @@ import {
   EmptyState,
   PageContainer,
   PageHeader,
+  Pager,
+  type PageSize,
   Table,
   Td,
   Th,
@@ -282,6 +283,7 @@ function Documents({ report, opened, onClose }: { report: ExceptionsReport; open
   const { t } = useTranslation();
   const birr = useBirr();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZE);
   const documents = useExceptionDocuments({
     from: report.from,
     to: report.to,
@@ -289,7 +291,7 @@ function Documents({ report, opened, onClose }: { report: ExceptionsReport; open
     userId: opened.user.user.id,
     kind: opened.kind,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   });
   const counted = COUNT_ONLY.has(opened.kind);
   return (
@@ -349,7 +351,16 @@ function Documents({ report, opened, onClose }: { report: ExceptionsReport; open
                   </tfoot>
                 </table>
               </div>
-              <ReportPager page={page} total={data.total} pageSize={PAGE_SIZE} onPage={setPage} />
+              <Pager
+                page={page}
+                total={data.total}
+                pageSize={pageSize}
+                onPage={setPage}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
             </>
           )}
         </QueryState>

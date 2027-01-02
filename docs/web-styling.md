@@ -87,6 +87,7 @@ Import from `components/ui/index.js`. Each has a test beside it.
 | `Notice` | `info`, `success`, `warning`, `critical`. Critical is an alert (read out at once); the others are status messages. `standing` makes it a note that is part of the page and is not read out ("not a statutory statement") |
 | `EmptyState`, `Loading` | nothing to show, and what to try; the waiting text |
 | `Dialog` | a modal on the native `<dialog>`. No Radix: its scroll lock injects a `<style>` element, which the CSP blocks |
+| `Pager` | which records of a list are shown (printed), with previous, next and rows per page: 10, 20, 50 or 100 (#222), never printed. A list with a fixed size leaves out `onPageSize`. Lists that keep their filters in the address keep the page and its size there too (`page`, `size`) |
 
 **Rules for components:**
 - **One of each.** Restyle an existing component in place (`FormField`, `SearchPicker`, `ReportPeriod`, …) and
@@ -133,7 +134,7 @@ What each step changed is kept below, as a record.
 the Profitability pilot: export and print in the page header, tables in cards, a row's documents in a card with its
 Close button. Shared by every report:
 - `ReportNote` (`components/ReportNote.tsx`): the line under a table on what its figures leave out;
-- `ReportPager` (`components/ReportPager.tsx`): the pages of a row's documents;
+- the pages of a row's documents: `ReportPager` then, now the shared `Pager` (`components/ui/Pager.tsx`, #222);
 - `textLink`, `linkButton` and `innerTable` in `components/ui/styles.ts`: a link in a cell, a row name or figure that
   opens its documents, and a table inside a card that already has its heading.
 
