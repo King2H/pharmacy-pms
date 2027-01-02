@@ -220,6 +220,14 @@ lines, the held sales and the prescription items keep a plain table that scrolls
 `Table` is a focusable region, which would add a Tab stop at the till. The keys, the order of the fields and every
 name are unchanged.
 
+**Since the shell (T5.1):** the frame, the sign-in splash, the "not allowed" line and the QR code no longer use the
+legacy stylesheet. Text kept for screen readers uses Tailwind's `sr-only` (the legacy `visually-hidden` is gone); the
+skip link is `sr-only` until it has focus. From tablet width the top bar stays on one line: the branch and user text
+wraps in its own space. `FilterBar` takes `align`: `"controls"` (the default) lines the fields up by the bottom of
+their boxes, which suits date fields; `"labels"` lines them up by their labels, so a hint below one field no longer
+lifts it above the others. A button or checkbox in a `"labels"` bar sits in `besideFields`, which drops it by a
+label's height. The product search's button now sits beside the search box, with the other filters below.
+
 `apps/web/src/styles/styles.test.ts` enforces 1, 2 and the full class names, and checks that every class in
 `components/ui` exists in the theme. It runs with `npm run test:web`.
 

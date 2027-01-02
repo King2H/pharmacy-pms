@@ -121,7 +121,7 @@ function LoginRoute() {
   const [params] = useSearchParams();
   if (session.isPending)
     return (
-      <p role="status" className="splash">
+      <p role="status" className="m-0 p-8 text-center text-body text-text-muted">
         {t('common.loading')}
       </p>
     );

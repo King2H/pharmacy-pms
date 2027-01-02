@@ -63,7 +63,7 @@ export function PatientsPage() {
             )
           }
         />
-        <FilterBar role="search" label={t('patients.filters')}>
+        <FilterBar align="labels" role="search" label={t('patients.filters')}>
           <div className={fieldStack}>
             <label htmlFor="patient-search" className={fieldLabel}>
               {t('patients.search')}
@@ -115,7 +115,7 @@ export function PatientsPage() {
                         <Th>{t('patients.allergies')}</Th>
                         <Th>{t('admin.active')}</Th>
                         <Th>
-                          <span className="visually-hidden">{t('patients.history')}</span>
+                          <span className="sr-only">{t('patients.history')}</span>
                         </Th>
                       </tr>
                     </thead>

@@ -19,7 +19,7 @@ export function QrCode({ value, label, size = 200 }: { value: string; label: str
   }
   return (
     <svg
-      className="qr-code"
+      className="my-2 block rounded-sm border border-border"
       viewBox={`0 0 ${side} ${side}`}
       width={size}
       height={size}

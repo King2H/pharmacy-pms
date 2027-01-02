@@ -32,7 +32,7 @@ export function GenericsPage() {
                     <Th>{t('generics.notes')}</Th>
                     <Th>{t('admin.active')}</Th>
                     <Th>
-                      <span className="visually-hidden">{t('reference.edit')}</span>
+                      <span className="sr-only">{t('reference.edit')}</span>
                     </Th>
                   </tr>
                 </thead>

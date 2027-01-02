@@ -13,6 +13,8 @@ import { SwitchUserDialog } from './SwitchUserDialog.js';
 /** The frame: the top bar across, then the menu and the page, each scrolling on its own; one column when narrow. */
 const frame =
   'grid h-screen grid-rows-[auto_minmax(0,1fr)] max-sm:grid-cols-[minmax(0,1fr)] max-sm:grid-rows-[auto_auto_minmax(0,1fr)] print:block print:h-auto';
+/** Off screen until it has focus, then in the top corner above everything. */
+const skipLink = `sr-only print:hidden focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:rounded focus:bg-surface focus:px-4 focus:py-2 focus:text-body focus:text-link ${focusRing}`;
 const withMenu = 'grid-cols-[220px_minmax(0,1fr)]';
 const withRail = 'grid-cols-[56px_minmax(0,1fr)]';
 
@@ -31,10 +33,10 @@ export function AppLayout() {
 
   return (
     <div className={`${frame} ${rail ? withRail : withMenu}`}>
-      <a className="skip-link" href="#content">
+      <a className={skipLink} href="#content">
         {t('common.skipToContent')}
       </a>
-      <header className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-2 print:hidden">
+      <header className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-2 md:flex-nowrap print:hidden">
         <button
           type="button"
           className={`m-0 inline-flex size-control shrink-0 items-center justify-center rounded border border-transparent bg-transparent p-0 text-text hover:border-border ${focusRing}`}
@@ -45,18 +47,20 @@ export function AppLayout() {
         >
           {rail ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
         </button>
-        <span className="text-body font-semibold text-text">{t('common.appName')}</span>
-        <span className="mr-auto text-body text-text-muted">
+        <span className="shrink-0 text-body font-semibold text-text">{t('common.appName')}</span>
+        <span className="mr-auto min-w-0 text-body text-text-muted md:flex-1">
           {branch} · {t('auth.signedInAs', { name: session.user.fullName })}
         </span>
-        <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
-        <ButtonLink to="/account" variant="quiet">
-          {t('nav.account')}
-        </ButtonLink>
-        <Button onClick={() => setSwitching(true)} disabled={!session.user.hasPin}>
-          {t('nav.switchUser')}
-        </Button>
-        <Button onClick={() => logout.mutate(undefined)}>{t('nav.logout')}</Button>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 md:shrink-0">
+          <LanguageSwitch onSave={(language) => preferences.mutate({ language })} />
+          <ButtonLink to="/account" variant="quiet">
+            {t('nav.account')}
+          </ButtonLink>
+          <Button onClick={() => setSwitching(true)} disabled={!session.user.hasPin}>
+            {t('nav.switchUser')}
+          </Button>
+          <Button onClick={() => logout.mutate(undefined)}>{t('nav.logout')}</Button>
+        </div>
       </header>
       <Sidebar permissions={session.permissions} rail={rail} onExpand={expand} />
       <main id="content" className="content" tabIndex={-1}>

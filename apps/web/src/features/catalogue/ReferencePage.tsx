@@ -74,7 +74,7 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
                   <Th>{t('reference.nameAm')}</Th>
                   <Th>{t('admin.active')}</Th>
                   <Th>
-                    <span className="visually-hidden">{t('reference.edit')}</span>
+                    <span className="sr-only">{t('reference.edit')}</span>
                   </Th>
                 </tr>
               </thead>

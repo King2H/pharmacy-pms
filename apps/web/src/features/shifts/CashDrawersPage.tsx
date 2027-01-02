@@ -72,7 +72,7 @@ export function CashDrawersPage() {
                     <Th>{t('shifts.drawerName')}</Th>
                     <Th>{t('admin.active')}</Th>
                     <Th>
-                      <span className="visually-hidden">{t('shifts.switch')}</span>
+                      <span className="sr-only">{t('shifts.switch')}</span>
                     </Th>
                   </tr>
                 </thead>

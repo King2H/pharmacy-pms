@@ -16,7 +16,7 @@ import {
   Td,
   Th,
 } from '../../components/ui/index.js';
-import { fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
+import { besideFields, fieldHint, fieldLabel, fieldStack, textLink } from '../../components/ui/styles.js';
 import { useSignedIn } from '../auth/index.js';
 import { localName, strengthOf } from './labels.js';
 import { productListQuery, useProducts } from './queries.js';
@@ -99,15 +99,15 @@ export function ProductsPage() {
             )
           }
         />
-        <FilterBar role="search" label={t('products.filters')}>
+        <FilterBar align="labels" role="search" label={t('products.filters')}>
           <form
-            className="m-0 flex flex-wrap items-start gap-2"
+            className="col-span-full m-0 flex items-start gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               void openOrSearch();
             }}
           >
-            <div className={`${fieldStack} min-w-64`}>
+            <div className={`${fieldStack} max-w-160 flex-1`}>
               <label htmlFor="product-search" className={fieldLabel}>
                 {t('products.search')}
               </label>
@@ -138,7 +138,7 @@ export function ProductsPage() {
                 {t('products.searchHint')}
               </p>
             </div>
-            <div className="pt-7">
+            <div className={besideFields}>
               <Button type="submit">{t('products.searchButton')}</Button>
             </div>
           </form>

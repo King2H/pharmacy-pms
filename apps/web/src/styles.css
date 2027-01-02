@@ -11,6 +11,3 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 @source not '../../../e2e';
-/* Two captions already carry this class, which the legacy stylesheet never defined, so they show today; hiding them
-   is a visible change, left to the page's migration (#195). */
-@source not inline('sr-only');

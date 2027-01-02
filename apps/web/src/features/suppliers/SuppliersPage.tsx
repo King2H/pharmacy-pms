@@ -62,7 +62,7 @@ export function SuppliersPage() {
             )
           }
         />
-        <FilterBar role="search" label={t('suppliers.filters')}>
+        <FilterBar align="labels" role="search" label={t('suppliers.filters')}>
           <div className={fieldStack}>
             <label htmlFor="supplier-search" className={fieldLabel}>
               {t('suppliers.search')}

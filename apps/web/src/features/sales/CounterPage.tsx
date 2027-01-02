@@ -793,7 +793,7 @@ function Counter({
                 <Th numeric>{t('counter.stockLeft')}</Th>
                 <Th>{t('counter.nearestExpiry')}</Th>
                 <Th>
-                  <span className="visually-hidden">{t('counter.remove')}</span>
+                  <span className="sr-only">{t('counter.remove')}</span>
                 </Th>
               </tr>
             </thead>

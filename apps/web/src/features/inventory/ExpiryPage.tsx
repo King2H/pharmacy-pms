@@ -207,7 +207,7 @@ export function ExpiryPage() {
                     />
                   ) : (
                     <Table>
-                      <caption className="visually-hidden">{t('expiry.title')}</caption>
+                      <caption className="sr-only">{t('expiry.title')}</caption>
                       <thead>
                         <tr>
                           <Th>{t('expiry.product')}</Th>

@@ -93,7 +93,7 @@ export function AuditPage({ recordLink, canListUsers }: { recordLink: RecordLink
     <PageContainer>
       <section aria-labelledby="page-title">
         <PageHeader title={<span id="page-title">{t('audit.title')}</span>} description={t('audit.explain')} />
-        <FilterBar role="search" label={t('audit.filters')}>
+        <FilterBar align="labels" role="search" label={t('audit.filters')}>
           <SelectField
             label={t('audit.action')}
             value={filter.action ?? ''}
